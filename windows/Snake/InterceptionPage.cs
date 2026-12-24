@@ -6,10 +6,10 @@ using SnakeKit;
 namespace Snake;
 
 /// HTTPS interception on this computer: the certificate, the content rules
-/// and what is left alone. Which sites are opened is in the policies.
+/// and what is left alone. Which sites are opened is in the policies, and what
+/// goes through is on the Activity page.
 public sealed class InterceptionPage : LivePage
 {
-    private readonly Action showLive;
     private InterceptionStatus? status;
     private Authority? authority;
     /// Whether Windows trusts the authority (null: not asked yet).
@@ -26,9 +26,8 @@ public sealed class InterceptionPage : LivePage
     /// Counts how often the page came on or left the screen; odd: on it.
     private int turns;
 
-    public InterceptionPage(AppModel model, Action showLive) : base(model)
+    public InterceptionPage(AppModel model) : base(model)
     {
-        this.showLive = showLive;
         Loaded += (_, _) =>
         {
             if (turns % 2 == 0) _ = Follow(++turns);
@@ -45,12 +44,10 @@ public sealed class InterceptionPage : LivePage
 
     protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, KnowsEch, Named, Held, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
 
-    /// For screenshots (SNAKE_OPEN): rule, live, and request or
-    /// picture, which the live view opens (LiveTrafficPage.ForTest).
+    /// For screenshots (SNAKE_OPEN): rule.
     protected override void Open(string[] what)
     {
         if (what[0] == "rule" && Settings.Rules.FirstOrDefault() is { } r) _ = Edit(r);
-        if (what[0] is "live" or "request" or "picture") showLive();
     }
 
     protected override void Build(StackPanel page)
@@ -101,7 +98,7 @@ public sealed class InterceptionPage : LivePage
             page.Children.Add(Ui.Card(Ui.Row(Ui.Label(r.Title, r.Detail), Ui.Across(8, toggle,
                 Editing(Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(r))), Editors.Remove(() => _ = Delete(r))))));
         }
-        page.Children.Add(Ui.Card(Ui.Row(Ui.Label(Tr.T("Live traffic"), Tr.T("The requests to these sites, as they happen.")), Ui.Button(Tr.T("Open"), null, showLive))));
+        page.Children.Add(Ui.Note(Tr.T("The requests to these sites are in Activity, with Live traffic switched on there.")));
 
         if (status?.List is not { Count: > 0 } list) return;
         page.Children.Add(Ui.Row(Ui.Heading(Tr.T("Not intercepted")), Ui.Button(Tr.T("Ask again"), Ui.Glyph.Refresh, () => _ = AskAgain())));
@@ -368,219 +365,5 @@ public sealed class InterceptionPage : LivePage
         });
         await Ui.InTurn(dialog);
         Rebuild();
-    }
-}
-
-/// What goes through intercepted connections, the newest first. It is read
-/// while the page is open.
-public sealed class LiveTrafficPage : LivePage
-{
-    private readonly Action back;
-    private readonly LiveTraffic live = new();
-    private string? problem;
-    /// What the person chose and the helper has not answered yet.
-    private bool? wanted;
-    private bool sending;
-    /// Counts what the person did: an answer asked for before is dropped.
-    private int turn;
-    /// Counts how often the page came on or left the screen; odd: on it.
-    private int turns;
-    private readonly Dictionary<long, (string shown, ListViewItem row)> rows = [];
-    private ListView list = new();
-    private TextBlock note = new();
-    private Button clear = new();
-
-    public LiveTrafficPage(AppModel model, Action back) : base(model)
-    {
-        this.back = back;
-        Loaded += (_, _) =>
-        {
-            if (turns % 2 == 0) _ = Follow(++turns);
-            if (Environment.GetEnvironmentVariable("SNAKE_OPEN") is "request" or "picture") _ = ForTest();
-        };
-        Unloaded += (_, _) => { if (turns % 2 == 1) turns++; };
-    }
-
-    protected override string Key() => Json.Write(new { Model.Problem, on = Model.Config.Mitm?.On == true, content = wanted ?? live.Content });
-
-    protected override void Build(StackPanel page)
-    {
-        clear = Ui.Button(Tr.T("Clear"), Ui.Glyph.Delete, () => _ = Clear());
-        page.Children.Add(Ui.Button(Tr.T("Back"), "\uE72B", back));
-        page.Children.Add(Ui.Row(Ui.Title(Tr.T("Live traffic")), clear));
-        if (HelperProblem(page)) return;
-        var keep = new ToggleSwitch { IsOn = wanted ?? live.Content, OnContent = Tr.T("On"), OffContent = Tr.T("Off"), MinWidth = 0 };
-        AutomationProperties.SetName(keep, Tr.T("Keep headers and bodies"));
-        keep.Toggled += (_, _) => _ = KeepContent(keep.IsOn);
-        page.Children.Add(Ui.Card(Ui.Row(Ui.Label(Tr.T("Keep headers and bodies"), Tr.T("The start of each body, in memory only. They can hold passwords.")), keep)));
-        note = Ui.Note("");
-        page.Children.Add(note);
-        rows.Clear();
-        list = new ListView { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true, MaxHeight = 560 };
-        list.ItemClick += (_, e) =>
-        {
-            if (rows.FirstOrDefault(r => ReferenceEquals(r.Value.row.Content, e.ClickedItem) || ReferenceEquals(r.Value.row, e.ClickedItem)) is { Value.row: not null } hit
-                && live.Events.Find(x => x.Id == hit.Key) is { } at) _ = Show(at);
-        };
-        page.Children.Add(list);
-        ShowRows();
-    }
-
-    /// Only what changed: the place somebody reads at stays.
-    private void ShowRows()
-    {
-        note.Text = problem ?? (Model.Config.Mitm?.On == true
-            ? Tr.T("Nothing yet. Open one of the sites in an app: its requests appear here while this page is open.")
-            : Tr.T("HTTPS interception is off."));
-        note.Visibility = problem is not null || live.Events.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        clear.IsEnabled = live.Events.Count > 0;
-        var there = live.Events.Select(e => e.Id).ToHashSet();
-        foreach (var id in rows.Keys.Where(id => !there.Contains(id)).ToList())
-        {
-            list.Items.Remove(rows[id].row);
-            rows.Remove(id);
-        }
-        foreach (var e in live.Events)
-        {
-            var shown = e.Title + "\n" + e.Detail;
-            if (rows.TryGetValue(e.Id, out var had) && had.shown == shown) continue;
-            var row = had.row ?? new ListViewItem { HorizontalContentAlignment = HorizontalAlignment.Stretch };
-            var title = Ui.Text(e.Title);
-            (title.TextWrapping, title.TextTrimming) = (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis);
-            var text = Ui.Stack(2, title, Ui.Note(e.Detail));
-            text.Margin = new Thickness(0, 6, 0, 6);
-            row.Content = text;
-            AutomationProperties.SetName(row, shown);
-            if (had.row is null) list.Items.Insert(0, row);
-            rows[e.Id] = (shown, row);
-        }
-    }
-
-    /// For screenshots: the first or second request with its contents.
-    private async Task ForTest()
-    {
-        await KeepContent(true);
-        await Show(new Exchange { Id = Environment.GetEnvironmentVariable("SNAKE_OPEN") == "request" ? 1 : 2 });
-    }
-
-    private async Task Follow(int mine)
-    {
-        while (turns == mine)
-        {
-            if (Model.Problem is null && MainWindow.Main.AppWindow.IsVisible) await Read();
-            await Task.Delay(1000);
-        }
-    }
-
-    private async Task Read()
-    {
-        var (mine, after) = (turn, live.Seq);
-        try
-        {
-            var more = await Model.Helper.LiveAsync(after);
-            if (mine != turn) return;
-            live.Add(more, after);
-            problem = null;
-        }
-        catch (Exception e)
-        {
-            if (mine != turn) return;
-            problem = Model.Said(e);
-        }
-        Redraw();
-        ShowRows();
-    }
-
-    /// Empties the list at once; it comes back when the helper refuses.
-    private async Task Clear()
-    {
-        turn++;
-        var was = live.Events;
-        live.Events = [];
-        ShowRows();
-        string? why = null;
-        try { live.Seq = Math.Max(live.Seq, (await Model.Helper.ClearLiveAsync()).Seq); }
-        catch (Exception e) { (live.Events, why) = (was, Model.Said(e)); }
-        turn++;
-        ShowRows();
-        if (why is not null) await Ui.Tell(Root, Tr.T("Could not clear the list"), why);
-    }
-
-    /// Of several quick choices the last counts.
-    private async Task KeepContent(bool on)
-    {
-        if (on == (wanted ?? live.Content)) return;
-        wanted = on;
-        KeepAsShown();
-        if (sending) return;
-        sending = true;
-        string? why = null;
-        while (wanted is { } w)
-        {
-            try
-            {
-                var got = await Model.Helper.KeepContentAsync(w);
-                turn++;
-                live.Content = got.Content;
-                if (wanted == w) break;
-            }
-            catch (Exception e)
-            {
-                why = Model.Said(e);
-                break;
-            }
-        }
-        (wanted, sending) = (null, false);
-        Redraw();
-        if (why is not null) await Ui.Tell(Root, Model.NotSaved, why);
-    }
-
-    /// One request and its answer.
-    private async Task Show(Exchange e)
-    {
-        var form = Ui.Stack(8);
-        void Fill()
-        {
-            form.Children.Clear();
-            void Line(string label, string? value)
-            {
-                if (string.IsNullOrEmpty(value)) return;
-                var text = Ui.Text(value);
-                text.IsTextSelectionEnabled = true;
-                form.Children.Add(Ui.Stack(2, Ui.Note(label), text));
-            }
-            Line(Tr.T("Address"), $"{e.Method} https://{e.Host}{e.Path}".ControlsShown());
-            Line(Tr.T("Program"), e.App.Path ?? e.App.Id);
-            Line(Tr.T("Time"), e.Time.ToLocalTime().ToString("T"));
-            Line(Tr.T("Answer"), e.Outcome);
-            Line(Tr.T("Problem"), string.IsNullOrEmpty(e.Error) ? null : Format.Sentence(e.Error).ControlsShown());
-            Line(Tr.T("Sent"), Exchange.Size(e.Sent));
-            Line(Tr.T("Received"), Exchange.Size(e.Received));
-            Line(Tr.T("Content rules"), string.Join("\n", e.Matches.Select(x => $"{x.Rule} \u00b7 {(x.Count == 1 ? Tr.T("1 match") : Tr.F($"{x.Count} matches"))}")));
-            form.Children.Add(new ExchangeContents(e));
-        }
-        Fill();
-        var dialog = Editors.Dialog(Root, e.Host.ControlsShown(), form, 640);
-        (dialog.PrimaryButtonText, dialog.CloseButtonText, dialog.DefaultButton) = ("", Tr.T("Close"), ContentDialogButton.Close);
-        var open = true;
-        async Task Look()
-        {
-            // The list has no headers and bodies; and it may not be over.
-            while (open)
-            {
-                try { e = await Model.Helper.ExchangeAsync(e.Id); }
-                catch (Exception x)
-                {
-                    form.Children.Add(Ui.Info(InfoBarSeverity.Error, "", Model.Said(x)));
-                    return;
-                }
-                Fill();
-                if (e.Done) return;
-                await Task.Delay(1000);
-            }
-        }
-        _ = Look();
-        await Ui.InTurn(dialog);
-        open = false;
     }
 }

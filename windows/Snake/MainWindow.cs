@@ -51,7 +51,7 @@ public sealed class MainWindow : Window
             ["settings"] = () => new SettingsPage(model),
             ["diagnostics"] = () => new DiagnosticsPage(model),
             // On this computer only: its helper takes no such change from elsewhere.
-            ["interception"] = () => new InterceptionPage(model, () => nav.Content = new LiveTrafficPage(model, () => nav.Content = pages["interception"]())),
+            ["interception"] = () => new InterceptionPage(model),
             ["helper"] = () => new HelperPage(model),
         };
         nav = new NavigationView

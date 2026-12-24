@@ -10,6 +10,7 @@ class DemoInterception {
     @Volatile private var made = 0
     @Volatile private var content = false
     @Volatile private var cleared = false
+    @Volatile private var seen = false
 
     private val ca get() = JSONObject().put("subject", "Snake CA 3F2A").put("fingerprint", (if (made % 2 == 0) "3F:2A" else "9C:41") + ":7B:10:55:E8:0D:C4").put("not_after", "2036-11-28T10:00:00Z")
 
@@ -29,8 +30,11 @@ class DemoInterception {
             what == "/live" -> {
                 if (method == "PUT") content = body.optBoolean("content")
                 if (method == "DELETE") cleared = true
-                val events = if (cleared || path.endsWith("after=3")) emptyList() else (1..3).map { exchange(it, false) }
-                JSONObject().put("events", JSONArray(events)).put("seq", 3).put("content", content)
+                if (content) seen = true
+                // Without the switch only what a rule recorded is there.
+                val seq = if (seen) 4 else 3
+                val events = if (cleared || path.endsWith("after=$seq")) emptyList() else (if (seen) listOf(1, 2, 3) else listOf(1, 3)).map { exchange(it, false) }
+                JSONObject().put("events", JSONArray(events)).put("seq", seq).put("content", content)
             }
             else -> exchange(what.substringAfterLast('/').toIntOrNull() ?: 1, content)
         }
@@ -38,11 +42,11 @@ class DemoInterception {
     }
 
     private fun exchange(id: Int, content: Boolean): JSONObject {
-        val e = JSONObject().put("id", id).put("time", Instant.now().toString()).put("app", JSONObject().put("id", "com.android.chrome")).put("sent", 0).put("done", true)
+        val e = JSONObject().put("id", id).put("time", Instant.now().toString()).put("conn", if (id == 3) 2 else 1).put("app", JSONObject().put("id", "com.android.chrome")).put("sent", 0).put("done", true)
         fun matched(rule: String, count: Int) = e.put("matches", JSONArray().put(JSONObject().put("rule", rule).put("count", count)))
         when (id) {
             1 -> matched("No ads", 2).put("host", "news.example").put("method", "GET").put("path", "/api/front?page=1&lang=en").put("status", 200).put("received", 95).put("edited", true)
-            2 -> e.put("host", "example.com").put("method", "GET").put("path", "/logo.png").put("status", 200).put("received", 473)
+            2 -> e.put("host", "news.example").put("method", "GET").put("path", "/logo.png").put("status", 200).put("received", 473)
             else -> matched("No tracking", 1).put("host", "example.com").put("method", "POST").put("path", "/track?id=7").put("blocked", "upload")
         }
         if (content) JSONObject(if (id == 2) PICTURE else NEWS).let { more -> more.keys().forEach { e.put(it, more.get(it)) } }

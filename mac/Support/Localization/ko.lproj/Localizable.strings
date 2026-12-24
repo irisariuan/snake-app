@@ -288,6 +288,7 @@
 "It can no longer manage this Mac, until you pair it again." = "다시 페어링할 때까지 더 이상 이 Mac을 관리할 수 없습니다.";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$@에 연결할 수 없습니다.";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$lld에 연결할 수 없습니다.";
+"It is no longer in the list." = "더 이상 목록에 없습니다.";
 "Its Policies" = "라우터의 정책";
 "Its policies stay on the Policies page." = "정책은 정책 페이지에 그대로 남습니다.";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "해당 프로필은 영구적으로 작동하지 않게 됩니다. 다시 허용하려면 다시 추가하고 새 프로필을 전달하십시오.";
@@ -295,7 +296,6 @@
 "Keep %@ Awake" = "%1$@ 잠자기 방지";
 "Keep %lld Awake" = "%1$lld 잠자기 방지";
 "Keep Both" = "둘 다 유지";
-"Keep Headers and Bodies" = "헤더와 본문 보관";
 "Keep Its Policies as My Own" = "정책을 내 것으로 유지";
 "Keep Only on This Device" = "이 기기에만 유지";
 "Keep in iCloud" = "iCloud에 유지";
@@ -558,6 +558,7 @@
 "Show Path…" = "경로 보기…";
 "Show QR Code" = "QR 코드 보기";
 "Show Snake in the Menu Bar" = "메뉴 막대에서 Snake 보기";
+"Show the Connection" = "연결 보기";
 "Sign-In" = "로그인";
 "Site" = "사이트";
 "Sites" = "사이트";
@@ -641,6 +642,7 @@
 "The port is written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "포트는 각 기기의 프로필에 기록됩니다. 여기를 변경하면 이전에 전달한 프로필이 작동하지 않습니다. 해당 기기를 제거하고 다시 추가하십시오. 기기가 없을 때만 네트워크를 변경할 수 있습니다.";
 "The request is marked in the live traffic. Nothing is changed." = "요청이 실시간 트래픽에 표시됩니다. 아무것도 변경되지 않습니다.";
 "The request is stopped, and the app gets an answer that says so." = "요청이 중단되고, 앱은 그 사실을 알리는 응답을 받습니다.";
+"The requests to these sites are in Activity, with Live Traffic switched on there." = "이 사이트로 보낸 요청은 ‘활동’에 있습니다. 그곳에서 ‘실시간 트래픽’을 켜십시오.";
 "The router has no policy for this device." = "라우터에 이 기기를 위한 정책이 없습니다.";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\"." = "라우터가 아직 정책을 제공하지 않습니다. 라우터의 Snake 페이지에서 정책을 편집하고 “Offer to the Snake App on devices”를 켜십시오.";
 "The router “%@” is then not followed any more, and its policies go with the profile." = "그러면 라우터 “%1$@”을(를) 더 이상 따르지 않으며, 해당 정책도 프로필과 함께 삭제됩니다.";
@@ -651,7 +653,6 @@
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "목록의 규칙은 이 정책에 직접 적은 것과 똑같이 적용됩니다. 목록 자체는 ‘규칙 목록’에서 바꾸십시오.";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "서버는 소유자가 허용한 기기만 받아들이므로 이 기기 코드를 소유자에게 전달하십시오. snakey 프로그램을 쓰는 서버에서는 소유자가 “snakey device add”를 실행하고, 요청하면 코드를 붙여넣습니다. Snake 라우터나 Snake가 있는 컴퓨터에서는 소유자가 코드로 이 기기를 추가합니다. 그때까지 이 터널은 자동으로 계속 시도합니다.";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "연결이 차례로 거치는 서버입니다. 빠른 홉을 사용하면 Snake가 연결할 수 있는 마지막 서버에 직접 연결하고 그 앞의 서버는 건너뜁니다.";
-"The start of each body, in memory only. They can hold passwords." = "각 본문의 앞부분을 메모리에만 보관합니다. 비밀번호가 들어 있을 수 있습니다.";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트. 이 터널의 키가 들어 있으며, 키는 %1$@에 남습니다.";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트. 이 터널의 키가 들어 있으며, 키는 %1$lld에 남습니다.";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says." = "트래픽이 터널을 통과하는 동안 이 정책의 앱(정책에 앱이 없으면 모든 앱)에 적용됩니다. 라우터의 유출 방지가 정책의 기기를 보호하는 것과 같습니다. 상속: 폴더 설정을, 없으면 “기본값” 페이지를 따릅니다.";

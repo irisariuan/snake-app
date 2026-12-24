@@ -329,6 +329,8 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
 
     public var id: UInt64
     public var time: Date
+    /// The connection it came on (FlowRecord.conn).
+    public var conn: UInt64?
     public var app: AppInfo
     public var host: String
     public var method: String
@@ -351,7 +353,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var parsed: ParsedExchange?
 
     enum CodingKeys: String, CodingKey {
-        case id, time, app, host, method, path, status, sent, received, ms, done, blocked, edited, matches, error, parsed
+        case id, time, conn, app, host, method, path, status, sent, received, ms, done, blocked, edited, matches, error, parsed
         case hasContent = "has_content"
         case requestHeaders = "req_headers"
         case answerHeaders = "resp_headers"
@@ -367,11 +369,25 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         return done ? tr("No answer") : tr("Waiting…")
     }
 
+    public var failed: Bool { blocked != nil || error != nil }
+
+    var symbol: String {
+        if blocked != nil { return "nosign" }
+        if error != nil { return "exclamationmark.triangle" }
+        return done ? "arrow.down" : "hourglass"
+    }
+
     /// The names come from outside.
-    public var title: String { (method + " " + host + path).escapingControls }
+    public var shownHost: String { host.escapingControls }
+    public var shownMethod: String { method.escapingControls }
+    public var place: String { (host + path).escapingControls }
     public var address: String { ("https://" + host + path).escapingControls }
 
     static func size(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
+
+    mutating func dropContents() {
+        (requestHeaders, answerHeaders, requestBody, answerBody, parsed) = ([], [], nil, nil, nil)
+    }
 
     /// "Safari · 1.2 KB · changed by a rule".
     public var detail: String {
@@ -414,7 +430,13 @@ public struct LiveTraffic: Codable, Equatable, Sendable {
             events.removeFirst(events.count - Self.most)
         }
         seq = new.seq
-        content = new.content
+        switched(to: new.content)
+    }
+
+    /// Without the switch only what a content rule was for stays, as in the helper.
+    mutating func switched(to on: Bool) {
+        content = on
+        if !on { events.removeAll { $0.matches.isEmpty } }
     }
 }
 
@@ -439,11 +461,12 @@ extension HelperAPI {
     public func newAuthority() async throws -> Authority { try await ask("POST", "/ca") }
     /// Tries again the apps and sites that were left alone.
     public func askAgain() async throws -> InterceptionStatus { try await ask("DELETE", "/passed") }
-    /// Asking has the traffic looked at, for a few seconds.
-    public func liveTraffic(after seq: UInt64) async throws -> LiveTraffic { try await ask("GET", "/live?after=\(seq)") }
+    // quiet: the requests are looked at only while they are kept with their
+    // contents, so that opening the Activity page alone starts nothing.
+    public func liveTraffic(after seq: UInt64) async throws -> LiveTraffic { try await ask("GET", "/live?quiet=1&after=\(seq)") }
     public func exchange(_ id: UInt64) async throws -> Exchange { try await ask("GET", "/live/\(id)?parsed=1") }
-    public func keepContent(_ on: Bool) async throws -> LiveTraffic { try await ask("PUT", "/live", JSONEncoder().encode(["content": on])) }
-    public func clearLive() async throws -> LiveTraffic { try await ask("DELETE", "/live") }
+    public func keepContent(_ on: Bool) async throws -> LiveTraffic { try await ask("PUT", "/live?quiet=1", JSONEncoder().encode(["content": on])) }
+    public func clearLive() async throws -> LiveTraffic { try await ask("DELETE", "/live?quiet=1") }
 
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
         throw HelperError.refused(Self.noInterception)
@@ -597,8 +620,8 @@ extension Authority {
 }
 #endif
 
-/// The live view of what goes through intercepted connections. It is read
-/// while the view is open.
+/// The requests in intercepted connections, for the Activity page. They are
+/// read while the page is open.
 @MainActor @Observable
 public final class LiveTrafficState {
     public private(set) var live = LiveTraffic()
@@ -611,8 +634,8 @@ public final class LiveTrafficState {
 
     public init() {}
 
-    /// Headers and bodies are kept too.
-    public var keepsContent: Bool { wanted ?? live.content }
+    /// The requests are looked at, and kept with their contents.
+    public var isOn: Bool { wanted ?? live.content }
 
     public func read(_ helper: any HelperAPI) async {
         let (mine, after) = (turn, live.seq)
@@ -624,6 +647,24 @@ public final class LiveTrafficState {
         } catch {
             if mine == turn, !Task.isCancelled { problem = error.localizedDescription }
         }
+    }
+
+    /// For the automatic pictures: SNAKE_TEST_EDIT or SNAKE_OPEN is
+    /// activity-live, activity-request or activity-picture. The switch goes
+    /// on, and the request to open is given back.
+    public func openForTest(_ helper: any HelperAPI) async -> Exchange? {
+        let env = ProcessInfo.processInfo.environment
+        guard let i = ["activity-live", "activity-request", "activity-picture"].firstIndex(of: env["SNAKE_TEST_EDIT"] ?? env["SNAKE_OPEN"] ?? "") else { return nil }
+        _ = await keepContent(true, helper)
+        await read(helper)
+        return i == 0 ? nil : live.events.first { $0.id == i }
+    }
+
+    /// The page is closed: it reads everything again when it comes back.
+    public func forget() {
+        turn += 1
+        live = LiveTraffic()
+        problem = nil
     }
 
     /// Empties the list at once. Returns why it stays.
@@ -652,7 +693,7 @@ public final class LiveTrafficState {
             do {
                 let new = try await helper.keepContent(w)
                 turn += 1
-                live.content = new.content
+                live.switched(to: new.content)
                 if wanted == w { return nil }
             } catch {
                 return error.localizedDescription

@@ -536,7 +536,7 @@ final class OneShotServer: @unchecked Sendable {
         let d = DemoHelper()
         let s = try await d.status()
         #expect(s.tunnels.count == 4)
-        #expect(try await d.records().count == 6)
+        #expect(try await d.records().count == 7)
         var c = try await d.config()
         c.policies[1].tunnels = []
         await #expect(throws: HelperError.self) { _ = try await d.setConfig(c) }

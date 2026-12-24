@@ -116,7 +116,7 @@ public sealed partial class DemoHelper : IHelperApi
     {
         // First: it can add a profile.
         Follows = Follows(),
-        Version = "demo", Features = ["country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "policy_mitm", "mitm_move", "mitm_ech", "all_private", "path", "follow_router", "follow_own"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
+        Version = "demo", Features = ["country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_move", "mitm_ech", "all_private", "path", "follow_router", "follow_own"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
         Paused = stopped || paused?.Until < DateTimeOffset.Now ? null : paused,
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {
@@ -365,6 +365,9 @@ public sealed partial class DemoHelper : IHelperApi
             new() { Time = now.AddSeconds(-29), Network = "tcp", App = new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" },
                 Dst = "[2606:50c0:8000::153]:443", Name = "github.com", Via = "router:Tokyo Apps", Abandoned = true,
                 Verdict = new Verdict { Action = "router", Policy = 1, PolicyName = "Browsers", RouterPolicy = "Tokyo Apps", Place = "Home", Rule = "app", Matched = true } },
+            new() { Time = now.AddSeconds(-14), Network = "tcp", App = new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" },
+                Dst = "203.0.113.40:443", Name = "news.example", Via = "tokyo", Way = "Connected to tunnel \u201cTokyo\u201d", TookMs = 95, Intercepted = true, Conn = 1,
+                Verdict = new Verdict { Action = "tunnel", Policy = 1, PolicyName = "Browsers", Tunnels = ["tokyo", "home"], KillSwitch = true, Rule = "app", Matched = true } },
             Rec(12, "tcp", new AppInfo { Pid = 977, Path = @"C:\Windows\System32\curl.exe", ParentPids = [6120, 4388], Parents = [@"C:\Program Files\PowerShell\7\pwsh.exe", @"C:\Program Files\WindowsApps\Microsoft.WindowsTerminal\WindowsTerminal.exe"] },
                 "93.184.215.14:443", "example.org",
                 new Verdict { Action = "tunnel", Policy = 2, PolicyName = "Work sites", Tunnels = ["home"], Rule = "example.org", Matched = true }, "home",

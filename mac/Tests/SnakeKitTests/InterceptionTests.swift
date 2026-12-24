@@ -89,26 +89,29 @@ import Testing
 
     @Test func liveTraffic() async throws {
         let demo = DemoHelper()
+        // Without the switch: only what a rule recorded.
+        #expect(try await demo.liveTraffic(after: 0).events.map(\.id) == [1, 3])
+        _ = try await demo.keepContent(true)
         var l = LiveTraffic()
         l.add(try await demo.liveTraffic(after: 0), after: 0)
-        #expect(l.events.map(\.id) == [1, 2, 3] && l.seq == 3 && l.events[2].outcome == "Blocked" && l.events[0].outcome == "200")
+        #expect(l.events.map(\.id) == [1, 2, 3] && l.seq == 4 && l.events[2].outcome == "Blocked" && l.events[0].outcome == "200")
         // One that changed, and an answer that came too late.
         var more = LiveTraffic()
         more.events = [l.events[0]]
         more.events[0].status = 500
-        more.seq = 4
-        l.add(more, after: 3)
+        more.seq = 5
+        more.content = true
+        l.add(more, after: 4)
         #expect(l.events.count == 3 && l.events[0].status == 500)
-        l.add(more, after: 3)
-        #expect(l.seq == 4)
+        l.add(more, after: 4)
+        #expect(l.seq == 5)
         // The helper started again.
         more.seq = 1
-        l.add(more, after: 4)
+        l.add(more, after: 5)
         #expect(l.events.count == 1 && l.seq == 1)
         more.events = (0..<250).map { var e = more.events[0]; e.id = UInt64($0); return e }
         l.add(more, after: 1)
         #expect(l.events.count == LiveTraffic.most && l.events.last?.id == 249)
-        _ = try await demo.keepContent(true)
         let news = try await demo.exchange(1), logo = try await demo.exchange(2)
         #expect(news.answerHeaders.count == 2 && news.parsed?.query.map(\.name) == ["page", "lang"])
         #expect(news.parsed?.requestHeaders[1].parts.map(\.value) == ["7f3a", "dark"])
@@ -125,6 +128,10 @@ import Testing
         #expect(SitePicture.open(huge) == nil)
         #endif
         #expect("a\n\n".withoutLastBreak == "a\n" && "a".withoutLastBreak == "a")
+        // Switched off: only what a rule was for stays.
+        l.events = [news, logo]
+        l.switched(to: false)
+        #expect(l.events.map(\.id) == [1])
         #expect(try await demo.clearLive().events.isEmpty)
     }
 
@@ -160,18 +167,34 @@ import Testing
         let demo = DemoHelper()
         let s = LiveTrafficState()
         await s.read(demo)
-        #expect(s.live.events.count == 3 && s.problem == nil && !s.keepsContent)
+        #expect(s.live.events.count == 2 && s.problem == nil && !s.isOn)
         #expect(await s.keepContent(true, demo) == nil)
-        #expect(s.keepsContent && s.live.content)
+        #expect(s.isOn && s.live.content)
         #expect(await s.clear(demo) == nil)
         await s.read(demo)
-        #expect(s.live.events.isEmpty && s.live.seq == 3 && s.keepsContent)
+        #expect(s.live.events.isEmpty && s.live.seq == 4 && s.isOn)
         // One without interception.
         let old = LiveTrafficState()
         await old.read(Older())
         #expect(old.problem?.contains("older") == true)
         #expect(await old.keepContent(true, Older()) != nil)
-        #expect(!old.keepsContent)
+        #expect(!old.isOn)
+    }
+
+    /// Requests are rows of the Activity list, tied to their connection.
+    @Test func requestsInActivity() async throws {
+        let demo = DemoHelper()
+        _ = try await demo.keepContent(true)
+        let rows = ActivityRow.rows(for: try await demo.records())
+        var all = try await demo.liveTraffic(after: 0).events
+        let on = try #require(rows.first { $0.record.conn == 1 })
+        #expect(ActivityItem.requests(on: on.record, in: all).map(\.id) == [1, 2] && ActivityItem.requests(on: rows[0].record, in: all).isEmpty)
+        #expect(ActivityItem.row(of: all[0], in: rows) == on && ActivityItem.row(of: all[2], in: rows) == nil)
+        // Newest first; one from before every connection comes last.
+        for i in all.indices { all[i].time = rows[0].record.time.addingTimeInterval(i == 0 ? -5 : 5) }
+        let ids = ActivityItem.list(rows, all).map(\.id)
+        #expect(ids == ["request|3", "request|2"] + rows.map(\.id) + ["request|1"])
+        #expect(ActivityItem.found(all[1], "logo") && ActivityItem.found(all[2], "blocked") && !ActivityItem.found(all[0], "logo"))
     }
 
     @Test func ruleApps() {
@@ -197,6 +220,6 @@ import Testing
     @Test func whatComesFromOutsideIsEscaped() throws {
         let text = #"{"id":1,"time":"2026-12-24T10:00:00Z","app":{},"host":"a.example","method":"GET","path":"/\u202ea","sent":0,"received":0,"ms":0,"done":true}"#
         let e = try GoTime.decoder().decode(Exchange.self, from: Data(text.utf8))
-        #expect(e.title == "GET a.example/\\u{202e}a" && e.address.hasSuffix("/\\u{202e}a"))
+        #expect(e.place == "a.example/\\u{202e}a" && e.address.hasSuffix("/\\u{202e}a"))
     }
 }

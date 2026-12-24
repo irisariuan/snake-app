@@ -4,7 +4,8 @@ import SwiftUI
 struct ActivityView: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
-    @State private var detail: ActivityRow?
+    @State private var detail: ActivityItem?
+    @State private var traffic = LiveTrafficState()
     @AppStorage("activityShowsLookups") private var showsLookups = true
 
     /// Newest first. A row keeps its name as new records come in, so the
@@ -20,68 +21,48 @@ struct ActivityView: View {
         }
     }
 
+    /// Requests are only this device's own.
+    private var requests: [Exchange] { model.computer == nil ? traffic.live.events : [] }
+    private var showsTraffic: Bool { model.computer == nil && (model.config.intercepts.isOn || !requests.isEmpty) }
+    private var unable: String? {
+        LiveTrafficBar.unable(known: model.status?.knows("mitm_activity") ?? true, running: model.routing)
+    }
+
+    private var items: [ActivityItem] {
+        let needle = search.lowercased()
+        return ActivityItem.list(rows, requests.filter { ActivityItem.found($0, needle) })
+    }
+
     var body: some View {
         // Not a Group: an open sheet would go when what it shows changes.
         ZStack {
             if !model.ready {
                 CoreMissing()
             } else {
-                let rows = rows
-                List(rows) { row in
-                    let r = row.record
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            if r.isLookup {
-                                Text("DNS")
-                                    .font(.caption2.weight(.semibold))
-                                    .padding(.horizontal, 4)
-                                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 3))
-                            }
-                            Text(r.name ?? r.dst)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                            Spacer()
-                            Text(r.time, format: .dateTime.hour().minute().second())
-                                .font(.caption)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Label(went(r), systemImage: symbol(r))
-                                .foregroundStyle(failed(r) ? .red : .secondary)
-                            // How long the answer took: orange from one second.
-                            if let took = r.tookText {
-                                Text("·").foregroundStyle(.tertiary)
-                                Text(took)
-                                    .monospacedDigit()
-                                    .foregroundStyle((r.tookMs ?? 0) >= 1000 ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
-                            }
-                        }
-                        .font(.caption)
-                        if let answers = r.answers, !answers.isEmpty {
-                            Text("→ " + answers.joined(separator: ", "))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
-                        Text(app(r) + (r.isLookup ? tr("asked of ") : "") + "\(r.network.uppercased()) \(r.dst)" + (r.verdict.policyName.map { tr(", policy \($0)") } ?? tr(", no policy")))
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
+                let items = items
+                List {
+                    if showsTraffic {
+                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable) { model.alert = $0.sentence }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture { detail = row }
-                    .accessibilityAddTraits(.isButton)
+                    ForEach(items) { item in
+                        ZStack {
+                            switch item {
+                            case .connection(let row): line(row)
+                            case .request(let e): line(e)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture { detail = item }
+                        .accessibilityAddTraits(.isButton)
+                    }
                 }
                 .overlay {
-                    if rows.isEmpty && !search.isEmpty {
+                    if items.isEmpty && !search.isEmpty {
                         ContentUnavailableView.search(text: search)
-                    } else if rows.isEmpty, let problem = model.activityProblem {
+                    } else if items.isEmpty, let problem = model.activityProblem {
                         ContentUnavailableView(tr("Activity"), systemImage: "exclamationmark.triangle", description: Text(problem))
-                    } else if rows.isEmpty && model.recordsRead {
+                    } else if items.isEmpty && model.recordsRead {
                         ContentUnavailableView(
                             "No Connections Yet",
                             systemImage: "list.bullet.rectangle",
@@ -91,8 +72,19 @@ struct ActivityView: View {
                 }
             }
         }
-        .sheet(item: $detail) { row in
-            RecordDetail(record: row.record, went: went(row.record))
+        .sheet(item: $detail) { item in
+            switch item {
+            case .connection(let row):
+                DetailSheet { RecordForm(record: row.record, went: went(row.record)) { requests(on: row.record) } }
+            case .request(let e):
+                DetailSheet { form(e) { connection(of: e) } }
+            }
+        }
+        .followsLiveTraffic(traffic, model.helper, when: showsTraffic && unable == nil && model.status != nil)
+        .onDisappear { traffic.forget() }
+        .task {
+            // For the automatic pictures.
+            if model.demo, let e = await traffic.openForTest(model.helper) { detail = .request(e) }
         }
         .navigationTitle(model.title(tr("Activity")))
         .reads(.activity, of: model)
@@ -101,6 +93,93 @@ struct ActivityView: View {
             ToolbarItem {
                 Toggle("Show DNS Lookups", systemImage: "text.magnifyingglass", isOn: $showsLookups)
             }
+        }
+    }
+
+    private func form(_ e: Exchange, @ViewBuilder connection: () -> some View) -> some View {
+        ExchangeForm(helper: model.helper, exchange: e, kept: traffic.live.content, connection: connection)
+            .navigationTitle(e.shownHost)
+            .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder private func requests(on r: FlowRecord) -> some View {
+        let on = ActivityItem.requests(on: r, in: requests)
+        if !on.isEmpty {
+            Section("Requests") {
+                ForEach(on) { e in
+                    NavigationLink { form(e) { EmptyView() } } label: { RequestLines(exchange: e) }
+                }
+            }
+        }
+    }
+
+    private func connection(of e: Exchange) -> some View {
+        Section("Connection") {
+            if let r = ActivityItem.row(of: e, in: ActivityRow.rows(for: model.records))?.record {
+                LabeledContent("Went", value: went(r))
+                LabeledContent("Policy", value: r.verdict.policyName ?? tr("None"))
+                NavigationLink("Show the Connection") { RecordForm(record: r, went: went(r)) { EmptyView() } }
+            } else {
+                Text("It is no longer in the list.").foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func line(_ row: ActivityRow) -> some View {
+        let r = row.record
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                if r.isLookup {
+                    Text("DNS")
+                        .font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 4)
+                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 3))
+                }
+                Text(r.name ?? r.dst)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer()
+                Text(r.time, format: .dateTime.hour().minute().second())
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Label(went(r), systemImage: symbol(r))
+                    .foregroundStyle(failed(r) ? .red : .secondary)
+                // How long the answer took: orange from one second.
+                if let took = r.tookText {
+                    Text("·").foregroundStyle(.tertiary)
+                    Text(took)
+                        .monospacedDigit()
+                        .foregroundStyle((r.tookMs ?? 0) >= 1000 ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                }
+            }
+            .font(.caption)
+            if let answers = r.answers, !answers.isEmpty {
+                Text("→ " + answers.joined(separator: ", "))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            Text(app(r) + (r.isLookup ? tr("asked of ") : "") + "\(r.network.uppercased()) \(r.dst)" + (r.verdict.policyName.map { tr(", policy \($0)") } ?? tr(", no policy")))
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func line(_ e: Exchange) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            RequestLines(exchange: e)
+            Spacer()
+            Text(e.time, format: .dateTime.hour().minute().second())
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -167,86 +246,96 @@ struct ActivityView: View {
     }
 }
 
-/// Everything the core noted about one connection.
-struct RecordDetail: View {
-    @Environment(AppModel.self) private var model
+/// The sheet about a request or a connection.
+private struct DetailSheet<Content: View>: View {
     @Environment(\.dismiss) private var dismiss
-    let record: FlowRecord
-    let went: String
+    @ViewBuilder let content: Content
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section(record.isLookup ? tr("Lookup") : tr("Connection")) {
-                    if let name = record.name, !name.isEmpty {
-                        LabeledContent(record.isLookup ? tr("Name") : tr("Site"), value: name)
-                    }
-                    LabeledContent(record.isLookup ? tr("Server Asked") : tr("Address"), value: record.dst)
-                    if let name = record.shownReverseName { LabeledContent("Reverse DNS Name", value: name) }
-                    if let answers = record.answers, !answers.isEmpty {
-                        LabeledContent("Answer", value: answers.joined(separator: "\n"))
-                    }
-                    LabeledContent("Protocol", value: record.network.uppercased())
-                    LabeledContent("Time") {
-                        Text(record.time, format: .dateTime.year().month().day().hour().minute().second())
-                    }
-                }
-                Section("Decision") {
-                    LabeledContent("Went", value: went)
-                    if let took = record.tookText { LabeledContent("Answered In", value: took) }
-                    if record.intercepted == true { LabeledContent("HTTPS", value: tr("Opened by Snake")) }
-                    LabeledContent("Policy", value: record.verdict.policyName ?? tr("None"))
-                    if let rule = record.verdict.rule, !rule.isEmpty {
-                        LabeledContent("Rule", value: rule)
-                    }
-                    if !record.verdict.tunnels.isEmpty {
-                        LabeledContent("Policy's Tunnels",
-                                       value: record.verdict.tunnels.map(model.tunnelName).joined(separator: tr(", then ")))
-                    }
-                    if let k = record.verdict.killSwitch {
-                        LabeledContent("Kill Switch", value: k ? tr("On") : tr("Off"))
-                    }
-                }
-                if let error = record.error, !error.isEmpty {
-                    Section("Problem") {
-                        Text(said(error)).foregroundStyle(.red)
-                    }
-                }
-                if !record.rules.isEmpty {
-                    Section {
-                        ForEach(record.rules) { rule in
-                            Button("Copy Rule for \(rule.subject)", systemImage: "doc.on.doc") {
-                                UIPasteboard.general.string = rule.text
-                            }
-                        }
-                    } header: {
-                        Text("Use in a Policy")
-                    } footer: {
-                        Text("Paste a copied rule into a policy’s rules.")
-                    }
-                }
-                if model.computer == nil {
-                    Section {
-                        Text("iOS does not tell which app made a connection, so none is shown.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                } else {
-                    Section("App") {
-                        LabeledContent("Name", value: record.app.shownName.isEmpty ? tr("Unknown") : record.app.shownName)
-                        if let path = record.app.path, !path.isEmpty { LabeledContent("Program", value: path) }
-                        if let pid = record.app.pid { LabeledContent("Process ID", value: String(pid)) }
-                    }
-                }
-            }
-            .textSelection(.enabled)
-            .navigationTitle(record.isLookup ? tr("Lookup") : tr("Connection"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            content.toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
         .presentationDetents([.medium, .large])
         .holdsNotices()
+    }
+}
+
+/// Everything the core noted about one connection.
+private struct RecordForm<Requests: View>: View {
+    @Environment(AppModel.self) private var model
+    let record: FlowRecord
+    let went: String
+    @ViewBuilder let requests: Requests
+
+    var body: some View {
+        Form {
+            Section(record.isLookup ? tr("Lookup") : tr("Connection")) {
+                if let name = record.name, !name.isEmpty {
+                    LabeledContent(record.isLookup ? tr("Name") : tr("Site"), value: name)
+                }
+                LabeledContent(record.isLookup ? tr("Server Asked") : tr("Address"), value: record.dst)
+                if let name = record.shownReverseName { LabeledContent("Reverse DNS Name", value: name) }
+                if let answers = record.answers, !answers.isEmpty {
+                    LabeledContent("Answer", value: answers.joined(separator: "\n"))
+                }
+                LabeledContent("Protocol", value: record.network.uppercased())
+                LabeledContent("Time") {
+                    Text(record.time, format: .dateTime.year().month().day().hour().minute().second())
+                }
+            }
+            Section("Decision") {
+                LabeledContent("Went", value: went)
+                if let took = record.tookText { LabeledContent("Answered In", value: took) }
+                if record.intercepted == true { LabeledContent("HTTPS", value: tr("Opened by Snake")) }
+                LabeledContent("Policy", value: record.verdict.policyName ?? tr("None"))
+                if let rule = record.verdict.rule, !rule.isEmpty {
+                    LabeledContent("Rule", value: rule)
+                }
+                if !record.verdict.tunnels.isEmpty {
+                    LabeledContent("Policy's Tunnels",
+                                   value: record.verdict.tunnels.map(model.tunnelName).joined(separator: tr(", then ")))
+                }
+                if let k = record.verdict.killSwitch {
+                    LabeledContent("Kill Switch", value: k ? tr("On") : tr("Off"))
+                }
+            }
+            requests
+            if let error = record.error, !error.isEmpty {
+                Section("Problem") {
+                    Text(said(error)).foregroundStyle(.red)
+                }
+            }
+            if !record.rules.isEmpty {
+                Section {
+                    ForEach(record.rules) { rule in
+                        Button("Copy Rule for \(rule.subject)", systemImage: "doc.on.doc") {
+                            UIPasteboard.general.string = rule.text
+                        }
+                    }
+                } header: {
+                    Text("Use in a Policy")
+                } footer: {
+                    Text("Paste a copied rule into a policy’s rules.")
+                }
+            }
+            if model.computer == nil {
+                Section {
+                    Text("iOS does not tell which app made a connection, so none is shown.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Section("App") {
+                    LabeledContent("Name", value: record.app.shownName.isEmpty ? tr("Unknown") : record.app.shownName)
+                    if let path = record.app.path, !path.isEmpty { LabeledContent("Program", value: path) }
+                    if let pid = record.app.pid { LabeledContent("Process ID", value: String(pid)) }
+                }
+            }
+        }
+        .textSelection(.enabled)
+        .navigationTitle(record.isLookup ? tr("Lookup") : tr("Connection"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
