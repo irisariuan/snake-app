@@ -40,6 +40,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -99,6 +100,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Runs again every two seconds while the page can be seen. */
 @Composable
@@ -134,7 +136,7 @@ internal fun ExtensionsPage(model: AppModel, config: Config, snackbar: SnackbarH
         Group {
             config.extensions.forEachIndexed { i, x ->
                 // Saved here, and not in the core yet: nothing is said of it.
-                val info = list.firstOrNull { it.name.equals(x.name, ignoreCase = true) && it.code == x.code }
+                val info = list.firstOrNull { it.code == x.code && ExtensionCode.key(it.name) == ExtensionCode.key(x.name) }
                 GroupItem(
                     index = i,
                     count = config.extensions.size,
@@ -244,9 +246,11 @@ private fun LazyListScope.shownLines(lines: List<ShownLine>) = items(lines) { l 
 @Composable
 internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: SnackbarHostState, onDone: () -> Unit) {
     val work = model.extensions
-    val scope = rememberCoroutineScope()
+    val gone = remember { AtomicBoolean() }
+    DisposableEffect(gone) { onDispose { gone.set(true) } }
     var shown by remember { mutableStateOf<ShownCode?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
+    var refusal by remember { mutableStateOf<String?>(null) }
     var onlyChanges by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(false) }
     // Counts the readings: the code can change while it is looked at.
@@ -258,7 +262,10 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
             work.check(s.code).error?.let { problem = tr("The code does not run yet. {0}", it) }
         }.onFailure { problem = it.reason }
     }
-    val lines = remember(shown, onlyChanges) { ShownLine.pieces(shown?.lines.orEmpty().filter { !onlyChanges || it.kind.isNotEmpty() }) }
+    val lines = remember(shown, onlyChanges) {
+        val only = onlyChanges && shown?.changed == true
+        ShownLine.pieces(shown?.lines.orEmpty().filter { !only || it.kind.isNotEmpty() })
+    }
 
     RowsPage(
         title = tr("Allow “{0}”?", name),
@@ -269,12 +276,21 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
                 enabled = shown != null && !asking,
                 onClick = {
                     val code = shown?.code ?: return@TextButton
-                    problem = null
                     asking = true
-                    scope.launch {
+                    // The model's: the answer counts also when this page is left.
+                    model.scope.launch {
                         val why = work.allow(name, code)
+                        if (gone.get()) {
+                            if (why != null) model.extensionRefused(name, why)
+                            return@launch
+                        }
                         if (why == null) return@launch onDone()
-                        problem = why
+                        // The code may be another one now. It is read again
+                        // from its top, where the reason is too.
+                        shown = null
+                        problem = null
+                        onlyChanges = false
+                        refusal = why
                         asking = false
                         turn++
                     }
@@ -284,6 +300,7 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
     ) {
         item {
             Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                refusal?.let { WarningLine(it) }
                 val s = shown
                 if (s != null) {
                     Text(
@@ -375,6 +392,7 @@ private fun ExtensionLog(model: AppModel, name: String, onClose: () -> Unit) {
 
 /** More characters than this are not put in a text box: it would hold up the page at each key. */
 private const val EDIT_MOST = 60_000
+private const val EDIT_MOST_LINES = 2_000
 
 /** Marks the line of an error. */
 private class BadLine(private val line: Int, private val color: Color) : VisualTransformation {
@@ -464,7 +482,7 @@ internal fun ExtensionEditor(model: AppModel, config: Config, name: String?, sna
                 draft.code,
             ) { draft = draft.copy(code = it) }
         }
-        if (draft.code.length > EDIT_MOST) {
+        if (remember(draft.code) { draft.code.length > EDIT_MOST || draft.code.count { it == '\n' } > EDIT_MOST_LINES }) {
             Note(tr("The code is too long to edit here. Open a file to replace it."))
         } else {
             val error = checked?.errorLine ?: 0
@@ -472,14 +490,15 @@ internal fun ExtensionEditor(model: AppModel, config: Config, name: String?, sna
             OutlinedTextField(
                 value = draft.code,
                 onValueChange = { draft = draft.copy(code = it) },
-                label = { Text(tr("Code")) },
+                label = { Text(tr("The code")) },
                 isError = error > 0,
                 minLines = 10,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 // Ascii: a keyboard then offers no words and changes no quotes.
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
                 visualTransformation = remember(error, mark) { if (error > 0) BadLine(error, mark) else VisualTransformation.None },
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                // A limit: a layout as high as thousands of lines cannot be made.
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(max = 480.dp),
             )
         }
         CheckResult(checked, checkProblem)
@@ -534,7 +553,7 @@ private fun ExtensionTry(model: AppModel, code: String, functions: List<String>,
     var requests by remember { mutableStateOf<List<Exchange>>(emptyList()) }
     var read by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
-    var picked by remember { mutableStateOf<Sample?>(null) }
+    var picked by rememberDraft<Sample?>(model.drafts, "extension.sample") { null }
     val connections = "connection" in functions
     val messages = "request" in functions || "answer" in functions
     LaunchedEffect(connections, messages) {

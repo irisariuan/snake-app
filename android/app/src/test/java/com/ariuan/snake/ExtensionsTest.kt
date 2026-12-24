@@ -41,6 +41,10 @@ class ExtensionsTest {
         assertEquals(listOf(ExtensionCode("work", "x")), sized.extensions)
         val new = (c.withExtension(ExtensionCode("cafe\u0301", "x"), null) as ExtensionSave.Changed).config
         assertEquals("caf\u00e9", new.extensions[1].name)
+        // As in the core: more numbers than 0 to 9, and an ı is no i.
+        for (good in listOf("work²", "partⅣ")) assertNull(good, ExtensionCode.nameProblem(good))
+        assertNotNull(ExtensionCode.nameProblem("a\uDB40\uDC2D"))
+        assertNull(new.copy(extensions = listOf(ExtensionCode("s\u0131ra", "x"))).extension("sira"))
         assertEquals(listOf("Work"), new.withoutExtension("CAF\u00c9").extensions.map { it.name })
     }
 
@@ -100,7 +104,9 @@ class ExtensionsTest {
         val answer = CompletableDeferred<String>()
         val off = """[{"name":"a","allowed":false,"code":"x","before":"w"}]"""
         var late: CompletableDeferred<String>? = null
+        val asked = java.util.concurrent.atomic.AtomicInteger()
         val work = ExtensionWork { method, _, body ->
+            if (method == "GET") asked.incrementAndGet()
             if (method == "GET") late?.await() ?: off else {
                 assertEquals("x", body?.getString("code"))
                 answer.await()
@@ -111,9 +117,9 @@ class ExtensionsTest {
         // A reading from before the change may not undo what is shown.
         late = CompletableDeferred()
         val reading = async { work.read() }
-        yield()
+        while (asked.get() < 2) yield()
         val change = async { work.allow("A", "x") }
-        yield()
+        while (!work.list.value[0].allowed) yield()
         assertTrue(work.list.value[0].allowed)
         late.complete(off)
         reading.await()

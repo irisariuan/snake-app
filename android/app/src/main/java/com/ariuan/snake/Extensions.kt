@@ -3,7 +3,9 @@ package com.ariuan.snake
 import org.json.JSONObject
 import java.text.Normalizer
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 
 // Extensions: scripts that a person wrote and that rules ask (snake-core
 // shared/extension, daemon/extensions.go). The code is in the settings;
@@ -49,16 +51,20 @@ data class ExtensionCode(val name: String, val code: String, val rest: Map<Strin
 
         """.trimIndent()
 
-        private const val SIGNS = "._-"
+        // As snake-core shared/match CheckExtensionName.
+        private fun begins(c: Int): Boolean =
+            Character.isLetterOrDigit(c) || Character.getType(c).toByte().let { it == Character.LETTER_NUMBER || it == Character.OTHER_NUMBER }
 
-        /** As snake-core shared/match CheckExtensionName. */
-        private fun fits(c: Int): Boolean = Character.isLetterOrDigit(c) || c.toChar() in SIGNS ||
+        private fun fits(c: Int): Boolean = begins(c) || c == '.'.code || c == '_'.code || c == '-'.code ||
             Character.getType(c).toByte().let { it == Character.NON_SPACING_MARK || it == Character.COMBINING_SPACING_MARK || it == Character.ENCLOSING_MARK }
+
+        /** Names with the same key are the same name, as the core compares them: letter by letter. */
+        internal fun key(name: String): String = buildString { name.codePoints().forEach { appendCodePoint(Character.toLowerCase(it)) } }
 
         /** Why a name cannot be (null: it can). */
         fun nameProblem(name: String): String? = when {
             name.isEmpty() -> tr("Give the extension a name.")
-            !name.codePoints().allMatch(::fits) || !Character.isLetterOrDigit(name.codePointAt(0)) ->
+            !name.codePoints().allMatch(::fits) || !begins(name.codePointAt(0)) ->
                 tr("The name can have only letters, digits, dots, - and _, and begins with a letter or digit.")
             name.toByteArray().size > 64 -> tr("The name is too long.")
             else -> null
@@ -73,7 +79,7 @@ data class ExtensionCode(val name: String, val code: String, val rest: Map<Strin
             val out = StringBuilder()
             for (c in stem.codePoints()) {
                 val s = if (fits(c)) String(Character.toChars(c)) else "-"
-                if (out.isEmpty() && !Character.isLetterOrDigit(s.codePointAt(0))) continue
+                if (out.isEmpty() && !begins(s.codePointAt(0))) continue
                 if (out.toString().toByteArray().size + s.toByteArray().size > 64) break
                 out.append(s)
             }
@@ -220,7 +226,7 @@ data class ExtensionTrial(
 }
 
 /** Names are the same in upper and lower case. */
-fun Config.extension(name: String): ExtensionCode? = extensions.firstOrNull { it.name.equals(name, ignoreCase = true) }
+fun Config.extension(name: String): ExtensionCode? = ExtensionCode.key(name).let { k -> extensions.firstOrNull { ExtensionCode.key(it.name) == k } }
 
 /** The policies whose rules name an extension. */
 fun Config.policiesAsking(name: String): List<Policy> {
@@ -259,7 +265,7 @@ fun Config.withExtension(typed: ExtensionCode, old: String?): ExtensionSave {
     val was = old?.let(::extension)
     val other = extension(it.name)
     if (other != null && other !== was) return ExtensionSave.Refused(tr("There is another extension with this name."))
-    if (was != null && !was.name.equals(it.name, ignoreCase = true)) {
+    if (was != null && ExtensionCode.key(was.name) != ExtensionCode.key(it.name)) {
         policiesAsking(was.name).firstOrNull()?.let { p ->
             return ExtensionSave.Refused(tr("The policy \u201c{0}\u201d uses this extension by its name, so the name has to stay.", p.name))
         }
@@ -267,11 +273,12 @@ fun Config.withExtension(typed: ExtensionCode, old: String?): ExtensionSave {
     return ExtensionSave.Changed(copy(extensions = if (was == null) extensions + it else extensions.map { x -> if (x === was) it else x }))
 }
 
-fun Config.withoutExtension(name: String): Config = copy(extensions = extensions.filter { !it.name.equals(name, ignoreCase = true) })
+fun Config.withoutExtension(name: String): Config = ExtensionCode.key(name).let { k -> copy(extensions = extensions.filter { ExtensionCode.key(it.name) != k }) }
 
 /**
  * What the core says of the extensions, beside the settings; read while a
- * page shows them. call asks /v1/extensions. Main thread only.
+ * page shows them. call asks /v1/extensions. Main thread only; the answers
+ * hold all the code, so they are read on another one.
  */
 class ExtensionWork(private val call: suspend (method: String, path: String, body: JSONObject?) -> String) {
     val list = MutableStateFlow<List<ExtensionInfo>>(emptyList())
@@ -285,25 +292,29 @@ class ExtensionWork(private val call: suspend (method: String, path: String, bod
 
     suspend fun read() {
         val mine = turn
-        outcomeOf { ExtensionInfo.list(call("GET", "", null)) }.onSuccess {
+        outcomeOf { parsed(ExtensionInfo::list) { call("GET", "", null) } }.onSuccess {
             if (waiting > 0 || mine != turn) return
             list.value = it
             problem.value = null
         }.onFailure { if (waiting == 0 && mine == turn) problem.value = it.reason }
     }
 
+    private suspend fun <T> parsed(read: (String) -> T, answer: suspend () -> String): T = withContext(Dispatchers.Default) { read(answer()) }
+
     private fun place(name: String) = "/" + pathPart(name)
 
-    suspend fun code(name: String): ShownCode = ShownCode.parse(call("GET", place(name) + "/lines", null))
+    suspend fun code(name: String): ShownCode = parsed(ShownCode::parse) { call("GET", place(name) + "/lines", null) }
 
     /** Lets it run with this code, or not any more (null). Shown at once; answers why it was refused, and it is then as before. */
     suspend fun allow(name: String, code: String?): String? {
         val was = list.value
         turn++
         waiting++
-        list.value = was.map { if (it.name.equals(name, ignoreCase = true)) it.copy(allowed = code != null, changed = code == null && it.changed) else it }
+        list.value = was.map { if (ExtensionCode.key(it.name) == ExtensionCode.key(name)) it.copy(allowed = code != null, changed = code == null && it.changed) else it }
         val got = try {
-            outcomeOf { ExtensionInfo.list(if (code != null) call("POST", place(name) + "/allow", JSONObject().put("code", code)) else call("DELETE", place(name) + "/allow", null)) }
+            outcomeOf {
+                parsed(ExtensionInfo::list) { if (code != null) call("POST", place(name) + "/allow", JSONObject().put("code", code)) else call("DELETE", place(name) + "/allow", null) }
+            }
         } finally {
             waiting--
             turn++
@@ -312,14 +323,15 @@ class ExtensionWork(private val call: suspend (method: String, path: String, bod
         return got.exceptionOrNull()?.reason
     }
 
-    suspend fun log(name: String): List<ExtensionLogLine> = ExtensionLogLine.list(call("GET", place(name) + "/log", null))
+    suspend fun log(name: String): List<ExtensionLogLine> = parsed(ExtensionLogLine::list) { call("GET", place(name) + "/log", null) }
+
     suspend fun clearLog(name: String) {
         call("DELETE", place(name) + "/log", null)
     }
 
     /** Runs the code once, without asking its functions anything. */
-    suspend fun check(code: String): ExtensionTrial = ExtensionTrial.parse(call("POST", "/check", JSONObject().put("code", code)))
+    suspend fun check(code: String): ExtensionTrial = parsed(ExtensionTrial::parse) { call("POST", "/check", JSONObject().put("code", code)) }
 
     /** Asks code about something that was there (ExtensionTrial.question). It has no effect. */
-    suspend fun trial(question: JSONObject): ExtensionTrial = ExtensionTrial.parse(call("POST", "/try", question))
+    suspend fun trial(question: JSONObject): ExtensionTrial = parsed(ExtensionTrial::parse) { call("POST", "/try", question) }
 }

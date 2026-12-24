@@ -3059,7 +3059,9 @@
   "Asking the code…": "코드에 묻는 중…",
   "Scripts of your own that rules can ask": "규칙이 물어볼 수 있는 내 스크립트",
   "1 extension": "확장 기능 1개",
-  "{0} extensions": "확장 기능 {0}개"
+  "{0} extensions": "확장 기능 {0}개",
+  "The code": "코드",
+  "Could not allow the extension “{0}”": "확장 기능 ‘{0}’을(를) 허용할 수 없습니다"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
