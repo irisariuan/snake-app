@@ -97,6 +97,8 @@ import Testing
         #expect(r.lines.map(\.kind) == ["site", "site", "site"] && r.errors == 1)
         #expect(RuleCheck.local("dr", mode: .intercept, cursor: 2).completion?.items.map(\.text) == ["drop:"])
         #expect(RuleCheck.local("drop[in=u", mode: .intercept, cursor: 9).completion?.items.map(\.text) == ["upload"])
+        #expect(RuleCheck.local("sl", mode: .intercept, cursor: 2).completion?.items.map(\.text) == ["slow:"])
+        #expect(RuleCheck.local("slow[", mode: .intercept, cursor: 5).completion?.items.map(\.text) == ["delay=", "speed=", "method=", "status="])
     }
 
     @Test func rules() {
