@@ -4,30 +4,23 @@ import Testing
 
 @MainActor @Suite struct Withins {
     /// Work that answers in time gives its own answer, without the wait.
-    @Test func workInTimeGivesItsAnswer() async {
-        let clock = ContinuousClock()
-        let start = clock.now
-        let answer = await within(seconds: 5, late: "late") { "done" }
-        #expect(answer == "done")
-        #expect(clock.now - start < .seconds(4))
+    @Test(.timeLimit(.minutes(1))) func workInTimeGivesItsAnswer() async {
+        #expect(await within(seconds: 3600, late: "late") { "done" } == "done")
     }
 
     /// Work that takes too long is not waited for; its answer, when it
     /// comes after all, is dropped (and answers nobody a second time).
-    @Test func lateWorkIsNotWaitedFor() async {
-        let ended = Ended()
+    @Test(.timeLimit(.minutes(1))) func lateWorkIsNotWaitedFor() async {
+        let held = Gate(), ended = Gate()
         let answer = await within(seconds: 0.05, late: "late") {
-            try? await Task.sleep(for: .seconds(1))
-            ended.isSet = true
+            await held.wait()
+            defer { ended.open() }
             return "done"
         }
         #expect(answer == "late")
-        #expect(!ended.isSet)
-        try? await Task.sleep(for: .seconds(2))
-        #expect(ended.isSet)
+        held.open()
+        await ended.wait()
+        // The dropped answer is given behind it, on the same thread.
+        await Task { @MainActor in }.value
     }
-}
-
-@MainActor private final class Ended {
-    var isSet = false
 }

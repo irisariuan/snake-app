@@ -13,8 +13,8 @@ private final class FakeModel: ActionModel {
     var tunnelStates: [String] = []
     var restarted: [String] = []
     var restartSays = FakeModel.down("restarting")
-    /// How long a save takes, and whether it is written before that.
-    var slow: Duration?
+    /// What a save waits for, and whether it is written before that.
+    var held: Gate?
     var writesFirst = true
 
     init(routing: Bool = true, extra: String = "") {
@@ -53,9 +53,9 @@ private final class FakeModel: ActionModel {
         var c = config
         try edit(&c)
         saves += 1
-        if let slow {
+        if let held {
             if writesFirst { config = c }
-            try? await Task.sleep(for: slow)
+            await held.wait()
         }
         if let refusal { return refusal }
         config = c
@@ -224,12 +224,14 @@ private final class FakeModel: ActionModel {
 
     @Test func aSlowSaveThatWasWrittenIsDone() async throws {
         let m = FakeModel()
-        m.slow = .seconds(2)
+        let held = Gate()
+        defer { held.open() }
+        m.held = held
         let done = try await m.switchPolicy("1/Work", to: .off, seconds: 0.05)
         #expect(!done.on && done.connecting)
         #expect(m.config.policies[0].enabled == false)
         let lost = FakeModel()
-        (lost.slow, lost.writesFirst) = (.seconds(2), false)
+        (lost.held, lost.writesFirst) = (held, false)
         await #expect(throws: ActionError("This may not have been saved.")) {
             try await lost.switchPolicy("1/Work", to: .off, seconds: 0.05)
         }
@@ -243,7 +245,7 @@ private final class FakeModel: ActionModel {
     @Test func waitsUntilTheTunnelIsBack() async throws {
         let m = FakeModel()
         m.tunnelStates = [FakeModel.up, FakeModel.down("restarting"), FakeModel.down("starting"), FakeModel.up]
-        let end = try await m.reconnect(tunnel: "tokyo", seconds: 5, look: 0.01)
+        let end = try await m.reconnect(tunnel: "tokyo", seconds: 5, clock: WaitingClock())
         #expect(end.yes && end.text == "“Tokyo” is connected again.")
         #expect(m.restarted == ["tokyo"])
     }
@@ -251,23 +253,23 @@ private final class FakeModel: ActionModel {
     @Test func theOldSessionIsNotTakenForTheNewOne() async throws {
         let m = FakeModel()
         (m.tunnelStates, m.restartSays) = ([FakeModel.up], FakeModel.up)
-        #expect(try await m.reconnect(tunnel: "tokyo", seconds: 0.1, look: 0.01).yes == false)
+        #expect(try await m.reconnect(tunnel: "tokyo", seconds: 5, clock: WaitingClock()).yes == false)
         // Its restart was so quick that no reading saw it closed.
         let quick = FakeModel()
         (quick.tunnelStates, quick.restartSays) = ([FakeModel.up, FakeModel.up, FakeModel.again], FakeModel.up)
-        #expect(try await quick.reconnect(tunnel: "tokyo", seconds: 5, look: 0.01).yes)
+        #expect(try await quick.reconnect(tunnel: "tokyo", seconds: 5, clock: WaitingClock()).yes)
     }
 
     @Test func saysHowASlowOrBrokenTunnelEnded() async throws {
         for word in ["restarting", "starting"] {
             let slow = FakeModel()
             slow.tunnelStates = [FakeModel.down(word)]
-            #expect(try await slow.reconnect(tunnel: "tokyo", seconds: 0.05, look: 0.01).yes == false)
+            #expect(try await slow.reconnect(tunnel: "tokyo", seconds: 5, clock: WaitingClock()).yes == false)
         }
         let broken = FakeModel()
         broken.tunnelStates = [FakeModel.down("no answer")]
         await #expect(throws: ActionError("“Tokyo” did not connect: no answer")) {
-            try await broken.reconnect(tunnel: "tokyo", seconds: 0.05, look: 0.01)
+            try await broken.reconnect(tunnel: "tokyo", seconds: 5, clock: WaitingClock())
         }
         let off = FakeModel(routing: false)
         await #expect(throws: ActionError.self) { try await off.reconnect(tunnel: "tokyo") }
