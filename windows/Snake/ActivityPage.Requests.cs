@@ -186,6 +186,7 @@ public sealed partial class ActivityPage
     private StackPanel RequestDetails(Exchange e, FlowRecord? line)
     {
         var panel = new StackPanel { Spacing = 10 };
+        var read = false; // e is more than the list's
         void Fill()
         {
             panel.Children.Clear();
@@ -203,6 +204,7 @@ public sealed partial class ActivityPage
             if (line is not null) Line(Tr.T("Policy"), line.Verdict.Matched ? line.Verdict.PolicyName : Tr.T("None matched"));
             panel.Children.Add(grid);
             if (line is not null) panel.Children.Add(Ui.Button(Tr.T("Show the connection"), null, () => GoTo(KeyOf(line))));
+            if (read) foreach (var why in e.Missing) panel.Children.Add(Ui.Note(why));
             panel.Children.Add(new ExchangeContents(e));
         }
         Fill();
@@ -213,7 +215,11 @@ public sealed partial class ActivityPage
             looking = true;
             do
             {
-                try { e = await Model.Helper.ExchangeAsync(e.Id); }
+                try
+                {
+                    e = await Model.Helper.ExchangeAsync(e.Id);
+                    read = true;
+                }
                 catch (Exception x)
                 {
                     panel.Children.Add(Ui.Info(InfoBarSeverity.Error, "", Model.Said(x)));

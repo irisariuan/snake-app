@@ -83,6 +83,8 @@ public struct ExchangeForm<Connection: View>: View {
     private let helper: any HelperAPI
     @State private var exchange: Exchange
     @State private var problem: String?
+    /// `exchange` is more than the list's.
+    @State private var read = false
     /// Contents are kept: once they are not, the ones shown go too.
     private let kept: Bool
     private let connection: Connection
@@ -116,6 +118,9 @@ public struct ExchangeForm<Connection: View>: View {
                     }
                 }
             }
+            if read, !exchange.missing.isEmpty {
+                Section { ForEach(exchange.missing, id: \.self) { Text($0).foregroundStyle(.secondary) } }
+            }
             ExchangeContents(exchange: exchange)
             Complaint(problem.map { said($0) })
             connection
@@ -126,6 +131,7 @@ public struct ExchangeForm<Connection: View>: View {
             repeat {
                 do {
                     exchange = try await helper.exchange(exchange.id)
+                    read = true
                 } catch {
                     guard !Task.isCancelled else { return }
                     problem = error.localizedDescription

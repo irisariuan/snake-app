@@ -148,20 +148,21 @@ struct PolicyEditor: View {
                     inProfiles = c.profiles(using: policy.id)
                 }
             }
+            // Below the title bar, which is too narrow for five parts: their
+            // names were cut off there.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Picker("Part", selection: $tab) {
+                    ForEach(tabs, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                .background(.bar)
+            }
             .navigationTitle(isNew ? tr("New Policy") : tr("Policy"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                // The parts sit in the title bar as one segmented control
-                // (HIG: segmented controls switch views in a toolbar).
-                ToolbarItem(placement: .principal) {
-                    Picker("Part", selection: $tab) {
-                        ForEach(tabs, id: \.self) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                }
-                // Symbol buttons (✕ and ✓, iOS 26 button roles) leave the
-                // title bar's width to the parts, so no label is cut off.
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                 }

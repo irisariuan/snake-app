@@ -2837,6 +2837,8 @@
   "The requests to these sites are in Activity, with Live traffic switched on there.": "发往这些网站的请求显示在“活动”中，请在那里打开“实时流量”。",
   "Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords.": "此页面打开期间，显示 Snake 从现在起打开的连接中的请求，以及每个正文的开头。它们只保存在内存中，可能包含密码。",
   "The Snake that runs the policies is older and cannot show requests here. Update it first.": "运行策略的 Snake 版本较旧，无法在此显示请求。请先更新它。",
+  "Snake blocked this request, so there is no answer from the site.": "Snake 拦截了此请求，因此没有来自网站的应答。",
+  "Its headers and bodies were not kept. Switch live traffic on before the request is made.": "未保留它的标头和正文。请在发出请求之前开启实时流量。",
   "Requests can be seen while Snake is on.": "Snake 开启时才能看到请求。",
   "Clear the requests": "清除请求",
   "“{0}” is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes.": "“{0}”是新增在策略列表末尾的策略。它用于其他策略都不接管的连接，不会改变任何流量的去向。"
