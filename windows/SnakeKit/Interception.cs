@@ -1,6 +1,7 @@
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace SnakeKit;
 
@@ -156,6 +157,12 @@ public static class PolicySites
     public static bool SameSites(this Policy a, Policy b) => a.Mitm.SequenceEqual(b.Mitm) && a.MitmHeld == true == (b.MitmHeld == true);
 
     public static bool HasSites(this Policy p) => p.Mitm.Exists(l => !l.StartsWith('#'));
+
+    /// The redirect: rules of a policy, those in its rule lists too. With a yes to its MITM rules
+    /// Snake shows where these lead under the old name.
+    public static List<string> Redirects(this ClientConfig c, Policy p) =>
+        [.. p.Domains.Concat(p.Lists.SelectMany(n => c.RuleLists.Find(l => l.Name == n)?.Domains ?? []))
+            .Where(l => Regex.IsMatch(l, @"redirect\s*[:\[]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))];
 
     /// It names no traffic: its MITM rules count for the connections that no policy takes.
     public static bool TakesNothing(this Policy p) =>

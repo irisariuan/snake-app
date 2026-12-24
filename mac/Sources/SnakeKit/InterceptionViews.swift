@@ -33,13 +33,16 @@ public struct PolicySitesTab<Editor: View>: View {
     private let takesNothing: Bool
     /// This is about another computer, which takes this only from itself.
     private let elsewhere: Bool
+    /// The policy's redirect: rules (ClientConfig.redirects).
+    private let redirects: [String]
     private let editor: () -> Editor
 
-    public init(host: any FollowHost, policy: Binding<Policy>, takesNothing: Bool, elsewhere: Bool, @ViewBuilder editor: @escaping () -> Editor) {
+    public init(host: any FollowHost, policy: Binding<Policy>, takesNothing: Bool, elsewhere: Bool, redirects: [String], @ViewBuilder editor: @escaping () -> Editor) {
         self.host = host
         _policy = policy
         self.takesNothing = takesNothing
         self.elsewhere = elsewhere
+        self.redirects = redirects
         self.editor = editor
     }
 
@@ -49,6 +52,10 @@ public struct PolicySitesTab<Editor: View>: View {
         if policy.mitmHeld == true {
             Section {
                 Label(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."), systemImage: "hand.raised")
+                if !redirects.isEmpty {
+                    Text(tr("This policy also leads sites elsewhere. Once you say yes, Snake shows the other site under the old site’s name, with its own certificate."))
+                    Text(verbatim: redirects.map(\.escapingControls).joined(separator: "\n")).monospaced()
+                }
                 Button("Use These Rules Here") { policy.mitmHeld = nil }
                     .disabled(elsewhere)
             }

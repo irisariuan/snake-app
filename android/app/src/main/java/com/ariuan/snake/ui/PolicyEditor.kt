@@ -83,12 +83,14 @@ import com.ariuan.snake.Rule
 import com.ariuan.snake.RuleKind
 import com.ariuan.snake.Status
 import com.ariuan.snake.appRule
+import com.ariuan.snake.controlsShown
 import com.ariuan.snake.countries
 import com.ariuan.snake.countryName
 import com.ariuan.snake.keepingOwn
 import com.ariuan.snake.mayEdit
 import com.ariuan.snake.packageOfRule
 import com.ariuan.snake.followedRouter
+import com.ariuan.snake.redirects
 import com.ariuan.snake.sameOnRouter
 import com.ariuan.snake.savingOwn
 import com.ariuan.snake.Problem
@@ -307,6 +309,11 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     val locked = LocalLocked.current
     if (p.mitmHeld) {
         WarningLine(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."))
+        val led = config.redirects(p)
+        if (led.isNotEmpty()) {
+            WarningLine(tr("This policy also leads sites elsewhere. Once you say yes, Snake shows the other site under the old site’s name, with its own certificate."))
+            led.forEach { Note(it.controlsShown()) }
+        }
         OutlinedButton(enabled = !locked, onClick = { set(p.copy(mitmHeld = false)) }) { Text(tr("Use these rules here")) }
     }
     if (!known) {
@@ -528,7 +535,7 @@ private fun RulesTab(
         if (knowsDrop) tr("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.") else olderText(),
     )
     Note(tr("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com."))
-    Note(tr("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name."))
+    Note(tr("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name, or the old site in the MITM tab with HTTPS interception on: then Snake gives its own."))
     Note(tr("To show another site in the browser instead, write redirect[mode=browser]:old.example.com;to:new.example.com. Secure pages (https) need HTTPS interception to be on for the old site."))
     Note(tr("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone."))
 
