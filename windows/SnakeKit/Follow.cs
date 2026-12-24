@@ -6,11 +6,12 @@ namespace SnakeKit;
 // Following a router (snake-core daemon/follow.go): a profile of this
 // computer has the policies of a saved router that apply to it, also away
 // from home, and goes along with their changes. The router's owner allows it
-// on the router's page. What is the router's is marked "from"; the switches,
-// the folder and the place in the list are the person's. The same as
+// on the router's page. What is the router's is marked "from", also the
+// folder its policies are in, which holds nothing else; the switches and the
+// place of that folder are the person's. The same as
 // mac/Sources/SnakeKit/Follow.swift.
 
-/// Where a policy, a profile or a rule list comes from.
+/// Where a policy, a profile, a folder or a rule list comes from.
 public sealed class Origin
 {
     /// The saved router's key.
@@ -81,11 +82,21 @@ public sealed class FollowDetail
         [JsonPropertyName("kill_forced")] public bool? KillForced { get; set; }
     }
 
+    /// A policy of the router that is left out here, as the person made it
+    /// their own.
+    public sealed class OwnPolicy
+    {
+        /// Its number at the router.
+        [JsonPropertyName("id")] public int Id { get; set; }
+        [JsonPropertyName("name")] public string Name { get; set; } = "";
+    }
+
     [JsonPropertyName("router")] public string Router { get; set; } = "";
     /// How many of the router's policies are for other devices.
     [JsonPropertyName("others")] public int? Others { get; set; }
     [JsonPropertyName("tunnels")] public List<Tunnel> Tunnels { get; set => field = value ?? []; } = [];
     [JsonPropertyName("policies")] public List<PolicyNotes> Policies { get; set => field = value ?? []; } = [];
+    [JsonPropertyName("own")] public List<OwnPolicy> Own { get; set => field = value ?? []; } = [];
 
     /// The choices to send: those that are not automatic.
     [JsonIgnore] public Dictionary<string, string> Choices => Tunnels.Where(t => t.Choice.Length > 0).ToDictionary(t => t.Id, t => t.Choice);
@@ -123,6 +134,71 @@ public static class Following
 
     public static List<Policy> PoliciesFrom(this ClientConfig c, string router) => c.Policies.FindAll(p => p.From?.Router == router);
 
+    /// The router whose policies the folder holds; null: an ordinary folder.
+    public static RouterLink? FollowedRouter(this ClientConfig c, string? folder) =>
+        c.Folders.Find(f => f.Name == folder)?.From is { } from ? c.Routers.Find(r => r.Key == from.Router) : null;
+
+    /// Shows a followed policy as the person's own, as the helper will make
+    /// it: in the same profiles, next to the router's folder, with lists of
+    /// its own (snake-core daemon/followfit.go makeOwn).
+    public static void MakeOwn(this ClientConfig c, int id, bool keep)
+    {
+        var i = c.Policies.FindIndex(p => p.Id == id);
+        if (i < 0 || c.Policies[i].From is not { Router: var router }) return;
+        var p = c.Policies[i].Copy();
+        var holder = c.Folders.Find(f => f.Name == p.Folder);
+        p.From = null;
+        p.Extra?.Remove("uid");
+        if (holder?.From is not null) p.Folder = holder.Parent;
+        if (keep) p.Id = c.NextPolicyId();
+        var off = holder?.Off == true;
+        foreach (var x in c.Profiles)
+        {
+            var on = x.Policies.IndexOf(id);
+            if (on < 0) continue;
+            if (off) x.Policies.RemoveAt(on);
+            else x.Policies[on] = p.Id;
+        }
+        if (off) p.Enabled = false;
+        var named = p.Lists;
+        p.Lists = named.ConvertAll(c.OwnList);
+        // Not between the router's: in front of them, or behind them when it
+        // was the last, or takes all traffic and was not the first.
+        var first = c.Policies.FindIndex(x => x.From?.Router == router);
+        var last = c.Policies.FindLastIndex(x => x.From?.Router == router);
+        var to = i > first && (i == last || p.AllTraffic == true) ? last + 1 : first;
+        c.Policies.Insert(to, p);
+        var at = to <= i ? i + 1 : i;
+        if (keep)
+        {
+            c.Policies[at].Enabled = false;
+            return;
+        }
+        c.Policies.RemoveAt(at);
+        // A list that no policy of the router uses now goes, or is the
+        // person's when a policy of theirs uses it.
+        foreach (var l in c.RuleLists.Where(l => l.From is not null && named.Contains(l.Name)).ToList())
+        {
+            var users = c.PoliciesWithList(l.Name);
+            if (users.Count == 0) c.RuleLists.Remove(l);
+            else if (users.All(x => x.From is null)) l.From = null;
+        }
+    }
+
+    /// The person's list that says the same as a router's: it does not
+    /// change with the router.
+    private static string OwnList(this ClientConfig c, string name)
+    {
+        if (c.FindList(name) is not { From: not null } l) return name;
+        if (c.RuleLists.Find(x => x.From is null && x.Domains.SequenceEqual(l.Domains) && x.Asns.SequenceEqual(l.Asns) && x.Cidrs.SequenceEqual(l.Cidrs)) is { } same) return same.Name;
+        var n = 2;
+        while (c.RuleLists.Any(x => x.Name.Equals($"{name} {n}", StringComparison.OrdinalIgnoreCase))) n++;
+        var own = Json.Read<RuleList>(Json.Write(l));
+        (own.Name, own.From) = ($"{name} {n}", null);
+        c.RuleLists.Add(own);
+        return own.Name;
+    }
+
     /// Following ended. remove: what was the router's goes; else it stays
     /// as the person's own.
     public static void StopFollowing(this ClientConfig c, string router, bool remove)
@@ -132,12 +208,14 @@ public static class Following
             foreach (var p in c.Policies.Where(p => p.From?.Router == router)) p.From = null;
             foreach (var p in c.Profiles.Where(p => p.From?.Router == router)) p.From = null;
             foreach (var l in c.RuleLists.Where(l => l.From?.Router == router)) l.From = null;
+            foreach (var f in c.Folders.Where(f => f.From?.Router == router)) f.From = null;
             return;
         }
         var gone = c.PoliciesFrom(router).Select(p => p.Id).ToHashSet();
         foreach (var id in c.Profiles.Where(p => p.From?.Router == router).Select(p => p.Id).ToList()) c.RemoveProfile(id);
         c.Policies.RemoveAll(p => gone.Contains(p.Id));
         foreach (var p in c.Profiles) p.Policies.RemoveAll(gone.Contains);
+        c.Folders.RemoveAll(f => f.From?.Router == router);
         c.RuleLists.RemoveAll(l => l.From?.Router == router && c.PoliciesWithList(l.Name).Count == 0);
     }
 
@@ -188,6 +266,12 @@ public partial interface IHelperApi
     Task<HelperStatus> FollowTunnelsAsync(string router, Dictionary<string, string> tunnels, CancellationToken ct = default);
     /// Changes a followed policy on its router (was: as it was read here).
     Task<HelperStatus> EditFollowedAsync(Policy was, Policy policy, CancellationToken ct = default);
+    /// Makes a followed policy the person's own, instead of the router's or
+    /// (keep) beside it.
+    Task<HelperStatus> MakeOwnAsync(int id, bool keep, CancellationToken ct = default);
+    /// Has a policy that was made the person's own follow the router again.
+    /// id: its number at the router.
+    Task<HelperStatus> BringBackAsync(string router, int id, CancellationToken ct = default);
 }
 
 public sealed partial class HelperClient
@@ -210,4 +294,10 @@ public sealed partial class HelperClient
 
     public Task<HelperStatus> EditFollowedAsync(Policy was, Policy policy, CancellationToken ct = default) =>
         Known(Call<HelperStatus>(HttpMethod.Post, "/v1/follow/edit", Json.Write(new Dictionary<string, Policy> { ["base"] = was, ["policy"] = policy }), 90, ct), OlderFollow);
+
+    public Task<HelperStatus> MakeOwnAsync(int id, bool keep, CancellationToken ct = default) =>
+        Known(Call<HelperStatus>(HttpMethod.Post, "/v1/follow/own", Json.Write(new { id, keep }), 90, ct), OlderFollow);
+
+    public Task<HelperStatus> BringBackAsync(string router, int id, CancellationToken ct = default) =>
+        Known(Call<HelperStatus>(HttpMethod.Post, "/v1/follow/back", Json.Write(new { router, id }), 90, ct), OlderFollow);
 }

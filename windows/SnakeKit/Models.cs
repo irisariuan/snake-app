@@ -157,6 +157,9 @@ public sealed class Folder : Settings
     /// For a folder with no policies in it (at any depth): how many
     /// policies come before it in the list, which places it.
     [JsonPropertyName("at")] public int? At { get; set; }
+    /// The folder of the policies that follow a router: it holds those and
+    /// nothing else (Follow.cs).
+    [JsonPropertyName("from")] public Origin? From { get; set; }
 }
 
 public sealed class Tunnel

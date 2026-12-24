@@ -121,6 +121,92 @@ public class FollowTests
         Assert.Equal("new.example", p.Domains[^1]);
     }
 
+    /// The router's folder holds its policies and nothing else, and moves as a whole.
+    [Fact]
+    public void TheFolderIsTheRouters()
+    {
+        ClientConfig New() => Json.Read<ClientConfig>("""
+            {"version":1,"mode":"isolated","routers":[{"key":"k","name":"Flat"}],
+             "folders":[{"name":"Flat","from":{"router":"k"}},{"name":"Mine"}],
+             "policies":[{"id":1,"name":"A","folder":"Flat","from":{"router":"k","id":7}},{"id":2,"name":"B","folder":"Flat","from":{"router":"k","id":8}},{"id":3,"name":"C"}]}
+            """);
+        var c = New();
+        Assert.Contains("\"from\":{\"router\":\"k\"}", Json.Write(c.Folders[0]));
+        Assert.Equal("k", c.FollowedRouter("Flat")!.Key);
+        Assert.Null(c.FollowedRouter("Mine"));
+        Assert.Equal(["Mine"], c.OpenFolders());
+        Assert.Equal(["Mine"], c.ParentChoices(null));
+        var b = ListRow.OfPolicy(2);
+        Assert.False(c.CanStep(b, -1) || c.CanStep(b, 1) || c.Move(b, null, 0) || c.Move(ListRow.OfPolicy(3), "Flat", 0) || c.PutFolder("Mine", "Flat"));
+        // One up goes from behind the folder to in front of it.
+        Assert.True(c.Step(ListRow.OfPolicy(3), -1));
+        Assert.Equal([3, 1, 2], c.Policies.Select(p => p.Id));
+        Assert.Null(c.Policies[0].Folder);
+        Assert.True(c.Step(ListRow.OfPolicy(3), 1));
+        Assert.Equal([1, 2, 3], c.Policies.Select(p => p.Id));
+        // A drag finds no place in it, and none between its rows.
+        var t = new PolicyTree(c);
+        var boxes = t.Shown().Select((r, n) => new RowBox(r.Row, r.Depth, n * 10, n * 10 + 10)).ToList();
+        for (var y = -5.0; y < 60; y++)
+        {
+            Assert.Null(t.Plan(b, boxes, y));
+            Assert.NotEqual("Flat", t.Plan(ListRow.OfPolicy(3), boxes, y)?.Folder);
+        }
+        Assert.Null(t.Plan(ListRow.OfPolicy(3), boxes, 20));
+        Assert.True(c.PutFolder("Flat", "Mine"));
+        var kept = New();
+        kept.StopFollowing("k", remove: false);
+        Assert.True(kept.Folders.Count == 2 && kept.Folders.All(f => f.From is null));
+        var gone = New();
+        gone.StopFollowing("k", remove: true);
+        Assert.Equal("Mine", Assert.Single(gone.Folders).Name);
+    }
+
+    [Fact]
+    public void APolicyBecomesTheirOwn()
+    {
+        ClientConfig New() => Json.Read<ClientConfig>("""
+            {"version":1,"mode":"isolated","routers":[{"key":"k","name":"Flat"}],"profile_switches":true,
+             "folders":[{"name":"Flat","parent":"Out","from":{"router":"k"}},{"name":"Out"}],
+             "rule_lists":[{"name":"L","domains":["v.example"],"from":{"router":"k","name":"V"}}],
+             "policies":[{"id":9,"name":"Mine"},{"id":1,"name":"A","folder":"Flat","from":{"router":"k","id":7}},
+                         {"id":2,"name":"B","enabled":true,"folder":"Flat","lists":["L"],"from":{"router":"k","id":8}},{"id":3,"name":"C","folder":"Flat","from":{"router":"k","id":9}}],
+             "profiles":[{"id":1,"name":"Flat","policies":[1,2,3],"from":{"router":"k"}}]}
+            """);
+        ClientConfig Made(int id, bool keep, Action<ClientConfig>? first = null)
+        {
+            var c = New();
+            first?.Invoke(c);
+            c.MakeOwn(id, keep);
+            return c;
+        }
+        var one = Made(2, false);
+        Assert.Equal([9, 2, 1, 3], one.Policies.Select(p => p.Id));
+        Assert.True(one.Policies[1] is { Folder: "Out", From: null, Enabled: true, Lists: ["L 2"] });
+        Assert.Equal(["L 2"], one.RuleLists.Select(l => l.Name));
+        Assert.Equal([1, 2, 3], one.Profiles[0].Policies);
+        Assert.Equal([9, 1, 2, 3], Made(1, false).Policies.Select(p => p.Id));
+        Assert.Equal([9, 1, 2, 3], Made(3, false).Policies.Select(p => p.Id));
+        var two = Made(2, true);
+        Assert.Equal([9, 10, 1, 2, 3], two.Policies.Select(p => p.Id));
+        Assert.Equal([1, 10, 3], two.Profiles[0].Policies);
+        Assert.Equal(["L", "L 2"], two.RuleLists.Select(l => l.Name));
+        Assert.True(two.Policies[1].Enabled && !two.Policies[3].Enabled);
+        // One for all traffic goes behind them, but the first stays the first.
+        void All(ClientConfig c) => c.Policies.ForEach(p => p.AllTraffic = true);
+        Assert.Equal([9, 1, 3, 2], Made(2, false, All).Policies.Select(p => p.Id));
+        Assert.Equal([9, 1, 2, 3], Made(1, false, All).Policies.Select(p => p.Id));
+        // The router's list that one of theirs uses too stays, as theirs.
+        var shared = Made(2, false, c => c.Policies[0].Lists = ["L"]);
+        Assert.Equal(["L", "L 2"], shared.RuleLists.Select(l => l.Name));
+        Assert.All(shared.RuleLists, l => Assert.Null(l.From));
+        // From a folder that is off nothing comes on.
+        var off = Made(2, false, c => c.Folders[0].Off = true);
+        Assert.Equal([1, 3], off.Profiles[0].Policies);
+        Assert.False(off.Policies[1].Enabled);
+        Assert.Equal(Json.Write(New()), Json.Write(Made(9, false)));
+    }
+
     /// The sample router allows it after a while; its policy is changed there.
     [Fact]
     public async Task TheSampleRouterIsFollowed()

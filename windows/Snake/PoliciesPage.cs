@@ -13,7 +13,11 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         Model.Problem, Model.Config.Policies, Model.Config.Folders, Model.Config.Profiles, rp = Model.Status?.Profile?.Id, Model.Config.Global, Model.Config.Routers,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(), Model.Status?.Stopped, home = Model.Status?.Home?.Key,
         ways = Model.Status?.Policies?.Select(w => w.Text).ToList(), paused = Model.Status?.Paused is not null,
+        own = KnowsOwn,
     });
+
+    /// A followed policy can be made the person's own.
+    private bool KnowsOwn => Model.Status?.Knows("follow_own") == true;
 
     /// policy:<id>:<tab number>, folder:<name>, test.
     protected override void Open(string[] what)
@@ -21,6 +25,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         switch (what[0])
         {
             case "followed" when Model.Config.Policies.Find(p => p.From is not null) is { } first: _ = Edit(first.Id, what.Length > 1 ? int.Parse(what[1]) : 0); break;
+            case "followed-own" when Model.Config.Policies.Find(p => p.From is not null) is { } first: _ = MakeOwn(first.Id); break;
             case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0, tryRules: what.Length > 3 && what[3] == "try"); break;
             case "test": _ = TestDialog.Show(Model, Root, "mail.example.org"); break;
             case "path": _ = ShowPath(int.Parse(what[1])); break;
@@ -121,7 +126,29 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var remove = Editors.Remove(() => _ = Remove(id));
         // The router's would come back.
         remove.IsEnabled = p.From is null;
-        return Ui.Row(left, Ui.Across(8, on, PathDialog.Button(p.Name, () => _ = ShowPath(id)), up, down, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), remove));
+        var path = PathDialog.Button(p.Name, () => _ = ShowPath(id));
+        var edit = Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id));
+        // The router's stays in its folder, until it is the person's own.
+        if (p.From is not null && KnowsOwn)
+            return Ui.Row(left, Ui.Across(8, on, path, Ui.Button(Tr.T("Make it your own…"), null, () => _ = MakeOwn(id)), edit));
+        return Ui.Row(left, Ui.Across(8, on, path, up, down, edit, remove));
+    }
+
+    /// Asks each time whether the person's own replaces the router's.
+    private async Task MakeOwn(int id)
+    {
+        if (Model.Config.Policies.Find(p => p.Id == id) is not { From: not null } p) return;
+        var ask = new ContentDialog
+        {
+            XamlRoot = Root, Title = Tr.F($"Make \u201c{p.Name}\u201d your own?"),
+            Content = Ui.Text(Tr.T("You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy.")),
+            PrimaryButtonText = Tr.T("Replace the router's here"), SecondaryButtonText = Tr.T("Keep both"), CloseButtonText = Tr.T("Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        var answer = await Ui.InTurn(ask);
+        if (answer == ContentDialogResult.None) return;
+        var why = await Model.MakeOwn(id, answer == ContentDialogResult.Secondary);
+        await Report(why is null || why == AppModel.UndoneWithEarlier ? why : Tr.F($"\u201c{p.Name}\u201d still follows the router. ") + why);
     }
 
     private async Task ShowPath(int id)
@@ -157,7 +184,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (f?.Leak is { IsEmpty: false }) says.Add(Tr.T("has leak protection settings"));
         says.Insert(0, count == 1 ? Tr.T("1 policy") : Tr.F($"{count} policies"));
         if (folders > 0) says.Insert(1, folders == 1 ? Tr.T("1 folder") : Tr.F($"{folders} folders"));
-        var label = Ui.Lead(Ui.Icon("\uE8B7", 16), Ui.Label(name, string.Join(", ", says) + "."));
+        var followed = f?.From is not null;
+        var label = Ui.Lead(Ui.Icon(followed ? Ui.Glyph.Network : "\uE8B7", 16), Ui.Label(name, (followed ? Tr.T("Follows this router") + ". " : "") + string.Join(", ", says) + "."));
         // The whole folder moves, with all in it: past the row next to it,
         // into an open folder next to it, or out at its folder's edge.
         var c = Model.Config;
@@ -168,7 +196,12 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         down.IsEnabled = c.CanStep(me, 1, f => !IsOpen(f));
         ToolTipService.SetToolTip(up, Tr.T("Move the folder up"));
         ToolTipService.SetToolTip(down, Tr.T("Move the folder down"));
-        return Ui.Row(label, Ui.Across(8, up, down, Ui.Button(Tr.T("Folder settings"), null, () => _ = EditFolder(name))));
+        return Ui.Row(label, Ui.Across(8, up, down, Ui.Button(Tr.T("Folder settings"), null, () =>
+        {
+            // A router's folder has no settings of its own: what is followed.
+            if (Model.Config.FollowedRouter(name) is { } router) _ = FollowDialog.Show(Model, Root, router.Key);
+            else _ = EditFolder(name);
+        })));
     }
 
     private static string Covers(Policy p)
@@ -251,7 +284,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
 
         // Rules
         var name = new TextBox { Header = Tr.T("Name"), Text = p.Name, PlaceholderText = Tr.T("Work, Streaming, Games…") };
-        var (folder, readFolder) = Editors.Named(Tr.T("Folder"), c.FolderNames(), p.Folder, Tr.T("New folder…"));
+        var (folder, readFolder) = Editors.Named(Tr.T("Folder"), c.OpenFolders(), p.Folder, Tr.T("New folder…"));
         var all = new CheckBox { Content = Tr.T("Route all traffic"), IsChecked = p.AllTraffic == true };
         var apps = new RuleEditor(Model.Helper, RulesText.ModeApps, Tr.T("Apps"), RulesText.Apps(p), @"app:C:\Program Files\App\app.exe", filesHere: Model.Computer is null);
         var sites = new RuleEditor(Model.Helper, RulesText.ModeSites, Tr.T("Sites"), RulesText.Sites(p), "example.com", filesHere: Model.Computer is null) { Apps = apps };
@@ -556,8 +589,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         Rebuild();
     }
 
-    /// A policy of a followed router. Its switches and its folder are saved
-    /// here; the rest is changed on the router, when its owner allowed that.
+    /// A policy of a followed router. Its switches are saved here; the rest is changed on the router, when its owner allowed that.
     /// Where it goes is chosen there (FollowDialog has its tunnels).
     private async Task EditFollowed(Policy p, int tab)
     {
@@ -575,16 +607,19 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             return q;
         });
 
-        var note = Ui.Note(may ? Tr.T("What you change here is saved on the router, for every device that uses this policy. Its switches and its folder are only yours.")
-            : Tr.T("Only the router can change this policy. Its switches and its folder are yours."));
+        var note = Ui.Note(may ? Tr.T("What you change here is saved on the router, for every device that uses this policy. Its switches are only yours.")
+            : Tr.T("Only the router can change this policy. Its switches are yours."));
         var asFollowed = Ui.Note("");
         asFollowed.Visibility = Visibility.Collapsed;
 
-        var folders = c.FolderNames().ToList();
+        // Followed by an older helper, it is in an ordinary folder.
+        var folders = c.OpenFolders();
         var folder = new ComboBox { Header = Tr.T("Folder"), HorizontalAlignment = HorizontalAlignment.Stretch };
         folder.Items.Add(Tr.T("None"));
         foreach (var f in folders) folder.Items.Add(f);
         folder.SelectedIndex = string.IsNullOrEmpty(p.Folder) ? 0 : folders.IndexOf(p.Folder) + 1;
+        var folderFixed = c.Folders.Any(f => f.Name == p.Folder && f.From is not null);
+        if (folderFixed) folder.Visibility = Visibility.Collapsed;
         var profileBoxes = c.Profiles.Select(pr => (pr.Id, box: new CheckBox { Content = pr.Name, IsChecked = pr.Policies.Contains(id) })).ToList();
         var ownSwitch = new CheckBox { Content = Tr.T("When no profile runs"), IsChecked = p.Enabled };
 
@@ -617,6 +652,14 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (!may) foreach (var x in rules.Children.OfType<Control>().Where(x => x is not TextBox { IsReadOnly: true })) x.IsEnabled = false;
 
         var own = Ui.Stack(12, Ui.Heading(Tr.F($"From the router \u201c{c.RouterName(from.Router)}\u201d")), asFollowed, note, folder);
+        var makes = Ui.Button(Tr.T("Make it your own…"), null, () => { });
+        var unsaved = Ui.Note(Tr.T("Save or cancel your changes first."));
+        unsaved.Visibility = Visibility.Collapsed;
+        if (KnowsOwn)
+        {
+            own.Children.Add(makes);
+            own.Children.Add(unsaved);
+        }
         if (profileBoxes.Count > 0)
         {
             own.Children.Add(Ui.Heading(Tr.T("On in")));
@@ -711,7 +754,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             }
             // Only a change of the router's part can replace a newer one.
             if (typed is not null && changed() is { } elsewhere) return elsewhere;
-            var to = folder.SelectedIndex > 0 ? folders[folder.SelectedIndex - 1] : "";
+            var to = folderFixed ? opened.Folder ?? "" : folder.SelectedIndex > 0 ? folders[folder.SelectedIndex - 1] : "";
             var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id).ToHashSet();
             var kept = opened.Copy();
             if (to != (opened.Folder ?? "")) kept.Folder = to.Length > 0 ? to : null;
@@ -730,6 +773,18 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             }
             return Saved.Behind(Model, Tr.F($"Saving \u201c{(typed ?? has).Name}\u201d"), Both());
         });
+        makes.Click += async (_, _) =>
+        {
+            var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id);
+            var to = folderFixed ? opened.Folder ?? "" : folder.SelectedIndex > 0 ? folders[folder.SelectedIndex - 1] : "";
+            var edited = !were.SetEquals(inProfiles) || (profileBoxes.Count > 0 && ownSwitch.IsChecked != opened.Enabled) || to != (opened.Folder ?? "")
+                || (may && (await Typed()).policy?.SameOnRouter(opened) != true);
+            unsaved.Visibility = edited ? Visibility.Visible : Visibility.Collapsed;
+            if (edited) return;
+            // The question comes after the editor: only one dialog shows at a time.
+            dialog.Hide();
+            await MakeOwn(id);
+        };
         await Ui.InTurn(dialog);
         Rebuild();
     }
