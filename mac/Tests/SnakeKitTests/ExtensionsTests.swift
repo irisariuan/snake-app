@@ -64,6 +64,8 @@ import Testing
         #expect(ExtensionDraft.name(ofFile: ".js") == "js")
         #expect(ExtensionDraft.name(ofFile: "ключ 1.js") == "ключ-1")
         #expect(ExtensionDraft.name(ofFile: "_a.js") == "a")
+        #expect(ExtensionDraft.name(ofFile: String(repeating: "名", count: 30) + ".js").utf8.count == 63)
+        #expect(Array(ExtensionDraft.name(ofFile: "cafe\u{301}.js").utf8) == Array("caf\u{e9}".utf8))
     }
 
     @Test func drawsLongLinesInPieces() {

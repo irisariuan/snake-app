@@ -273,8 +273,10 @@ public struct ExtensionDraft: Identifiable, Equatable, Sendable {
     /// A name for the file at a path.
     public static func name(ofFile name: String) -> String {
         let stem = name.split(separator: ".").first.map(String.init) ?? ""
-        let name = stem.map { ClientConfig.fitsExtensionName($0) ? $0 : "-" }.drop { "._-".contains($0) }
-        return String(name.prefix(40))
+        var name = String(stem.map { ClientConfig.fitsExtensionName($0) ? $0 : "-" }.drop { "._-".contains($0) })
+            .precomposedStringWithCanonicalMapping
+        while name.utf8.count > 64 { name.removeLast() }
+        return name
     }
 }
 
@@ -311,7 +313,8 @@ extension ClientConfig {
     /// Saves an extension in place of the one it was. Returns why it cannot be.
     public mutating func saveExtension(_ draft: ExtensionDraft) -> String? {
         var it = draft.it
-        it.name = it.name.trimmingCharacters(in: .whitespaces)
+        // As it is typed in a rule: a file can have its é in two parts.
+        it.name = it.name.trimmingCharacters(in: .whitespaces).precomposedStringWithCanonicalMapping
         guard !it.name.isEmpty else { return tr("Give the extension a name.") }
         guard it.name.allSatisfy(Self.fitsExtensionName), let first = it.name.first, !"._-".contains(first) else {
             return tr("The name can have only letters, digits, dots, - and _, and begins with a letter or digit.")

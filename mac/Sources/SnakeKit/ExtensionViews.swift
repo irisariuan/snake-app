@@ -359,7 +359,10 @@ struct ExtensionLog: View {
         turn += 1
         Task {
             defer { turn += 1 }
-            do { _ = try await helper.clearExtensionLog(name) } catch {
+            do {
+                _ = try await helper.clearExtensionLog(name)
+                lines = []
+            } catch {
                 lines = was
                 problem = words(error.localizedDescription)
             }
