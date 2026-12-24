@@ -1186,6 +1186,8 @@ data class Record(
     val intercepted: Boolean = false,
     /** The reverse DNS name of an address no lookup named, when a rule with matchReverseDNS had it looked up. */
     val reverseName: String = "",
+    /** What the requests in an opened connection name it by (Exchange.conn); 0: none. */
+    val conn: Long = 0,
 ) {
     /** "120 ms" or "2.3 s"; null when not known. */
     val took: String? get() = tookMs?.let { if (it < 1000) tr("{0} ms", it) else tr("{0} s", String.format(java.util.Locale.ROOT, "%.1f", it / 1000.0)) }
@@ -1301,6 +1303,7 @@ data class Record(
                     intercepted = o.optBoolean("intercepted"),
                     // Whoever owns the address wrote it.
                     reverseName = o.optString("reverse_name").controlsShown(),
+                    conn = o.optLong("conn"),
                 )
             }
             return out

@@ -28,6 +28,7 @@ public actor DemoHelper: HelperAPI {
     var samplePassed = true
     var sampleContent = false
     var sampleCleared = false
+    var sampleSeen = false
     /// The followed routers (DemoFollow.swift).
     var sampleFollows = DemoHelper.sampleFollows()
 
@@ -355,7 +356,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","policy_mitm","mitm_move","all_private","missing","follow_router","follow_own"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","policy_mitm","mitm_move","all_private","missing","follow_router","follow_own"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
@@ -440,6 +441,10 @@ public actor DemoHelper: HelperAPI {
             "owners":["/Applications/Safari.app/Contents/MacOS/Safari"]},\
             "dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,\
             "policy_name":"Browsers","tunnels":["tokyo","home"],"kill_switch":true,"rule":"app","matched":true},"via":"router:Tokyo Apps","straight":true,"way":"Connected straight to the server of “Tokyo Apps”","took_ms":182},
+            {"time":"\(now)","network":"tcp","app":{"pid":412,"path":"/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",\
+            "owners":["/Applications/Safari.app/Contents/MacOS/Safari"]},\
+            "dst":"203.0.113.40:443","name":"news.example","verdict":{"action":"tunnel","policy":1,\
+            "policy_name":"Browsers","tunnels":["tokyo","home"],"kill_switch":true,"rule":"app","matched":true},"via":"tokyo","way":"Connected to tunnel “Tokyo”","took_ms":95,"intercepted":true,"conn":1},
             {"time":"\(now)","network":"tcp","app":{"pid":977,"path":"/usr/bin/curl","parents":["/bin/zsh","/Applications/iTerm.app/Contents/MacOS/iTerm2"],"parent_pids":[951,602]},\
             "dst":"93.184.215.14:443","name":"example.org","verdict":{"action":"tunnel","policy":2,\
             "policy_name":"Work Sites","tunnels":["home"],"rule":"example.org","matched":true},"via":"home","way":"Connected to tunnel “Home”","took_ms":1460},

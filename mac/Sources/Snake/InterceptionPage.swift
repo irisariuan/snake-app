@@ -1,8 +1,9 @@
 import SnakeKit
 import SwiftUI
 
-/// HTTPS interception on this Mac: the certificate, the content rules and the
-/// live traffic. Which sites are opened is in the policies.
+/// HTTPS interception on this Mac: the certificate and the content rules.
+/// Which sites are opened is in the policies, and what goes through on the
+/// Activity page.
 struct InterceptionPage: View {
     @Environment(AppModel.self) private var model
     @State private var state = InterceptionState()
@@ -10,29 +11,21 @@ struct InterceptionPage: View {
     @State private var renewing = false
     /// macOS is asking for the password.
     @State private var asking = false
-    @State private var path: [Place] = []
     @State private var shownForTest = false
 
-    private enum Place: Hashable { case live }
 
     private var known: Bool { model.status?.knows("mitm") ?? true }
     private var settings: Interception { model.config.intercepts }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            Group {
-                if model.status == nil {
-                    HelperMissing()
-                } else {
-                    form
-                }
-            }
-            .navigationTitle(model.title(.interception))
-            .navigationDestination(for: Place.self) { _ in
-                LiveTrafficView(helper: model.helper, nothing: settings.isOn ? nil : tr("HTTPS interception is off."))
-                    .navigationTitle("Live Traffic")
+        Group {
+            if model.status == nil {
+                HelperMissing()
+            } else {
+                form
             }
         }
+        .navigationTitle(model.title(.interception))
         .task {
             while !Task.isCancelled {
                 if known, model.status != nil { await state.read(model.helper, here: !model.demo) }
@@ -54,11 +47,10 @@ struct InterceptionPage: View {
             model.reopen = nil
         }
         .onChange(of: settings.rules.count, initial: true) {
-            // SNAKE_TEST_EDIT=interception-… opens a sheet or the live view (for pictures).
+            // SNAKE_TEST_EDIT=interception-… opens a sheet (for pictures).
             guard !shownForTest, let rule = settings.rules.first else { return }
             switch ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] {
             case "interception-rule": editingRule = ContentRuleDraft(rule, old: rule)
-            case "interception-live", "interception-request", "interception-picture": path = [.live]
             default: return
             }
             shownForTest = true
@@ -80,8 +72,7 @@ struct InterceptionPage: View {
                 Text("Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked.")
             }
             if let a = state.authority { certificate(a) }
-            InterceptionSettings(config: settings, host: model, change: change, editRule: { editingRule = $0 },
-                                 live: NavigationLink("Live Traffic", value: Place.live))
+            InterceptionSettings(config: settings, host: model, change: change, editRule: { editingRule = $0 })
             LeftAloneSection(state: state) {
                 Task { if let why = await state.askAgain(model.helper) { model.tell(why) } }
             }

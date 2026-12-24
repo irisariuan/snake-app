@@ -288,6 +288,7 @@
 "It can no longer manage this Mac, until you pair it again." = "もう一度ペアリングするまで、そのデバイスはこの Mac を管理できなくなります。";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$@に接続できなくなります。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$lldに接続できなくなります。";
+"It is no longer in the list." = "もうリストにありません。";
 "Its Policies" = "ルーターのポリシー";
 "Its policies stay on the Policies page." = "ポリシーは「ポリシー」ページに残ります。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "そのプロファイルは完全に使えなくなります。再び接続を許可するには、もう一度追加して新しいプロファイルを渡してください。";
@@ -295,7 +296,6 @@
 "Keep %@ Awake" = "%1$@をスリープさせない";
 "Keep %lld Awake" = "%1$lldをスリープさせない";
 "Keep Both" = "両方を残す";
-"Keep Headers and Bodies" = "ヘッダと本文を残す";
 "Keep Its Policies as My Own" = "ポリシーを自分のものとして残す";
 "Keep Only on This Device" = "このデバイスにのみ残す";
 "Keep in iCloud" = "iCloud に残す";
@@ -558,6 +558,7 @@
 "Show Path…" = "経路を表示…";
 "Show QR Code" = "QR コードを表示";
 "Show Snake in the Menu Bar" = "メニューバーに Snake を表示";
+"Show the Connection" = "接続を表示";
 "Sign-In" = "サインイン";
 "Site" = "サイト";
 "Sites" = "サイト";
@@ -641,6 +642,7 @@
 "The port is written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "ポートは各デバイスのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのデバイスを削除して追加し直してください。ネットワークを変更できるのは、デバイスがないときだけです。";
 "The request is marked in the live traffic. Nothing is changed." = "リクエストはライブトラフィックで印が付きます。何も変更されません。";
 "The request is stopped, and the app gets an answer that says so." = "リクエストは止められ、アプリにはそのことを伝える応答が返ります。";
+"The requests to these sites are in Activity, with Live Traffic switched on there." = "これらのサイトへのリクエストは「アクティビティ」にあります。そこで「ライブトラフィック」をオンにしてください。";
 "The router has no policy for this device." = "このデバイス向けのポリシーはルーターにありません。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\"." = "ルーターが公開しているポリシーはまだありません。ルーターの Snake ページでポリシーを編集し、「Offer to the Snake App on devices」をオンにしてください。";
 "The router “%@” is then not followed any more, and its policies go with the profile." = "ルーター「%1$@」のフォローは終了し、そのポリシーもプロファイルと一緒に削除されます。";
@@ -651,7 +653,6 @@
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "リストのルールは、このポリシーに書かれているのと同じように働きます。リスト自体は「ルールリスト」で変更します。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "サーバーは、所有者が許可したデバイスだけを受け入れます。このデバイスコードを所有者に渡してください。snakey プログラムのサーバーでは、所有者が「snakey device add」を実行し、求められたらコードをペーストします。Snake ルーターや Snake の入ったコンピュータでは、所有者がコードでデバイスを追加します。それまで、トンネルは自動的に再試行を続けます。";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "接続が通るサーバーを順に示しています。高速ホップを使うと、Snake は直接つながる最後のサーバーに接続し、その手前のサーバーを飛ばします。";
-"The start of each body, in memory only. They can hold passwords." = "各本文の先頭部分を、メモリ内だけに残します。パスワードが含まれることがあります。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$@に残ります。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$lldに残ります。";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says." = "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。継承：フォルダの設定、なければ「デフォルト」ページに従います。";
