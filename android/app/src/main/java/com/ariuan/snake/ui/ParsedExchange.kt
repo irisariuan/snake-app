@@ -58,12 +58,12 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /** The headers and bodies of a request and its answer, parsed or as they came. */
-internal fun LazyListScope.exchangeContents(e: Exchange, dark: Boolean, raw: Boolean, messages: MessagesShown, onRaw: (Boolean) -> Unit) {
+internal fun LazyListScope.exchangeContents(e: Exchange, read: Boolean, dark: Boolean, raw: Boolean, messages: MessagesShown, onRaw: (Boolean) -> Unit) {
     val requestHeaders = listOf(e.requestHeaders.joinToString("\n") { it.controlsShown() })
     val answerHeaders = listOf(e.answerHeaders.joinToString("\n") { it.controlsShown() })
     val parsed = e.parsed
     if (parsed == null) {
-        socketMessages(e, dark, raw, messages)
+        socketMessages(e, read, dark, raw, messages)
         // The list has no contents, and an older core does not parse.
         rawText(tr("Request headers"), requestHeaders)
         rawText(tr("Request body"), listOf(e.requestBody))
@@ -78,7 +78,7 @@ internal fun LazyListScope.exchangeContents(e: Exchange, dark: Boolean, raw: Boo
             }
         }
     }
-    socketMessages(e, dark, raw, messages)
+    socketMessages(e, read, dark, raw, messages)
     Keyed(this, "contents").contents(parsed, requestHeaders, answerHeaders, dark, raw)
 }
 
@@ -131,7 +131,7 @@ private class Keyed(private val to: LazyListScope, private val name: String) : L
 }
 
 /** What a WebSocket says, the newest first. */
-private fun LazyListScope.socketMessages(e: Exchange, dark: Boolean, raw: Boolean, shown: MessagesShown) {
+private fun LazyListScope.socketMessages(e: Exchange, read: Boolean, dark: Boolean, raw: Boolean, shown: MessagesShown) {
     if (!e.webSocket) return
     title(tr("Messages"))
     item {
@@ -139,6 +139,7 @@ private fun LazyListScope.socketMessages(e: Exchange, dark: Boolean, raw: Boolea
             when {
                 e.messages.isNotEmpty() -> tr("Newest first. Choose a message to see all of it.")
                 e.messageCount == 0 -> if (e.done) tr("There were no messages.") else tr("No messages yet.")
+                !read -> "" // the list has only their number
                 e.done -> tr("Its messages were not kept.")
                 else -> tr("Its messages so far were not kept. While live traffic is on, new ones show here.")
             },

@@ -224,7 +224,7 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, connection: String
                     problem?.let { item { WarningLine(it) } }
                     items(rows) { (title, value) -> NamedText(title) { Text(value, style = MaterialTheme.typography.bodyMedium) } }
                     if (read) items(e.missing) { Text(it, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    exchangeContents(e, dark, raw, messages) {
+                    exchangeContents(e, read, dark, raw, messages) {
                         raw = it
                         prefs.edit { putBoolean(SHOW_RAW, it) }
                     }

@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 struct ExchangeContents: View {
     let helper: any HelperAPI
     let exchange: Exchange
+    /// `exchange` is more than the list's.
+    let read: Bool
     @AppStorage("liveTrafficRaw") private var raw = false
 
     var body: some View {
@@ -42,7 +44,7 @@ struct ExchangeContents: View {
     }
 
     @ViewBuilder private var messages: some View {
-        if exchange.webSocket == true { SocketMessages(helper: helper, exchange: exchange, raw: raw) }
+        if exchange.webSocket == true { SocketMessages(helper: helper, exchange: exchange, read: read, raw: raw) }
     }
 
     private func lines(_ headers: [String]) -> [String] { [headers.map(\.escapingControls).joined(separator: "\n")] }
@@ -115,6 +117,7 @@ private struct ParsedBody: View {
 private struct SocketMessages: View {
     let helper: any HelperAPI
     let exchange: Exchange
+    let read: Bool
     let raw: Bool
     /// A form makes all of its rows at once.
     @State private var most = 100
@@ -141,6 +144,7 @@ private struct SocketMessages: View {
 
     private var none: String {
         if exchange.messageCount == 0 { return exchange.done ? tr("There were no messages.") : tr("No messages yet.") }
+        guard read else { return "" } // the list has only their number
         return exchange.done ? tr("Its messages were not kept.") : tr("Its messages so far were not kept. While live traffic is on, new ones show here.")
     }
 }

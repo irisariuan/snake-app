@@ -216,7 +216,7 @@ public sealed partial class ActivityPage
             notes.Children.Clear();
             if (read) foreach (var why in e.Missing) notes.Children.Add(Ui.Note(why));
             notes.Visibility = notes.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            messages?.Update(e);
+            messages?.Update(e, read);
             // A WebSocket is read each second, and what is selected here stays.
             var now = Json.Write(new { e.Parsed, e.RequestHeaders, e.RequestBody, e.AnswerHeaders, e.AnswerBody });
             if (now == had) return;
@@ -241,10 +241,11 @@ public sealed partial class ActivityPage
                 }
                 catch (Exception x)
                 {
-                    if (problem is not null) panel.Children.Remove(problem);
-                    panel.Children.Add(problem = Ui.Info(InfoBarSeverity.Error, "", Model.Said(x)));
+                    var why = Model.Said(x);
+                    if (problem is null) panel.Children.Add(problem = Ui.Info(InfoBarSeverity.Error, "", why));
+                    else if (problem.Message != why) problem.Message = why;
                     // A WebSocket stays open for long: one failure does not end it.
-                    if (!e.WebSocket) break;
+                    if (!e.IsOpenSocket) break;
                     await Task.Delay(1000);
                     continue;
                 }

@@ -32,15 +32,16 @@ public sealed partial class SocketMessages : StackPanel
         Children.Add(note);
         Children.Add(list);
         Children.Add(older);
-        Update(e);
+        Update(e, false);
     }
 
-    public void Update(Exchange e)
+    /// read: e is more than the list's, which has only their number.
+    public void Update(Exchange e, bool read)
     {
         messages = e.Messages;
         note.Text = messages.Count > 0 ? Tr.T("Newest first. Choose a message to see all of it.")
             : e.MessageCount == 0 ? e.Done ? Tr.T("There were no messages.") : Tr.T("No messages yet.")
-            : e.Done ? Tr.T("Its messages were not kept.") : Tr.T("Its messages so far were not kept. While live traffic is on, new ones show here.");
+            : !read ? "" : e.Done ? Tr.T("Its messages were not kept.") : Tr.T("Its messages so far were not kept. While live traffic is on, new ones show here.");
         Fill();
     }
 

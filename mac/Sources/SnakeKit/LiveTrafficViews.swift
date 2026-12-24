@@ -121,7 +121,7 @@ public struct ExchangeForm<Connection: View>: View {
             if read, !exchange.missing.isEmpty {
                 Section { ForEach(exchange.missing, id: \.self) { Text($0).foregroundStyle(.secondary) } }
             }
-            ExchangeContents(helper: helper, exchange: exchange)
+            ExchangeContents(helper: helper, exchange: exchange, read: read)
             Complaint(problem.map { said($0) })
             connection
         }
