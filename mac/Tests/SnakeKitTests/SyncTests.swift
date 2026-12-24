@@ -109,14 +109,14 @@ import Testing
         #expect(b["Uno"].mitmHeld == nil && a["Uno"].mitm == ["two.example"] && a["Uno"].mitmHeld == true)
         // Every site of a policy means others once the policy takes others.
         a["Uno"].mitmHeld = nil
-        a["Uno"].mitm = ["*"]
+        a["Uno"].mitm = ["* # all"]
         try a.sync(&cloud)
         try b.sync(&cloud)
         b["Uno"].mitmHeld = nil
-        a["Uno"].domains = []
+        a["Uno"].domains = ["bank.example"]
         try a.sync(&cloud)
         try b.sync(&cloud)
-        #expect(b["Uno"].mitm == ["*"] && b["Uno"].mitmHeld == true)
+        #expect(b["Uno"].mitm == ["* # all"] && b["Uno"].mitmHeld == true)
     }
 
     /// Two devices with "Home" and "Work", in step.

@@ -83,7 +83,10 @@ extension Policy {
         let same = allTraffic == old.allTraffic && apps == old.apps && excludeApps == old.excludeApps
             && domains == old.domains && asns == old.asns && cidrs == old.cidrs && lists == old.lists
         let nothing = allTraffic != true && apps.isEmpty && excludeApps.isEmpty && domains.isEmpty && asns.isEmpty && cidrs.isEmpty && lists.isEmpty
-        return !same && (nothing || mitm.contains { $0 == "*" || $0 == "**" })
+        return !same && (nothing || !mitm.allSatisfy { l in
+            // A name, or what opens nothing.
+            l.hasPrefix("!") || l.hasPrefix("#") || l.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-.".contains($0)) }
+        })
     }
 
     public var hasSites: Bool { mitm.contains { !$0.hasPrefix("#") } }

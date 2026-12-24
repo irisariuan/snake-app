@@ -225,6 +225,12 @@ class SaveQueueTest {
         assertEquals(SaveQueue.Outcome.Undone, queue.run(later))
         assertEquals(listOf("moved"), screen)
         assertEquals(listOf("moved"), has)
+        // The same when the core cannot say what it has now.
+        val next = queue.addCall { emptyList() }
+        val more = queue.add(listOf("switch"))
+        assertEquals(SaveQueue.CallEnd.Made(SaveQueue.alsoUndone(1).trim()), queue.runCall(next) { down = true; null })
+        assertEquals(SaveQueue.Outcome.Undone, queue.run(more))
+        assertEquals(1, unsure)
         assertFalse(queue.busy)
     }
 

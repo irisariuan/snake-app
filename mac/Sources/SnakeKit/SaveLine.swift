@@ -273,7 +273,15 @@ public final class SaveQueue<Config, Answer> {
                         return .made(note: SaveLine.alsoUndone(later).trimmingCharacters(in: .whitespaces))
                     }
                 }
-                if has == nil { unsure() }
+                if has == nil {
+                    unsure()
+                    // What it put in is not known, so nothing goes over it.
+                    if line.count != shownNow {
+                        let later = line.undo(after: shownNow)
+                        show(before)
+                        return .made(note: SaveLine.alsoUndone(later).trimmingCharacters(in: .whitespaces))
+                    }
+                }
                 return .made(note: nil)
             } catch {
                 let why = explain(error)

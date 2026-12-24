@@ -204,9 +204,13 @@ class SaveQueue<C>(
             val newest = made == c.shownThen
             if (why == null) {
                 // The core changed the configuration in its own way.
-                if (has == null) unsure() else if (newest) show(has) else if (!holds(has, c.built)) {
+                if (has == null) unsure()
+                if (newest) {
+                    has?.let(show)
+                } else if (has == null || !holds(has, c.built)) {
+                    // Not known (null) is as good as different: nothing goes over it.
                     rounds++
-                    show(has)
+                    show(has ?: ticket?.before ?: c.built)
                     return CallEnd.Made(alsoUndone(made - c.shownThen).trim())
                 }
                 return CallEnd.Made()
