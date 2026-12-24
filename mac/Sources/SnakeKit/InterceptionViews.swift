@@ -33,28 +33,47 @@ public struct PolicySitesTab<Editor: View>: View {
     private let takesNothing: Bool
     /// This is about another computer, which takes this only from itself.
     private let elsewhere: Bool
+    /// The policy's redirect: rules (ClientConfig.redirects).
+    private let redirects: () -> [String]
+    /// They are looked for once, as rule lists can be long.
+    @State private var led: [String] = []
     private let editor: () -> Editor
 
-    public init(host: any FollowHost, policy: Binding<Policy>, takesNothing: Bool, elsewhere: Bool, @ViewBuilder editor: @escaping () -> Editor) {
+    public init(host: any FollowHost, policy: Binding<Policy>, takesNothing: Bool, elsewhere: Bool, redirects: @escaping () -> [String], @ViewBuilder editor: @escaping () -> Editor) {
         self.host = host
         _policy = policy
         self.takesNothing = takesNothing
         self.elsewhere = elsewhere
+        self.redirects = redirects
         self.editor = editor
     }
 
     private var known: Bool { host.status?.knows("policy_mitm") ?? true }
 
+    @ViewBuilder private var leads: some View {
+        if !led.isEmpty {
+            Text(tr("This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate."))
+            // Short: another device may have written them.
+            Text(verbatim: led.prefix(20).map { String($0.prefix(200)).escapingControls }.joined(separator: "\n")).monospaced()
+            if led.count > 20 { Text(tr("and \(led.count - 20) more")) }
+        }
+    }
+
     public var body: some View {
         if policy.mitmHeld == true {
             Section {
                 Label(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."), systemImage: "hand.raised")
+                    .onAppear { led = redirects() } // the row below may not be on the screen yet
+                leads
                 Button("Use These Rules Here") { policy.mitmHeld = nil }
                     .disabled(elsewhere)
             }
         }
+        if policy.mitmHeld != true, !led.isEmpty { Section { leads } }
         Section {
             editor().disabled(!known || elsewhere)
+                .onAppear { led = redirects() }
+                .onChange(of: policy.lists) { led = redirects() }
         } header: {
             Text("Sites to Intercept")
         } footer: {

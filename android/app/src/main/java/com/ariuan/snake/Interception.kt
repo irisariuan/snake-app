@@ -127,6 +127,16 @@ data class MovedSites(
 /** The interception settings, empty ones when there are none. */
 val Config.intercepts: Interception get() = mitm ?: Interception()
 
+/**
+ * The redirect: rules of a policy, those in its rule lists too. With a yes to
+ * its MITM rules Snake shows where these lead under the old name.
+ */
+fun Config.redirects(p: Policy): List<String> =
+    (p.domains + p.lists.flatMap { name -> ruleLists.firstOrNull { it.name == name }?.domains.orEmpty() })
+        .filter { REDIRECT.containsMatchIn(it) }
+
+private val REDIRECT = Regex("""redirect\s*[:\[]""", RegexOption.IGNORE_CASE)
+
 /** With these; none are kept while they are empty. */
 fun Config.intercepting(m: Interception): Config = copy(mitm = m.takeUnless { it == Interception() })
 

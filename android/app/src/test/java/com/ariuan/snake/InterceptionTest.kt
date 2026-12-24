@@ -66,6 +66,10 @@ class InterceptionTest {
         assertTrue(held.withSites(held.mitm.joinToString("\n")).mitmHeld)
         assertTrue(held.withSites("a.example").mitmHeld)
         assertTrue(!Policy.from(held.withSites("").toJson()).mitmHeld)
+        // What a yes also allows.
+        val led = Config(ruleLists = listOf(RuleList("L", domains = listOf("Redirect [mode=connect]:a.example;to:b.example", "redirector.example"))))
+        assertEquals(listOf("Redirect [mode=connect]:a.example;to:b.example"), led.redirects(held.copy(lists = listOf("L", "gone"))))
+        assertEquals(emptyList<String>(), led.redirects(held))
         assertTrue(!Policy(id = 1, name = "P", mitm = listOf("# why"), domains = listOf("x.example")).run { hasSites || takesNothing })
         // They are this device's, also of a router's policy.
         assertTrue(p.sameOnRouter(p.withSites("")))
