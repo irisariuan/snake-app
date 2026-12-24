@@ -29,6 +29,9 @@ data class InstalledApp(val packageName: String, val label: String, val system: 
 const val RULES_APPS = "apps"
 const val RULES_SITES = "sites"
 
+/** The sites of HTTPS interception. */
+const val RULES_INTERCEPT = "intercept"
+
 object RuleText {
     const val APP = "app:"
     const val LEFT_OUT = "!app:"
@@ -66,7 +69,7 @@ object RuleText {
         p.cidrs.map { "cidr:$it" },
     ).filter { it.isNotEmpty() }.joinToString("\n\n") { it.joinToString("\n") }
 
-    /** Reads a box line by line; mode is which box (RULES_APPS, RULES_SITES). */
+    /** Reads a box line by line; mode is which box (RULES_APPS, RULES_SITES, RULES_INTERCEPT). */
     fun parse(text: String, mode: String): List<Line> = text.split("\n").mapIndexed { i, raw ->
         val t = raw.trim()
         val lower = t.lowercase()
@@ -74,7 +77,7 @@ object RuleText {
         when {
             t.isEmpty() -> Line(i + 1, raw, Kind.Blank, "", null)
             t.startsWith("#") -> Line(i + 1, raw, Kind.Comment, "", null)
-            mode == RULES_SITES && isAppSite(t) -> Line(i + 1, raw, Kind.Site, t, null)
+            mode == RULES_INTERCEPT || mode == RULES_SITES && isAppSite(t) -> Line(i + 1, raw, Kind.Site, t, null)
             // With options the rule starts at the bracket.
             lower.startsWith("app[") -> Line(i + 1, raw, Kind.App, t.substring(3), null)
             lower.startsWith("!app[") -> Line(i + 1, raw, Kind.LeftOut, t.substring(4), null)

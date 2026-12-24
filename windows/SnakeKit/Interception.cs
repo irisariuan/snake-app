@@ -14,6 +14,10 @@ public sealed class Interception
     /// Names; each covers its subdomains, "*" is every site, "!name" is
     /// left alone whatever else is listed.
     [JsonPropertyName("domains")] public List<string> Domains { get; set => field = value ?? []; } = [];
+    /// The whole list when it needs more than names: rules, as in a policy,
+    /// and what is done with a site's traffic (shared/sitelist in the core).
+    /// Null: the helper has none, or does not know the field.
+    [JsonPropertyName("site_rules")] public List<string>? SiteRules { get; set; }
     /// Only sites whose name can be hidden (ECH).
     [JsonPropertyName("ech_only")] public bool? EchOnly { get; set; }
     /// Refuse the connections of programs that do not accept the
@@ -22,37 +26,32 @@ public sealed class Interception
     [JsonPropertyName("rules")] public List<ContentRule> Rules { get; set => field = value ?? []; } = [];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
-    [JsonIgnore] public bool IsEmpty => On != true && EchOnly != true && BlockRefused != true && Domains.Count == 0 && Rules.Count == 0 && Extra is not { Count: > 0 };
+    [JsonIgnore] public bool IsEmpty => On != true && EchOnly != true && BlockRefused != true && Domains.Count == 0 && SiteRules is null && Rules.Count == 0 && Extra is not { Count: > 0 };
 
-    /// "3 sites", "Every site".
+    /// The list as the editor shows it, a rule per line.
+    [JsonIgnore] public IEnumerable<string> Entries => Domains.Concat(SiteRules ?? []);
+
+    /// Takes the editor's text. The helper keeps a list of plain names in
+    /// Domains, where older versions find it.
+    public void SetList(string text)
+    {
+        Domains = [];
+        // Also when it is empty: without the field the helper keeps the list.
+        SiteRules = Lines(text);
+    }
+
+    /// "3 sites", "4 rules", "Every site".
     [JsonIgnore]
     public string SitesText
     {
         get
         {
-            if (Domains.Contains("*")) return Tr.T("Every site");
-            var n = Domains.Count(d => !d.StartsWith('!'));
+            var lines = Entries.Where(d => !d.StartsWith('#')).ToList();
+            if (lines.Contains("*") || lines.Contains("**")) return Tr.T("Every site");
+            if (SiteRules is { Count: > 0 }) return lines.Count == 1 ? Tr.T("1 rule") : Tr.F($"{lines.Count} rules");
+            var n = lines.Count(d => !d.StartsWith('!'));
             return n == 1 ? Tr.T("1 site") : Tr.F($"{n} sites");
         }
-    }
-
-    /// The sites in a text, one per line, as the helper keeps them.
-    public static List<string> Sites(string text)
-    {
-        var all = new List<string>();
-        foreach (var line in Lines(text))
-        {
-            var name = line.ToLowerInvariant();
-            var not = name.StartsWith('!');
-            if (not) name = name[1..].Trim();
-            foreach (var scheme in new[] { "https://", "http://" })
-                if (name.StartsWith(scheme, StringComparison.Ordinal)) name = name[scheme.Length..];
-            name = name.Split('/')[0];
-            if (name.StartsWith("*.", StringComparison.Ordinal)) name = name[2..];
-            if (name.EndsWith('.')) name = name[..^1];
-            if (name.Length > 0) all.Add(not ? "!" + name : name);
-        }
-        return all.Distinct().ToList();
     }
 
     /// The lines of a text box (WinUI ends them with \r) that hold something.

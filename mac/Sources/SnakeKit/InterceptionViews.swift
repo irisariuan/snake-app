@@ -25,15 +25,19 @@ extension View {
 }
 
 /// The sites that are intercepted, as a text.
-public struct InterceptedSitesEditor: View {
+/// The rules for which sites are opened. `editor` is the app's box for the
+/// rules of a policy.
+public struct InterceptedSitesEditor<Editor: View>: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text: String
     @State private var complaint: String?
+    private let editor: (Binding<String>) -> Editor
     /// Returns why it cannot be saved.
     private let save: (String) -> String?
 
-    public init(text: String, save: @escaping (String) -> String?) {
+    public init(text: String, @ViewBuilder editor: @escaping (Binding<String>) -> Editor, save: @escaping (String) -> String?) {
         _text = State(initialValue: text)
+        self.editor = editor
         self.save = save
     }
 
@@ -41,13 +45,12 @@ public struct InterceptedSitesEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextEditor(text: $text)
-                        .font(.body.monospaced())
-                        .frame(minHeight: 180)
-                        .asTyped()
-                        .accessibilityLabel("Sites")
+                    editor($text)
                 } footer: {
-                    Text(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
+                        Text(tr("A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, and remove: takes a text out. * behind a command is every site that other lines open."))
+                    }
                 }
                 Complaint(complaint)
             }
@@ -363,14 +366,17 @@ public struct InterceptionSettings: View {
     /// Changes the settings; what: for the alert when it is refused.
     let change: (_ what: String, _ edit: (inout Interception) -> Void) -> Void
     let editSites: () -> Void
+    /// The helper keeps rules for the sites.
+    let knowsRules: Bool
     let editRule: (ContentRuleDraft) -> Void
     let showLive: AnyView
 
-    public init(config: Interception, change: @escaping (String, (inout Interception) -> Void) -> Void, editSites: @escaping () -> Void,
+    public init(config: Interception, knowsRules: Bool, change: @escaping (String, (inout Interception) -> Void) -> Void, editSites: @escaping () -> Void,
                 editRule: @escaping (ContentRuleDraft) -> Void, live: some View) {
         self.config = config
         self.change = change
         self.editSites = editSites
+        self.knowsRules = knowsRules
         self.editRule = editRule
         showLive = AnyView(live)
     }
@@ -382,10 +388,11 @@ public struct InterceptionSettings: View {
     public var body: some View {
         Section {
             LabeledContent {
-                Button("Edit…", action: editSites)
+                Button("Edit…", action: editSites).disabled(!knowsRules)
             } label: {
                 Text("Sites")
                 Text(config.sitesText)
+                if !knowsRules { Text(verbatim: tr("The Snake that runs the policies is older and would not keep this. Update it first.")) }
             }
             Toggle(isOn: toggle(tr("Only Sites Whose Name Can Be Hidden"), \.hiddenOnly)) {
                 Text("Only Sites Whose Name Can Be Hidden")

@@ -32,7 +32,7 @@ struct RuleEditor: View {
         RuleTextViewRepresentable(text: $text, check: $check, mode: mode, label: label, placeholder: placeholder,
                                   matchesApps: model.computer != nil, helper: model.helper)
             .frame(minHeight: 140)
-        RuleProblems(check: check, text: text, matchesApps: model.computer != nil)
+        RuleProblems(check: check, text: text, matchesApps: model.computer != nil || mode == .intercept)
     }
 }
 

@@ -40,7 +40,7 @@ struct InterceptionView: View {
                 Text("Between the app and Snake the connection is secured with a certificate that only this \(deviceName) has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that iOS trusts, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections.")
             }
             if let a = state.authority { certificate(a) }
-            InterceptionSettings(config: settings, change: change, editSites: editSites, editRule: { editingRule = $0 },
+            InterceptionSettings(config: settings, knowsRules: model.status?.knows("mitm_rules") ?? true, change: change, editSites: editSites, editRule: { editingRule = $0 },
                                  live: Button("Live Traffic") { showLive = true })
             LeftAloneSection(state: state) {
                 Task { if let why = await state.askAgain(model.helper) { model.alert = why.sentence } }
@@ -115,7 +115,7 @@ struct InterceptionView: View {
         model.apply(c, what: what)
     }
 
-    private func editSites() { editingSites = SitesDraft(text: settings.domains.joined(separator: "\n")) }
+    private func editSites() { editingSites = SitesDraft(text: settings.list.joined(separator: "\n")) }
 
     private func download(_ a: Authority) {
         let h = ProfileHandover(a.profile)
@@ -249,16 +249,22 @@ struct InterceptedSitesSheet: View {
     @State private var base: ClientConfig?
 
     var body: some View {
-        InterceptedSitesEditor(text: text) { typed in
+        InterceptedSitesEditor(text: text) { rules in
+            RuleEditor(text: rules, mode: .intercept, label: tr("Sites"), placeholder: "example.com")
+            if rules.wrappedValue.range(of: #"\[([^\]]*;)?\s*app\s*="#, options: [.regularExpression, .caseInsensitive]) != nil {
+                Text(verbatim: "app=: " + tr("iOS does not tell Snake which app a connection is from."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        } save: { typed in
             if let changed = model.changedElsewhere(&base, { c in
                 var part = ClientConfig()
-                part.intercepts.domains = c.intercepts.domains
+                part.intercepts.domains = c.intercepts.list
                 return part
             }) {
                 return changed
             }
             var c = model.config
-            c.intercepts.domains = Interception.sites(in: typed)
+            c.intercepts.setList(typed)
             model.apply(c, what: tr("Saving the intercepted sites"), draft: .interceptedSites(typed), base: base)
             return nil
         }

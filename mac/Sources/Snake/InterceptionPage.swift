@@ -89,7 +89,7 @@ struct InterceptionPage: View {
                 Text("Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked.")
             }
             if let a = state.authority { certificate(a) }
-            InterceptionSettings(config: settings, change: change, editSites: editSites, editRule: { editingRule = $0 },
+            InterceptionSettings(config: settings, knowsRules: model.status?.knows("mitm_rules") ?? true, change: change, editSites: editSites, editRule: { editingRule = $0 },
                                  live: NavigationLink("Live Traffic", value: Place.live))
             LeftAloneSection(state: state) {
                 Task { if let why = await state.askAgain(model.helper) { model.tell(why) } }
@@ -133,7 +133,7 @@ struct InterceptionPage: View {
         model.apply(c, what: what)
     }
 
-    private func editSites() { editingSites = SitesDraft(text: settings.domains.joined(separator: "\n")) }
+    private func editSites() { editingSites = SitesDraft(text: settings.list.joined(separator: "\n")) }
 
     private func trust(_ a: Authority) {
         asking = true
@@ -212,16 +212,18 @@ private struct InterceptedSitesSheet: View {
     @State private var base: ClientConfig?
 
     var body: some View {
-        InterceptedSitesEditor(text: text) { typed in
+        InterceptedSitesEditor(text: text) { rules in
+            RuleEditor(text: rules, mode: .intercept, label: tr("Sites"), placeholder: "example.com")
+        } save: { typed in
             if let changed = model.changedElsewhere(&base, { c in
                 var part = ClientConfig()
-                part.intercepts.domains = c.intercepts.domains
+                part.intercepts.domains = c.intercepts.list
                 return part
             }) {
                 return changed
             }
             var c = model.config
-            c.intercepts.domains = Interception.sites(in: typed)
+            c.intercepts.setList(typed)
             model.apply(c, what: tr("Saving the intercepted sites"), draft: .interceptedSites(typed), base: base)
             return nil
         }

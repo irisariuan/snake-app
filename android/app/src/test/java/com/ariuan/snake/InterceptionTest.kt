@@ -32,10 +32,15 @@ class InterceptionTest {
 
     @Test
     fun sitesOfAText() {
-        assertEquals(
-            listOf("example.com", "*", "!bank.example.com", "a.example"),
-            Interception.sites("  https://Example.com/shop\n\n*.example.com\n*\n! *.bank.example.com.\nhttp://a.example/\n"),
-        )
+        val m = Interception(domains = listOf("old.example")).withList("  a.example \n\n# why\ndrop:b.example/ads\n")
+        assertEquals(listOf("a.example", "# why", "drop:b.example/ads"), m.list)
+        assertTrue(m.domains.isEmpty())
+        assertEquals("2 rules", m.sitesText)
+        assertEquals(m, Interception.from(m.toJson()))
+        // An empty list is sent: without the field the core keeps the old one.
+        assertEquals(0, m.withList("").toJson().getJSONArray("site_rules").length())
+        assertNull(Interception.from(JSONObject("{}")).siteRules)
+        assertEquals(RuleText.Kind.Site, RuleText.parse("app:x", RULES_INTERCEPT).single().kind)
         assertEquals("1 site", Interception(domains = listOf("a.example", "!b.a.example")).sitesText)
         assertEquals("Every site", Interception(domains = listOf("*")).sitesText)
     }

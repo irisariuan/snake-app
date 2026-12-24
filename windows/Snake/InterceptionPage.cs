@@ -33,6 +33,7 @@ public sealed class InterceptionPage : LivePage
     }
 
     private bool Known => Model.Status?.Knows("mitm") ?? true;
+    private bool KnowsRules => Model.Status?.Knows("mitm_rules") ?? true;
     private Interception Settings => Model.Config.Mitm ?? new();
 
     protected override string Key() => Json.Write(new { Model.Problem, Known, Model.Config.Mitm, status, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
@@ -63,7 +64,8 @@ public sealed class InterceptionPage : LivePage
 
         page.Children.Add(Ui.Heading(Tr.T("What is opened")));
         page.Children.Add(Ui.Card(
-            Ui.Row(Ui.Label(Tr.T("Sites"), m.SitesText), Editing(Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = EditSites()))),
+            Ui.Row(Ui.Label(Tr.T("Sites"), m.SitesText), KnowsRules ? Editing(Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = EditSites())) : new Button { Content = Tr.T("Edit"), IsEnabled = false }),
+            Editors.Older(KnowsRules),
             Switch(Tr.T("Only sites whose name can be hidden"), Tr.T("Snake hides the site\u2019s name from the network (ECH) where the site can do that. Other sites are then left alone."), m.EchOnly == true, on => Change(x => x.EchOnly = on ? true : null)),
             Switch(Tr.T("Block apps that refuse the certificate"), Tr.T("Off: their connections to the site go on unopened."), m.BlockRefused == true, on => Change(x => x.BlockRefused = on ? true : null))));
 
@@ -254,14 +256,18 @@ public sealed class InterceptionPage : LivePage
 
     private async Task EditSites()
     {
-        var changed = Model.Watch(c => c.Mitm?.Domains);
+        var changed = Model.Watch(c => c.Mitm?.Entries);
         var problem = Editors.Problem();
-        var sites = Typed(Tr.T("Sites"), string.Join("\r", Settings.Domains), "example.com", 180);
-        var dialog = Editors.Dialog(Root, Tr.T("Sites"), Ui.Stack(12, problem, sites,
-            Ui.Note(Tr.T("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))));
-        Editors.OnSave(dialog, problem, () => Task.FromResult(changed() is { } elsewhere
-            ? elsewhere
-            : Saved.Behind(Model, Tr.T("Saving the intercepted sites"), Model.Save(c => c.Intercept(m => m.Domains = Interception.Sites(sites.Text))))));
+        var sites = new RuleEditor(Model.Helper, RulesText.ModeIntercept, Tr.T("Sites"), string.Join("\n", Settings.Entries), "example.com");
+        var dialog = Editors.Dialog(Root, Tr.T("Sites"), Ui.Stack(12, problem, sites.View,
+            Ui.Note(Tr.T("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.")),
+            Ui.Note(Tr.T("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, and remove: takes a text out. * behind a command is every site that other lines open."))));
+        Editors.OnSave(dialog, problem, async () =>
+        {
+            if (await sites.Problem() is { } bad) return bad;
+            if (changed() is { } elsewhere) return elsewhere;
+            return Saved.Behind(Model, Tr.T("Saving the intercepted sites"), Model.Save(c => c.Intercept(m => m.SetList(sites.Text()))));
+        });
         await Ui.InTurn(dialog);
         Rebuild();
     }
