@@ -5,9 +5,11 @@
 	<!-- The countdown while Snake is paused (Shared/PauseAttributes.swift), and the background start that takes it away after the pause (App/PauseCountdown.swift). -->
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<!-- One list only: of two keys with the same name just one counts. fetch: the background start above. remote-notification: iCloud's silent notices that the policies changed. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
+		<string>remote-notification</string>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
@@ -18,11 +20,6 @@
 	<array>
 		<string>_snakey-pair._tcp</string>
 		<string>_snake-control._tcp</string>
-	</array>
-	<!-- iCloud's silent notices that the policies changed. -->
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
 	</array>
 	<!-- The iCloud container. Empty in the Simulator, whose builds are not signed: CloudKit ends an app without the entitlement. -->
 	<key>SnakeICloud</key>
