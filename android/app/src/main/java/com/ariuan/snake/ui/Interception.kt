@@ -3,12 +3,14 @@
 package com.ariuan.snake.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -17,11 +19,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -220,7 +222,7 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
             GroupItem(index = m.rules.size, count = m.rules.size + 1, title = tr("Add a content rule"), onClick = { open(Editing.OfContentRule(null)) })
         }
         Note(tr("Look for a text in what apps send and sites answer, and record, block or replace it."))
-        Group { GroupItem(index = 0, count = 1, title = tr("Live traffic"), supporting = tr("The requests to these sites, as they happen."), onClick = { open(Editing.OfLiveTraffic) }) }
+        Group { GroupItem(index = 0, count = 1, title = tr("Live traffic"), supporting = tr("The requests to these sites, as they happen."), onClick = { open(Editing.OfLiveTraffic()) }) }
 
         val list = state.status?.list.orEmpty()
         if (list.isNotEmpty()) {
@@ -489,11 +491,17 @@ private class LiveState(private val model: AppModel) {
 
 /** What goes through intercepted connections, the newest first. It is read while the page is open. */
 @Composable
-internal fun LiveTrafficPage(model: AppModel, config: Config, snackbar: SnackbarHostState, onDone: () -> Unit) {
+internal fun LiveTrafficPage(model: AppModel, config: Config, snackbar: SnackbarHostState, open: Long?, onDone: () -> Unit) {
     val state = remember { LiveState(model) }
     val scope = rememberCoroutineScope()
     var shown by remember { mutableStateOf<Exchange?>(null) }
     Polling(1000) { state.read() }
+    if (open != null) {
+        LaunchedEffect(open) {
+            state.keepContent(true)
+            shown = Exchange(open)
+        }
+    }
     val newest = remember(state.live) { state.live.events.asReversed() }
 
     BackHandler { onDone() }
@@ -537,6 +545,9 @@ internal fun LiveTrafficPage(model: AppModel, config: Config, snackbar: Snackbar
     shown?.let { e -> ExchangeDetails(model, e) { shown = null } }
 }
 
+private const val LIVE_PREFS = "live"
+private const val SHOW_RAW = "raw"
+
 /** One request and its answer. */
 @Composable
 private fun ExchangeDetails(model: AppModel, from: Exchange, onClose: () -> Unit) {
@@ -545,7 +556,7 @@ private fun ExchangeDetails(model: AppModel, from: Exchange, onClose: () -> Unit
     // The list has no headers and bodies; and it may not be over.
     LaunchedEffect(from.id) {
         do {
-            outcomeOf { withContext(Dispatchers.Default) { Exchange.parse(model.mitm("GET", "/live/${from.id}")) } }
+            outcomeOf { withContext(Dispatchers.Default) { Exchange.parse(model.mitm("GET", "/live/${from.id}?parsed=1")) } }
                 .onSuccess { e = it }
                 .onFailure {
                     problem = it.reason
@@ -564,25 +575,23 @@ private fun ExchangeDetails(model: AppModel, from: Exchange, onClose: () -> Unit
         add(tr("Received") to bytesText(e.received))
         if (e.matches.isNotEmpty()) add(tr("Content rules") to e.matches.joinToString("\n") { it.rule + " \u00b7 " + if (it.count == 1) tr("1 match") else tr("{0} matches", it.count) })
     }
-    val texts = listOf(
-        tr("Request headers") to e.requestHeaders.joinToString("\n") { it.controlsShown() }, tr("Request body") to e.requestBody,
-        tr("Answer headers") to e.answerHeaders.joinToString("\n") { it.controlsShown() }, tr("Answer body") to e.answerBody,
-    ).filter { it.second.isNotEmpty() }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences(LIVE_PREFS, Context.MODE_PRIVATE) }
+    var raw by remember { mutableStateOf(prefs.getBoolean(SHOW_RAW, false)) }
+    val dark = isSystemInDarkTheme()
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(tr("Close")) } },
         title = { Text(e.host.controlsShown(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             SelectionContainer {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    problem?.let { WarningLine(it) }
-                    (rows.map { Triple(it.first, it.second, false) } + texts.map { Triple(it.first, it.second, true) }).forEach { (title, value, code) ->
-                        Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            value,
-                            style = if (code) MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace) else MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(bottom = 10.dp),
-                        )
+                // Lazy: a body can have thousands of lines.
+                LazyColumn(Modifier.fillMaxWidth()) {
+                    problem?.let { item { WarningLine(it) } }
+                    items(rows) { (title, value) -> NamedText(title) { Text(value, style = MaterialTheme.typography.bodyMedium) } }
+                    exchangeContents(e, dark, raw) {
+                        raw = it
+                        prefs.edit { putBoolean(SHOW_RAW, it) }
                     }
                 }
             }

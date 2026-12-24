@@ -153,7 +153,7 @@ private fun Parts(computers: ComputersModel, there: ComputerModel, view: ServerV
         }
         if (c.krait && view.kraitRoom.isNotEmpty()) {
             val context = LocalContext.current
-            FilledTonalButton(onClick = { copySecret(context, view.kraitRoom) }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Copy the room at the meeting point")) }
+            FilledTonalButton(onClick = { copySecret(context, tr("Snakey invite"), view.kraitRoom) }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Copy the room at the meeting point")) }
         }
     }
     Note(
@@ -492,7 +492,7 @@ internal fun ServerInvitePage(model: AppModel, there: ComputerModel, snackbar: S
                 view.invite, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
                 maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 16.dp),
             )
-            FilledTonalButton(onClick = { copySecret(context, view.invite) }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Copy invite")) }
+            FilledTonalButton(onClick = { copySecret(context, tr("Snakey invite"), view.invite) }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Copy invite")) }
         } else if (config.host.isEmpty() && !config.krait) {
             Note(tr("An invite holds the address of {0}. Enter it in Server settings first.", there.here))
         } else {
@@ -523,9 +523,9 @@ internal fun ServerInvitePage(model: AppModel, there: ComputerModel, snackbar: S
     }
 }
 
-/** The invite holds the server's knock key: the clipboard's preview hides it (Android 13 and later). */
-private fun copySecret(context: Context, text: String) {
-    val clip = ClipData.newPlainText(tr("Snakey invite"), text)
+/** Copies what may hold a key or a password: the clipboard's preview hides it (Android 13 and later). */
+internal fun copySecret(context: Context, label: String, text: String) {
+    val clip = ClipData.newPlainText(label, text)
     // ClipDescription.EXTRA_IS_SENSITIVE by its value, which older versions ignore.
     clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)

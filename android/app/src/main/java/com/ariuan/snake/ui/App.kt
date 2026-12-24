@@ -147,7 +147,9 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.screen == "diagnostics" -> Editing.OfDiagnostics
             open.screen == "interception" -> Editing.OfInterception
             open.screen == "interception-rule" -> Editing.OfContentRule(0)
-            open.screen == "interception-live" -> Editing.OfLiveTraffic
+            open.screen == "interception-live" -> Editing.OfLiveTraffic()
+            open.screen == "interception-request" -> Editing.OfLiveTraffic(1)
+            open.screen == "interception-picture" -> Editing.OfLiveTraffic(2)
             open.screen == "lists" -> Editing.OfLists
             open.screen == "list" -> config.ruleLists.firstOrNull()?.let { Editing.OfList(it.name) }
             open.screen == "profile" -> config.profiles.firstOrNull()?.let { Editing.OfProfile(it.id) }
@@ -227,7 +229,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     when {
                         e is Editing.OfProfile -> Editing.OfProfiles
                         e is Editing.OfList -> Editing.OfLists
-                        e is Editing.OfContentRule || e == Editing.OfInterceptedSites || e == Editing.OfLiveTraffic -> Editing.OfInterception
+                        e is Editing.OfContentRule || e == Editing.OfInterceptedSites || e is Editing.OfLiveTraffic -> Editing.OfInterception
                         e is Editing.OfFolder && e.fromSettings -> Editing.OfSettings
                         else -> null
                     },
@@ -417,7 +419,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             Editing.OfInterception -> listOf("interception")
             Editing.OfInterceptedSites -> listOf("interception-sites")
             is Editing.OfContentRule -> listOfNotNull("interception-rule", e.index?.toString())
-            Editing.OfLiveTraffic -> listOf("interception-live")
+            is Editing.OfLiveTraffic -> listOf("interception-live")
             is Editing.OfList -> listOfNotNull("list", e.name)
             Editing.OfComputers -> listOf("computers")
             is Editing.OfProfile -> listOfNotNull("profile", e.id?.toString())
@@ -437,7 +439,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             "interception" -> Editing.OfInterception
             "interception-sites" -> Editing.OfInterceptedSites
             "interception-rule" -> Editing.OfContentRule(l.getOrNull(1)?.toIntOrNull())
-            "interception-live" -> Editing.OfLiveTraffic
+            "interception-live" -> Editing.OfLiveTraffic()
             "list" -> Editing.OfList(l.getOrNull(1))
             "computers" -> Editing.OfComputers
             "profile" -> Editing.OfProfile(l.getOrNull(1)?.toIntOrNull())

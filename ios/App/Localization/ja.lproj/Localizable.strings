@@ -400,6 +400,7 @@
 "Pace Viper with BBR" = "Viper の速度を BBR で調整";
 "Pair a Device" = "デバイスをペアリング";
 "Pair with a Snakey Server" = "Snakey サーバーとペアリング";
+"Parsed" = "解析済み";
 "Part" = "項目";
 "Passthrough" = "パススルー";
 "Password" = "パスワード";
@@ -413,6 +414,7 @@
 "Pause Length" = "一時停止の長さ";
 "Pause Snake" = "Snake を一時停止";
 "Pause Snake for ${length}" = "Snake を${length}一時停止";
+"Picture" = "画像";
 "Pin" = "ピン";
 "Policies" = "ポリシー";
 "Policies in This Folder Are On" = "このフォルダのポリシーはオン";
@@ -428,6 +430,7 @@
 "Profiles" = "プロファイル";
 "Program" = "プログラム";
 "Protocol" = "プロトコル";
+"Raw" = "未加工";
 "Reading %@…" = "%1$@を読み込み中…";
 "Reading %lld…" = "%1$lldを読み込み中…";
 "Received" = "受信";
@@ -502,6 +505,7 @@
 "Settings" = "設定";
 "Share Log" = "ログを共有";
 "Share the Profile" = "プロファイルを共有";
+"Show Contents" = "内容の表示方法";
 "Show DNS Lookups" = "DNS 検索を表示";
 "Show Path" = "経路を表示";
 "Show QR Code" = "QR コードを表示";
@@ -623,6 +627,7 @@
 "This build has no app group, so the tunnel cannot read the configuration. It needs signing with the paid developer account." = "このビルドには App グループがないため、トンネルが設定を読み取れません。有料のデベロッパアカウントでの署名が必要です。";
 "This list has %@ rules, too many to edit here." = "このリストには %1$@ 件のルールがあり、多すぎるためここでは編集できません。";
 "This list has %lld rules, too many to edit here." = "このリストには %1$lld 件のルールがあり、多すぎるためここでは編集できません。";
+"This picture cannot be shown." = "この画像は表示できません。";
 "This policy names no way that %@ can use, so its traffic is blocked. Choose a tunnel or another way." = "このポリシーには%1$@で使える経路がないため、その通信はブロックされます。トンネルか別の経路を選んでください。";
 "This policy names no way that %lld can use, so its traffic is blocked. Choose a tunnel or another way." = "このポリシーには%1$lldで使える経路がないため、その通信はブロックされます。トンネルか別の経路を選んでください。";
 "This router has no policies to copy." = "このルーターにはコピーできるポリシーがありません。";

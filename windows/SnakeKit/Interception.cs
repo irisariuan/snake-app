@@ -247,6 +247,8 @@ public sealed class Exchange
     [JsonPropertyName("resp_headers")] public List<string> AnswerHeaders { get; set => field = value ?? []; } = [];
     [JsonPropertyName("req_body")] public string? RequestBody { get; set; }
     [JsonPropertyName("resp_body")] public string? AnswerBody { get; set; }
+    /// What to draw of the above; an older helper does not say.
+    [JsonPropertyName("parsed")] public ParsedExchange? Parsed { get; set; }
 
     [JsonIgnore] public string Title => $"{Method} {Host}{Path}".ControlsShown();
 
@@ -341,7 +343,7 @@ public sealed partial class HelperClient
 
     public Task<LiveTraffic> LiveAsync(long after, CancellationToken ct = default) => Mitm<LiveTraffic>(HttpMethod.Get, $"/live?after={after}", null, ct);
 
-    public Task<Exchange> ExchangeAsync(long id, CancellationToken ct = default) => Mitm<Exchange>(HttpMethod.Get, $"/live/{id}", null, ct);
+    public Task<Exchange> ExchangeAsync(long id, CancellationToken ct = default) => Mitm<Exchange>(HttpMethod.Get, $"/live/{id}?parsed=1", null, ct);
 
     public Task<LiveTraffic> KeepContentAsync(bool on, CancellationToken ct = default) =>
         Mitm<LiveTraffic>(HttpMethod.Put, "/live", Json.Write(new Dictionary<string, bool> { ["content"] = on }), ct);
