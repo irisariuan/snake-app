@@ -38,12 +38,13 @@ public sealed class InterceptionPage : LivePage
 
     protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsRules, Model.Config.Mitm, status, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
 
-    /// For screenshots (SNAKE_OPEN): rule, sites, live.
+    /// For screenshots (SNAKE_OPEN): rule, sites, live, and request or
+    /// picture, which the live view opens (LiveTrafficPage.ForTest).
     protected override void Open(string[] what)
     {
         if (what[0] == "rule" && Settings.Rules.FirstOrDefault() is { } r) _ = Edit(r);
         if (what[0] == "sites") _ = EditSites();
-        if (what[0] == "live") showLive();
+        if (what[0] is "live" or "request" or "picture") showLive();
     }
 
     protected override void Build(StackPanel page)
@@ -371,6 +372,7 @@ public sealed class LiveTrafficPage : LivePage
         Loaded += (_, _) =>
         {
             if (turns % 2 == 0) _ = Follow(++turns);
+            if (Environment.GetEnvironmentVariable("SNAKE_OPEN") is "request" or "picture") _ = ForTest();
         };
         Unloaded += (_, _) => { if (turns % 2 == 1) turns++; };
     }
@@ -428,6 +430,13 @@ public sealed class LiveTrafficPage : LivePage
             if (had.row is null) list.Items.Insert(0, row);
             rows[e.Id] = (shown, row);
         }
+    }
+
+    /// For screenshots: the first or second request with its contents.
+    private async Task ForTest()
+    {
+        await KeepContent(true);
+        await Show(new Exchange { Id = Environment.GetEnvironmentVariable("SNAKE_OPEN") == "request" ? 1 : 2 });
     }
 
     private async Task Follow(int mine)
@@ -509,12 +518,11 @@ public sealed class LiveTrafficPage : LivePage
         void Fill()
         {
             form.Children.Clear();
-            void Line(string label, string? value, bool code = false)
+            void Line(string label, string? value)
             {
                 if (string.IsNullOrEmpty(value)) return;
                 var text = Ui.Text(value);
                 text.IsTextSelectionEnabled = true;
-                if (code) (text.FontFamily, text.FontSize) = (new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"), 12);
                 form.Children.Add(Ui.Stack(2, Ui.Note(label), text));
             }
             Line(Tr.T("Address"), $"{e.Method} https://{e.Host}{e.Path}".ControlsShown());
@@ -525,10 +533,7 @@ public sealed class LiveTrafficPage : LivePage
             Line(Tr.T("Sent"), Exchange.Size(e.Sent));
             Line(Tr.T("Received"), Exchange.Size(e.Received));
             Line(Tr.T("Content rules"), string.Join("\n", e.Matches.Select(x => $"{x.Rule} \u00b7 {(x.Count == 1 ? Tr.T("1 match") : Tr.F($"{x.Count} matches"))}")));
-            Line(Tr.T("Request headers"), string.Join("\n", e.RequestHeaders.Select(h => h.ControlsShown())), true);
-            Line(Tr.T("Request body"), e.RequestBody, true);
-            Line(Tr.T("Answer headers"), string.Join("\n", e.AnswerHeaders.Select(h => h.ControlsShown())), true);
-            Line(Tr.T("Answer body"), e.AnswerBody, true);
+            form.Children.Add(new ExchangeContents(e));
         }
         Fill();
         var dialog = Editors.Dialog(Root, e.Host.ControlsShown(), form, 640);

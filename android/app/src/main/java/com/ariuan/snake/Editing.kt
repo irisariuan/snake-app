@@ -45,7 +45,8 @@ sealed interface Editing {
     data class OfContentRule(val index: Int?) : Editing
 
     /** What goes through it. Nothing is edited there either. */
-    data object OfLiveTraffic : Editing
+    /** request (CI pictures): opens this one of the demo's at once. */
+    data class OfLiveTraffic(val request: Long? = null) : Editing
 
     /** Other computers with Snake (which page: ComputersModel.pages). */
     data object OfComputers : Editing
@@ -56,7 +57,7 @@ fun Editing.existsIn(config: Config): Boolean = when (this) {
     is Editing.OfPolicy -> id == null || config.policies.any { it.id == id }
     is Editing.OfTunnel -> id == null || config.tunnel(id) != null
     Editing.OfSettings, Editing.OfProfiles, Editing.OfLists, Editing.OfDiagnostics, Editing.OfComputers,
-    Editing.OfInterception, Editing.OfInterceptedSites, Editing.OfLiveTraffic -> true
+    Editing.OfInterception, Editing.OfInterceptedSites, is Editing.OfLiveTraffic -> true
     is Editing.OfContentRule -> index == null || index in config.intercepts.rules.indices
     is Editing.OfFolder -> name == null || config.folder(name) != null
     is Editing.OfRouter -> config.savedRouter(key) != null

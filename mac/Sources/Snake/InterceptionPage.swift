@@ -67,7 +67,7 @@ struct InterceptionPage: View {
             switch ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] {
             case "interception-rule": editingRule = ContentRuleDraft(rule, old: rule)
             case "interception-sites": editSites()
-            case "interception-live": path = [.live]
+            case "interception-live", "interception-request", "interception-picture": path = [.live]
             default: return
             }
             shownForTest = true

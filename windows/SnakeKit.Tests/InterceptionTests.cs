@@ -120,6 +120,25 @@ public class InterceptionTests
     }
 
     [Fact]
+    public async Task ReadsWhatToDraw()
+    {
+        var demo = new DemoHelper();
+        await demo.KeepContentAsync(true);
+        var news = (await demo.ExchangeAsync(1)).Parsed!;
+        Assert.Equal(["page", "lang"], news.Query.Select(f => f.Name));
+        Assert.Equal(["7f3a", "dark"], news.RequestHeaders[1].Parts.Select(f => f.Value));
+        Assert.Null(news.RequestBody);
+        var body = news.AnswerBody!;
+        Assert.Equal((ParsedExchange.Body.Text, "JSON", "key"), (body.Kind, body.Format, body.Blocks[0][1].Kind));
+        Assert.NotNull(body.Blocks[0][1].Colour(true));
+        Assert.Null(new ParsedExchange.Run { Kind = "new" }.Colour(true));
+        var logo = (await demo.ExchangeAsync(2)).Parsed!.AnswerBody!;
+        Assert.Equal((ParsedExchange.Body.Image, 473, 1), (logo.Kind, logo.Data.Length, logo.Raw.Count));
+        Assert.Null(Json.Read<Exchange>("""{"id":1,"resp_body":"x"}""").Parsed);
+        Assert.Equal(("a\n", "a"), (ParsedExchange.WithoutLastBreak("a\n\n"), ParsedExchange.WithoutLastBreak("a")));
+    }
+
+    [Fact]
     public void AuthorityNobodyTrusts()
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);

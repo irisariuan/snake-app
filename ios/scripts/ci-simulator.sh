@@ -105,7 +105,7 @@ done
 shot global-settings 5 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=global
 shot policy-sync 7 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_TEST_SYNC=1
 shot diagnostics 5 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=diagnostics
-for open in interception interception-rule interception-sites interception-live; do
+for open in interception interception-rule interception-sites interception-live interception-request interception-picture; do
 	shot "$open" 6 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=$open
 done
 for open in computers computers-computer computers-policies computers-tunnels computers-activity computers-routers computers-server computers-add computers-pair computers-client; do

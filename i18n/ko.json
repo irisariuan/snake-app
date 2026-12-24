@@ -2798,7 +2798,17 @@
   "block every request to a site, or what contains a text": "사이트로 가는 모든 요청 또는 텍스트가 들어 있는 것을 차단",
   "mark a site's requests in the live traffic": "실시간 트래픽에서 사이트의 요청을 표시",
   "put another text in place of one": "텍스트를 다른 텍스트로 바꾸기",
-  "take a text out": "텍스트 지우기"
+  "take a text out": "텍스트 지우기",
+  "Show Contents": "내용 표시 방식",
+  "Show contents": "내용 표시 방식",
+  "Parsed": "해석됨",
+  "Raw": "원본",
+  "Picture": "이미지",
+  "This picture cannot be shown.": "이 이미지는 표시할 수 없습니다.",
+  "Parameters in the Address": "주소의 매개변수",
+  "Parameters in the address": "주소의 매개변수",
+  "Not kept. Snake keeps only texts, and a few pictures that are not too large.": "보관되지 않았습니다. Snake는 텍스트와 너무 크지 않은 이미지 몇 개만 보관합니다.",
+  "Only the start is kept.": "앞부분만 보관됩니다."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

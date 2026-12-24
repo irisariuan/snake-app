@@ -2798,7 +2798,17 @@
   "block every request to a site, or what contains a text": "封鎖對網站的所有請求，或包含某段文字的內容",
   "mark a site's requests in the live traffic": "在即時流量中標記網站的請求",
   "put another text in place of one": "把一段文字取代成另一段",
-  "take a text out": "去掉一段文字"
+  "take a text out": "去掉一段文字",
+  "Show Contents": "內容的顯示方式",
+  "Show contents": "內容的顯示方式",
+  "Parsed": "已解析",
+  "Raw": "原始",
+  "Picture": "圖片",
+  "This picture cannot be shown.": "無法顯示這張圖片。",
+  "Parameters in the Address": "位址中的參數",
+  "Parameters in the address": "位址中的參數",
+  "Not kept. Snake keeps only texts, and a few pictures that are not too large.": "未保留。Snake 只保留文字，以及少量不太大的圖片。",
+  "Only the start is kept.": "只保留了開頭部分。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

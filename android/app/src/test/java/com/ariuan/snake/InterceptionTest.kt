@@ -105,4 +105,23 @@ class InterceptionTest {
         assertEquals("abc", String(Authority.parse("""{"info":{"subject":"s"},"der":"YWJj"}""").der))
         assertTrue(Record.parseList("""[{"intercepted":true}]""")[0].intercepted)
     }
+
+    @Test
+    fun readsWhatToDraw() {
+        assertNull(Exchange.parse("""{"id":1,"resp_body":"x"}""").parsed)
+        val p = Exchange.parse(
+            """{"id":1,"parsed":{"query":[{"name":"q"}],"req_headers":[{"name":"Cookie","value":"a=1; b=2","parts":[{"name":"a","value":"1"},{"name":"b","value":"2"}]}],
+            "req_body":{"kind":"form","fields":[{"name":"n","value":"v"}],"raw":["n=v"],"cut":true},
+            "resp_body":{"kind":"text","format":"JSON","blocks":[[{"kind":"string","text":"\"x\"\n"}],[{"text":","}]],"raw":["\"x\","]}}}""",
+        ).parsed!!
+        assertEquals(listOf("q" to ""), p.query.map { it.name to it.value })
+        assertEquals(listOf("a" to "1", "b" to "2"), p.requestHeaders[0].parts.map { it.name to it.value })
+        val form = p.requestBody!!
+        assertTrue(form.cut && form.kind == ParsedExchange.FORM && form.fields[0].value == "v")
+        val b = p.answerBody!!
+        assertEquals(listOf("string" to "\"x\"\n", "" to ","), b.blocks.flatten().map { it.kind to it.text })
+        assertTrue(!b.cut && b.data.isEmpty() && b.raw.size == 1 && p.answerHeaders.isEmpty())
+        val picture = Exchange.parse("""{"id":1,"parsed":{"resp_body":{"kind":"image","format":"PNG","data":"YWJj"}}}""").parsed!!.answerBody!!
+        assertEquals("abc", String(picture.data))
+    }
 }
