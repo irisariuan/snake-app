@@ -2,8 +2,8 @@ import AppKit
 import SnakeKit
 import SwiftUI
 
-/// The Activity page: the list of connections, and the details of the
-/// selected one in an inspector.
+/// The Activity page: the list of connections and of the requests in those
+/// that Snake opened, and the details of the selected one in an inspector.
 ///
 /// The layout is the one Apple describes for an inspector next to a
 /// sidebar ("Inspectors in SwiftUI", WWDC23): the inspector is set on
@@ -21,11 +21,12 @@ struct ActivityPage: View {
     @AppStorage("activityShowsLookups") private var showsLookups = true
     /// Off when the person closed the details; rows can still be selected.
     @AppStorage("activityShowsDetails") private var showsDetails = true
-    @State private var selected: ActivityRow.ID?
-    /// The connection in the inspector, kept as it was when clicked:
-    /// its row can leave the list (a search, or the helper dropping
-    /// old records) while the details stay.
-    @State private var shown: FlowRecord?
+    @State private var selected: ActivityItem.ID?
+    /// What is in the inspector, kept as it was when clicked: its row can
+    /// leave the list (a search, or the helper dropping old records) while
+    /// the details stay.
+    @State private var shown: ActivityItem?
+    @State private var traffic = LiveTrafficState()
     /// False from the moment the details open until they have closed.
     @State private var detailsAway = true
 
@@ -42,6 +43,16 @@ struct ActivityPage: View {
         }
     }
 
+    /// Requests are only this Mac's own.
+    private var requests: [Exchange] { model.computer == nil ? traffic.live.events : [] }
+    private var showsTraffic: Bool { model.computer == nil && (model.config.intercepts.isOn || !requests.isEmpty) }
+    private var knowsTraffic: Bool { model.status?.knows("mitm_activity") ?? true }
+
+    private var items: [ActivityItem] {
+        let needle = search.lowercased()
+        return ActivityItem.list(rows, requests.filter { ActivityItem.found($0, needle) })
+    }
+
     private var detailsOpen: Bool { showsDetails && selected != nil }
 
     /// The list's smallest width. With the sidebar (200) that is the
@@ -53,7 +64,7 @@ struct ActivityPage: View {
     }
 
     var body: some View {
-        let rows = rows
+        let items = items
         Group {
             if model.status == nil {
                 HelperMissing()
@@ -63,20 +74,29 @@ struct ActivityPage: View {
                 // clips taller content (a long failure, an app with its
                 // detail line), while a list row grows to fit.
                 List(selection: $selected) {
-                    ForEach(rows) { row in
-                        ActivityRowView(record: row.record, went: went(row.record), symbol: symbol(row.record))
-                            .contextMenu { CopyRuleButtons(record: row.record) }
+                    if showsTraffic {
+                        LiveTrafficBar(state: traffic, helper: model.helper, known: knowsTraffic) { model.tell($0) }
+                            .selectionDisabled()
+                    }
+                    ForEach(items) { item in
+                        switch item {
+                        case .connection(let row):
+                            ActivityRowView(record: row.record, went: went(row.record), symbol: symbol(row.record))
+                                .contextMenu { CopyRuleButtons(record: row.record) }
+                        case .request(let e):
+                            RequestRowView(exchange: e)
+                        }
                     }
                 }
                 // No stripes: macOS draws them on to the bottom of the
                 // window, below the last row and behind the empty message.
                 .listStyle(.inset)
                 .overlay {
-                    if rows.isEmpty && !search.isEmpty {
+                    if items.isEmpty && !search.isEmpty {
                         ContentUnavailableView.search(text: search)
-                    } else if rows.isEmpty, let problem = model.activityProblem {
+                    } else if items.isEmpty, let problem = model.activityProblem {
                         ContentUnavailableView(model.title(.activity), systemImage: "exclamationmark.triangle", description: Text(problem))
-                    } else if rows.isEmpty && (model.recordsRead || model.status?.stopped == true) {
+                    } else if items.isEmpty && (model.recordsRead || model.status?.stopped == true) {
                         ContentUnavailableView(
                             "No Connections Yet", systemImage: "list.bullet.rectangle",
                             description: Text("New connections from \(model.here) appear here."))
@@ -86,11 +106,15 @@ struct ActivityPage: View {
                 // For the automatic pictures: SNAKE_TEST_DETAIL=1 opens the newest row.
                 .onChange(of: model.records.count, initial: true) {
                     guard selected == nil, ProcessInfo.processInfo.environment["SNAKE_TEST_DETAIL"] == "1",
-                          let first = rows.first else { return }
+                          let first = items.first else { return }
                     selected = first.id
                 }
                 .onChange(of: selected) {
-                    if let id = selected, let row = rows.first(where: { $0.id == id }) { shown = row.record }
+                    if let id = selected, let item = items.first(where: { $0.id == id }) { shown = item }
+                }
+                .onChange(of: requests.isEmpty) {
+                    // Cleared: the details of a request go too.
+                    if requests.isEmpty, case .request? = shown { selected = nil }
                 }
                 .onChange(of: detailsOpen, initial: true) {
                     if detailsOpen { detailsAway = false }
@@ -106,9 +130,16 @@ struct ActivityPage: View {
                         detailsAway = true
                     })) {
                     Group {
-                        if let shown {
-                            ActivityDetail(record: shown, went: went(shown), symbol: symbol(shown),
-                                           tunnels: shown.verdict.tunnels.map(model.tunnelName))
+                        switch shown {
+                        case .connection(let row)?:
+                            let r = row.record
+                            ActivityDetail(record: r, went: went(r), symbol: symbol(r), tunnels: r.verdict.tunnels.map(model.tunnelName),
+                                           requests: ActivityItem.requests(on: r, in: requests), open: { open(.request($0)) })
+                        case .request(let e)?:
+                            ExchangeForm(helper: model.helper, exchange: e, kept: traffic.live.content) { connection(of: e) }
+                                .id(e.id)
+                        case nil:
+                            EmptyView()
                         }
                     }
                     .inspectorColumnWidth(min: 260, ideal: 320, max: 480)
@@ -123,6 +154,10 @@ struct ActivityPage: View {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
+        .followsLiveTraffic(traffic, model.helper, when: showsTraffic && knowsTraffic && model.status != nil)
+        .task {
+            if model.demo, let e = await traffic.openForTest(model.helper) { open(.request(e)) }
+        }
         .searchable(text: $search, prompt: "App, PID, site, policy or DNS")
         .toolbar {
             ToolbarItem {
@@ -132,6 +167,24 @@ struct ActivityPage: View {
             ToolbarItem {
                 Toggle("Show Details", systemImage: "sidebar.trailing", isOn: $showsDetails)
                     .help(showsDetails ? tr("Hide the details of the selected connection") : tr("Show the details of the selected connection"))
+            }
+        }
+    }
+
+    /// Its row may be hidden by the search.
+    private func open(_ item: ActivityItem) {
+        shown = item
+        selected = item.id
+    }
+
+    @ViewBuilder private func connection(of e: Exchange) -> some View {
+        Section("Connection") {
+            if let row = ActivityItem.row(of: e, in: ActivityRow.rows(for: model.records)) {
+                LabeledContent("Went") { Label(went(row.record), systemImage: symbol(row.record)) }
+                LabeledContent("Policy", value: row.record.verdict.policyName ?? tr("None"))
+                Button("Show the Connection") { open(.connection(row)) }
+            } else {
+                Text("It is no longer in the list.").foregroundStyle(.secondary)
             }
         }
     }
@@ -269,6 +322,23 @@ private struct ActivityRowView: View {
     }
 }
 
+/// One request in a connection that Snake opened.
+private struct RequestRowView: View {
+    let exchange: Exchange
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(exchange.time, format: .dateTime.hour().minute().second())
+                .monospacedDigit()
+                .frame(width: 84, alignment: .trailing)
+            RequestLines(exchange: exchange)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 3)
+    }
+}
+
 /// "Copy Rule for Safari", "… for github.com": what a policy needs to
 /// take connections like this one.
 private struct CopyRuleButtons: View {
@@ -291,6 +361,8 @@ private struct ActivityDetail: View {
     let went: String
     let symbol: String
     let tunnels: [String]
+    let requests: [Exchange]
+    let open: (Exchange) -> Void
 
     var body: some View {
         Form {
@@ -310,6 +382,18 @@ private struct ActivityDetail: View {
                 if record.intercepted == true { LabeledContent("HTTPS", value: tr("Opened by Snake")) }
                 if let error = record.error, !error.isEmpty {
                     LabeledContent("Problem", value: said(error))
+                }
+            }
+            if !requests.isEmpty {
+                Section("Requests") {
+                    ForEach(requests) { e in
+                        Button { open(e) } label: {
+                            RequestLines(exchange: e)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
             Section("Program") {

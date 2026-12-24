@@ -236,6 +236,8 @@ public sealed class Exchange
 
     [JsonPropertyName("id")] public long Id { get; set; }
     [JsonPropertyName("time")] public DateTimeOffset Time { get; set; }
+    /// The connection it came on (FlowRecord.Conn).
+    [JsonPropertyName("conn")] public long? Conn { get; set; }
     [JsonPropertyName("app")] public AppInfo App { get; set => field = value ?? new(); } = new();
     [JsonPropertyName("host")] public string Host { get; set; } = "";
     [JsonPropertyName("method")] public string Method { get; set; } = "";
@@ -256,7 +258,13 @@ public sealed class Exchange
     /// What to draw of the above; an older helper does not say.
     [JsonPropertyName("parsed")] public ParsedExchange? Parsed { get; set; }
 
-    [JsonIgnore] public string Title => $"{Method} {Host}{Path}".ControlsShown();
+    // The names come from outside.
+    [JsonIgnore] public string ShownMethod => Method.ControlsShown();
+    [JsonIgnore] public string Place => (Host + Path).ControlsShown();
+    [JsonIgnore] public bool IsFailed => !string.IsNullOrEmpty(Blocked) || !string.IsNullOrEmpty(Error);
+
+    /// Its row in the Activity list.
+    [JsonIgnore] public string RowKey => $"request|{Id}";
 
     /// How it went: "200", "Blocked", "Failed".
     [JsonIgnore]
@@ -268,14 +276,13 @@ public sealed class Exchange
 
     public static string Size(long n) => Format.Bytes((ulong)Math.Max(0, n));
 
-    /// "chrome.exe · 1.2 KB · changed by a rule".
+    /// "200 · 1.2 KB · changed by a rule".
     [JsonIgnore]
     public string Detail
     {
         get
         {
             var parts = new List<string> { Outcome };
-            if (App.DisplayName.Length > 0) parts.Add(App.DisplayName);
             if (Done) parts.Add(Size(Received));
             if (Edited == true) parts.Add(Tr.T("changed by a rule"));
             return string.Join(" \u00b7 ", parts);
@@ -316,6 +323,21 @@ public sealed class LiveTraffic
         (Seq, Content) = (more.Seq, more.Content);
         return true;
     }
+
+    /// The Activity list: connections (newest first) and requests (oldest
+    /// first) as one, newest first. Each entry has a record or a request.
+    public static List<(string Key, FlowRecord? Record, Exchange? Request)> Among(IReadOnlyList<(FlowRecord Record, string Key)> rows, IReadOnlyList<Exchange> requests)
+    {
+        var all = new List<(string, FlowRecord?, Exchange?)>(rows.Count + requests.Count);
+        var next = requests.Count - 1;
+        foreach (var (r, key) in rows)
+        {
+            for (; next >= 0 && requests[next].Time >= r.Time; next--) all.Add((requests[next].RowKey, null, requests[next]));
+            all.Add((key, r, null));
+        }
+        for (; next >= 0; next--) all.Add((requests[next].RowKey, null, requests[next]));
+        return all;
+    }
 }
 
 public partial interface IHelperApi
@@ -326,10 +348,11 @@ public partial interface IHelperApi
     Task<Authority> NewAuthorityAsync(CancellationToken ct = default);
     /// Tries again the programs and sites that were left alone.
     Task<InterceptionStatus> AskAgainAsync(CancellationToken ct = default);
-    /// Asking has the traffic looked at, for a few seconds.
+    /// The requests are looked at only while they are kept with their
+    /// contents (quiet), so that opening the Activity page alone starts nothing.
     Task<LiveTraffic> LiveAsync(long after, CancellationToken ct = default);
     Task<Exchange> ExchangeAsync(long id, CancellationToken ct = default);
-    /// Keeps headers and bodies too, or not.
+    /// Looks at the requests and keeps their contents, or not.
     Task<LiveTraffic> KeepContentAsync(bool on, CancellationToken ct = default);
     Task<LiveTraffic> ClearLiveAsync(CancellationToken ct = default);
 }
@@ -347,12 +370,12 @@ public sealed partial class HelperClient
 
     public Task<InterceptionStatus> AskAgainAsync(CancellationToken ct = default) => Mitm<InterceptionStatus>(HttpMethod.Delete, "/passed", null, ct);
 
-    public Task<LiveTraffic> LiveAsync(long after, CancellationToken ct = default) => Mitm<LiveTraffic>(HttpMethod.Get, $"/live?after={after}", null, ct);
+    public Task<LiveTraffic> LiveAsync(long after, CancellationToken ct = default) => Mitm<LiveTraffic>(HttpMethod.Get, $"/live?quiet=1&after={after}", null, ct);
 
     public Task<Exchange> ExchangeAsync(long id, CancellationToken ct = default) => Mitm<Exchange>(HttpMethod.Get, $"/live/{id}?parsed=1", null, ct);
 
     public Task<LiveTraffic> KeepContentAsync(bool on, CancellationToken ct = default) =>
-        Mitm<LiveTraffic>(HttpMethod.Put, "/live", Json.Write(new Dictionary<string, bool> { ["content"] = on }), ct);
+        Mitm<LiveTraffic>(HttpMethod.Put, "/live?quiet=1", Json.Write(new Dictionary<string, bool> { ["content"] = on }), ct);
 
-    public Task<LiveTraffic> ClearLiveAsync(CancellationToken ct = default) => Mitm<LiveTraffic>(HttpMethod.Delete, "/live", null, ct);
+    public Task<LiveTraffic> ClearLiveAsync(CancellationToken ct = default) => Mitm<LiveTraffic>(HttpMethod.Delete, "/live?quiet=1", null, ct);
 }

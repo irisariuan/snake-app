@@ -107,6 +107,21 @@ public class InterceptionTests
         Assert.Equal((LiveTraffic.Most, 101), (l.Events.Count, l.Events[0].Id));
     }
 
+    /// Requests are rows of the Activity list, by time; one from before every connection comes last.
+    [Fact]
+    public async Task RequestsInActivity()
+    {
+        var demo = new DemoHelper();
+        Assert.Equal([1, 3], (await demo.LiveAsync(0)).Events.Select(e => e.Id));
+        await demo.KeepContentAsync(true);
+        var requests = (await demo.LiveAsync(0)).Events;
+        var records = await demo.RecordsAsync();
+        var rows = Enumerable.Reverse(records.Zip(FlowRecord.RowKeys(records))).ToList();
+        Assert.Equal("news.example", Assert.Single(records, r => r.Conn == requests[0].Conn).Name);
+        for (var i = 0; i < 3; i++) requests[i].Time = i == 0 ? rows[^1].First.Time.AddSeconds(-5) : rows[0].First.Time.AddSeconds(5);
+        Assert.Equal(["request|3", "request|2", .. rows.Select(r => r.Second), "request|1"], LiveTraffic.Among(rows, requests).Select(x => x.Key));
+    }
+
     [Fact]
     public void ReadsTheHelper()
     {
@@ -114,7 +129,7 @@ public class InterceptionTests
         Assert.Equal("b.exe", s.List[0].App.DisplayName);
         Assert.Empty(Json.Read<InterceptionStatus>("""{"on":false,"list":null}""").List);
         var e = Json.Read<Exchange>("""{"id":3,"time":"2026-12-24T10:00:00.5+01:00","app":{"path":"C:\\a\\b.exe"},"host":"a.example","method":"GET","path":"/","status":200,"received":2048,"done":true,"edited":true,"matches":[{"rule":"r","action":"replace","count":2}]}""");
-        Assert.Equal("200 \u00b7 b.exe \u00b7 2 KB \u00b7 changed by a rule", e.Detail);
+        Assert.Equal("200 \u00b7 2 KB \u00b7 changed by a rule", e.Detail);
         e.Blocked = "upload";
         Assert.Equal("Blocked", e.Outcome);
     }

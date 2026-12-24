@@ -92,6 +92,16 @@ class InterceptionTest {
         assertEquals(listOf(200L, 101L), listOf(many.events.size.toLong(), many.events[0].id))
     }
 
+    /** Requests are rows of the Activity list, by time; one from before every connection comes last. */
+    @Test
+    fun requestsInActivity() {
+        val records = Record.parseList("""[{"time":"2026-12-24T10:00:05Z","dst":"b:443"},{"time":"2026-12-24T10:00:01Z","dst":"a:443","conn":7}]""")
+        val rows = Record.rowKeys(records).zip(records) { key, r -> ActivityItem.Connection(key, r) }
+        val requests = LiveTraffic.parse("""{"events":[{"id":1,"time":"2026-12-24T10:00:00Z"},{"id":2,"time":"2026-12-24T10:00:01.5Z","conn":7},{"id":3,"time":"2026-12-24T12:00:09+02:00"}],"seq":3}""").events
+        assertEquals(listOf("request|3", rows[0].key, "request|2", rows[1].key, "request|1"), ActivityItem.list(rows, requests).map { it.key })
+        assertEquals(records[1].conn, requests[1].conn)
+    }
+
     @Test
     fun readsTheCore() {
         val s = InterceptionStatus.parse("""{"on":true,"ca":{"subject":"Snake CA","fingerprint":"AB","not_after":"2036-11-28T10:00:00Z"},"intercepted":1,"hidden":0,

@@ -3,7 +3,7 @@ namespace SnakeKit;
 /// Sample answers about HTTPS interception.
 public sealed partial class DemoHelper
 {
-    private bool askedAgain, keepsContent, cleared;
+    private bool askedAgain, keepsContent, cleared, seen;
     private int authorities;
 
     private static Interception SampleInterception() => new()
@@ -45,26 +45,33 @@ public sealed partial class DemoHelper
         return InterceptionAsync(ct);
     }
 
-    public Task<LiveTraffic> LiveAsync(long after, CancellationToken ct = default) =>
-        Task.FromResult(new LiveTraffic { Seq = 3, Content = keepsContent, Events = cleared || after == 3 ? [] : [Sample(1, false), Sample(2, false), Sample(3, false)] });
+    // Without the switch only what a rule recorded is there.
+    private long LiveSeq => seen ? 4 : 3;
+
+    public Task<LiveTraffic> LiveAsync(long after, CancellationToken ct = default) => Task.FromResult(new LiveTraffic
+    {
+        Seq = LiveSeq, Content = keepsContent,
+        Events = cleared || after == LiveSeq ? [] : seen ? [Sample(1, false), Sample(2, false), Sample(3, false)] : [Sample(1, false), Sample(3, false)],
+    });
 
     public Task<Exchange> ExchangeAsync(long id, CancellationToken ct = default) => Task.FromResult(Sample(id, keepsContent));
 
     public Task<LiveTraffic> KeepContentAsync(bool on, CancellationToken ct = default)
     {
         keepsContent = on;
-        return LiveAsync(3, ct);
+        seen |= on;
+        return LiveAsync(LiveSeq, ct);
     }
 
     public Task<LiveTraffic> ClearLiveAsync(CancellationToken ct = default)
     {
         cleared = true;
-        return LiveAsync(3, ct);
+        return LiveAsync(LiveSeq, ct);
     }
 
     private static Exchange Sample(long id, bool content)
     {
-        var e = new Exchange { Id = id, Time = DateTimeOffset.Now, App = new AppInfo { Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, Method = "GET", Host = "example.com", Path = "/", Done = true };
+        var e = new Exchange { Id = id, Conn = id == 3 ? 2 : 1, Time = DateTimeOffset.Now, App = new AppInfo { Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, Method = "GET", Host = "example.com", Path = "/", Done = true };
         switch (id)
         {
             case 1:
@@ -72,7 +79,7 @@ public sealed partial class DemoHelper
                 e.Matches = [new() { Rule = "No ads", Count = 2 }];
                 break;
             case 2:
-                (e.Path, e.Status, e.Received) = ("/logo.png", 200, 473);
+                (e.Host, e.Path, e.Status, e.Received) = ("news.example", "/logo.png", 200, 473);
                 break;
             default:
                 (e.Method, e.Path, e.Blocked) = ("POST", "/track?id=7", ContentRule.Upload);

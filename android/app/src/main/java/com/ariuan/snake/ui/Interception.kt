@@ -3,42 +3,24 @@
 package com.ariuan.snake.ui
 
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
@@ -63,15 +44,11 @@ import com.ariuan.snake.CONTENT_REPLACE
 import com.ariuan.snake.Config
 import com.ariuan.snake.ContentRule
 import com.ariuan.snake.Editing
-import com.ariuan.snake.Exchange
 import com.ariuan.snake.Interception
 import com.ariuan.snake.InterceptionStatus
-import com.ariuan.snake.LiveTraffic
 import com.ariuan.snake.RULES_APPS
 import com.ariuan.snake.RULES_INTERCEPT
 import com.ariuan.snake.RuleCheck
-import com.ariuan.snake.bytesText
-import com.ariuan.snake.controlsShown
 import com.ariuan.snake.intercepting
 import com.ariuan.snake.intercepts
 import com.ariuan.snake.outcomeOf
@@ -88,11 +65,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 
 /** Runs read again and again while the page is on screen. */
 @Composable
-private fun Polling(every: Long, read: suspend () -> Unit) {
+internal fun Polling(every: Long, read: suspend () -> Unit) {
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -225,7 +201,7 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
             GroupItem(index = m.rules.size, count = m.rules.size + 1, title = tr("Add a content rule"), onClick = { open(Editing.OfContentRule(null)) })
         }
         Note(tr("Look for a text in what apps send and sites answer, and record, block or replace it."))
-        Group { GroupItem(index = 0, count = 1, title = tr("Live traffic"), supporting = tr("The requests to these sites, as they happen."), onClick = { open(Editing.OfLiveTraffic()) }) }
+        Note(tr("The requests to these sites are in Activity, with Live traffic switched on there."))
 
         val list = state.status?.list.orEmpty()
         if (list.isNotEmpty()) {
@@ -315,7 +291,7 @@ private fun Certificate(model: AppModel, a: Authority, installed: Boolean?, busy
 
 private fun Instant.day(): String = atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
 
-private fun Instant.clock(): String = atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM))
+internal fun Instant.clock(): String = atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM))
 
 /** A box for names, addresses and patterns: nothing typed is changed. */
 @Composable
@@ -436,174 +412,4 @@ internal fun ContentRuleEditor(model: AppModel, config: Config, index: Int?, sna
             dismissButton = { TextButton(onClick = { deleting = false }) { Text(tr("Cancel")) } },
         )
     }
-}
-
-/** The live view of what goes through intercepted connections. Main thread only. */
-private class LiveState(private val model: AppModel) {
-    var live by mutableStateOf(LiveTraffic())
-        private set
-    var problem by mutableStateOf<String?>(null)
-        private set
-
-    /** What the person chose and the core has not answered yet. */
-    private var wanted by mutableStateOf<Boolean?>(null)
-    private var sending = false
-
-    /** Counts what the person did: an answer asked for before is dropped. */
-    private var turn = 0
-
-    val keepsContent: Boolean get() = wanted ?: live.content
-
-    suspend fun read() {
-        val mine = turn
-        val after = live.seq
-        outcomeOf { withContext(Dispatchers.Default) { LiveTraffic.parse(model.mitm("GET", "/live?after=$after")) } }
-            .onSuccess {
-                if (mine == turn) {
-                    live = live.adding(it, after)
-                    problem = null
-                }
-            }
-            .onFailure { if (mine == turn) problem = it.reason }
-    }
-
-    /** Empties the list at once; it comes back with a message when the core refuses. */
-    suspend fun clear() {
-        turn++
-        val was = live
-        live = was.copy(events = emptyList())
-        outcomeOf { LiveTraffic.parse(model.mitm("DELETE", "/live")) }
-            .onSuccess { live = live.copy(seq = maxOf(live.seq, it.seq)) }
-            .onFailure {
-                live = live.copy(events = was.events)
-                model.message.value = it.reason
-            }
-        turn++
-    }
-
-    /** Of several quick choices the last counts. */
-    suspend fun keepContent(on: Boolean) {
-        wanted = on
-        if (sending) return
-        sending = true
-        while (true) {
-            val w = wanted ?: break
-            val got = outcomeOf { LiveTraffic.parse(model.mitm("PUT", "/live", JSONObject().put("content", w))) }
-            turn++
-            got.onSuccess { live = live.copy(content = it.content) }.onFailure { model.message.value = it.reason }
-            if (got.isFailure || wanted == w) break
-        }
-        wanted = null
-        sending = false
-    }
-}
-
-/** What goes through intercepted connections, the newest first. It is read while the page is open. */
-@Composable
-internal fun LiveTrafficPage(model: AppModel, config: Config, snackbar: SnackbarHostState, open: Long?, onDone: () -> Unit) {
-    val state = remember { LiveState(model) }
-    val scope = rememberCoroutineScope()
-    var shown by remember { mutableStateOf<Exchange?>(null) }
-    Polling(1000) { state.read() }
-    if (open != null) {
-        LaunchedEffect(open) {
-            state.keepContent(true)
-            shown = Exchange(open)
-        }
-    }
-    val newest = remember(state.live) { state.live.events.asReversed() }
-
-    BackHandler { onDone() }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(tr("Live traffic")) },
-                navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back")) } },
-                actions = { TextButton(onClick = { scope.launch { state.clear() } }, enabled = newest.isNotEmpty()) { Text(tr("Clear")) } },
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-    ) { padding ->
-        LazyColumn(modifier = Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
-            item(key = "content") {
-                Column(Modifier.padding(bottom = 12.dp)) {
-                    SwitchRow(tr("Keep headers and bodies"), tr("The start of each body, in memory only. They can hold passwords."), state.keepsContent) { on ->
-                        scope.launch { state.keepContent(on) }
-                    }
-                    val why = state.problem
-                    if (why != null) {
-                        WarningLine(why)
-                    } else if (newest.isEmpty()) {
-                        Note(
-                            if (config.intercepts.on) tr("Nothing yet. Open one of the sites in an app: its requests appear here while this page is open.")
-                            else tr("HTTPS interception is off."),
-                        )
-                    }
-                }
-            }
-            itemsIndexed(newest, key = { _, e -> e.id }) { i, e ->
-                GroupItem(
-                    index = i, count = newest.size, title = "${e.method} ${e.host}${e.path}".controlsShown().take(300),
-                    supporting = e.detail(if (e.app.isEmpty()) "" else model.label(e.app)),
-                    modifier = Modifier.padding(bottom = 2.dp),
-                    onClick = { shown = e },
-                )
-            }
-        }
-    }
-    shown?.let { e -> ExchangeDetails(model, e) { shown = null } }
-}
-
-private const val LIVE_PREFS = "live"
-private const val SHOW_RAW = "raw"
-
-/** One request and its answer. */
-@Composable
-private fun ExchangeDetails(model: AppModel, from: Exchange, onClose: () -> Unit) {
-    var e by remember(from.id) { mutableStateOf(from) }
-    var problem by remember(from.id) { mutableStateOf<String?>(null) }
-    // The list has no headers and bodies; and it may not be over.
-    LaunchedEffect(from.id) {
-        do {
-            outcomeOf { withContext(Dispatchers.Default) { Exchange.parse(model.mitm("GET", "/live/${from.id}?parsed=1")) } }
-                .onSuccess { e = it }
-                .onFailure {
-                    problem = it.reason
-                    return@LaunchedEffect
-                }
-            if (!e.done) delay(1000)
-        } while (!e.done)
-    }
-    val rows = buildList {
-        add(tr("Address") to "${e.method} ${e.address}".controlsShown())
-        if (e.app.isNotEmpty()) add(tr("App") to model.label(e.app))
-        e.time?.let { add(tr("Time") to it.clock()) }
-        add(tr("Answer") to e.outcome)
-        if (e.error.isNotEmpty()) add(tr("Problem") to sentence(e.error).controlsShown())
-        add(tr("Sent") to bytesText(e.sent))
-        add(tr("Received") to bytesText(e.received))
-        if (e.matches.isNotEmpty()) add(tr("Content rules") to e.matches.joinToString("\n") { it.rule + " \u00b7 " + if (it.count == 1) tr("1 match") else tr("{0} matches", it.count) })
-    }
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences(LIVE_PREFS, Context.MODE_PRIVATE) }
-    var raw by remember { mutableStateOf(prefs.getBoolean(SHOW_RAW, false)) }
-    val dark = isSystemInDarkTheme()
-    AlertDialog(
-        onDismissRequest = onClose,
-        confirmButton = { TextButton(onClick = onClose) { Text(tr("Close")) } },
-        title = { Text(e.host.controlsShown(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        text = {
-            SelectionContainer {
-                // Lazy: a body can have thousands of lines.
-                LazyColumn(Modifier.fillMaxWidth()) {
-                    problem?.let { item { WarningLine(it) } }
-                    items(rows) { (title, value) -> NamedText(title) { Text(value, style = MaterialTheme.typography.bodyMedium) } }
-                    exchangeContents(e, dark, raw) {
-                        raw = it
-                        prefs.edit { putBoolean(SHOW_RAW, it) }
-                    }
-                }
-            }
-        },
-    )
 }

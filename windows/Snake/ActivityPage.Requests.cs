@@ -1,0 +1,225 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using SnakeKit;
+
+namespace Snake;
+
+/// The requests in intercepted connections, rows among the others. They are
+/// read while the page is open; without the switch only what a content rule
+/// recorded is there.
+public sealed partial class ActivityPage
+{
+    private readonly LiveTraffic live = new();
+    private string? trafficProblem;
+    /// What the person chose and the helper has not answered yet.
+    private bool? wanted;
+    private bool sending;
+    /// Counts what the person did: an answer asked for before is dropped.
+    private int turn;
+    /// Counts how often the page came on or left the screen; odd: on it.
+    private int turns;
+
+    private Border bar = new();
+    private ToggleSwitch keep = new();
+    private Button clear = new();
+    private TextBlock barNote = new();
+
+    /// Only this computer's own: another one does not hand them out.
+    private List<Exchange> Requests => Model.Computer is null ? live.Events : [];
+    private bool ShowsTraffic => Model.Computer is null && (Model.Config.Mitm?.On == true || live.Events.Count > 0);
+    private bool KnowsTraffic => Model.Status?.Knows("mitm_activity") ?? true;
+
+    /// The switch above the list.
+    private Border TrafficBar()
+    {
+        keep = new ToggleSwitch { OnContent = Tr.T("On"), OffContent = Tr.T("Off"), MinWidth = 0, IsOn = wanted ?? live.Content };
+        AutomationProperties.SetName(keep, Tr.T("Live traffic"));
+        keep.Toggled += (_, _) => _ = KeepContent(keep.IsOn);
+        clear = Ui.Button(Tr.T("Clear"), Ui.Glyph.Delete, () => _ = Clear());
+        ToolTipService.SetToolTip(clear, Tr.T("Clear the requests"));
+        barNote = Ui.Note("");
+        bar = Ui.Card(Ui.Row(Ui.Label(Tr.T("Live traffic"), Tr.T("Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords.")),
+            Ui.Across(8, clear, keep)), barNote);
+        ShowTraffic();
+        return bar;
+    }
+
+    /// Brings the bar up to date.
+    private void ShowTraffic()
+    {
+        bar.Visibility = ShowsTraffic ? Visibility.Visible : Visibility.Collapsed;
+        keep.IsEnabled = KnowsTraffic;
+        if (keep.IsOn != (wanted ?? live.Content)) keep.IsOn = wanted ?? live.Content;
+        clear.Visibility = live.Events.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        barNote.Text = KnowsTraffic ? trafficProblem ?? "" : Tr.T("The Snake that runs the policies is older and cannot show requests here. Update it first.");
+        barNote.Visibility = barNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async Task Follow(int mine)
+    {
+        while (turns == mine)
+        {
+            // Closed to the tray, nobody looks at it.
+            if (Model.Problem is null && Model.Status is not null && ShowsTraffic && KnowsTraffic && MainWindow.Main.AppWindow.IsVisible) await ReadTraffic();
+            await Task.Delay(1000);
+        }
+    }
+
+    private async Task ReadTraffic()
+    {
+        var (mine, after) = (turn, live.Seq);
+        try
+        {
+            var more = await Model.Helper.LiveAsync(after);
+            if (mine != turn) return;
+            live.Add(more, after);
+            trafficProblem = null;
+        }
+        catch (Exception e)
+        {
+            if (mine != turn) return;
+            trafficProblem = Model.Said(e);
+        }
+        Redraw();
+    }
+
+    /// Takes the requests away at once; they come back when the helper refuses.
+    private async Task Clear()
+    {
+        turn++;
+        var was = live.Events;
+        live.Events = [];
+        Redraw();
+        string? why = null;
+        try { live.Seq = Math.Max(live.Seq, (await Model.Helper.ClearLiveAsync()).Seq); }
+        catch (Exception e) { (live.Events, why) = (was, Model.Said(e)); }
+        turn++;
+        Redraw();
+        if (why is not null) await Ui.Tell(Root, Tr.T("Could not clear the list"), why);
+    }
+
+    /// Of several quick choices the last counts.
+    private async Task KeepContent(bool on)
+    {
+        if (on == (wanted ?? live.Content)) return;
+        wanted = on;
+        if (sending) return;
+        sending = true;
+        string? why = null;
+        while (wanted is { } w)
+        {
+            try
+            {
+                var got = await Model.Helper.KeepContentAsync(w);
+                turn++;
+                live.Content = got.Content;
+                if (wanted == w) break;
+            }
+            catch (Exception e)
+            {
+                why = Model.Said(e);
+                break;
+            }
+        }
+        (wanted, sending) = (null, false);
+        Redraw();
+        // A refused one leaves everything as it was, but the switch.
+        ShowTraffic();
+        if (why is not null) await Ui.Tell(Root, Model.NotSaved, why);
+    }
+
+    /// Opens another row and brings it into view.
+    private void GoTo(string key)
+    {
+        if (rows.Find(r => r.Key == key) is not { } row) return;
+        if (row.Box.Visibility != Visibility.Visible) search.Text = "";
+        row.Box.IsExpanded = true;
+        row.Box.UpdateLayout();
+        row.Box.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = false });
+    }
+
+    /// For screenshots (SNAKE_OPEN): the switch on, and the first or second
+    /// request open.
+    protected override async void Open(string[] what)
+    {
+        if (!Model.Demo || what[0] is not ("live" or "request" or "picture")) return;
+        await KeepContent(true);
+        await ReadTraffic();
+        if (what[0] != "live") GoTo(what[0] == "request" ? "request|1" : "request|2");
+    }
+
+    /// Puts a request in its row, if the row does not show it as it is now.
+    private void Show(Row row, Exchange e)
+    {
+        var line = e.Conn is { } conn ? Model.Records.Find(r => r.Conn == conn) : null;
+        // What is open is only built again when there is more to read, or less.
+        var details = $"{live.Content}\n{e.Done}\n{(line is null ? "" : Went(line) + line.Verdict.PolicyName)}";
+        var now = details + "\n" + Json.Write(e);
+        if (row.Shown == now) return;
+        var same = row.Shown.StartsWith(details + "\n", StringComparison.Ordinal);
+        row.Shown = now;
+        var who = e.App.DisplayName.Length > 0 ? e.App.DisplayName : Tr.T("Unknown program");
+        var place = Ui.Text(e.Place);
+        (place.TextWrapping, place.TextTrimming, place.MaxLines) = (TextWrapping.Wrap, TextTrimming.CharacterEllipsis, 2);
+        var glyph = !string.IsNullOrEmpty(e.Blocked) ? Ui.Glyph.Blocked : e.IsFailed ? Ui.Glyph.Warning : Ui.Glyph.Globe;
+        row.Box.Header = Ui.Row(Ui.Lead(Ui.Icon(glyph, 18), Ui.Stack(2, Ui.Text(who), Ui.Lead(Tag(e.ShownMethod), place), Ui.Note(e.Detail))), Ui.Note($"{e.Time.ToLocalTime():T}"));
+        AutomationProperties.SetName(row.Box, $"{who}, {e.ShownMethod} {e.Place}, {e.Detail}");
+        row.Details = () => RequestDetails(e, line);
+        var opened = open.Contains(row.Key);
+        if (!same || !opened) row.Box.Content = opened ? row.Details() : null;
+        if (opened) row.Box.IsExpanded = true;
+        row.Hay = string.Join("\n", who, e.App.Path ?? "", e.ShownMethod, "https://" + e.Place, e.Detail).ToLowerInvariant();
+    }
+
+    /// One request and its answer. The list has no headers and bodies: they
+    /// are read once this is on screen.
+    private StackPanel RequestDetails(Exchange e, FlowRecord? line)
+    {
+        var panel = new StackPanel { Spacing = 10 };
+        void Fill()
+        {
+            panel.Children.Clear();
+            var (grid, Line) = Lines();
+            Line(Tr.T("Address"), "https://" + e.Place);
+            Line(Tr.T("Method"), e.ShownMethod);
+            Line(Tr.T("Program"), e.App.Path ?? e.App.Id);
+            Line(Tr.T("Time"), e.Time.ToLocalTime().ToString("T"));
+            Line(Tr.T("Answer"), e.Outcome);
+            Line(Tr.T("Problem"), string.IsNullOrEmpty(e.Error) ? null : Format.Sentence(e.Error).ControlsShown());
+            Line(Tr.T("Sent"), Exchange.Size(e.Sent));
+            Line(Tr.T("Received"), Exchange.Size(e.Received));
+            Line(Tr.T("Content rules"), string.Join("\n", e.Matches.Select(x => $"{x.Rule} \u00b7 {(x.Count == 1 ? Tr.T("1 match") : Tr.F($"{x.Count} matches"))}")));
+            Line(Tr.T("Connection"), line is null ? Tr.T("It is no longer in the list.") : Went(line));
+            if (line is not null) Line(Tr.T("Policy"), line.Verdict.Matched ? line.Verdict.PolicyName : Tr.T("None matched"));
+            panel.Children.Add(grid);
+            if (line is not null) panel.Children.Add(Ui.Button(Tr.T("Show the connection"), null, () => GoTo(KeyOf(line))));
+            panel.Children.Add(new ExchangeContents(e));
+        }
+        Fill();
+        var looking = false;
+        panel.Loaded += async (_, _) =>
+        {
+            if (looking) return;
+            looking = true;
+            do
+            {
+                try { e = await Model.Helper.ExchangeAsync(e.Id); }
+                catch (Exception x)
+                {
+                    panel.Children.Add(Ui.Info(InfoBarSeverity.Error, "", Model.Said(x)));
+                    break;
+                }
+                Fill();
+                if (e.Done) return;
+                await Task.Delay(1000);
+            } while (panel.IsLoaded);
+            looking = false;
+        };
+        return panel;
+    }
+
+    /// The row of a connection ("": it is not in the list).
+    private string KeyOf(FlowRecord line) =>
+        FlowRecord.RowKeys(Model.Records).Zip(Model.Records).Where(x => x.Second.Conn == line.Conn).Select(x => x.First).FirstOrDefault("");
+}
