@@ -660,6 +660,7 @@ expected a domain rule at "{0}"
 a regular expression stands in a line of its own
 blocking an address is written {0}
 a list from elsewhere cannot redirect sites: write the rule in the policy itself
+a list from elsewhere cannot use your extensions: write the rule in the policy itself
 
 # snake-core daemon/lookup.go, dnslookup
 the tunnel does not carry connections to {0}
@@ -730,6 +731,7 @@ None of its tunnels is on this device: away from the router, its connections go 
 None of its tunnels is on this device: away from the router, its connections are blocked.
 Not on this device: {0}. While its other tunnels are down, its connections are blocked.
 Its rules for the contents of pages work on the router only.
+Its rules ask extensions of the router: {0}. Each runs on this device only after you have allowed its code here.
 The router goes by the name asked only. Here a site's other names count too.
 The router chooses the tunnel by speed. Here it is the one that answers fastest.
 the router's policies have too many rules for this device
@@ -742,6 +744,7 @@ the policy was changed on the router meanwhile: look at it again and redo the ch
 the router does not let this device follow its policies any more
 the router does not have this policy any more
 the rule list "{0}" is not on the router: use one of the router's lists
+the extension "{0}" is not on the router: use one of the router's extensions
 only the name, rules and protection of a router's policy can be changed from here
 this router's snake is too old for other devices to follow its policies: update it
 the router's answer is too long

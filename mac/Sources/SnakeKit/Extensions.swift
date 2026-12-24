@@ -9,10 +9,14 @@ import Observation
 public struct ExtensionCode: Codable, Equatable, Sendable {
     public var name: String
     public var code: String
+    /// Set: it came with the policies of a router that this device follows,
+    /// and changes on the router only.
+    public var from: Origin?
 
-    public init(name: String, code: String) {
+    public init(name: String, code: String, from: Origin? = nil) {
         self.name = name
         self.code = code
+        self.from = from
     }
 
     /// The most that the core takes, in bytes: of one, and of all together.
@@ -22,7 +26,7 @@ public struct ExtensionCode: Codable, Equatable, Sendable {
     /// By its bytes, as the permission for it goes by them: a string is also
     /// the same as one that writes its é another way.
     public static func == (a: ExtensionCode, b: ExtensionCode) -> Bool {
-        a.name.utf8.elementsEqual(b.name.utf8) && a.code.utf8.elementsEqual(b.code.utf8)
+        a.name.utf8.elementsEqual(b.name.utf8) && a.code.utf8.elementsEqual(b.code.utf8) && a.from == b.from
     }
 }
 
@@ -322,11 +326,25 @@ extension ClientConfig {
         return policies.filter { asks($0.domains, $0.mitm) }
     }
 
+    /// A rule of a policy that names an extension; its first group is what
+    /// is in front of the name.
+    private static func rule(asking name: String) -> NSRegularExpression? {
+        try? NSRegularExpression(pattern: #"((?<![\w.-])extension(?:\[[^\]]*\])?:)"# + NSRegularExpression.escapedPattern(for: name) + #"(?![\w.-])"#,
+                                 options: .caseInsensitive)
+    }
+
+    /// The rules with another name for an extension.
+    static func rules(_ rules: [String], asking old: String, now new: String) -> [String] {
+        guard let rule = rule(asking: old) else { return rules }
+        let with = "$1" + NSRegularExpression.escapedTemplate(for: new)
+        return rules.map { rule.stringByReplacingMatches(in: $0, range: NSRange($0.startIndex..., in: $0), withTemplate: with) }
+    }
+
     /// Whether the rules of a policy (its sites and its interception lines)
     /// name an extension.
     static func asks(extension name: String) -> (_ sites: [String], _ mitm: [String]) -> Bool {
         let n = NSRegularExpression.escapedPattern(for: name)
-        guard let rule = try? NSRegularExpression(pattern: #"(?<![\w.-])extension(?:\[[^\]]*\])?:"# + n + #"(?![\w.-])"#, options: .caseInsensitive),
+        guard let rule = rule(asking: name),
               let run = try? NSRegularExpression(pattern: #";\s*run:\s*["']?"# + n + #"(?![\w.-])"#, options: .caseInsensitive) else { return { _, _ in false } }
         func has(_ r: NSRegularExpression, _ lines: [String]) -> Bool {
             lines.contains { r.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }

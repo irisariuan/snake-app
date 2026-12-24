@@ -47,6 +47,7 @@ public sealed partial class DemoHelper
         cfg.RuleLists.RemoveAll(l => l.From?.Router == key);
         var list = new RuleList { Name = "Router's Video Sites", Domains = ["**.video.example"], From = new Origin { Router = key, Name = "Video Sites" } };
         cfg.RuleLists.Add(list);
+        if (cfg.Extension("after-work") is null) cfg.Extensions.Add(new ExtensionCode { Name = "after-work", Code = AfterWork, From = new Origin { Router = key, Name = "after-work" } });
         // As the core sets it: every option.
         Policy New(int id, string name) => new()
         {
@@ -55,7 +56,7 @@ public sealed partial class DemoHelper
             AtRouters = new() { [key] = new Place { Action = Words.RouterDecides } },
         };
         var tokyo = New(4, "Tokyo Apps");
-        (tokyo.Domains, tokyo.Tunnels, tokyo.Lists) = (["news.example", "shop.example"], ["tokyo"], [list.Name]);
+        (tokyo.Domains, tokyo.Tunnels, tokyo.Lists) = (["news.example", "shop.example", "extension:after-work"], ["tokyo"], [list.Name]);
         cfg.Policies.Add(tokyo);
         var work = New(6, "Work");
         (work.Domains, work.Kind, work.Via, work.ViaFallback) = (["intranet.example"], PolicyKind.Via, key, Words.FallbackBlock);

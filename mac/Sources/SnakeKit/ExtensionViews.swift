@@ -60,7 +60,7 @@ public struct ExtensionsForm: View {
             }
         }
         .formStyle(.grouped)
-        .sheet(item: $asked) { ExtensionQuestion(name: $0.id, state: state, helper: host.helper) }
+        .sheet(item: $asked) { ExtensionQuestion(name: $0.id, allowed: $0.allowed, state: state, helper: host.helper) }
         .background {
             // Two sheets on one view: only the last would open. Not on a row
             // either: one that is scrolled away opens nothing.
@@ -105,9 +105,12 @@ public struct ExtensionsForm: View {
         let current = info?.code == x.code ? info : nil
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Button { editing = ExtensionDraft(x, old: x.name) } label: {
+                Button { open(x, current) } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: x.name).foregroundStyle(.primary)
+                        if let from = x.from {
+                            Text("From the router “\(host.config.routerName(from))”: it can be changed on the router only.").font(.caption).foregroundStyle(.secondary)
+                        }
                         Text(detail(x, current)).font(.caption).foregroundStyle(current?.paused == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
                         if current?.allowed == true, let why = current?.problem {
                             Text(words(why).escapingControls).font(.caption).foregroundStyle(.secondary)
@@ -132,15 +135,30 @@ public struct ExtensionsForm: View {
     }
 
     @ViewBuilder private func actions(_ x: ExtensionCode, _ info: ExtensionInfo?) -> some View {
-        Button("Edit…") { editing = ExtensionDraft(x, old: x.name) }
+        if x.from == nil {
+            Button("Edit…") { open(x, info) }
+        } else if info != nil {
+            Button("Look at the Code…") { open(x, info) }
+        }
         Button("Log…") { logOf = AskedExtension(id: x.name) }
         if info?.allowed == true {
             Button("Do Not Allow Any More") { stop(x.name) }
         } else if info != nil {
             Button("Allow…") { asked = AskedExtension(id: x.name) }
         }
-        Divider()
-        Button("Delete…", role: .destructive) { deleting = x.name }
+        if x.from == nil {
+            Divider()
+            Button("Delete…", role: .destructive) { deleting = x.name }
+        }
+    }
+
+    /// A router's is only looked at, once the helper has it.
+    private func open(_ x: ExtensionCode, _ info: ExtensionInfo?) {
+        if x.from == nil {
+            editing = ExtensionDraft(x, old: x.name)
+        } else if let info {
+            asked = AskedExtension(id: x.name, allowed: info.allowed)
+        }
     }
 
     private func detail(_ x: ExtensionCode, _ info: ExtensionInfo?) -> String {
@@ -175,7 +193,10 @@ public struct ExtensionsForm: View {
     }
 }
 
-private struct AskedExtension: Identifiable { let id: String }
+private struct AskedExtension: Identifiable {
+    let id: String
+    var allowed = false
+}
 
 /// Lines of code or of a message. Nothing is cut: long ones go on below.
 struct ShownLines: View {
@@ -220,10 +241,12 @@ private struct LinesPage<Top: View>: View {
     }
 }
 
-/// Asks whether an extension may run on this device.
+/// Asks whether an extension may run on this device, or only shows its code.
 struct ExtensionQuestion: View {
     @Environment(\.dismiss) private var dismiss
     let name: String
+    /// It may run already: there is nothing to ask unless it changes.
+    let allowed: Bool
     let state: ExtensionsState
     let helper: any HelperAPI
     @State private var shown: ShownCode?
@@ -239,7 +262,8 @@ struct ExtensionQuestion: View {
             LinesPage(lines: shown.map { s in onlyChanges && s.changed ? s.lines.filter { $0.kind != nil } : s.lines } ?? []) {
                 if let refusal { Label(refusal, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
                 if let shown {
-                    Text(shown.changed ? tr("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
+                    Text(!asks ? tr("You have allowed this code on this device.")
+                         : shown.changed ? tr("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
                          : tr("Read the code before you allow it. It runs on this device only, and Snake asks again when the code changes."))
                     ForEach(may, id: \.self) { Label($0, systemImage: "eye") }
                     if shown.odd {
@@ -252,12 +276,16 @@ struct ExtensionQuestion: View {
                 }
                 if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
             }
-            .navigationTitle(tr("Allow “\(name)”?"))
+            .navigationTitle(asks ? tr("Allow “\(name)”?") : name)
             .asSheet()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() }.disabled(asking) }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Allow") { allow() }.disabled(shown == nil || asking)
+                if asks {
+                    ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() }.disabled(asking) }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Allow") { allow() }.disabled(shown == nil || asking)
+                    }
+                } else {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 }
             }
         }
@@ -265,6 +293,8 @@ struct ExtensionQuestion: View {
         .interactiveDismissDisabled(asking)
         .task(id: turn) { await read() }
     }
+
+    private var asks: Bool { !allowed || shown?.changed == true }
 
     /// What it may see. Always all of it: which functions the code has is
     /// known only from running it, and it can have others the next time.

@@ -272,9 +272,9 @@
 "Forget the router “%lld”?" = "라우터 “%1$lld”을(를) 지우시겠습니까?";
 "Forget…" = "지우기…";
 "From the router “%@”" = "라우터 “%1$@”의 정책";
-"From the router “%@”: it can be changed on the router only." = "라우터 “%1$@”의 목록입니다. 라우터에서만 변경할 수 있습니다.";
+"From the router “%@”: it can be changed on the router only." = "라우터 “%1$@”에서 가져온 항목입니다. 라우터에서만 변경할 수 있습니다.";
 "From the router “%lld”" = "라우터 “%1$lld”의 정책";
-"From the router “%lld”: it can be changed on the router only." = "라우터 “%1$lld”의 목록입니다. 라우터에서만 변경할 수 있습니다.";
+"From the router “%lld”: it can be changed on the router only." = "라우터 “%1$lld”에서 가져온 항목입니다. 라우터에서만 변경할 수 있습니다.";
 "Gateway" = "게이트웨이";
 "Get Snake Status" = "Snake 상태 가져오기";
 "Getting ready…" = "준비 중…";
@@ -351,6 +351,7 @@
 "Look Up" = "조회";
 "Look Up a Name" = "이름 조회";
 "Look at the Code and Allow It…" = "코드를 보고 허용…";
+"Look at the Code…" = "코드 보기…";
 "Look for a Newer Snake Every Day" = "매일 새 Snake 확인";
 "Look for a text in what apps send and sites answer, and record, block or replace it." = "앱이 보내는 내용과 사이트의 응답에서 텍스트를 찾아 기록하거나 차단하거나 바꿉니다.";
 "MITM" = "MITM";

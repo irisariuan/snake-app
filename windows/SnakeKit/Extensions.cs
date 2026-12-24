@@ -15,6 +15,9 @@ public sealed class ExtensionCode
 {
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("code")] public string Code { get; set; } = "";
+    /// Set: it came with the policies of a router that this device follows,
+    /// and changes on the router only.
+    [JsonPropertyName("from")] public Origin? From { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     /// The most that the helper takes, in bytes.
@@ -221,14 +224,28 @@ public static class Extensions
         return c.Extensions.FirstOrDefault(x => ExtensionCode.Key(x.Name) == key);
     }
 
+    private const string NameEnds = @"(?![\p{L}\p{M}\p{N}_.-])";
+    private const RegexOptions AnyCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+
+    /// A rule of a policy that names an extension; its first group is what is
+    /// in front of the name.
+    private static Regex RuleAsking(string name) =>
+        new(@"((?<![\p{L}\p{M}\p{N}_.-])extension(?:\[[^\]]*\])?:\s*)" + Regex.Escape(name) + NameEnds, AnyCase);
+
+    internal static bool Asks(this Policy p, ExtensionCode x) => p.Domains.Any(RuleAsking(x.Name).IsMatch);
+
+    /// Gives an extension another name in the rules of a policy.
+    internal static void AskInstead(this Policy p, string old, string now)
+    {
+        var rule = RuleAsking(old);
+        p.Domains = p.Domains.ConvertAll(d => rule.Replace(d, m => m.Groups[1].Value + now));
+    }
+
     /// The policies whose rules name an extension.
     public static List<Policy> PoliciesAsking(this ClientConfig c, string name)
     {
-        const string end = @"(?![\p{L}\p{M}\p{N}_.-])";
-        const RegexOptions how = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
-        var n = Regex.Escape(name);
-        var asks = new Regex(@"(?<![\p{L}\p{M}\p{N}_.-])extension(?:\[[^\]]*\])?:\s*" + n + end, how);
-        var runs = new Regex(@";\s*run:\s*[""']?" + n + end, how);
+        var asks = RuleAsking(name);
+        var runs = new Regex(@";\s*run:\s*[""']?" + Regex.Escape(name) + NameEnds, AnyCase);
         return [.. c.Policies.Where(p => p.Domains.Any(asks.IsMatch) || p.Mitm.Any(runs.IsMatch))];
     }
 

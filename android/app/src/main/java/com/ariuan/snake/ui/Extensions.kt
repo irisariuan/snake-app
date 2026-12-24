@@ -91,6 +91,7 @@ import com.ariuan.snake.outcomeOf
 import com.ariuan.snake.policiesAsking
 import com.ariuan.snake.readUpTo
 import com.ariuan.snake.reason
+import com.ariuan.snake.routerName
 import com.ariuan.snake.sentence
 import com.ariuan.snake.tr
 import com.ariuan.snake.withExtension
@@ -142,7 +143,10 @@ internal fun ExtensionsPage(model: AppModel, config: Config, snackbar: SnackbarH
                     count = config.extensions.size,
                     title = x.name,
                     supporting = details(config, x, info),
-                    onClick = { open(Editing.OfExtension(x.name)) },
+                    // A router's is only looked at, once the core has it.
+                    onClick = {
+                        if (x.from == null) open(Editing.OfExtension(x.name)) else if (info != null) open(Editing.OfExtensionYes(x.name))
+                    },
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (info?.allowed == false) TextButton(onClick = { open(Editing.OfExtensionYes(x.name)) }) { Text(tr("Allow…")) }
@@ -154,7 +158,7 @@ internal fun ExtensionsPage(model: AppModel, config: Config, snackbar: SnackbarH
                                     refused = null
                                     model.scope.launch { refused = work.allow(x.name, null) }
                                 },
-                                onDelete = { deleting = x.name },
+                                onDelete = if (x.from == null) ({ deleting = x.name }) else null,
                             )
                         }
                     },
@@ -196,11 +200,12 @@ private fun details(config: Config, x: ExtensionCode, info: ExtensionInfo?): Str
         else -> tr("used by {0} policies", users.size)
     }
     val why = info?.takeIf { it.allowed && it.problem.isNotEmpty() }?.let { sentence(it.problem.controlsShown()) }
-    return listOfNotNull(listOfNotNull(state, used).joinToString(" · "), why).joinToString("\n")
+    val from = x.from?.let { tr("From the router \u201c{0}\u201d: it can be changed on the router only.", config.routerName(it)) }
+    return listOfNotNull(from, listOfNotNull(state, used).joinToString(" · "), why).joinToString("\n")
 }
 
 @Composable
-private fun ExtensionMenu(name: String, info: ExtensionInfo?, onLog: () -> Unit, onStop: () -> Unit, onDelete: () -> Unit) {
+private fun ExtensionMenu(name: String, info: ExtensionInfo?, onLog: () -> Unit, onStop: () -> Unit, onDelete: (() -> Unit)?) {
     var open by remember { mutableStateOf(false) }
 
     @Composable
@@ -213,7 +218,7 @@ private fun ExtensionMenu(name: String, info: ExtensionInfo?, onLog: () -> Unit,
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             item(tr("Log"), onLog)
             if (info?.allowed == true) item(tr("Do not allow any more"), onStop)
-            item(tr("Delete"), onDelete)
+            onDelete?.let { item(tr("Delete"), it) }
         }
     }
 }
@@ -242,7 +247,7 @@ private fun LazyListScope.shownLines(lines: List<ShownLine>) = items(lines) { l 
     }
 }
 
-/** Asks whether an extension may run on this phone. */
+/** Asks whether an extension may run on this phone, or only shows its code. */
 @Composable
 internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: SnackbarHostState, onDone: () -> Unit) {
     val work = model.extensions
@@ -252,6 +257,9 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
     var problem by remember { mutableStateOf<String?>(null) }
     var refusal by remember { mutableStateOf<String?>(null) }
     var onlyChanges by remember { mutableStateOf(false) }
+    // It may run already: there is nothing to ask unless it changes.
+    val allowed = remember { work.list.value.firstOrNull { ExtensionCode.key(it.name) == ExtensionCode.key(name) }?.allowed == true }
+    val asks = !allowed || shown?.changed == true
     var asking by remember { mutableStateOf(false) }
     // Counts the readings: the code can change while it is looked at.
     var turn by remember { mutableIntStateOf(0) }
@@ -268,11 +276,11 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
     }
 
     RowsPage(
-        title = tr("Allow “{0}”?", name),
+        title = if (asks) tr("Allow “{0}”?", name) else name,
         snackbar = snackbar,
         onBack = onDone,
         actions = {
-            TextButton(
+            if (asks) TextButton(
                 enabled = shown != null && !asking,
                 onClick = {
                     val code = shown?.code ?: return@TextButton
@@ -304,7 +312,8 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
                 val s = shown
                 if (s != null) {
                     Text(
-                        if (s.changed) tr("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
+                        if (!asks) tr("You have allowed this code on this device.")
+                        else if (s.changed) tr("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
                         else tr("Read the code before you allow it. It runs on this device only, and Snake asks again when the code changes."),
                     )
                     // Always all that it may see: which functions the code has is

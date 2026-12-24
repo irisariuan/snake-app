@@ -19,6 +19,15 @@ public sealed partial class DemoHelper
 
         """.ReplaceLineEndings("\n");
 
+    /// Of the sample router that can be followed.
+    private static readonly string AfterWork = """
+        // Rule: extension:after-work
+        function connection(c) {
+          return c.hour >= 18 && c.names.some(n => n.endsWith("video.example"));
+        }
+
+        """.ReplaceLineEndings("\n");
+
     private static List<ExtensionCode> SampleExtensions() => [new() { Name = "work-hours", Code = WorkHours }, new() { Name = "clean-up", Code = CleanUp }];
 
     /// What was allowed of them: the second one has changed since.

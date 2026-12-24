@@ -29,7 +29,15 @@ extension DemoHelper {
             list.domains = ["**.video.example"]
             list.from = Origin(router: key, name: "Video Sites")
             if !cfg.ruleLists.contains(where: { $0.name == list.name }) { cfg.ruleLists.append(list) }
-            for (id, name, sites) in [(4, "Tokyo Apps", ["news.example", "shop.example"]), (6, "Work", ["intranet.example"])] {
+            let script = ExtensionCode(name: "after-work", code: """
+                // Rule: extension:after-work
+                function connection(c) {
+                  return c.hour >= 18 && c.names.some(n => n.endsWith("video.example"));
+                }
+
+                """, from: Origin(router: key, name: "after-work"))
+            if !cfg.extensions.contains(where: { $0.name == script.name }) { cfg.extensions.append(script) }
+            for (id, name, sites) in [(4, "Tokyo Apps", ["news.example", "shop.example", "extension:after-work"]), (6, "Work", ["intranet.example"])] {
                 var p = Policy(id: cfg.nextPolicyID, name: name, enabled: false)
                 p.from = Origin(router: key, id: id)
                 p.folder = "Flat"

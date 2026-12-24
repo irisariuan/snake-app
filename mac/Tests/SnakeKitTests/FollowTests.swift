@@ -160,7 +160,7 @@ struct FollowTests {
             _ = try await demo.makeOwn(p.id, keep: keep)
             let c = try await demo.config()
             let own = try #require(c.policies.first { $0.name == p.name && $0.from == nil })
-            #expect(own.folder == nil && own.domains == p.domains && own.killSwitch == true)
+            #expect(own.folder == nil && own.domains == p.domains.map { $0 == "extension:after-work" ? "extension:after-work-2" : $0 } && own.killSwitch == true)
             #expect(c.isOn(own.id, in: profile.id) && c.policies.count == before.policies.count + (keep ? 1 : 0))
             #expect(c.policies(from: key).count == (keep ? 2 : 1))
             if keep {
@@ -198,6 +198,45 @@ struct FollowTests {
         #expect(!c.isOn(p.id, in: profile.id) && c.policies.first { $0.id == p.id }?.enabled == false)
     }
 
+    /// A router's extension stays its own: a policy that becomes the
+    /// person's asks a copy, which does not change with the router.
+    @Test func extensionsOfARouter() async throws {
+        var c = try await followed().config()
+        let theirs = try #require(c.extensions.first { $0.from != nil })
+        #expect(theirs.name == "after-work" && theirs.from == Origin(router: key, name: "after-work"))
+        // It is kept in a save, and is another one than the person's own.
+        let read = try JSONDecoder().decode(ExtensionCode.self, from: JSONEncoder().encode(theirs))
+        #expect(read == theirs && read != ExtensionCode(name: theirs.name, code: theirs.code))
+        let id = c.policies(from: key)[0].id
+        c.policies[c.policies.firstIndex { $0.id == id }!].domains = ["Extension[onfail=block]:After-Work;is:yes # why", "extension:after-work2", "a.example"]
+        var kept = c
+        kept.makeOwn(id, keep: true)
+        #expect(kept.policies.first { $0.name == "Tokyo Apps" && $0.from == nil }?.domains == ["Extension[onfail=block]:after-work-2;is:yes # why", "extension:after-work2", "a.example"])
+        #expect(kept.extensions.contains(theirs) && kept.extensions.contains(ExtensionCode(name: "after-work-2", code: theirs.code)))
+        // The router's goes when nothing asks it, or is the person's when a
+        // policy of theirs does.
+        var made = c
+        made.makeOwn(id, keep: false)
+        #expect(!made.extensions.contains { $0.from != nil || $0.name == "after-work" })
+        #expect(made.policies(usingExtension: "after-work-2").map(\.id) == [id])
+        var shared = c
+        shared.policies.append(Policy(id: 99, name: "Mine"))
+        shared.policies[shared.policies.count - 1].domains = ["extension:after-work"]
+        shared.makeOwn(id, keep: false)
+        #expect(shared.extensions.contains(ExtensionCode(name: "after-work", code: theirs.code)))
+        // One of the person's with the same code is used.
+        c.extensions.append(ExtensionCode(name: "same", code: theirs.code))
+        c.makeOwn(id, keep: false)
+        #expect(c.policies.first { $0.id == id }?.domains.first == "Extension[onfail=block]:same;is:yes # why")
+    }
+
+    /// Each device gets a router's extension from the router.
+    @Test func extensionsOfARouterStayOutOfICloud() async throws {
+        let c = try await followed().config()
+        #expect(!SyncLocal(c).extensions.contains { $0.text("name") == "after-work" })
+        #expect(SyncLocal(c).extensions.count == c.extensions.count - 1)
+    }
+
     /// The router's folder is only on this device, whatever others name theirs.
     @Test func theFolderStaysOutOfICloud() async throws {
         var c = try await followed().config()
@@ -219,6 +258,7 @@ struct FollowTests {
         let k = try await kept.config(), r = try await removed.config()
         #expect(k.policies.count == before.policies.count && k.policies(from: key).isEmpty)
         #expect(k.profiles.count == before.profiles.count && k.profiles.allSatisfy { $0.from == nil })
+        #expect(k.extensions == before.extensions.map { ExtensionCode(name: $0.name, code: $0.code) } && r.extensions == before.extensions.filter { $0.from == nil })
         #expect(k.ruleLists.allSatisfy { $0.from == nil } && k.folders.allSatisfy { $0.from == nil })
         #expect(k.folders.count == before.folders.count && r.folders.count == before.folders.count - 1)
         #expect(r.policies.count == before.policies.count - before.policies(from: key).count)

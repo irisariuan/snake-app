@@ -164,7 +164,7 @@ struct SyncLocal: Codable, Equatable, Sendable {
         policies = own.map { SyncFields(of: $0).without(["id", "mitm_held"]) }
         folders = c.folders.filter { !brought.folders.contains($0.name) }.map(SyncFields.init(of:))
         lists = c.ruleLists.filter { !brought.lists.contains($0.name) }.map(SyncFields.init(of:))
-        extensions = c.extensions.map(SyncFields.init(of:))
+        extensions = c.extensions.filter { $0.from == nil }.map(SyncFields.init(of:))
         global = c.global.map(SyncFields.init(of:)) ?? [:]
         routers = Set(c.routers.map(\.key))
         let uids = Dictionary(own.compactMap { p in p.uid.map { (p.id, $0) } }, uniquingKeysWith: { a, _ in a })
