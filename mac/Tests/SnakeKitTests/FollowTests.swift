@@ -70,6 +70,7 @@ struct FollowTests {
         let demo = try await followed()
         _ = try await demo.setFollowTunnels(router: key, ["wgc1": FollowDetail.Tunnel.block])
         let t = try #require(try await demo.following().follows[0].tunnels.first { $0.id == "wgc1" })
+        #expect(t.label == "Tokyo (WireGuard)")
         #expect(t.choice == FollowDetail.Tunnel.block && t.now == FollowDetail.Tunnel.block)
     }
 

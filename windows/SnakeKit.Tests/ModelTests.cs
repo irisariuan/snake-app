@@ -915,6 +915,20 @@ public class ModelTests
         Assert.Contains("\"profiles\":[{\"id\":2", Json.Write(c));
     }
 
+    [Theory]
+    [InlineData("wgc1", "WireGuard")]
+    [InlineData("wgx12", "WireGuard")]
+    [InlineData("ovpnc5", "OpenVPN")]
+    [InlineData("ovx1", "OpenVPN")]
+    [InlineData("skx2", "Snakey")]
+    public void RouterTunnelsShowTheirType(string id, string type)
+    {
+        Assert.Equal($"Osaka ({type})", TunnelType.RouterLabel(id, "Osaka"));
+        Assert.Equal($"{id} ({type})", TunnelType.RouterLabel(id, null));
+        // What this app does not know is not guessed.
+        Assert.Equal("Osaka", TunnelType.RouterLabel("new1", "Osaka"));
+    }
+
     [Fact]
     public void PickedRouterTunnel()
     {
@@ -922,7 +936,7 @@ public class ModelTests
         Assert.Equal("wgc3", pl.RouterTunnel);
         Assert.Contains("\"router_tunnel\":\"wgc3\"", Json.Write(pl));
         var s = Json.Read<HelperStatus>("""{"version":"t","mode":"connected","interface":"Snake","tunnels":[],"stats":{},"home":{"state":"home","policies":[{"id":4,"name":"Tokyo","choices":[{"id":9,"tunnel":"wgc3","name":"Osaka","active":"wgc3"},{"id":10,"tunnel":"wgc4","active":"wgc3"}]},{"id":5,"name":"Old"}]}}""");
-        Assert.Equal(["Osaka", "wgc4"], s.Home!.Policies[0].Choices.Select(c => c.Shown));
+        Assert.Equal(["Osaka (WireGuard)", "wgc4 (WireGuard)"], s.Home!.Policies[0].Choices.Select(c => c.Label));
         Assert.Equal([true, false], s.Home.Policies[0].Choices.Select(c => c.Usable));
         Assert.Empty(s.Home.Policies[1].Choices);
     }

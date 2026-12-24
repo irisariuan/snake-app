@@ -1350,6 +1350,15 @@ final class OneShotServer: @unchecked Sendable {
         #expect(PolicyTree(nested()).path(of: .policy(4)) == ["A", "B", "C"])
     }
 
+    @Test func routerTunnelsShowTheirType() {
+        for (id, type) in [("wgc1", "WireGuard"), ("wgx12", "WireGuard"), ("ovpnc5", "OpenVPN"), ("ovx1", "OpenVPN"), ("skx2", "Snakey")] {
+            #expect(Tunnel.routerLabel(id: id, name: "Osaka") == "Osaka (\(type))")
+            #expect(Tunnel.routerLabel(id: id, name: "") == "\(id) (\(type))" && Tunnel.routerLabel(id: id) == "\(id) (\(type))")
+        }
+        // What this app does not know is not guessed.
+        #expect(Tunnel.routerLabel(id: "new1", name: "Osaka") == "Osaka" && Tunnel.routerLabel(id: "") == "")
+    }
+
     /// The tunnel picked in a router's policy: written and read as the core
     /// does, dropped with its policy, and looked up only at that router.
     @Test func pickedRouterTunnel() throws {
@@ -1363,12 +1372,12 @@ final class OneShotServer: @unchecked Sendable {
             "choices":[{"id":9,"tunnel":"wgc3","name":"Osaka","active":"wgc1"}]},{"id":5,"name":"Old","tag":25,"tunnels":["wgc1"]}]}
             """#.utf8))
         let rp = try #require(home.offered(pl, at: "K"))
-        #expect(rp.activeName == nil && rp.choice("wgc3")?.shown == "Osaka" && rp.choice("wgc3")?.usable == false)
+        #expect(rp.activeLabel == nil && rp.choice("wgc3")?.label == "Osaka (WireGuard)" && rp.choice("wgc3")?.usable == false)
         var inUse = rp
         inUse.active = "wgc3"
-        #expect(inUse.activeName == "Osaka")
+        #expect(inUse.activeLabel == "Osaka (WireGuard)")
         #expect(home.offered(pl, at: "") == rp && home.offered(pl, at: "other") == nil)
-        #expect(home.policies[1].choices.isEmpty && home.policies[1].activeName == nil)
+        #expect(home.policies[1].choices.isEmpty && home.policies[1].activeLabel == nil)
 
         pl.choose(routerPolicy: "Tokyo")
         #expect(pl.routerTunnel == "wgc3")

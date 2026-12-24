@@ -319,8 +319,7 @@ struct RuleListEditor: View {
                         Text("This list has \(long) rules, too many to edit here.")
                             .foregroundStyle(.secondary)
                     } else {
-                        RuleEditor(text: $rules, mode: .sites, label: tr("Rules"), placeholder: "example.com")
-                            .disabled(followed)
+                        RuleEditor(text: $rules, mode: .sites, label: tr("Rules"), placeholder: "example.com", locked: followed)
                         Text(summary)
                             .font(.caption)
                             .foregroundStyle(.secondary)

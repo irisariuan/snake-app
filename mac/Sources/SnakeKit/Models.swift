@@ -422,9 +422,9 @@ public struct RouterPolicy: Codable, Equatable, Identifiable, Sendable {
 
     public func choice(_ tunnel: String?) -> RouterChoice? { choices.first { $0.tunnel == tunnel } }
 
-    /// The name of the tunnel it uses right now, when the router says it:
-    /// it names only the tunnels a device may pick.
-    public var activeName: String? { active.flatMap(choice)?.name }
+    /// The tunnel it uses right now, as shown, when the router names it: it
+    /// names only the tunnels a device may pick.
+    public var activeLabel: String? { active.flatMap(choice)?.label }
 }
 
 /// A tunnel of a router's policy that a device may pick.
@@ -436,7 +436,7 @@ public struct RouterChoice: Codable, Equatable, Identifiable, Sendable {
     /// picked one cannot be used.
     public var active: String?
 
-    public var shown: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? tunnel }
+    public var label: String { Tunnel.routerLabel(id: tunnel, name: name) }
     public var usable: Bool { active == tunnel }
 }
 
