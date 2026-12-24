@@ -645,6 +645,7 @@
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "设备在那个网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
 "The answer has more than this." = "应答中还有更多内容。";
+"The code" = "代码";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "代码中有看不见的字符，或会改变其他字符外观的字符。它们在下方写作 \\u{…}。只有在你知道它们为何存在时才允许。";
 "The code runs, but it has none of the functions connection, request and answer." = "代码可以运行，但没有 connection、request 和 answer 中的任何一个函数。";
 "The code runs. It has: %@." = "代码可以运行。包含：%1$@。";

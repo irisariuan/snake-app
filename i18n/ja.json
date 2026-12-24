@@ -3037,7 +3037,8 @@
   "An Extension Is Paused": "拡張機能が一時停止しています",
   "It failed three times in a row. Snake tries it again after a minute. The Extensions page says why.": "3 回続けて失敗しました。Snake は 1 分後にもう一度試します。理由は「拡張機能」ページにあります。",
   "The name can have only letters, digits, dots, - and _, and begins with a letter or digit.": "名前に使えるのは文字、数字、ドット、-、_ だけで、先頭は文字か数字です。",
-  "The name is too long.": "名前が長すぎます。"
+  "The name is too long.": "名前が長すぎます。",
+  "The code": "コード"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

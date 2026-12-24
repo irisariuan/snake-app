@@ -3037,7 +3037,8 @@
   "An Extension Is Paused": "有擴充功能已暫停",
   "It failed three times in a row. Snake tries it again after a minute. The Extensions page says why.": "它連續失敗了三次。Snake 會在一分鐘後重試。「擴充功能」頁面會說明原因。",
   "The name can have only letters, digits, dots, - and _, and begins with a letter or digit.": "名稱只能包含字母、數字、點、- 和 _，並以字母或數字開頭。",
-  "The name is too long.": "名稱過長。"
+  "The name is too long.": "名稱過長。",
+  "The code": "程式碼"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
