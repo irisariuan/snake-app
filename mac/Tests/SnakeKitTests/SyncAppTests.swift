@@ -644,12 +644,16 @@ import Testing
     /// The Default page has a tunnel, which must not take the traffic of a
     /// device that waits for one of its own.
     @Test(arguments: [true, false]) func sharedAgainByABlockedDevice(offline: Bool) async throws {
-        let cloud = MemoryCloud(), mac = Device(cloud, tunnels: ["Home", "All"])
-        let phone = Device(cloud, tunnels: ["All"]), pad = Device(cloud, tunnels: ["All"])
+        let cloud = MemoryCloud(), safe = MemorySafe(), mac = Device(cloud, tunnels: ["Home", "All"], safe: safe)
+        let phone = Device(cloud, tunnels: ["All"], safe: safe), pad = Device(cloud, tunnels: ["All"], safe: safe)
+        mac.saved.tunnels[1].conf = "all"
+        for d in [phone, pad] { d.saved.tunnels[0].conf = "all" }
         mac.add("One")
         mac.saved.global = { var g = PolicySettings(); g.tunnels = ["All-here"]; return g }()
-        for d in [mac, phone, pad] { _ = await d.sync.turnOn() }
-        #expect(isBlocked(phone) && isBlocked(pad))
+        _ = await mac.sync.turnOn()
+        await mac.sync.setSaved("All-here", true)
+        for d in [phone, pad] { _ = await d.sync.turnOn() }
+        #expect(isBlocked(phone) && isBlocked(pad) && phone.saved.global?.tunnels == ["All-here"])
         let uid = try #require(mac.saved.policies[0].uid)
         // Offline, both turns of the switch come to iCloud as one.
         if offline { pad.ready = .no("offline") }

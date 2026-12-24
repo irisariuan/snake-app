@@ -53,7 +53,7 @@ struct SyncExport {
             // Shared again: this device's choice is everyone's, and the
             // others say anew what they have besides. While this one waits
             // for a tunnel, so do they.
-            if !on, theirs.apart.contains(uid) || base.apart.contains(uid) {
+            if !on, base.apart.contains(uid) {
                 let waits = now.policies.contains { $0.text("uid") == uid && $0.waits }
                 var left = d.policies[i].texts(OwnTunnels.field).filter { $0 == own.device }
                 if left.isEmpty, waits, d.policies[i].texts("tunnels").isEmpty { left = [OwnTunnels.someone] }
