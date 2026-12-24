@@ -37,6 +37,11 @@ class InterceptionTest {
         assertTrue(m.domains.isEmpty())
         assertEquals("2 rules", m.sitesText)
         assertEquals(m, Interception.from(m.toJson()))
+        // Plain names go where the core saves them.
+        val names = m.withList("Example.com\n!b.example.com\nexample.com")
+        assertEquals(listOf("example.com", "!b.example.com"), names.domains)
+        assertEquals(emptyList<String>(), names.siteRules)
+        assertTrue(Config().intercepting(names.copy(siteRules = null)).holds(Config().intercepting(names)))
         // An empty list is sent: without the field the core keeps the old one.
         assertEquals(0, m.withList("").toJson().getJSONArray("site_rules").length())
         assertNull(Interception.from(JSONObject("{}")).siteRules)

@@ -30,6 +30,11 @@ public class InterceptionTests
         Assert.Equal(["a.example", "# why", "drop:b.example/ads"], m.Entries);
         Assert.Empty(m.Domains);
         Assert.Equal("2 rules", m.SitesText);
+        // Plain names go where the helper saves them.
+        m.SetList("Example.com\r!b.example.com\rexample.com");
+        Assert.Equal(["example.com", "!b.example.com"], m.Domains);
+        Assert.Empty(m.SiteRules!);
+        Assert.True(new ClientConfig { Mitm = new Interception { Domains = m.Domains } }.Holds(new ClientConfig { Mitm = m }));
         // An empty list is sent: without the field the helper keeps the old one.
         m.SetList("");
         Assert.False(m.IsEmpty);

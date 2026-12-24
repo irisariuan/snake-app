@@ -48,12 +48,18 @@ public struct Interception: Codable, Equatable, Sendable {
     /// The list as the editor shows it, a rule per line.
     public var list: [String] { domains + (siteRules ?? []) }
 
-    /// Takes the editor's text. The helper keeps a list of plain names in
+    private static let name = #"^!?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"#
+
+    /// Takes the editor's text, as the helper saves it: it keeps a list of plain names in
     /// `domains`, where older versions find it.
     public mutating func setList(_ text: String) {
-        domains = []
-        // Also when it is empty: without the field the helper keeps the list.
-        siteRules = Lines.split(text)
+        let lines = Lines.split(text)
+        // Sent also when it is empty: without the field the helper keeps the list.
+        (domains, siteRules) = ([], lines)
+        let names = lines.map { $0.lowercased() }
+        guard names.allSatisfy({ $0 == "*" || $0.range(of: Self.name, options: .regularExpression) != nil }) else { return }
+        var seen = Set<String>()
+        (domains, siteRules) = (names.filter { seen.insert($0).inserted }, [])
     }
 
     /// "3 sites", "4 rules", "Every site".

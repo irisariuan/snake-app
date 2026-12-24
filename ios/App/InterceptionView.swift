@@ -251,7 +251,7 @@ struct InterceptedSitesSheet: View {
     var body: some View {
         InterceptedSitesEditor(text: text) { rules in
             RuleEditor(text: rules, mode: .intercept, label: tr("Sites"), placeholder: "example.com")
-            if rules.wrappedValue.range(of: #"\[([^\]]*;)?\s*app\s*="#, options: [.regularExpression, .caseInsensitive]) != nil {
+            if rules.wrappedValue.range(of: #"(?m)^\s*\w+\s*\[([^\]]*;)?\s*app\s*="#, options: [.regularExpression, .caseInsensitive]) != nil {
                 Text(verbatim: "app=: " + tr("iOS does not tell Snake which app a connection is from."))
                     .font(.caption).foregroundStyle(.secondary)
             }

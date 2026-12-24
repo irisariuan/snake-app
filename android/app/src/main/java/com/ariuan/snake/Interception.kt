@@ -33,12 +33,16 @@ data class Interception(
     val list: List<String> get() = domains + siteRules.orEmpty()
 
     /**
-     * With the editor's text. The core keeps a list of plain names in
+     * With the editor's text, as the core saves it: it keeps a list of plain names in
      * domains, where older versions find it. An empty list is sent too:
      * without the field the core keeps the one it has.
      */
-    fun withList(text: String): Interception =
-        copy(domains = emptyList(), siteRules = text.lines().map { it.trim() }.filter { it.isNotEmpty() })
+    fun withList(text: String): Interception {
+        val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val names = lines.map { it.lowercase() }
+        return if (names.all { it == "*" || plainName.matches(it) }) copy(domains = names.distinct(), siteRules = emptyList())
+        else copy(domains = emptyList(), siteRules = lines)
+    }
 
     /** "3 sites", "4 rules", "Every site". */
     val sitesText: String
@@ -67,6 +71,7 @@ data class Interception(
     }
 
     companion object {
+        private val plainName = Regex("!?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+")
         private val known = setOf("on", "domains", "site_rules", "ech_only", "block_refused", "rules")
 
         fun from(o: JSONObject) = Interception(

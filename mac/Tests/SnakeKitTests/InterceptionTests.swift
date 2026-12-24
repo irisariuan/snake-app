@@ -27,6 +27,15 @@ import Testing
         #expect(m.sitesText == "Every site")
         m.setList(" a.example \n\n# why\ndrop:b.example/ads\n")
         #expect(m.domains.isEmpty && m.list == ["a.example", "# why", "drop:b.example/ads"] && m.sitesText == "2 rules")
+        // Plain names go where the helper saves them: a save whose answer
+        // was lost is found there.
+        m.setList("Example.com\n!b.example.com\nexample.com")
+        #expect(m.domains == ["example.com", "!b.example.com"] && m.siteRules == [] && m.sitesText == "1 site")
+        var sent = ClientConfig(), has = ClientConfig()
+        sent.mitm = m
+        m.siteRules = nil
+        has.mitm = m
+        #expect(has.holds(sent))
         // An empty list is sent: without the field the helper keeps the old one.
         m.setList("")
         #expect(try String(decoding: JSONEncoder().encode(m), as: UTF8.self).contains(#""site_rules":[]"#))

@@ -30,7 +30,7 @@ struct RuleEditor: View {
 
     var body: some View {
         RuleTextViewRepresentable(text: $text, check: $check, mode: mode, label: label, placeholder: placeholder,
-                                  matchesApps: model.computer != nil, helper: model.helper)
+                                  matchesApps: model.computer != nil || mode == .intercept, helper: model.helper)
             .frame(minHeight: 140)
         RuleProblems(check: check, text: text, matchesApps: model.computer != nil || mode == .intercept)
     }
@@ -153,7 +153,8 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         tv.smartInsertDeleteType = .no
         tv.inlinePredictionType = .no
         tv.dataDetectorTypes = []
-        tv.keyboardType = .asciiCapable
+        // A text to look for can be in any language.
+        tv.keyboardType = mode == .intercept ? .default : .asciiCapable
         tv.typingAttributes = [.font: RuleTextView.font, .foregroundColor: UIColor.label]
         tv.accessibilityLabel = label
         tv.placeholder = placeholder
@@ -239,6 +240,10 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
                 if let cursor, tv.isFirstResponder, tv.selectedRange == NSRange(location: cursor, length: 0) {
                     var c = result.completion
                     if c?.end != cursor { c = nil }
+                    if mode == .intercept {
+                        c?.items.removeAll { $0.text == "app=" } // iOS does not tell which app it is
+                        if c?.items.isEmpty == true { c = nil }
+                    }
                     if !self.parent.matchesApps { c = PhoneRules.completion(c, in: text) }
                     self.show(c)
                 } else {

@@ -31,13 +31,17 @@ public sealed class Interception
     /// The list as the editor shows it, a rule per line.
     [JsonIgnore] public IEnumerable<string> Entries => Domains.Concat(SiteRules ?? []);
 
-    /// Takes the editor's text. The helper keeps a list of plain names in
+    private static readonly System.Text.RegularExpressions.Regex PlainName = new(@"^!?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+\z");
+
+    /// Takes the editor's text, as the helper saves it: it keeps a list of plain names in
     /// Domains, where older versions find it.
     public void SetList(string text)
     {
-        Domains = [];
-        // Also when it is empty: without the field the helper keeps the list.
-        SiteRules = Lines(text);
+        var lines = Lines(text);
+        var names = lines.ConvertAll(l => l.ToLowerInvariant());
+        // SiteRules is sent also when it is empty: without the field the
+        // helper keeps the list.
+        (Domains, SiteRules) = names.TrueForAll(n => n == "*" || PlainName.IsMatch(n)) ? (names.Distinct().ToList(), []) : ([], lines);
     }
 
     /// "3 sites", "4 rules", "Every site".

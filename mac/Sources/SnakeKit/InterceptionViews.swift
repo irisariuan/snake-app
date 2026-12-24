@@ -24,7 +24,6 @@ extension View {
     }
 }
 
-/// The sites that are intercepted, as a text.
 /// The rules for which sites are opened. `editor` is the app's box for the
 /// rules of a policy.
 public struct InterceptedSitesEditor<Editor: View>: View {
