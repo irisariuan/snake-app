@@ -1377,6 +1377,7 @@
 "It does not offer the policy “{0}”.": "ポリシー「{0}」は提供されていません。",
 "It passes traffic on, but it has no connection to the next server.": "通信を先へ渡す設定ですが、次のサーバーに接続していません。",
 "It passes traffic on, but the next server does not say who it is. It may be an older version.": "通信を先へ渡しますが、次のサーバーが名乗りません。古いバージョンの可能性があります。",
+"Its extensions ask for the name of the device, which they are told on the router only: they can answer differently here.": "このポリシーの拡張機能はデバイスの名前を使います。名前が伝わるのはルーター上だけなので、ここでは答えが異なることがあります。",
 "Its rules ask extensions of the router: {0}. Each runs on this device only after you have allowed its code here.": "このポリシーのルールはルーターの拡張機能に尋ねます：{0}。それぞれ、ここでコードを許可するまで、このデバイスでは動作しません。",
 "Its rules for the contents of pages work on the router only.": "ページの内容に関するルールは、ルーターでのみ機能します。",
 "Krait needs a meeting point: enter its address (https://…)": "Krait には待ち合わせポイントが必要です。アドレスを入力してください（https://…）",

@@ -732,6 +732,7 @@ None of its tunnels is on this device: away from the router, its connections are
 Not on this device: {0}. While its other tunnels are down, its connections are blocked.
 Its rules for the contents of pages work on the router only.
 Its rules ask extensions of the router: {0}. Each runs on this device only after you have allowed its code here.
+Its extensions ask for the name of the device, which they are told on the router only: they can answer differently here.
 The router goes by the name asked only. Here a site's other names count too.
 The router chooses the tunnel by speed. Here it is the one that answers fastest.
 the router's policies have too many rules for this device

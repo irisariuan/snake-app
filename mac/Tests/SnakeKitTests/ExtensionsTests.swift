@@ -22,6 +22,11 @@ import Testing
         c.policies[0].domains = ["extension[onfail=block]:WORK;is:x", "myextension:work-2", "extension:work.b"]
         #expect(c.policies(usingExtension: "work").map(\.id) == [1])
         #expect(c.policies(usingExtension: "work-2").map(\.id) == [2])
+        for r in ["extension: work", "extension : work", "extension [onfail=block] : work"] {
+            c.policies[0].domains = [r]
+            #expect(c.policies(usingExtension: "work").map(\.id) == [1], "\(r)")
+            #expect(ClientConfig.rules([r], asking: "Work", now: "x") == [r.replacingOccurrences(of: "work", with: "x")])
+        }
         c.policies[1].mitm = [#"extension:a.example;run:"work""#]
         #expect(c.policies(usingExtension: "work").map(\.id) == [1, 2])
     }

@@ -230,7 +230,7 @@ public static class Extensions
     /// A rule of a policy that names an extension; its first group is what is
     /// in front of the name.
     private static Regex RuleAsking(string name) =>
-        new(@"((?<![\p{L}\p{M}\p{N}_.-])extension(?:\[[^\]]*\])?:\s*)" + Regex.Escape(name) + NameEnds, AnyCase);
+        new(@"((?<![\p{L}\p{M}\p{N}_.-])extension(?:\s*\[[^\]]*\])?\s*:\s*)" + Regex.Escape(name) + NameEnds, AnyCase);
 
     internal static bool Asks(this Policy p, ExtensionCode x) => p.Domains.Any(RuleAsking(x.Name).IsMatch);
 
