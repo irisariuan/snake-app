@@ -710,7 +710,7 @@
 "Time" = "时间";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$@”。按住 Control 键点按设备即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$lld”。按住 Control 键点按设备即可移除。";
-"To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name." = "要连接到另一台服务器而不是网站自己的服务器，请写 redirect:old.example.com;to:new.example.com。两边都可以写地址。App 仍使用旧名称，因此安全网站需要有该名称的证书。";
+"To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name, or the old site in the MITM tab with HTTPS interception on: then Snake gives its own." = "要连接到另一台服务器而不是网站自己的服务器，请写 redirect:old.example.com;to:new.example.com。两边都可以写地址。App 仍使用旧名称，因此安全网站需要有该名称的证书；或者把旧网站写入 MITM 标签页并开启 HTTPS 拦截，这时由 Snake 提供自己的证书。";
 "To show another site in the browser instead, write redirect[mode=browser]:old.example.com;to:new.example.com. Secure pages (https) need HTTPS interception to be on for the old site." = "要让浏览器改为显示另一个网站，请写 redirect[mode=browser]:old.example.com;to:new.example.com。安全网页（https）需要为旧网站开启 HTTPS 拦截。";
 "Tokyo" = "东京";
 "Trackers" = "跟踪器";
