@@ -61,6 +61,9 @@ struct OwnTunnels {
         let names = [item, was].compactMap { $0 }, items = names + names.compactMap { were[$0] }
         if items.contains(where: apart.contains) { return true }
         guard !shared.contains(tunnel) else { return false }
+        // Shared again: what stands for one in iCloud is no own one there,
+        // also while this device cannot look into iCloud's tunnels.
+        if items.contains(where: joined.contains), links.values.contains(tunnel) { return false }
         // Another device that adds one it can stand for does not change that.
         return items.contains { before[$0]?.contains(tunnel) ?? false }
             || !items.contains { refs[$0]?.contains { links[$0] == tunnel } ?? false }

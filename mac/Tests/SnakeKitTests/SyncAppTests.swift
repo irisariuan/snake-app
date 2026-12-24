@@ -584,6 +584,63 @@ import Testing
         #expect(!mac.sync.sharesTunnels(of: uid) && !phone.sync.sharesTunnels(of: uid))
     }
 
+    /// The Default page has a tunnel; the Mac follows it from now on.
+    @Test func aDeviceWithoutATunnelStaysBlockedWhateverOthersChoose() async throws {
+        let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)
+        mac.saved.global = { var g = PolicySettings(); g.tunnels = ["Work-here"]; return g }()
+        await mac.sync.setSharesTunnels(of: uid, false)
+        await phone.sync.sync()
+        phone.sync.delete(phone.saved.tunnels[0], from: &phone.saved)
+        await phone.sync.sync()
+        #expect(isBlocked(phone))
+        mac.saved.policies[0].tunnels = []
+        for d in [mac, phone, mac, phone] { await d.sync.sync() }
+        #expect(isBlocked(phone) && mac.saved.policies[0].missing == nil)
+        // Taken away by the person, it stays away.
+        phone.saved.policies[0].missing = nil
+        for d in [phone, mac, phone] { await d.sync.sync() }
+        #expect(phone.saved.policies[0].missing == nil && phone.saved.effective(phone.saved.policies[0]).tunnels == ["Work-here"])
+    }
+
+    /// Also where the tunnels are only matched by name.
+    @Test(arguments: [true, false]) func sharedAgainTheOthersFollow(withTunnels: Bool) async throws {
+        let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)
+        if !withTunnels { await phone.sync.leaveTunnels(removing: false) }
+        await mac.sync.setSharesTunnels(of: uid, false)
+        await phone.sync.sync()
+        mac.saved.policies[0].tunnels = ["Work-here"]
+        await mac.sync.setSharesTunnels(of: uid, true)
+        for d in [phone, mac, phone] { await d.sync.sync() }
+        #expect(phone.saved.policies.map(\.tunnels) == [["Work-here"]] && mac.saved.policies.map(\.tunnels) == [["Work-here"]])
+        // With none, the policy goes the way of its folder everywhere.
+        await mac.sync.setSharesTunnels(of: uid, false)
+        await phone.sync.sync()
+        mac.saved.global = { var g = PolicySettings(); g.tunnels = ["Home-here"]; return g }()
+        mac.saved.policies[0].tunnels = []
+        await mac.sync.setSharesTunnels(of: uid, true)
+        for d in [phone, mac, phone] { await d.sync.sync() }
+        for d in [mac, phone] {
+            #expect(d.saved.policies.map(\.tunnels) == [[]] && d.saved.effective(d.saved.policies[0]).tunnels == ["Home-here"])
+        }
+    }
+
+    @Test func switchedBeforeTheFirstRound() async throws {
+        let cloud = MemoryCloud(), mac = Device(cloud), phone = Device(cloud)
+        for d in [mac, phone] { d.add("One") }
+        _ = await mac.sync.turnOn()
+        phone.ready = .notYet
+        phone.saved.fillUIDs()
+        let turning = Task { await phone.sync.turnOn() }
+        while !phone.sync.isOn { await Task.yield() }
+        try await phone.sync.setSharesTunnels(of: #require(phone.saved.policies[0].uid), false)
+        phone.ready = .yes
+        _ = await turning.value
+        await phone.sync.sync()
+        await mac.sync.sync()
+        #expect(phone.names == ["One"] && mac.names == ["One"] && phone.saved.policies[0].tunnels == ["Home-here"])
+        #expect(try !mac.sync.sharesTunnels(of: #require(mac.saved.policies[0].uid)) && !phone.sync.sharesTunnels(of: #require(phone.saved.policies[0].uid)))
+    }
+
     /// The one that shares again has only a tunnel that stays on it.
     @Test func sharedAgainWithNoneInICloud() async throws {
         let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)

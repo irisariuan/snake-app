@@ -69,23 +69,29 @@ public struct SyncRound: Sendable {
             theirs = theirs?.only(open)
             state.base = state.base?.only(open)
         }
-        // Policies for which each device chooses the tunnels, here and there.
-        let (was, there) = (state.base?.apart ?? [], theirs?.apart ?? []), known = Set(theirs?.policies.keys("uid") ?? [])
-        let alone = was.union(there).union(apart.keys).filter { u in
-            let mine = apart[u] ?? was.contains(u)
-            return mine == was.contains(u) && known.contains(u) ? there.contains(u) : mine
-        }
-        theirs = theirs?.without(tunnelsOf: alone)
-        state.base = state.base?.without(tunnelsOf: alone)
-        let joined = was.subtracting(alone).subtracting(there).filter { u in
-            theirs?.policies.contains { $0.text("uid") == u && !$0.texts("tunnels").isEmpty } ?? false
-        }
         let device = state.device ?? newID()
         state.device = device
-        let links = Self.linked(state.links, theirs ?? SyncDoc(), c)
-        var own = OwnTunnels(device: device, shared: Set((vault?.done.shared ?? [:]).values), links: links, before: state.own,
-                             theirs: theirs ?? SyncDoc(), base: state.base, known: open != nil,
-                             apart: Set(alone.map { .policy($0) }), joined: Set(joined.map { .policy($0) }))
+        var apart = apart, links: [String: String] = [:]
+        /// Settles for which policies each device chooses the tunnels, here
+        /// and there, and which tunnels are only this device's.
+        func settled() -> OwnTunnels {
+            let was = state.base?.apart ?? [], there = theirs?.apart ?? [], known = Set(theirs?.policies.keys("uid") ?? [])
+            let alone = was.union(there).union(apart.keys).filter { u in
+                let mine = apart[u] ?? was.contains(u)
+                return mine == was.contains(u) && known.contains(u) ? there.contains(u) : mine
+            }
+            theirs = theirs?.without(tunnelsOf: alone)
+            state.base = state.base?.without(tunnelsOf: alone)
+            // Shared again there: with its tunnels, or with none on purpose.
+            let joined = was.subtracting(alone).subtracting(there).filter { u in
+                theirs?.policies.contains { $0.text("uid") == u && (!$0.texts("tunnels").isEmpty || $0.texts(OwnTunnels.field).isEmpty) } ?? false
+            }
+            links = Self.linked(state.links, theirs ?? SyncDoc(), c)
+            return OwnTunnels(device: device, shared: Set((vault?.done.shared ?? [:]).values), links: links, before: state.own,
+                              theirs: theirs ?? SyncDoc(), base: state.base, known: open != nil,
+                              apart: Set(alone.map { .policy($0) }), joined: Set(joined.map { .policy($0) }))
+        }
+        var own = settled()
         /// The folders that got another name in `doc`.
         func names(_ doc: SyncDoc, since old: SyncDoc?) -> [OwnTunnels.Item: OwnTunnels.Item] {
             guard let old else { return [:] }
@@ -101,13 +107,15 @@ public struct SyncRound: Sendable {
         }
         var (mine, all) = try export()
         var copies: [String: String] = [:]
+        let twins = theirs.map { SyncMerge.twins(base: state.base, mine: mine, theirs: $0) } ?? [:]
+        if !twins.isEmpty {
+            for i in c.policies.indices { c.policies[i].uid = c.policies[i].uid.map { twins[$0] ?? $0 } }
+            for i in c.profiles.indices { c.profiles[i].uid = c.profiles[i].uid.map { twins[$0] ?? $0 } }
+            for (old, new) in twins { if let on = apart.removeValue(forKey: old) { apart[new] = on } }
+            own = settled()
+            (mine, all) = try export()
+        }
         if let theirs {
-            let twins = SyncMerge.twins(base: state.base, mine: mine, theirs: theirs)
-            if !twins.isEmpty {
-                for i in c.policies.indices { c.policies[i].uid = c.policies[i].uid.map { twins[$0] ?? $0 } }
-                for i in c.profiles.indices { c.profiles[i].uid = c.profiles[i].uid.map { twins[$0] ?? $0 } }
-                (mine, all) = try export()
-            }
             var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, newID: newID)
             var d = m.doc()
             d.vault = sealed
