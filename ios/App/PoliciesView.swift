@@ -5,6 +5,9 @@ struct PoliciesView: View {
     @Environment(AppModel.self) private var model
     @State private var editing: Draft?
     @State private var settings: SettingsTarget?
+    /// The router whose policies a folder holds.
+    @State private var following: RouterLink?
+    @State private var making: Policy?
     @State private var testing = false
     @State private var copying = false
     @State private var path: ShownPath?
@@ -63,16 +66,17 @@ struct PoliciesView: View {
                         // Where a drop lands follows the shared rules
                         // (SnakeKit PolicyTree, the same on every platform).
                         let shown = model.config.listRows(closed: closedSet)
-                        let rows = shown.map(\.row)
+                        let rows = shown.map(\.row), tree = PolicyTree(model.config)
                         Section {
                             ForEach(Array(shown.enumerated()), id: \.element.row) { _, s in
                                 Group {
                                     switch s.row {
                                     case .folder(let name):
-                                        FolderRow(name: name, detail: folderDetail(name),
+                                        let router = model.config.followedRouter(of: name)
+                                        FolderRow(name: name, detail: folderDetail(name), followed: router != nil,
                                                   isOpen: Binding(get: { !closedSet.contains(name) },
                                                                   set: { setClosed(name, !$0) })) {
-                                            settings = SettingsTarget(folder: name)
+                                            if let router { following = router } else { settings = SettingsTarget(folder: name) }
                                         }
                                         .deleteDisabled(true)
                                     case .policy(let id):
@@ -87,7 +91,8 @@ struct PoliciesView: View {
                                 // Rows of one level line up: a policy's number
                                 // starts where a folder's arrow of that level does.
                                 .padding(.leading, CGFloat(s.depth) * 20)
-                                .contextMenu { moveMenu(s.row) }
+                                .moveDisabled(tree.stays(s.row))
+                                .contextMenu { moveMenu(s.row, stays: tree.stays(s.row)) }
                             }
                             .onDelete { offsets in
                                 var c = model.config
@@ -147,6 +152,8 @@ struct PoliciesView: View {
         .sheet(item: $settings) { target in
             SettingsEditor(folder: target.folder)
         }
+        .sheet(item: $following) { FollowSheet(host: model, router: $0).holdsNotices() }
+        .makesOwn($making, host: model)
         .sheet(isPresented: $testing) { TestSheet() }
         .sheet(item: $path) { model.pathSheet($0) }
         .sheet(isPresented: $copying) { CopySheet() }
@@ -203,14 +210,20 @@ struct PoliciesView: View {
     /// list. The drag in Edit mode cannot pick that place when it is
     /// also "after the folder" (iOS reports only the gap).
     @ViewBuilder
-    private func moveMenu(_ row: PolicyListRow) -> some View {
+    private func moveMenu(_ row: PolicyListRow, stays: Bool) -> some View {
         if case .policy(let id) = row, let policy = model.config.policies.first(where: { $0.id == id }) {
             Button("Show Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { path = ShownPath(policy) }
+            if model.canMakeOwn(policy) {
+                Button("Make It Your Own…", systemImage: "square.and.pencil") { making = policy }
+            }
         }
-        Menu("Move To", systemImage: "folder") {
-            Button("No Folder") { moveToEnd(row, of: nil) }
-            ForEach(model.config.folders(for: row), id: \.self) { name in
-                Button(name) { moveToEnd(row, of: name) }
+        // A router's policy stays in its folder.
+        if !stays {
+            Menu("Move To", systemImage: "folder") {
+                Button("No Folder") { moveToEnd(row, of: nil) }
+                ForEach(model.config.folders(for: row), id: \.self) { name in
+                    Button(name) { moveToEnd(row, of: name) }
+                }
             }
         }
     }
@@ -272,10 +285,12 @@ struct PoliciesView: View {
 }
 
 /// A folder's row in the policy list: opens or closes the folder, and
-/// opens its settings.
+/// opens its settings, or what is followed for the folder of a router's
+/// policies.
 struct FolderRow: View {
     let name: String
     let detail: String
+    let followed: Bool
     @Binding var isOpen: Bool
     let edit: () -> Void
 
@@ -295,8 +310,14 @@ struct FolderRow: View {
                 LabeledContent {
                     Text(detail)
                 } label: {
-                    Label(name, systemImage: "folder")
-                        .fontWeight(.semibold)
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(name).fontWeight(.semibold)
+                            if followed { Text("Follows this router").font(.caption).foregroundStyle(.secondary) }
+                        }
+                    } icon: {
+                        Image(systemName: followed ? "wifi.router" : "folder")
+                    }
                 }
                 .contentShape(Rectangle())
             }

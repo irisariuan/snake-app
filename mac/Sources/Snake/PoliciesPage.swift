@@ -8,6 +8,9 @@ struct PoliciesPage: View {
     @State private var testing = false
     @State private var shownForTest = false
     @State private var editingFolder: FolderDraft?
+    /// The router whose policies a folder holds.
+    @State private var following: RouterLink?
+    @State private var making: Policy?
     @State private var copying = false
     @State private var path: ShownPath?
     @State private var newFolder = false
@@ -53,7 +56,10 @@ struct PoliciesPage: View {
                     apply: { model.apply($0) },
                     editPolicy: { editing = Draft(policy: $0, isNew: false) },
                     showPath: { path = ShownPath($0) },
-                    editFolder: { editingFolder = FolderDraft(name: $0) })
+                    editFolder: { name in
+                        if let router = model.config.followedRouter(of: name) { following = router } else { editingFolder = FolderDraft(name: name) }
+                    },
+                    makeOwn: model.status?.knows("follow_own") == true ? { making = $0 } : nil)
             }
         }
         .navigationTitle(model.title(.policies))
@@ -81,6 +87,8 @@ struct PoliciesPage: View {
             }
         }
         .sheet(item: $editingFolder) { draft in SettingsEditor(folder: draft.name, draft: draft.typed) }
+        .sheet(item: $following) { FollowSheet(host: model, router: $0) }
+        .makesOwn($making, host: model)
         .sheet(isPresented: $copying) { CopySheet() }
         .alert("New Folder", isPresented: $newFolder) {
             TextField("Name", text: $folderName)
