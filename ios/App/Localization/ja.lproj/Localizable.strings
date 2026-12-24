@@ -39,6 +39,7 @@
 "A tunnel connects when a policy that is switched on uses it and Snake is on." = "Snake がオンで、オンになっているポリシーが使うと、トンネルは接続します。";
 "A tunnel not on %@" = "%1$@にないトンネル";
 "A tunnel not on %lld" = "%1$lldにないトンネル";
+"A tunnel that is not saved in iCloud stays on this device, and your other devices do not see it in your policies. One that you switch off is taken out of iCloud, and every device keeps what it has." = "iCloud に保存していないトンネルはこのデバイスにとどまり、ほかのデバイスのポリシーには表示されません。オフにしたトンネルは iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。";
 "About" = "情報";
 "Activity" = "アクティビティ";
 "Add" = "追加";
@@ -65,7 +66,6 @@
 "Alone: this %@ uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %lld tells it which policy each connection follows; away from home it uses its own tunnels." = "単独：この%1$@はどこでも自分のトンネルを使います。自分のルーターと連携：自宅ではルーターが通信を運び、この%2$lldは各接続がどのポリシーに従うかを伝えます。外出先では自分のトンネルを使います。";
 "Alone: this %lld uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %@ tells it which policy each connection follows; away from home it uses its own tunnels." = "単独：この%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：自宅ではルーターが通信を運び、この%2$@は各接続がどのポリシーに従うかを伝えます。外出先では自分のトンネルを使います。";
 "Alone: this %lld uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %lld tells it which policy each connection follows; away from home it uses its own tunnels." = "単独：この%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：自宅ではルーターが通信を運び、この%2$lldは各接続がどのポリシーに従うかを伝えます。外出先では自分のトンネルを使います。";
-"Also Sync Tunnels and Their Keys" = "トンネルとその鍵も同期";
 "Another %@ tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "「%2$lld」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$lld トンネルがすでにあります。別の名前を選んでください。";
@@ -78,6 +78,8 @@
 "App" = "アプリ";
 "App rules never match on %@." = "アプリのルールは%1$@では一致しません。";
 "App rules never match on %lld." = "アプリのルールは%1$lldでは一致しません。";
+"Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "すぐに反映されます。ほかのデバイスは、このトンネルを鍵、ユーザ名、パスワードと一緒に受け取れるようになり、このデバイスは iCloud に保存したトンネルを受け取ります。";
+"Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "すぐに反映されます。ほかのデバイスは、このトンネルを鍵、ユーザ名、パスワードと一緒に受け取ります。オフにすると iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。";
 "Apps" = "アプリ";
 "Apps refuse intercepted sites until iOS trusts the certificate. Its key never leaves this %@. To stop trusting it, remove the profile in Settings > General > VPN & Device Management." = "iOS がこの証明書を信頼するまで、アプリは傍受されたサイトを拒否します。証明書の鍵がこの %1$@ の外に出ることはありません。信頼をやめるには、「設定」>「一般」>「VPN とデバイス管理」でプロファイルを削除してください。";
 "Apps refuse intercepted sites until iOS trusts the certificate. Its key never leaves this %lld. To stop trusting it, remove the profile in Settings > General > VPN & Device Management." = "iOS がこの証明書を信頼するまで、アプリは傍受されたサイトを拒否します。証明書の鍵がこの %1$lld の外に出ることはありません。信頼をやめるには、「設定」>「一般」>「VPN とデバイス管理」でプロファイルを削除してください。";
@@ -101,6 +103,7 @@
 "Blocked" = "ブロック";
 "Blocked Connections Are" = "ブロックした接続の扱い";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches. A choice made in a policy or folder wins over these." = "ブロックすると、アプリは通常の DNS に切り替わり、Snake がその名前のポリシーで選ばれたトンネルを通して応答します。「各ポリシーで設定」では、一致したポリシーの漏洩防止設定を使います。ポリシーやフォルダでの選択は、これらより優先されます。";
+"Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "iCloud に保存したトンネルを、鍵、ユーザ名、パスワードと一緒にこのデバイスに取り込みます。iCloud では、あなたのデバイスだけが iCloud キーチェーンに持つ鍵でロックされます。多くのサーバーでは、1 つの鍵を同時に使えるデバイスは 1 台だけです。2 台が同じトンネルを同時に使うと、互いに接続が切れることがあります。同じ名前のトンネルをすでに持っているデバイスでは、そのトンネルが残ります。";
 "Camera Not Allowed" = "カメラが許可されていません";
 "Cancel" = "キャンセル";
 "Cannot Reach %@" = "%1$@に接続できません";
@@ -252,8 +255,6 @@
 "It is disconnected and can no longer connect to %@, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$@に接続できなくなります。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$lldに接続できなくなります。";
 "Its Policies" = "ルーターのポリシー";
-"Its keys are removed from %@." = "鍵は%1$@から削除されます。";
-"Its keys are removed from %lld." = "鍵は%1$lldから削除されます。";
 "Its policies stay on the %@." = "ポリシーは%1$@に残ります。";
 "Its policies stay on the %lld." = "ポリシーは%1$lldに残ります。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "そのプロファイルは完全に使えなくなります。再び接続を許可するには、もう一度追加して新しいプロファイルを渡してください。";
@@ -335,6 +336,8 @@
 "No saved routers yet. Save one under %lldRouters while %lld is on its network." = "保存したルーターはまだありません。%2$lldがルーターのネットワークにあるときに、%1$lld「ルーター」で保存してください。";
 "No saved routers. Save one under %@Routers to switch profiles by network." = "保存したルーターはありません。%1$@「ルーター」でルーターを保存すると、ネットワークごとにプロファイルを切り替えられます。";
 "No saved routers. Save one under %lldRouters to switch profiles by network." = "保存したルーターはありません。%1$lld「ルーター」でルーターを保存すると、ネットワークごとにプロファイルを切り替えられます。";
+"No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "ここでは%1$@のトンネルが選ばれていません。ほかのデバイスは、それぞれのトンネルを使っている場合があります。選ぶまで通信はブロックされます。";
+"No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "ここでは%1$lldのトンネルが選ばれていません。ほかのデバイスは、それぞれのトンネルを使っている場合があります。選ぶまで通信はブロックされます。";
 "No tunnels yet. Import one on the Tunnels tab." = "トンネルはまだありません。「トンネル」タブで読み込んでください。";
 "None" = "なし";
 "None (Every Policy)" = "なし（すべてのポリシー）";
@@ -412,7 +415,6 @@
 "Profiles" = "プロファイル";
 "Program" = "プログラム";
 "Protocol" = "プロトコル";
-"Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "トンネルを鍵、ユーザ名、パスワードと一緒に iCloud に保存します。内容は、あなたのデバイスだけが iCloud キーチェーンに持つ鍵でロックされます。多くのサーバーでは、1 つの鍵を同時に使えるデバイスは 1 台だけです。2 台が同じトンネルを同時に使うと、互いに接続が切れることがあります。同じ名前のトンネルをすでに持っているデバイスでは、そのトンネルが残ります。";
 "Reading %@…" = "%1$@を読み込み中…";
 "Reading %lld…" = "%1$lldを読み込み中…";
 "Received" = "受信";
@@ -467,6 +469,7 @@
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "1 つのプロファイルをどこでも使うか、「自動」で、今いる場所のルーターに関連付けたプロファイル（なければデフォルト）を使います。";
 "Save" = "保存";
 "Save This Router as One of Mine" = "このルーターを自分のルーターとして保存";
+"Save in iCloud" = "iCloud に保存";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake がオンか一時停止中か、どのプロファイルが実行中かを伝えます。同じ内容をテキストで返します。";
 "Scan the %@’s QR Code" = "%1$@の QR コードを読み取る";
 "Scan the %lld’s QR Code" = "%1$lldの QR コードを読み取る";
@@ -540,6 +543,7 @@
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "現在実行中のプロファイルでポリシーを切り替えます。ポリシーがオフの間、その通信はトンネルを通らずに直接出ていくことがあります。オンかどうかを返します。";
 "Sync Now" = "今すぐ同期";
 "Sync Policies with iCloud" = "iCloud でポリシーを同期";
+"Sync Tunnels Saved in iCloud" = "iCloud に保存したトンネルを同期";
 "Tags" = "タグ";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "「設定」>「VPN」から Snake を取り除きます。ポリシーとトンネルはアプリに残ります。";
 "Tap a profile to choose its policies and routers. A policy can be in several profiles." = "プロファイルをタップすると、ポリシーとルーターを選べます。1 つのポリシーを複数のプロファイルに入れられます。";
@@ -675,7 +679,8 @@
 "With My Router" = "自分のルーターと連携";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "ウェブアドレスがあると、「更新」でリストをもう一度ダウンロードし、下のルールを置き換えます。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
-"Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスにあるこれらのトンネルを使っています。同じ名前のトンネルをここに追加するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
+"Your policies use these tunnels, which are saved in iCloud. Choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、iCloud に保存したこれらのトンネルを使っています。代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
+"Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、iCloud に保存したこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにしてここに取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS では、アプリが自分を閉じて開き直すことはできません。Snake のルーティングを停止して開始し直し、すべてを読み込み直します。その間、アプリは直接接続します。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS は接続元のアプリを知らせないため、表示されません。";
 "iOS does not trust the certificate yet" = "iOS はまだこの証明書を信頼していません";

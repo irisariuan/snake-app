@@ -8,9 +8,18 @@ import Testing
     struct Device {
         var config = ClientConfig()
         var state = SyncState()
+        private static let safe = MemorySafe()
+
+        /// Saves its tunnels in iCloud; other devices leave those there.
+        mutating func share() {
+            state.vault = state.vault ?? VaultState()
+            state.saved = Set(config.tunnels.map(\.id))
+        }
+
+        func round(_ cloud: SyncDoc?) throws -> SyncRound { try SyncRound(config, state: state, cloud: cloud, safe: Self.safe) }
 
         init(tunnels: [String], routers: [String] = [], mode: String = Mode.isolated) {
-            for t in tunnels { config.tunnels.append(Tunnel(id: "\(t)-here", name: t, type: TunnelType.wireGuard, conf: "secret")) }
+            for t in tunnels { config.tunnels.append(Tunnel(id: "\(t)-here", name: t, type: TunnelType.wireGuard, conf: "secret \(t)")) }
             for r in routers { config.routers.append(RouterLink(key: r, name: "R\(r)")) }
             config.mode = mode
             config.profileSwitches = true
@@ -19,7 +28,7 @@ import Testing
         /// Reads and writes `cloud` as the app does.
         @discardableResult
         mutating func sync(_ cloud: inout SyncDoc?) throws -> [SyncNotice] {
-            let r = try SyncRound(config, state: state, cloud: cloud)
+            let r = try round(cloud)
             (config, state) = (r.config, r.done)
             if r.uploads { cloud = try SyncDoc.read(r.doc.data()) }
             return r.notices
@@ -43,6 +52,7 @@ import Testing
     @Test func aNewDeviceGetsThePolicies() throws {
         var cloud: SyncDoc?
         var mac = Device(tunnels: ["Home", "Work"]), phone = Device(tunnels: ["home"])
+        mac.share()
         mac.add("Bank", tunnels: ["Work-here", "Home-here"]) { $0.domains = ["bank.example"] }
         mac.add("Video", tunnels: ["Work-here"]) { $0.folder = "Fun" }
         mac.config.folders = [Folder(name: "Fun")]
@@ -64,13 +74,16 @@ import Testing
         #expect(phone.config.profiles.map(\.name) == ["Away"])
         #expect(Set(phone.config.profiles[0].policies) == [phone["Video"].id, phone["Mine"].id])
         #expect(phone.config.defaultProfile == phone.config.profiles[0].id)
-        #expect(mac["Mine"].tunnels == ["Home-here"])
+        // The phone's tunnel is its own: said, and not sent directly either.
+        #expect(mac["Mine"].tunnels.isEmpty && mac["Mine"].missing == [.elsewhere])
+        #expect(mac.config.effective(mac["Mine"]).killSwitch == true)
     }
 
     /// Two devices with "Home" and "Work", in step.
     func pair(_ edit: (inout Device) -> Void = { _ in }) throws -> (Device, Device, SyncDoc?) {
         var cloud: SyncDoc?
         var a = Device(tunnels: ["Home", "Work"], routers: ["r1"]), b = Device(tunnels: ["Home"])
+        a.share()
         a.add("One", tunnels: ["Work-here", "Home-here"]) { $0.domains = ["one.example"] }
         a.add("Two", tunnels: ["Home-here"])
         edit(&a)
@@ -140,27 +153,112 @@ import Testing
         #expect(b.config.profiles[0].policies == [b["Two"].id])
     }
 
-    @Test func tunnelsKeepTheirPlace() throws {
+    @Test func aTunnelOfOneDeviceStaysThere() throws {
         var (a, b, cloud) = try pair()
-        // The phone lacks "Work" and adds another tunnel.
-        b.config.tunnels.append(Tunnel(id: "t", name: "Tokyo", type: TunnelType.wireGuard, conf: ""))
-        b["One"].tunnels.append("t")
+        // Each adds one of its own.
+        a.config.tunnels.append(Tunnel(id: "t", name: "Tokyo", type: TunnelType.wireGuard, conf: ""))
+        b.config.tunnels.append(Tunnel(id: "o", name: "Osaka", type: TunnelType.wireGuard, conf: ""))
+        a["One"].tunnels = ["Work-here", "t", "Home-here"]
+        b["One"].tunnels.insert("o", at: 0)
+        try a.sync(&cloud)
+        #expect(try b.sync(&cloud).isEmpty)
+        try a.sync(&cloud)
+        #expect(a["One"].tunnels == ["Work-here", "t", "Home-here"] && a["One"].missing == nil)
+        #expect(b["One"].tunnels == ["o", "Home-here"] && b["One"].missing?.map(\.name) == ["Work"])
+        #expect(!String(decoding: try #require(cloud).data(), as: UTF8.self).contains("Tokyo"))
+        // Taken out on one device and changed on the other: no word of it here.
+        a["One"].tunnels = ["Home-here", "t"]
+        b["One"].tunnels = ["Home-here"]
         try b.sync(&cloud)
         try a.sync(&cloud)
-        #expect(a["One"].tunnels == ["Work-here", "Home-here"])
-        #expect(a["One"].missing?.map(\.name) == ["Tokyo"])
-        // Taken out on the phone though it is not there.
+        try b.sync(&cloud)
+        #expect(a["One"].tunnels == ["Home-here", "t"])
+        #expect(b["One"].tunnels == ["Home-here"] && b["One"].missing == nil)
+        // Saved in iCloud since, it is there for all.
+        a.share()
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b["One"].missing?.map(\.name) == ["Tokyo"])
         b["One"].missing = nil
         try b.sync(&cloud)
         try a.sync(&cloud)
         #expect(a["One"].tunnels == ["Home-here"])
-        // Imported now: it is the one by its name.
-        a.config.tunnels.append(Tunnel(id: "x", name: "tokyo", type: TunnelType.wireGuard, conf: ""))
+    }
+
+    /// A policy whose only tunnel is the other device's own.
+    @Test func withoutATunnelHereItIsBlocked() throws {
+        var (a, b, cloud) = try pair()
+        a.config.tunnels.append(Tunnel(id: "t", name: "Tokyo", type: TunnelType.wireGuard, conf: ""))
+        a.config.folders = [Folder(name: "F")]
+        a.config.folders[0].tunnels = ["Home-here"]
+        a.add("Three", tunnels: ["t"]) { $0.folder = "F" }
+        a.add("Four", tunnels: ["t"])
         try a.sync(&cloud)
-        #expect(a["One"].tunnels == ["Home-here", "x"] && a["One"].missing == nil)
-        // One picked by hand.
         try b.sync(&cloud)
-        #expect(b["One"].tunnels == ["Home-here", "t"])
+        for name in ["Four", "Three"] {
+            #expect(b[name].tunnels.isEmpty && b[name].missing == [.elsewhere])
+            #expect(b.config.effective(b[name]).tunnels.isEmpty && b.config.effective(b[name]).killSwitch == true)
+        }
+        // One chosen here, and none on purpose: neither comes back or changes the other's.
+        b["Four"].tunnels = ["Home-here"]
+        b["Three"].missing = nil
+        for _ in 0..<2 {
+            try b.sync(&cloud)
+            a["Four"].domains.append("x\(a["Four"].domains.count).example")
+            a["Three"].tunnels = a["Three"].tunnels
+            try a.sync(&cloud)
+        }
+        try b.sync(&cloud)
+        #expect(b["Four"].tunnels == ["Home-here"] && b["Four"].missing == nil && b["Four"].domains.count == 2)
+        #expect(b["Three"].missing == nil && b.config.effective(b["Three"]).tunnels == ["Home-here"])
+        #expect(a["Four"].tunnels == ["t"] && a["Three"].tunnels == ["t"])
+        // No device has its own there any more: nobody is told to choose.
+        a["Three"].tunnels = []
+        try a.sync(&cloud)
+        #expect(a["Three"].missing == nil)
+        #expect(cloud?.items[.policy(a["Three"].uid ?? "")]?[OwnTunnels.field] == nil)
+    }
+
+    /// What an older app put there: names of tunnels that are not in iCloud.
+    @Test func namesOfTunnelsNotInICloudGo() throws {
+        var (a, b, cloud) = try pair()
+        cloud?.vault = nil
+        for d in [\Device.state] { a[keyPath: d].vault = nil; a[keyPath: d].saved = nil; b[keyPath: d].saved = nil }
+        a.state.base?.vault = nil
+        for _ in 0..<2 {
+            #expect(try b.sync(&cloud).isEmpty)
+            #expect(try a.sync(&cloud).isEmpty)
+        }
+        #expect(cloud?.tunnels.isEmpty == true)
+        #expect(a["One"].tunnels == ["Work-here", "Home-here"] && a["Two"].tunnels == ["Home-here"])
+        #expect(b["One"].tunnels == ["Home-here"] && b["One"].missing == nil)
+        #expect(try !a.round(cloud).uploads && !b.round(cloud).uploads)
+    }
+
+    @Test func aFolderKeepsItsOwnTunnelUnderANewName() throws {
+        var (a, b, cloud) = try pair()
+        a.config.tunnels.append(Tunnel(id: "t", name: "Tokyo", type: TunnelType.wireGuard, conf: ""))
+        a.config.folders = [Folder(name: "F")]
+        a.config.folders[0].tunnels = ["t"]
+        a["One"].folder = "F"
+        a["One"].tunnels = []
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.config.effective(b["One"]).tunnels.isEmpty && b.config.effective(b["One"]).killSwitch == true)
+        b.config.folders[0].name = "G"
+        b["One"].folder = "G"
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.config.folders.map(\.name) == ["G"] && a.config.folders[0].tunnels == ["t"])
+        // Both changed the policy: the other version keeps this device's too.
+        a["Two"].tunnels = ["t"]
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        a["Two"].domains = ["a.example"]
+        b["Two"].domains = ["b.example"]
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a["Two"].tunnels == ["t"] && a["Two (other version)"].tunnels == ["t"])
     }
 
     @Test func deletingATunnelIsForThisDevice() throws {
@@ -172,7 +270,7 @@ import Testing
         try a.sync(&cloud)
         try b.sync(&cloud)
         #expect(b["One"].tunnels == ["Home-here"])
-        #expect(a["One"].tunnels == ["Work-here"] && a["One"].missing?.map(\.name) == ["Home"])
+        #expect(a["One"].tunnels == ["Work-here"] && a["One"].missing == nil)
     }
 
     @Test func forgettingARouterIsForThisDevice() throws {
@@ -205,7 +303,7 @@ import Testing
         try b.sync(&cloud)
         #expect(a["Only there"].missing == nil)
         #expect(b["Only there"].missing == [Missing(kind: Missing.choice)])
-        #expect(try !SyncRound(b.config, state: b.state, cloud: cloud).uploads)
+        #expect(try !b.round(cloud).uploads)
     }
 
     @Test func whatANewerAppAddsStays() throws {
@@ -218,7 +316,7 @@ import Testing
         try a.sync(&cloud)
         #expect(cloud?.policies[0]["future"] == .string("x"))
         #expect(cloud?.policies[0]["leak"] == .object(["later": .bool(true), "block_quic": .bool(true)]))
-        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":2,"policies":7}"#.utf8)) }
+        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":3,"policies":7}"#.utf8)) }
     }
 
     @Test func whatItCannotReadStopsTheRound() throws {
@@ -523,7 +621,7 @@ import Testing
             try a.sync(&cloud)
             try b.sync(&cloud)
             for d in [a, b] {
-                #expect(d.config.folders.map(\.name) == ["Q"] && d.config.folders[0].tunnels?.count == 1 && d.config.folders[0].killSwitch == true)
+                #expect(d.config.folders.map(\.name) == ["Q"] && d.config.folders[0].killSwitch == true)
                 #expect(d["Two"].folder == "Q")
                 #expect(d.config.ruleLists.map(\.name) == ["M"] && d.config.ruleLists[0].domains == ["secret.example"])
             }
@@ -534,7 +632,7 @@ import Testing
         var (a, b, cloud) = try pair()
         a["Two"].tunnels = ["Work-here", "Home-here"]
         try a.sync(&cloud)
-        b.config = try SyncRound(b.config, state: b.state, cloud: cloud).config
+        b.config = try b.round(cloud).config
         #expect(try b.sync(&cloud).isEmpty)
         #expect(b.names == ["One", "Two"])
         try a.sync(&cloud)
@@ -589,7 +687,7 @@ import Testing
         b["One"].enabled = false
         try a.sync(&cloud)
         // Saved here, and the upload failed.
-        let r = try SyncRound(b.config, state: b.state, cloud: cloud)
+        let r = try b.round(cloud)
         (b.config, b.state) = (r.config, r.pulled)
         #expect(r.uploads && b["One"].domains == ["a.example"])
         a["One"].domains = ["again.example"]
@@ -600,7 +698,7 @@ import Testing
         // Saved here, and nothing kept of the round: the same is no clash.
         a["Two"].domains = ["two.example"]
         try a.sync(&cloud)
-        b.config = try SyncRound(b.config, state: b.state, cloud: cloud).config
+        b.config = try b.round(cloud).config
         #expect(try b.sync(&cloud).isEmpty)
         #expect(b.names == ["One", "Two"])
     }
@@ -636,6 +734,9 @@ import Testing
             Device(tunnels: ["A"], routers: ["r1"]),
             Device(tunnels: ["B", "D"]),
         ]
+        // Two save tunnels in iCloud, one only its own policies.
+        devices[0].share()
+        devices[2].state.vault = VaultState()
         var made = 0, deleted = Set<String>(), all = Set<String>()
         for _ in 0..<40 {
             let i = Int.random(in: 0..<3, using: &rng)
@@ -643,7 +744,7 @@ import Testing
                 let d = devices[i].config
                 let n = d.policies.isEmpty ? 0 : Int.random(in: 0..<d.policies.count, using: &rng)
                 let tunnel = d.tunnels.randomElement(using: &rng)
-                let kind = d.policies.isEmpty ? 0 : Int.random(in: 0..<16, using: &rng)
+                let kind = d.policies.isEmpty ? 0 : Int.random(in: 0..<18, using: &rng)
                 switch kind {
                 case 0, 1:
                     made += 1
@@ -667,6 +768,10 @@ import Testing
                 case 12: if let p = d.profiles.randomElement(using: &rng), let r = d.routers.randomElement(using: &rng) { devices[i].config.link(router: r.key, to: p.id) }
                 case 13: if let r = d.routers.randomElement(using: &rng) { devices[i].config.policies[n].atRouters = [r.key: Place(action: .block)] }
                 case 14: if let r = d.routers.first { devices[i].config.policies[n].awayAction = .via; devices[i].config.policies[n].via = r.key }
+                case 15, 16:
+                    if let t = tunnel, devices[i].state.vault != nil {
+                        devices[i].state.saved = (devices[i].state.saved ?? []).symmetricDifference([t.id])
+                    }
                 default: if let t = tunnel, Int.random(in: 0..<4, using: &rng) == 0 { devices[i].config.removeTunnel(id: t.id) }
                 }
                 devices[i].config.groupFolders()
@@ -674,19 +779,22 @@ import Testing
                 let ids = Set(devices[i].config.tunnels.map(\.id))
                 for j in devices[i].config.policies.indices { devices[i].config.policies[j].tunnels.removeAll { !ids.contains($0) } }
             }
-            switch Int.random(in: 0..<4, using: &rng) {
+            let before = devices[i]
+            defer { keepsItsOwn(before, devices[i]) }
+            let how = Int.random(in: 0..<4, using: &rng)
+            switch how {
             case 0: break
             case 1:
-                let r = try SyncRound(devices[i].config, state: devices[i].state, cloud: cloud)
+                let r = try devices[i].round(cloud)
                 (devices[i].config, devices[i].state) = (r.config, r.pulled)
             default: try devices[i].sync(&cloud)
             }
-            try check(devices[i].config)
+            try check(devices[i].config, synced: how != 0)
         }
-        for _ in 0..<2 { for i in devices.indices { try devices[i].sync(&cloud) } }
+        for _ in 0..<4 { for i in devices.indices { try devices[i].sync(&cloud) } }
         let end = try #require(cloud)
         for d in devices {
-            let r = try SyncRound(d.config, state: d.state, cloud: cloud)
+            let r = try d.round(cloud)
             #expect(!r.uploads)
             #expect(r.config == d.config)
             #expect(d.config.policies.compactMap(\.uid) .sorted() == end.policies.keys("uid").sorted())
@@ -697,8 +805,18 @@ import Testing
         }
     }
 
+    /// What is only on this device stays in its policies.
+    func keepsItsOwn(_ old: Device, _ new: Device) {
+        let shared = Set((old.state.vault?.shared ?? [:]).values).union((new.state.vault?.shared ?? [:]).values).union(old.state.links.values).union(new.state.links.values)
+        let now = Dictionary(new.config.policies.map { ($0.uid ?? "", $0.tunnels) }, uniquingKeysWith: { a, _ in a })
+        for p in old.config.policies {
+            guard let u = p.uid, let t = now[u] else { continue }
+            #expect(Set(p.tunnels).subtracting(shared).isSubset(of: t))
+        }
+    }
+
     /// What the helper would refuse, and what must never go out directly.
-    func check(_ c: ClientConfig) throws {
+    func check(_ c: ClientConfig, synced: Bool = true) throws {
         #expect(Set(c.policies.map(\.id)).count == c.policies.count)
         #expect(Set(c.policies.map(\.uid)).count == c.policies.count || c.policies.contains { $0.uid == nil })
         #expect(Set(c.profiles.map { $0.name.lowercased() }).count == c.profiles.count)
@@ -709,6 +827,7 @@ import Testing
             #expect((p.atRouters ?? [:]).keys.allSatisfy(routers.contains))
             let e = c.effective(p)
             #expect((e.missing ?? []).isEmpty || e.killSwitch == true)
+            #expect(!synced || !e.tunnels.isEmpty || !(e.missing ?? []).isEmpty || p.awayAction != .tunnel || !c.lacksWay(p))
             if let v = p.via, !routers.contains(v) { #expect(p.missing?.contains { $0.id == v } == true) }
         }
     }
