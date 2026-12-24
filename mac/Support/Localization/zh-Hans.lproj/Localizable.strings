@@ -45,6 +45,7 @@
 "A tunnel of %@ that ends at this router, such as its Snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@上终点为此路由器的隧道，例如连接其 Snakey 服务器的隧道。设为“经由%2$lld”的策略在离开此路由器的网络时会通过它发送流量，由此路由器自己的规则决定去向。";
 "A tunnel of %lld that ends at this router, such as its Snakey server. Policies set to \"Via %@\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$lld上终点为此路由器的隧道，例如连接其 Snakey 服务器的隧道。设为“经由%2$@”的策略在离开此路由器的网络时会通过它发送流量，由此路由器自己的规则决定去向。";
 "A tunnel of %lld that ends at this router, such as its Snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$lld上终点为此路由器的隧道，例如连接其 Snakey 服务器的隧道。设为“经由%2$lld”的策略在离开此路由器的网络时会通过它发送流量，由此路由器自己的规则决定去向。";
+"A tunnel that is not saved in iCloud stays on this device, and your other devices do not see it in your policies. One that you switch off is taken out of iCloud, and every device keeps what it has." = "未保存到 iCloud 的隧道只留在此设备上，你的其他设备不会在策略中看到它。关闭某条隧道的开关后，它会从 iCloud 中移除，各设备保留已有的隧道。";
 "Action" = "动作";
 "Add" = "添加";
 "Add App…" = "添加 App…";
@@ -72,7 +73,6 @@
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %@ tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "单独：%1$lld在任何地方都使用自己的隧道。与我的路由器协作：在已保存路由器的网络中，由该路由器承载流量，%2$@告诉它每个连接遵循哪个策略；在其他地方，%3$lld使用自己的隧道。";
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %@ uses its own tunnels." = "单独：%1$lld在任何地方都使用自己的隧道。与我的路由器协作：在已保存路由器的网络中，由该路由器承载流量，%2$lld告诉它每个连接遵循哪个策略；在其他地方，%3$@使用自己的隧道。";
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "单独：%1$lld在任何地方都使用自己的隧道。与我的路由器协作：在已保存路由器的网络中，由该路由器承载流量，%2$lld告诉它每个连接遵循哪个策略；在其他地方，%3$lld使用自己的隧道。";
-"Also Sync Tunnels and Their Keys" = "同时同步隧道及其密钥";
 "Another %@ tunnel is already called “%@”. Choose another name." = "已有另一个名为“%2$@”的 %1$@ 隧道。请换一个名称。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "已有另一个名为“%2$lld”的 %1$@ 隧道。请换一个名称。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "已有另一个名为“%2$@”的 %1$lld 隧道。请换一个名称。";
@@ -85,6 +85,8 @@
 "App" = "App";
 "App Path" = "App 路径";
 "App, PID, site, policy or DNS" = "App、PID、网站、策略或 DNS";
+"Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "立即生效。你的其他设备可以获得这条隧道及其密钥、用户名和密码，此设备也会获得保存在 iCloud 中的隧道。";
+"Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "立即生效。你的其他设备会获得这条隧道及其密钥、用户名和密码。关闭后，它会从 iCloud 中移除，各设备保留已有的隧道。";
 "Apps" = "App";
 "Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox may keep its own list of certificates." = "在 macOS 信任此证书之前，App 会拒绝被拦截的网站。它的密钥绝不会离开这台 Mac。不再使用拦截时，请停止信任它。Firefox 可能使用自己的证书列表。";
 "Ask Again" = "重新尝试";
@@ -110,6 +112,7 @@
 "Blocked Connections Are" = "被拦截的连接";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these." = "拦截后，App 会退回普通 DNS，由 Snake 通过该名称对应策略选择的隧道自行应答。“由各策略决定”会使用覆盖该 App 的策略的防泄漏设置。在策略或文件夹中作出的选择优先于这些设置。";
 "Bring Back" = "恢复";
+"Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "将保存在 iCloud 中的隧道连同其密钥、用户名和密码同步到此设备。它们在 iCloud 中用只有你的设备才拥有的密钥（保存在 iCloud 钥匙串中）锁定。大多数服务器只允许一个密钥同时由一台设备使用：两台设备同时使用同一隧道时，可能会互相断开。如果某台设备已有自己的同名隧道，则会保留自己的隧道。";
 "Build Snake again from the newest code to get them." = "用最新的代码重新构建 Snake 即可获得这些更改。";
 "Built from %@" = "构建自 %1$@";
 "Built from %lld" = "构建自 %1$lld";
@@ -280,8 +283,6 @@
 "It is disconnected and can no longer connect to %@, until you pair it again." = "它会断开连接，重新配对之前无法再连接到%1$@。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它会断开连接，重新配对之前无法再连接到%1$lld。";
 "Its Policies" = "它的策略";
-"Its keys are removed from %@." = "它的密钥会从%1$@上移除。";
-"Its keys are removed from %lld." = "它的密钥会从%1$lld上移除。";
 "Its policies stay on the Policies page." = "其中的策略仍保留在“策略”页面。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "它的配置文件将永久失效。要让它重新接入，请再次添加并给它新的配置文件。";
 "Its rules only block sites or leave them out." = "它的规则只用来拦截网站或将其排除。";
@@ -372,6 +373,8 @@
 "No saved routers. Save one on the Routers page while %@ is on its network." = "没有已保存的路由器。当%1$@在路由器的网络中时，在“路由器”页面保存它。";
 "No saved routers. Save one on the Routers page while %lld is on its network." = "没有已保存的路由器。当%1$lld在路由器的网络中时，在“路由器”页面保存它。";
 "No tunnel is in use. Import one on the Tunnels page and choose it in a policy." = "没有正在使用的隧道。请在“隧道”页面导入一个，然后在策略中选择它。";
+"No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "此处没有为%1$@选择隧道，你的其他设备可能使用各自的隧道。在你选择之前，流量会被阻止。";
+"No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "此处没有为%1$lld选择隧道，你的其他设备可能使用各自的隧道。在你选择之前，流量会被阻止。";
 "None" = "无";
 "None (Every Policy)" = "无（所有策略）";
 "Not Intercepted" = "未拦截";
@@ -457,7 +460,6 @@
 "Program" = "程序";
 "Protocol" = "协议";
 "Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it." = "在 /usr/local/bin 中放置指向 App 内 snake 命令的链接，这样就可以在“终端”中控制辅助程序：snake status、snake activity -f，其余请看 snake help。如果你把 App 放在别处，请先移动它：链接指向 App 内部。";
-"Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "将隧道连同其密钥、用户名和密码存放到 iCloud，并用只有你的设备才拥有的密钥（保存在 iCloud 钥匙串中）锁定。大多数服务器只允许一个密钥同时由一台设备使用：两台设备同时使用同一隧道时，可能会互相断开。如果某台设备已有自己的同名隧道，则会保留自己的隧道。";
 "Quit Snake" = "退出 Snake";
 "Reading %@…" = "正在读取 %1$@…";
 "Reading %lld…" = "正在读取 %1$lld…";
@@ -517,6 +519,7 @@
 "Sample data is shown. No helper is in use." = "当前显示的是示例数据。未使用辅助程序。";
 "Save" = "保存";
 "Save This Router…" = "保存此路由器…";
+"Save in iCloud" = "保存到 iCloud";
 "Save or cancel your changes first." = "请先保存或取消你的更改。";
 "Saved As" = "保存名称";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "告诉你 Snake 是开启还是暂停，以及正在运行哪个方案。同时以文本形式返回。";
@@ -578,6 +581,7 @@
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "在当前运行的方案中开关一个策略。策略关闭期间，它的流量可能不经隧道直连。返回该策略是否开启。";
 "Sync Now" = "立即同步";
 "Sync Policies with iCloud" = "通过 iCloud 同步策略";
+"Sync Tunnels Saved in iCloud" = "同步保存在 iCloud 中的隧道";
 "Tablet" = "平板电脑";
 "Tags" = "标签";
 "Test" = "测试";
@@ -732,7 +736,8 @@
 "Works For" = "代表";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "你可以编辑和移动自己的策略，它不再随路由器变化。如果用它替换路由器的策略，之后可以在路由器文件夹的设置中恢复那一个。如果两个都保留，路由器的那一个会在此关闭。在路由器自己的网络上，仍由路由器决定，直到你在策略中更改这一点。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "这些策略分别由你自己的策略代替。恢复后，它会重新跟随路由器，与你自己的策略并存。";
-"Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了其他设备上的这些隧道。请在此处添加同名的隧道，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
+"Your policies use these tunnels, which are saved in iCloud. Choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些保存在 iCloud 中的隧道。请选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
+"Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些保存在 iCloud 中的隧道。请打开“同步保存在 iCloud 中的隧道”将其同步到此处，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
 "connected over %@" = "已连接（%1$@）";
 "connected over %lld" = "已连接（%1$lld）";
 "home.example.org or 203.0.113.7" = "home.example.org 或 203.0.113.7";

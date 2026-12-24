@@ -11,7 +11,8 @@ import Foundation
 public struct SyncDoc: Codable, Equatable, Sendable {
     /// Raised when an older app would misread the document; such an app
     /// leaves it alone.
-    public static let format = 1
+    /// 2: tunnels that are not saved in iCloud are not named.
+    public static let format = 2
 
     /// A tunnel as far as the others need to know it.
     public struct TunnelName: Codable, Equatable, Sendable {
@@ -100,6 +101,14 @@ public struct SyncState: Codable, Equatable, Sendable {
     var picked: [String: String] = [:]
     /// nil: this device does not share its tunnels.
     var vault: VaultState?
+    /// This device's tunnels (their ids) that the person saves in iCloud, and
+    /// those that came from there. nil: kept by an app that shared them all.
+    var saved: Set<String>?
+    /// What the document calls this device (OwnTunnels).
+    var device: String?
+    /// The tunnels a policy, folder or the global settings used for this
+    /// device alone after the last round.
+    var own: [OwnTunnels.Item: Set<String>] = [:]
 
     public init() {}
 
@@ -112,6 +121,9 @@ public struct SyncState: Codable, Equatable, Sendable {
         links = try c.decode([String: String].self, forKey: .links)
         picked = try c.decodeIfPresent([String: String].self, forKey: .picked) ?? [:]
         vault = try c.decodeIfPresent(VaultState.self, forKey: .vault)
+        saved = try c.decodeIfPresent(Set<String>.self, forKey: .saved)
+        device = try c.decodeIfPresent(String.self, forKey: .device)
+        own = try c.decodeIfPresent([OwnTunnels.Item: Set<String>].self, forKey: .own) ?? [:]
     }
 }
 
@@ -166,7 +178,15 @@ extension SyncFields {
     /// The document's tunnels that this device lacks.
     var missingTunnels: [String] {
         guard case .array(let list)? = self["missing"] else { return [] }
-        return list.compactMap(\.fields).filter { $0.text("kind") == Missing.tunnel }.compactMap { $0.text("id") }
+        return list.compactMap(\.fields).filter { $0.text("kind") == Missing.tunnel && !$0.isElsewhere }.compactMap { $0.text("id") }
+    }
+
+    private var isElsewhere: Bool { (try? decoded(Missing.self))?.isElsewhere == true }
+
+    /// It waits for a tunnel in the place of another device's own.
+    var waits: Bool {
+        guard case .array(let list)? = self["missing"] else { return false }
+        return list.compactMap(\.fields).contains(where: \.isElsewhere)
     }
 }
 
@@ -235,12 +255,21 @@ extension ClientConfig {
         var all: [Missing] = global?.missing ?? []
         for f in folders { all += f.missing ?? [] }
         for p in policies { all += p.missing ?? [] }
-        return all.filter { m in m.kind == Missing.tunnel && m.id.map { seen.insert($0).inserted } == true }
+        return all.filter { m in m.kind == Missing.tunnel && !m.isElsewhere && m.id.map { seen.insert($0).inserted } == true }
     }
 
     /// After an edit made here to `old`: what a policy lacked goes when the
     /// edit settled it. One that is left without any way stays blocked.
     public mutating func tidyMissing(since old: ClientConfig) {
+        /// Chosen now, whatever other devices use there.
+        func chosen(_ tunnels: [String]?, _ list: inout [Missing]?) {
+            guard tunnels?.isEmpty == false, list?.contains(where: \.isElsewhere) == true else { return }
+            list?.removeAll(where: \.isElsewhere)
+            if list?.isEmpty == true { list = nil }
+        }
+        for i in policies.indices { chosen(policies[i].tunnels, &policies[i].missing) }
+        for i in folders.indices { chosen(folders[i].tunnels, &folders[i].missing) }
+        if global != nil { chosen(global?.tunnels, &global!.missing) }
         for i in policies.indices {
             guard let was = old.policies.first(where: { $0.id == policies[i].id }),
                   !(old.effective(was).missing ?? []).isEmpty else { continue }
