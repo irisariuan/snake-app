@@ -5,8 +5,9 @@ using SnakeKit;
 
 namespace Snake;
 
-/// HTTPS interception on this computer: the sites, the certificate, the
-/// content rules and what is left alone. What goes through is on the Activity page.
+/// HTTPS interception on this computer: the certificate, the content rules
+/// and what is left alone. Which sites are opened is in the policies, and what
+/// goes through is on the Activity page.
 public sealed class InterceptionPage : LivePage
 {
     private InterceptionStatus? status;
@@ -14,6 +15,10 @@ public sealed class InterceptionPage : LivePage
     /// Whether Windows trusts the authority (null: not asked yet).
     private bool? trusted;
     private string? problem;
+    /// The older list goes into the policies, and what came of it.
+    private bool moving;
+    private MovedSites? moved;
+    private string? moveRefused;
     /// The certificate is being changed.
     private bool busy;
     /// Counts what the person did: an answer asked for before is dropped.
@@ -31,16 +36,17 @@ public sealed class InterceptionPage : LivePage
     }
 
     private bool Known => Model.Status?.Knows("mitm") ?? true;
-    private bool KnowsRules => Model.Status?.Knows("mitm_rules") ?? true;
+    private bool KnowsMove => Model.Status?.Knows("mitm_move") ?? true;
+    private List<string> Named => [.. Model.Config.Policies.Where(p => p.HasSites()).Select(p => p.Name)];
+    private List<string> Held => [.. Model.Config.Policies.Where(p => p.HasSites() && p.MitmHeld == true).Select(p => p.Name)];
     private Interception Settings => Model.Config.Mitm ?? new();
 
-    protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsRules, Model.Config.Mitm, status, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
+    protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, Named, Held, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
 
-    /// For screenshots (SNAKE_OPEN): rule or sites.
+    /// For screenshots (SNAKE_OPEN): rule.
     protected override void Open(string[] what)
     {
         if (what[0] == "rule" && Settings.Rules.FirstOrDefault() is { } r) _ = Edit(r);
-        if (what[0] == "sites") _ = EditSites();
     }
 
     protected override void Build(StackPanel page)
@@ -49,7 +55,7 @@ public sealed class InterceptionPage : LivePage
         if (HelperProblem(page)) return;
         var m = Settings;
         page.Children.Add(Ui.Card(
-            Switch(Tr.T("Intercept HTTPS"), Tr.T("Snake opens the secure connections to the sites you list, so that you can look into them and change them."), m.On == true, on => Change(x => x.On = on ? true : null), Known),
+            Switch(Tr.T("Intercept HTTPS"), Tr.T("Snake opens the secure connections to the sites in the MITM tabs of your policies, so that you can look into them and change them."), m.On == true, on => Change(x => x.On = on ? true : null), Known),
             Ui.Note(Tr.T("Between the app and Snake the connection is secured with a certificate that only this computer has, and between Snake and the site with the site\u2019s own. Snake checks that one against the certificates Windows trusts, and does less than a browser: it does not look up whether it was revoked."))));
         if (!Known)
         {
@@ -60,9 +66,19 @@ public sealed class InterceptionPage : LivePage
         if (authority is { } a) Certificate(page, a);
 
         page.Children.Add(Ui.Heading(Tr.T("What is opened")));
+        if (m.Entries.Any())
+        {
+            var move = Ui.Button(Tr.T("Move into policies"), null, () => _ = Move());
+            move.IsEnabled = KnowsMove && !moving;
+            page.Children.Add(Ui.Card(
+                Ui.Row(Ui.Label(Tr.T("Earlier list"), m.SitesText + ": " + string.Join(", ", m.Entries)), move),
+                KnowsMove ? Ui.Note(Tr.T("From before each policy had its own rules. It still counts for every connection. Moving it opens no other site and does not change where anything goes.")) : Editors.Older(false)));
+        }
+        if (moveRefused is not null) page.Children.Add(Ui.Info(InfoBarSeverity.Error, "", moveRefused));
+        else if (moved is not null) page.Children.Add(Ui.Info(InfoBarSeverity.Success, "", moved.Text));
         page.Children.Add(Ui.Card(
-            Ui.Row(Ui.Label(Tr.T("Sites"), m.SitesText), KnowsRules ? Editing(Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = EditSites())) : new Button { Content = Tr.T("Edit"), IsEnabled = false }),
-            Editors.Older(KnowsRules),
+            Ui.Label(Tr.T("Policies with rules"), Named is { Count: > 0 } names ? string.Join(", ", names) : Tr.T("None")),
+            Ui.Note(Tr.T("The MITM tab of a policy says which sites are opened.") + (Held is { Count: > 0 } held ? " " + Tr.F($"These wait for your yes in that tab: {string.Join(", ", held)}.") : "")),
             Switch(Tr.T("Only sites whose name can be hidden"), Tr.T("Snake hides the site\u2019s name from the network (ECH) where the site can do that. Other sites are then left alone."), m.EchOnly == true, on => Change(x => x.EchOnly = on ? true : null)),
             Switch(Tr.T("Block apps that refuse the certificate"), Tr.T("Off: their connections to the site go on unopened."), m.BlockRefused == true, on => Change(x => x.BlockRefused = on ? true : null))));
 
@@ -251,22 +267,14 @@ public sealed class InterceptionPage : LivePage
         return box;
     }
 
-    private async Task EditSites()
+    private async Task Move()
     {
-        var changed = Model.Watch(c => c.Mitm?.Entries);
-        var problem = Editors.Problem();
-        var sites = new RuleEditor(Model.Helper, RulesText.ModeIntercept, Tr.T("Sites"), string.Join("\n", Settings.Entries), "example.com");
-        var dialog = Editors.Dialog(Root, Tr.T("Sites"), Ui.Stack(12, problem, sites.View,
-            Ui.Note(Tr.T("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.")),
-            Ui.Note(Tr.T("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, and remove: takes a text out. * behind a command is every site that other lines open."))));
-        Editors.OnSave(dialog, problem, async () =>
-        {
-            if (await sites.Problem() is { } bad) return bad;
-            if (changed() is { } elsewhere) return elsewhere;
-            return Saved.Behind(Model, Tr.T("Saving the intercepted sites"), Model.Save(c => c.Intercept(m => m.SetList(sites.Text()))));
-        });
-        await Ui.InTurn(dialog);
-        Rebuild();
+        moving = true;
+        moveRefused = null;
+        Redraw();
+        (moved, moveRefused) = await Model.MoveSites();
+        moving = false;
+        Redraw();
     }
 
     /// A content rule; old null: a new one.

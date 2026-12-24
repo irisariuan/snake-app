@@ -19,31 +19,41 @@ import Testing
         #expect(try !String(decoding: JSONEncoder().encode(c), as: UTF8.self).contains("mitm"))
     }
 
-    @Test func sites() throws {
+    @Test func aPolicysRules() throws {
+        var p = Policy(id: 1, name: "P")
+        #expect(!p.hasSites)
+        // Sent also when it is empty: without the field the helper keeps the rules.
+        #expect(try String(decoding: JSONEncoder().encode(p), as: UTF8.self).contains(#""mitm":[]"#))
+        p.setSites(" a.example \n\n# why\ndrop:b.example/ads\ndrop:b.example/ads")
+        #expect(p.mitm == ["a.example", "# why", "drop:b.example/ads", "drop:b.example/ads"] && p.hasSites)
+        // From another device they wait until they are agreed to.
+        p.mitmHeld = true
+        #expect(try JSONDecoder().decode(Policy.self, from: JSONEncoder().encode(p)) == p)
+        p.setSites(p.sitesText)
+        #expect(p.mitmHeld == true)
+        p.setSites("a.example")
+        #expect(p.mitmHeld == true)
+        p.setSites("")
+        #expect(p.mitmHeld == nil)
+        p.mitm = ["# why"]
+        #expect(!p.hasSites)
+    }
+
+    @Test func earlierList() async throws {
         var m = Interception()
         m.domains = ["a.example", "!b.a.example"]
         #expect(m.sitesText == "1 site")
         m.domains.append("*")
         #expect(m.sitesText == "Every site")
-        m.setList(" a.example \n\n# why\ndrop:b.example/ads\n")
-        #expect(m.domains.isEmpty && m.list == ["a.example", "# why", "drop:b.example/ads"] && m.sitesText == "2 rules")
-        // Plain names go where the helper saves them: a save whose answer
-        // was lost is found there.
-        m.setList("Example.com\n!b.example.com\nexample.com")
-        #expect(m.domains == ["example.com", "!b.example.com"] && m.siteRules == [] && m.sitesText == "1 site")
-        var sent = ClientConfig(), has = ClientConfig()
-        sent.mitm = m
-        m.siteRules = nil
-        has.mitm = m
-        #expect(has.holds(sent))
-        for refused in ["1.2.3.4", "!1.2.3.4", String(repeating: "a", count: 64) + ".example"] {
-            m.setList("a.example\n" + refused) // the helper says why
-            #expect(m.domains.isEmpty && m.siteRules == ["a.example", refused])
-        }
-        // An empty list is sent: without the field the helper keeps the old one.
-        m.setList("")
-        #expect(try String(decoding: JSONEncoder().encode(m), as: UTF8.self).contains(#""site_rules":[]"#))
-        #expect(m.sitesText == "0 sites" && m != Interception())
+        (m.domains, m.siteRules) = ([], ["a.example", "# why", "drop:b.example/ads"])
+        #expect(m.sitesText == "2 rules")
+        let demo = DemoHelper()
+        var c = try await demo.config()
+        c.intercepts.domains = ["a.example"]
+        _ = try await demo.setConfig(c)
+        let moved = try await demo.moveSites(name: "New"), now = try await demo.config()
+        #expect(moved.added == "New" && now.intercepts.list.isEmpty && now.policies.last?.mitm == ["a.example"])
+        #expect(moved.text.contains("“New”") && MovedSites().text == "There was nothing to move.")
     }
 
     @Test func ruleCheck() {

@@ -93,10 +93,14 @@ import com.ariuan.snake.sameOnRouter
 import com.ariuan.snake.savingOwn
 import com.ariuan.snake.Problem
 import com.ariuan.snake.RULES_APPS
+import com.ariuan.snake.RULES_INTERCEPT
 import com.ariuan.snake.RULES_SITES
 import com.ariuan.snake.RuleCheck
 import com.ariuan.snake.RuleText
+import com.ariuan.snake.intercepts
+import com.ariuan.snake.takesNothing
 import com.ariuan.snake.typedRule
+import com.ariuan.snake.withSites
 import com.ariuan.snake.with
 import com.ariuan.snake.tr
 import com.ariuan.snake.mark
@@ -107,7 +111,9 @@ import androidx.compose.material3.Tab as TabItem
 import kotlinx.coroutines.delay
 
 /** The editor's tabs, in order; pictures open one by its name. */
-val policyTabs = listOf(mark("Rules"), mark("Away"), mark("Routers"), mark("Leak protection"))
+val policyTabs = listOf(mark("Rules"), mark("Away"), mark("Routers"), mark("Leak protection"), mark("MITM"))
+private const val LEAK_TAB = 3
+private const val MITM_TAB = 4
 
 @Composable
 fun PolicyEditor(
@@ -133,7 +139,7 @@ fun PolicyEditor(
     // options can be changed from here when the router's owner allowed it.
     val from = original?.from
     val locked = original != null && from != null && !status.mayEdit(original)
-    val tabs = if (from == null) policyTabs.indices.toList() else listOf(0, policyTabs.lastIndex)
+    val tabs = if (from == null) policyTabs.indices.toList() else listOf(0, LEAK_TAB, MITM_TAB)
     val asFollowed by produceState<FollowDetail.Notes?>(null, from, status.follows) {
         if (from != null && original != null) model.following()?.let { value = it.notes(original.id) }
     }
@@ -147,6 +153,8 @@ fun PolicyEditor(
     }
     var appsCheck by rememberDraft<RuleCheck?>(drafts, "policy.appsCheck") { null }
     var sitesCheck by rememberDraft<RuleCheck?>(drafts, "policy.sitesCheck") { null }
+    var opens by rememberDraft(drafts, "policy.mitm") { p.mitm.joinToString("\n") }
+    var opensCheck by remember { mutableStateOf<RuleCheck?>(null) }
     var showsSites by rememberSaveable { mutableStateOf(false) }
     // What it was opened with, and the names there were: another app may
     // change them meanwhile (a computer's policies).
@@ -181,7 +189,12 @@ fun PolicyEditor(
         }
         dns.shown(if (p.from == null) p.leak else p.leak.withoutAnnounced()).missing?.let {
             model.report(Problem(tr("Could not save"), it))
-            tab = policyTabs.lastIndex
+            tab = LEAK_TAB
+            return@save
+        }
+        rulesProblem(tr("Sites to intercept"), RULES_INTERCEPT, opens, opensCheck)?.let {
+            model.report(Problem(tr("Could not save"), it))
+            tab = MITM_TAB
             return@save
         }
         val now = model.config.value
@@ -193,7 +206,7 @@ fun PolicyEditor(
         val changesRouter = has?.from != null && was != null && !whole.sameOnRouter(was.first)
         val same = when {
             has?.from == null || was == null -> model.unchanged(base, has?.let { it to now.profilesUsing(it.id) })
-            // The switches, the folder and the profiles are not the router's.
+            // The switches, the folder, the profiles and the MITM tab are not the router's.
             changesRouter -> model.unchanged(base, has.keepingOwn(was.first) to was.second)
             else -> true
         }
@@ -203,12 +216,12 @@ fun PolicyEditor(
         // A new one's number may have been taken while the editor was open.
         val out = p.copy(id = has?.id ?: now.newPolicy().id, name = name, from = has?.from)
         if (has?.from != null && was != null) {
-            // The switches and the folder are saved here, the rest on the router.
+            // The switches, the folder and the MITM tab are saved here, the rest on the router.
             val own = now.savingOwn(p, was.first, inProfiles, was.second)
             val edit = Editing.OfPolicy(has.id)
             if (own != now) model.save(own, edit = edit)
             // Opened again after a refusal, that part is saved already.
-            opened.value = was.first.copy(enabled = p.enabled, folder = p.folder) to inProfiles
+            opened.value = was.first.keepingOwn(p) to inProfiles
             if (changesRouter) model.editFollowed(has, whole, edit)
             onDone()
             return@save
@@ -260,6 +273,9 @@ fun PolicyEditor(
                         0 -> RulesTab(model, config, p, rules, inProfiles, { inProfiles = it }) { p = it }
                         1 -> AwayTab(model, config, p) { p = it }
                         2 -> RoutersTab(model, config, status, p, startRouter) { p = it }
+                        MITM_TAB -> CompositionLocalProvider(LocalLocked provides (model.there != null)) {
+                            SitesTab(model, config, p, opens, { opens = it; p = p.withSites(it) }, { opensCheck = it }) { p = it }
+                        }
                         else -> {
                             if (from != null) FollowedOptions(model, p, asFollowed?.killForced != false) { p = it }
                             LeakTab(model, config, p, dns, { dns = it }) { p = it }
@@ -282,6 +298,31 @@ fun PolicyEditor(
             }
         }
     }
+}
+
+/** What Snake opens of the connections the policy takes. Another computer takes this only from itself. */
+@Composable
+private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, onChange: (String) -> Unit, onCheck: (RuleCheck?) -> Unit, set: (Policy) -> Unit) {
+    val known = knows(model, "policy_mitm")
+    val locked = LocalLocked.current
+    if (p.mitmHeld) {
+        WarningLine(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."))
+        OutlinedButton(enabled = !locked, onClick = { set(p.copy(mitmHeld = false)) }) { Text(tr("Use these rules here")) }
+    }
+    if (!known) {
+        Note(olderText())
+    } else if (locked) {
+        Note(tr("These rules can be changed only on {0} itself.", model.here))
+    } else if (!config.intercepts.on) {
+        Note(tr("HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS interception."))
+    }
+    RuleEditor(model = model, text = text, onChange = onChange, mode = RULES_INTERCEPT, label = tr("Sites to intercept"), placeholder = "example.com", onCheck = onCheck, readOnly = !known || locked)
+    Note(
+        if (p.takesNothing) tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
+        else tr("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself."),
+    )
+    Note(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
+    Note(tr("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, and remove: takes a text out. * behind a command is every site that other lines open."))
 }
 
 /** A switch with its explanation beside it. */

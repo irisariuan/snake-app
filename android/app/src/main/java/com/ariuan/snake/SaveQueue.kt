@@ -183,7 +183,8 @@ class SaveQueue<C>(
      *
      * The saves in line behind it were not made on what the core itself put
      * in (a profile). Only when the core has just what the screen showed may
-     * they be sent as made on it: saved finds that out.
+     * they be sent as made on it. Otherwise they are undone, as they would
+     * take away what it put in.
      */
     fun runCall(c: Call<C>, call: (C) -> String?): CallEnd {
         if (c.early) return CallEnd.Refused(NOT_READ_YET, 0)
@@ -203,7 +204,15 @@ class SaveQueue<C>(
             val newest = made == c.shownThen
             if (why == null) {
                 // The core changed the configuration in its own way.
-                if (has == null) unsure() else if (newest) show(has)
+                if (has == null) unsure()
+                if (newest) {
+                    has?.let(show)
+                } else if (has == null || !holds(has, c.built)) {
+                    // Not known (null) is as good as different: nothing goes over it.
+                    rounds++
+                    show(has ?: ticket?.before ?: c.built)
+                    return CallEnd.Made(alsoUndone(made - c.shownThen).trim())
+                }
                 return CallEnd.Made()
             }
             if (has != null && ticket != null && holds(has, c.built)) {

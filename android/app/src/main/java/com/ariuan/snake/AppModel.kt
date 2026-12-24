@@ -449,21 +449,38 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
      * as it was.
      */
     fun follow(path: String, body: JSONObject, expected: (Status) -> Status, change: ((Config) -> Config)?, ended: (String?) -> Unit) =
-        followThen(path, body, expected, change) { end ->
-            ended(
-                when (end) {
-                    is SaveQueue.CallEnd.Made -> null
-                    is SaveQueue.CallEnd.Refused -> sentence(end.why) + SaveQueue.alsoUndone(end.later)
-                    is SaveQueue.CallEnd.Unknown -> tr("This may not have been saved. ") + sentence(end.why) + SaveQueue.alsoUndone(end.later)
-                    SaveQueue.CallEnd.Undone -> SaveQueue.UNDONE_WITH_EARLIER
-                },
-            )
-        }
+        followThen("/follow$path", body, expected, change) { ended(complaint(it)) }
+
+    /** Why a call was not made (null: it was). */
+    private fun complaint(end: SaveQueue.CallEnd): String? = when (end) {
+        is SaveQueue.CallEnd.Made -> null
+        is SaveQueue.CallEnd.Refused -> sentence(end.why) + SaveQueue.alsoUndone(end.later)
+        is SaveQueue.CallEnd.Unknown -> tr("This may not have been saved. ") + sentence(end.why) + SaveQueue.alsoUndone(end.later)
+        SaveQueue.CallEnd.Undone -> SaveQueue.UNDONE_WITH_EARLIER
+    }
+
+    /**
+     * Puts the list of sites for all connections into the policies. The list
+     * goes from the screen at once; ended hears where it went, or why it is
+     * back.
+     */
+    fun moveSites(ended: (MovedSites?, String?) -> Unit) {
+        var moved: MovedSites? = null
+        followThen(
+            "/mitm/move", JSONObject().put("name", tr("Intercepted sites")), { it },
+            { it.intercepting(it.intercepts.copy(domains = emptyList(), siteRules = emptyList())) },
+            read = { moved = MovedSites.parse(it); null }, older = tr("The Snake that runs the policies is older and would not keep this. Update it first."),
+        ) { end -> ended(moved, complaint(end)) }
+    }
 
     /** How many calls about followed routers have ended: what was read of them before is old. */
     val followCalls = MutableStateFlow(0)
 
-    private fun followThen(path: String, body: JSONObject, expected: (Status) -> Status, change: ((Config) -> Config)?, ended: (SaveQueue.CallEnd) -> Unit) {
+    /** read: the status in the answer, when it has one. */
+    private fun followThen(
+        path: String, body: JSONObject, expected: (Status) -> Status, change: ((Config) -> Config)?,
+        read: (String) -> Status? = Status::parse, older: String = NO_FOLLOWING, ended: (SaveQueue.CallEnd) -> Unit,
+    ) {
         val mark = statusLine.begin(expected)
         val call = saves.addCall(change)
         (there?.scope ?: Snake.scope).launch {
@@ -474,14 +491,14 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                         // As with a save: what the core has after it is compared with this.
                         lastSent = built
                         try {
-                            val r = calls.raw("POST", "/follow$path", body.toString())
+                            val r = calls.raw("POST", path, body.toString())
                             when {
                                 r.ok -> {
-                                    answer = runCatching { Status.parse(r.body) }.getOrNull()
+                                    answer = runCatching { read(r.body) }.getOrNull()
                                     null
                                 }
                                 // A plain "404 page not found": the route does not exist there.
-                                r.status == 404 && !r.body.trimStart().startsWith("{") -> NO_FOLLOWING
+                                r.status == 404 && !r.body.trimStart().startsWith("{") -> older
                                 else -> apiError(r.body)
                             }
                         } catch (e: Throwable) {
@@ -526,7 +543,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     fun editFollowed(was: Policy, new: Policy, edit: Editing) {
         val typed = drafts.copy()
         val change = { c: Config -> c.copy(policies = c.policies.map { if (it.id == new.id) new.keepingOwn(it) else it }) }
-        followThen("/edit", JSONObject().put("base", was.toJson()).put("policy", new.toJson()), { it }, change) { end ->
+        followThen("/follow/edit", JSONObject().put("base", was.toJson()).put("policy", new.toJson()), { it }, change) { end ->
             when (end) {
                 is SaveQueue.CallEnd.Made -> {}
                 is SaveQueue.CallEnd.Refused ->
