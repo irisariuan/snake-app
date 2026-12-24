@@ -17,7 +17,11 @@ public struct Interception: Codable, Equatable, Sendable {
     /// The whole list when it needs more than names: rules, as in a policy,
     /// and what is done with a site's traffic (shared/sitelist in the core).
     public var siteRules: [String]?
+    /// Only sites whose name can be hidden are opened: an earlier setting,
+    /// which can only be taken back.
     public var echOnly: Bool?
+    /// The site's name goes on as the app sent it.
+    public var echAsSent: Bool?
     public var blockRefused: Bool?
     @NullAsEmpty public var rules: [ContentRule] = []
 
@@ -25,6 +29,7 @@ public struct Interception: Codable, Equatable, Sendable {
         case on, domains, rules
         case siteRules = "site_rules"
         case echOnly = "ech_only"
+        case echAsSent = "ech_as_sent"
         case blockRefused = "block_refused"
     }
 
@@ -38,6 +43,12 @@ public struct Interception: Codable, Equatable, Sendable {
     public var hiddenOnly: Bool {
         get { echOnly ?? false }
         set { echOnly = newValue ? true : nil }
+    }
+
+    /// The site's name is hidden (ECH) where the site can do that.
+    public var upgradesECH: Bool {
+        get { echAsSent != true }
+        set { echAsSent = newValue ? nil : true }
     }
 
     public var blocksRefused: Bool {

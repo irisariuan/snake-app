@@ -409,9 +409,9 @@
 "One of the Router's Policies" = "路由器的某个策略";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "每行一个，也可带路径：example.com/shop。留空：所有被拦截的网站。规则不会把网站加入拦截范围。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一条规则，与策略中相同：example.com 表示网站及其子域名，asn:13335 表示一个网络，cidr:203.0.113.0/24 或直接写地址表示地址段，# 表示注释。";
-"Only Sites Whose Name Can Be Hidden" = "仅限可隐藏域名的网站";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "仅限你在这里配对的设备，且仅限同一网络。它们几乎可以做你在这里能做的一切：查看你的活动和隧道密钥，并更改所有设置。它们不能停止辅助程序，也不能选择谁来管理这台 Mac。按住 Control 键点按设备即可移除。";
 "Only on This Device" = "仅在此设备上";
+"Open All Listed Sites" = "打开所有列出的网站";
 "Open Snake" = "打开 Snake";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "请在设备的 %1$@ App 中打开该文件。它包含设备的密钥，请私下传送，用完后删除。Snake 不保留副本，请立即保存。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "请在设备的 %1$lld App 中打开该文件。它包含设备的密钥，请私下传送，用完后删除。Snake 不保留副本，请立即保存。";
@@ -569,7 +569,7 @@
 "Snake Version" = "Snake 版本";
 "Snake asks GitHub which code is the newest. GitHub sees your address and the version you have. Nothing is downloaded or installed." = "Snake 会向 GitHub 询问最新的代码。GitHub 会看到你的地址和你所用的版本。不会下载或安装任何内容。";
 "Snake follows your policies again." = "Snake 重新遵循你的策略。";
-"Snake hides the site’s name from the network (ECH) where the site can do that. Other sites are then left alone." = "在网站支持的情况下，Snake 会对网络隐藏网站的域名（ECH）。开启后，其他网站不作处理。";
+"Snake hides the site’s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened." = "在网站支持的情况下，Snake 会对网络隐藏网站的域名（ECH），即使应用没有这样做。关闭后，域名按应用发送的原样传送。这不会改变打开哪些网站。";
 "Snake is already off." = "Snake 已经关闭。";
 "Snake is already on." = "Snake 已经开启。";
 "Snake is off, so no device can manage this Mac." = "Snake 已关闭，因此没有设备可以管理这台 Mac。";
@@ -721,6 +721,7 @@
 "Update Helper…" = "更新辅助程序…";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "请更新那里的 Snake，以便从这台 Mac 更改其策略和隧道并查看其活动。";
 "Updates" = "更新";
+"Upgrade Connections to ECH" = "将连接升级为 ECH";
 "Use First" = "优先使用";
 "Use My Tunnels Below" = "使用下面的“我的隧道”";
 "Use Now" = "立即使用";

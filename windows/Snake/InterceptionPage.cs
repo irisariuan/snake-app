@@ -38,11 +38,12 @@ public sealed class InterceptionPage : LivePage
 
     private bool Known => Model.Status?.Knows("mitm") ?? true;
     private bool KnowsMove => Model.Status?.Knows("mitm_move") ?? true;
+    private bool KnowsEch => Model.Status?.Knows("mitm_ech") ?? true;
     private List<string> Named => [.. Model.Config.Policies.Where(p => p.HasSites()).Select(p => p.Name)];
     private List<string> Held => [.. Model.Config.Policies.Where(p => p.HasSites() && p.MitmHeld == true).Select(p => p.Name)];
     private Interception Settings => Model.Config.Mitm ?? new();
 
-    protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, Named, Held, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
+    protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, KnowsEch, Named, Held, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
 
     /// For screenshots (SNAKE_OPEN): rule, live, and request or
     /// picture, which the live view opens (LiveTrafficPage.ForTest).
@@ -82,7 +83,7 @@ public sealed class InterceptionPage : LivePage
         page.Children.Add(Ui.Card(
             Ui.Label(Tr.T("Policies with rules"), Named is { Count: > 0 } names ? string.Join(", ", names) : Tr.T("None")),
             Ui.Note(Tr.T("The MITM tab of a policy says which sites are opened.") + (Held is { Count: > 0 } held ? " " + Tr.F($"These wait for your yes in that tab: {string.Join(", ", held)}.") : "")),
-            Switch(Tr.T("Only sites whose name can be hidden"), Tr.T("Snake hides the site\u2019s name from the network (ECH) where the site can do that. Other sites are then left alone."), m.EchOnly == true, on => Change(x => x.EchOnly = on ? true : null)),
+            Upgrade(m),
             Switch(Tr.T("Block apps that refuse the certificate"), Tr.T("Off: their connections to the site go on unopened."), m.BlockRefused == true, on => Change(x => x.BlockRefused = on ? true : null))));
 
         page.Children.Add(Ui.Row(Ui.Heading(Tr.T("Content rules")), Editing(Ui.Button(Tr.T("New rule"), Ui.Glyph.Add, () => _ = Edit(null)))));
@@ -136,6 +137,22 @@ public sealed class InterceptionPage : LivePage
         AutomationProperties.SetName(toggle, title);
         toggle.Toggled += (_, _) => change(toggle.IsOn);
         return Ui.Row(Ui.Label(title, note), toggle);
+    }
+
+    /// The switch for ECH, and the way back from the earlier setting.
+    private StackPanel Upgrade(Interception m)
+    {
+        var only = m.EchOnly == true;
+        var row = Switch(Tr.T("Upgrade connections to ECH"), Tr.T("Snake hides the site\u2019s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened."), m.EchAsSent != true, on => Change(x => x.EchAsSent = on ? null : true), KnowsEch && !only);
+        var all = Ui.Stack(12);
+        if (only)
+        {
+            all.Children.Add(Ui.Note(Tr.T("Snake opens only sites whose name can be hidden, because of an earlier setting. All listed sites can be opened now.")));
+            all.Children.Add(Ui.Button(Tr.T("Open all listed sites"), null, () => Change(x => x.EchOnly = null)));
+        }
+        all.Children.Add(row);
+        if (!KnowsEch) all.Children.Add(Editors.Older(false));
+        return all;
     }
 
     /// Shows a change at once and saves it; a refusal undoes it.

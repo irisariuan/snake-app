@@ -12,6 +12,12 @@ import Testing
         #expect(c.intercepts.rules[0].title == "n" && !c.intercepts.rules[0].isOn)
         c.intercepts.isOn = false
         c.intercepts.hiddenOnly = false
+        // On unless it was switched off.
+        #expect(c.intercepts.upgradesECH)
+        c.intercepts.upgradesECH = false
+        #expect(try String(decoding: JSONEncoder().encode(c.intercepts), as: UTF8.self).contains(#""ech_as_sent":true"#))
+        c.intercepts.upgradesECH = true
+        #expect(c.intercepts.echAsSent == nil)
         c.intercepts.blocksRefused = false
         c.intercepts.domains = []
         c.intercepts.rules = []
