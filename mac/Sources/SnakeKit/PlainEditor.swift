@@ -45,6 +45,18 @@ extension PlainEditor: UIViewRepresentable {
 
 extension PlainEditor.Coordinator: UITextViewDelegate {
     func textViewDidChange(_ tv: UITextView) { text.wrappedValue = tv.text }
+
+    /// The form does not move a box of UIKit out from under the keyboard.
+    func textViewDidBeginEditing(_ tv: UITextView) {
+        Task { [weak tv] in
+            try? await Task.sleep(for: .milliseconds(400)) // the keyboard slides in
+            guard let tv, tv.isFirstResponder else { return }
+            var up = tv.superview
+            while let v = up, !(v is UIScrollView) { up = v.superview }
+            guard let form = up as? UIScrollView else { return }
+            form.scrollRectToVisible(tv.convert(tv.bounds, to: form).insetBy(dx: 0, dy: -12), animated: true)
+        }
+    }
 }
 #else
 extension PlainEditor: NSViewRepresentable {
