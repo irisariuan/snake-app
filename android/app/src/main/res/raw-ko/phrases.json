@@ -1589,6 +1589,7 @@
 "krait server_key: {0}": "krait server_key: {0}",
 "leave out what the rule matches": "규칙과 일치하는 것 제외",
 "let devices manage this computer first": "먼저 기기가 이 컴퓨터를 관리하도록 허용하십시오",
+"line {0}: {1}": "{0}번째 줄: {1}",
 "mamba has no address": "mamba에 주소가 없음",
 "mamba key: {0}": "mamba 키: {0}",
 "mamba pub does not belong to mamba key": "mamba pub이 mamba 키의 것이 아님",

@@ -1589,6 +1589,7 @@
 "krait server_key: {0}": "krait server_key：{0}",
 "leave out what the rule matches": "排除规则匹配的内容",
 "let devices manage this computer first": "请先允许设备管理此电脑",
+"line {0}: {1}": "第 {0} 行：{1}",
 "mamba has no address": "mamba 没有地址",
 "mamba key: {0}": "mamba 密钥：{0}",
 "mamba pub does not belong to mamba key": "mamba pub 与 mamba 密钥不匹配",

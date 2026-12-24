@@ -3017,7 +3017,7 @@
   "What It Was Told": "它得知的內容",
   "Its Answer": "它的回應",
   "The Message": "訊息",
-  "It says “block”: the connection is stopped.": "它回答「block」：連線會被攔截。",
+  "It says “block”: the connection is stopped.": "它回答「block」：連線會被阻擋。",
   "It says yes: a rule with this extension takes the connection.": "它回答「是」：使用此擴充功能的規則會接管該連線。",
   "It says “{0}”: a rule that asks for this word takes the connection.": "它回答「{0}」：要求這個詞的規則會接管該連線。",
   "It says no: a rule with this extension does not take the connection.": "它回答「否」：使用此擴充功能的規則不會接管該連線。",
@@ -3031,12 +3031,13 @@
   "The body is too long. An extension does not get it.": "本文過長。擴充功能不會收到它。",
   "The Snake that runs the policies is older and has no extensions. Update it first.": "執行策略的 Snake 版本較舊，沒有擴充功能。請先更新它。",
   "Give the extension a name.": "請為擴充功能命名。",
-  "The name can have only letters from a to z, digits, dots, - and _, and at most 64 of them.": "名稱只能包含字母 a 到 z、數字、點、- 和 _，最多 64 個字元。",
   "The code is too long: 256 KB are the most.": "程式碼過長：最多 256 KB。",
   "There is another extension with this name.": "已有另一個同名的擴充功能。",
   "The policy “{0}” uses this extension by its name, so the name has to stay.": "策略「{0}」按名稱使用此擴充功能，因此名稱必須保留。",
   "An Extension Is Paused": "有擴充功能已暫停",
-  "It failed three times in a row. Snake tries it again after a minute. The Extensions page says why.": "它連續失敗了三次。Snake 會在一分鐘後重試。「擴充功能」頁面會說明原因。"
+  "It failed three times in a row. Snake tries it again after a minute. The Extensions page says why.": "它連續失敗了三次。Snake 會在一分鐘後重試。「擴充功能」頁面會說明原因。",
+  "The name can have only letters, digits, dots, - and _, and begins with a letter or digit.": "名稱只能包含字母、數字、點、- 和 _，並以字母或數字開頭。",
+  "The name is too long.": "名稱過長。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
@@ -4002,17 +4003,18 @@
   "name the extension, as in extension:NAME or extension:NAME;is:WORD": "請寫明擴充功能名稱，例如 extension:NAME 或 extension:NAME;is:WORD",
   "after the name only ;is: can stand, as in extension:NAME or extension:NAME;is:WORD, not \"{0}\"": "名稱後面只能寫 ;is:，例如 extension:NAME 或 extension:NAME;is:WORD，不能寫「{0}」",
   "write the word after is:, as in extension:NAME or extension:NAME;is:WORD": "請在 is: 後面寫上詞，例如 extension:NAME 或 extension:NAME;is:WORD",
-  "is: is for a word of the extension's own, not \"{0}\": write extension:{1} for its yes, and its answer \"block\" always blocks": "is: 用於擴充功能自己定義的詞，而不是「{0}」：要符合它的「是」，請寫 extension:{1}；它回答「block」時總會攔截",
+  "is: is for a word of the extension's own, not \"{0}\": write extension:{1} for its yes, and its answer \"block\" always blocks": "is: 用於擴充功能自己定義的詞，而不是「{0}」：要符合它的「是」，請寫 extension:{1}；它回答「block」時總會阻擋",
   "the word after is: has only letters, digits, dots, - and _": "is: 後面的詞只能包含字母、數字、點、- 和 _",
   "there is no extension \"{0}\": until there is one, the rule counts as an extension that gives no answer": "沒有擴充功能「{0}」：在有該擴充功能之前，此規則視為擴充功能沒有回答",
   "! and extension: cannot be combined; write !name to exempt a name": "! 和 extension: 不能組合使用；要排除某個名稱，請寫 !name",
-  "drop: and extension: cannot be combined; the extension blocks by its answer \"block\"": "drop: 和 extension: 不能組合使用；擴充功能回答「block」時就會攔截",
+  "drop: and extension: cannot be combined; the extension blocks by its answer \"block\"": "drop: 和 extension: 不能組合使用；擴充功能回答「block」時就會阻擋",
   "behind the site goes ;run: with the name of an extension, as in extension:example.com;run:NAME": "網站後面寫 ;run: 和擴充功能名稱，例如 extension:example.com;run:NAME",
   "ask an extension, a script of your own": "詢問擴充功能，即你自己的指令碼",
   "the name of an extension": "擴充功能的名稱",
   "what happens when the extension gives no answer": "擴充功能沒有回答時如何處理",
   "an extension of yours": "你的擴充功能",
   "rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, slow:, extension: and fake:": "重新導向、帶記憶或取決於其他網站的規則請寫在策略中：這裡只寫網站，以及 drop:、record:、replace:、remove:、append:、header:、slow:、extension: 和 fake:",
-  "a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, slow:, extension: or fake:, as in drop:example.com": "網站單獨寫，或寫在 drop:、record:、replace:、remove:、append:、header:、slow:、extension: 或 fake: 後面，例如 drop:example.com"
+  "a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, slow:, extension: or fake:, as in drop:example.com": "網站單獨寫，或寫在 drop:、record:、replace:、remove:、append:、header:、slow:、extension: 或 fake: 後面，例如 drop:example.com",
+  "line {0}: {1}": "第 {0} 行：{1}"
  }
 }

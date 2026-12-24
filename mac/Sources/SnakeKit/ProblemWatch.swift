@@ -129,7 +129,9 @@ public struct ProblemWatch: Codable, Equatable, Sendable {
                 let recent = entries.first { $0.kind == kind && Self.lately($0, now) }?.toldAt
                 (entries[i].told, entries[i].toldAt) = (true, recent ?? now)
                 // Of several at once, the first one makes the sound for all.
-                if recent == nil { news = true }
+                // An extension is not worth a second sound: the words stay
+                // those of the traffic.
+                if recent == nil, kind != .extension || before.isDisjoint(with: [.direct, .blocked]) { news = true }
             }
         }
         clean(now)

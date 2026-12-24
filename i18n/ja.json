@@ -3031,12 +3031,13 @@
   "The body is too long. An extension does not get it.": "本文が長すぎます。拡張機能には渡されません。",
   "The Snake that runs the policies is older and has no extensions. Update it first.": "ポリシーを実行している Snake が古く、拡張機能がありません。先に更新してください。",
   "Give the extension a name.": "拡張機能に名前を付けてください。",
-  "The name can have only letters from a to z, digits, dots, - and _, and at most 64 of them.": "名前に使えるのは a から z の文字、数字、ドット、-、_ だけで、64 文字までです。",
   "The code is too long: 256 KB are the most.": "コードが長すぎます。上限は 256 KB です。",
   "There is another extension with this name.": "同じ名前の拡張機能がほかにあります。",
   "The policy “{0}” uses this extension by its name, so the name has to stay.": "ポリシー「{0}」がこの拡張機能を名前で使っているため、名前は変えられません。",
   "An Extension Is Paused": "拡張機能が一時停止しています",
-  "It failed three times in a row. Snake tries it again after a minute. The Extensions page says why.": "3 回続けて失敗しました。Snake は 1 分後にもう一度試します。理由は「拡張機能」ページにあります。"
+  "It failed three times in a row. Snake tries it again after a minute. The Extensions page says why.": "3 回続けて失敗しました。Snake は 1 分後にもう一度試します。理由は「拡張機能」ページにあります。",
+  "The name can have only letters, digits, dots, - and _, and begins with a letter or digit.": "名前に使えるのは文字、数字、ドット、-、_ だけで、先頭は文字か数字です。",
+  "The name is too long.": "名前が長すぎます。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -4013,6 +4014,7 @@
   "what happens when the extension gives no answer": "拡張機能が答えないときの動作",
   "an extension of yours": "自分の拡張機能",
   "rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, slow:, extension: and fake:": "リダイレクトするルール、記憶するルール、ほかのサイトに左右されるルールはポリシーに書いてください。ここに書けるのはサイトと drop:、record:、replace:、remove:、append:、header:、slow:、extension:、fake: です",
-  "a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, slow:, extension: or fake:, as in drop:example.com": "サイトは単独で書くか、drop:、record:、replace:、remove:、append:、header:、slow:、extension:、fake: の後ろに書きます（例：drop:example.com）"
+  "a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, slow:, extension: or fake:, as in drop:example.com": "サイトは単独で書くか、drop:、record:、replace:、remove:、append:、header:、slow:、extension:、fake: の後ろに書きます（例：drop:example.com）",
+  "line {0}: {1}": "{0} 行目：{1}"
  }
 }

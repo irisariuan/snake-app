@@ -49,7 +49,6 @@ public struct ExtensionsForm: View {
                 ForEach(host.config.extensions, id: \.name) { row($0) }
                 Button("New Extension…") { editing = ExtensionDraft(ExtensionCode(name: "", code: ExtensionDraft.start)) }
                     .disabled(!known || host.status == nil)
-                    .sheet(item: $editing) { ExtensionEditor(host: host, draft: $0) }
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     if let problem = state.problem, known, host.status != nil {
@@ -63,8 +62,10 @@ public struct ExtensionsForm: View {
         .formStyle(.grouped)
         .sheet(item: $asked) { ExtensionQuestion(name: $0.id, state: state, helper: host.helper) }
         .background {
-            // Two sheets on one view: only the last would open.
+            // Two sheets on one view: only the last would open. Not on a row
+            // either: one that is scrolled away opens nothing.
             Color.clear.sheet(item: $logOf) { ExtensionLog(name: $0.id, helper: host.helper) }
+            Color.clear.sheet(item: $editing) { ExtensionEditor(host: host, draft: $0) }
         }
         .confirmationDialog("Delete the extension “\(deleting ?? "")”?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible, presenting: deleting) { name in
@@ -181,7 +182,7 @@ struct ShownLines: View {
     let lines: [ShownLine]
 
     var body: some View {
-        ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
+        ForEach(Array(ShownLine.pieces(lines).enumerated()), id: \.offset) { _, l in
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(verbatim: l.number.map(String.init) ?? "")
                     .foregroundStyle(.tertiary)
@@ -226,9 +227,9 @@ struct ExtensionQuestion: View {
     let state: ExtensionsState
     let helper: any HelperAPI
     @State private var shown: ShownCode?
-    @State private var functions: [String]?
     @State private var problem: String?
     @State private var onlyChanges = false
+    @State private var asking = false
     /// Counts the readings: the code can change while it is looked at.
     @State private var turn = 0
 
@@ -254,23 +255,19 @@ struct ExtensionQuestion: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Allow") { allow() }.disabled(shown == nil)
+                    Button("Allow") { allow() }.disabled(shown == nil || asking)
                 }
             }
         }
         .task(id: turn) { await read() }
     }
 
-    /// What it may see, by the functions it has.
+    /// What it may see. Always all of it: which functions the code has is
+    /// known only from running it, and it can have others the next time.
     private var may: [String] {
-        guard let functions else { return [] }
-        var out: [String] = []
-        if functions.contains("connection") { out.append(tr("It learns the site, address and app of each connection that a rule asks it about.")) }
-        if functions.contains("request") || functions.contains("answer") {
-            out.append(tr("It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in."))
-        }
-        out.append(tr("It has no access to files or the network."))
-        return out
+        [tr("It learns the site, address and app of each connection that a rule asks it about."),
+         tr("It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in."),
+         tr("It has no access to files or the network.")]
     }
 
     private func read() async {
@@ -278,7 +275,6 @@ struct ExtensionQuestion: View {
             let s = try await helper.shownCode(name)
             shown = s
             let t = try await helper.checkExtension(s.code)
-            functions = t.info?.functions
             if let e = t.error { problem = tr("The code does not run yet. \(e.text)") }
         } catch {
             if !Task.isCancelled { problem = words(error.localizedDescription) }
@@ -289,10 +285,12 @@ struct ExtensionQuestion: View {
         guard let shown else { return }
         // At once; when the helper refuses, the sheet is still there to say so.
         problem = nil
+        asking = true
         let state = state, helper = helper, name = name
         Task {
             if let why = await state.allow(name, code: shown.code, helper) {
                 problem = words(why)
+                asking = false
                 turn += 1
             } else {
                 dismiss()
@@ -307,6 +305,8 @@ struct ExtensionLog: View {
     let name: String
     let helper: any HelperAPI
     @State private var lines: [ExtensionLogLine]?
+    /// Counts the clearings: an answer from before one is old.
+    @State private var turn = 0
     @State private var problem: String?
 
     var body: some View {
@@ -329,7 +329,7 @@ struct ExtensionLog: View {
             .navigationTitle(tr("Log of “\(name)”"))
             .asSheet()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Clear") { clear() }.disabled(lines?.isEmpty != false) }
+                ToolbarItem(placement: .automatic) { Button("Clear") { clear() }.disabled(lines?.isEmpty != false) }
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
@@ -342,8 +342,10 @@ struct ExtensionLog: View {
     }
 
     private func read() async {
+        let mine = turn
         do {
             let now = try await helper.extensionLog(name)
+            guard mine == turn else { return }
             if lines != now { lines = now }
             problem = nil
         } catch {
@@ -354,7 +356,9 @@ struct ExtensionLog: View {
     private func clear() {
         let was = lines
         lines = []
+        turn += 1
         Task {
+            defer { turn += 1 }
             do { _ = try await helper.clearExtensionLog(name) } catch {
                 lines = was
                 problem = words(error.localizedDescription)

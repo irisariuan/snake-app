@@ -30,7 +30,7 @@ import Testing
         var c = config()
         let was = c
         var d = ExtensionDraft(ExtensionCode(name: "", code: "x"))
-        for bad in ["", " ", "a b", "é", "a/b", "WORK", String(repeating: "a", count: 65)] {
+        for bad in ["", " ", "a b", "-a", ".a", "a/b", "WORK", String(repeating: "é", count: 33)] {
             d.it.name = bad
             let why = c.saveExtension(d)
             #expect(why != nil && c.extensions == was.extensions, "\(bad)")
@@ -62,7 +62,15 @@ import Testing
     @Test func namesFiles() {
         #expect(ExtensionDraft.name(ofFile: "work hours.js") == "work-hours")
         #expect(ExtensionDraft.name(ofFile: ".js") == "js")
-        #expect(ExtensionDraft.name(ofFile: "ключ.js") == "----")
+        #expect(ExtensionDraft.name(ofFile: "ключ 1.js") == "ключ-1")
+        #expect(ExtensionDraft.name(ofFile: "_a.js") == "a")
+    }
+
+    @Test func drawsLongLinesInPieces() {
+        let long = String(repeating: "é", count: 2500)
+        let got = ShownLine.pieces([ShownLine(number: 1, text: ""), ShownLine(kind: "+", number: 2, text: long)])
+        #expect(got.map(\.number) == [1, 2, nil, nil] && got.map(\.kind) == [nil, "+", "+", "+"])
+        #expect(got.map(\.text).joined() == long)
     }
 
     @Test func findsALine() {

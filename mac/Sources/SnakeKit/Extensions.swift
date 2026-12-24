@@ -50,6 +50,23 @@ public struct ShownLine: Codable, Equatable, Sendable {
     public var text: String
     /// It has characters that cannot be seen: they are shown as \u{…}.
     public var odd: Bool?
+
+    /// Lines to draw: a very long one is several, as a text that is too high
+    /// may not be drawn at all. Only the first has the number.
+    static func pieces(_ lines: [ShownLine], of length: Int = 1000) -> [ShownLine] {
+        lines.flatMap { line -> [ShownLine] in
+            guard line.text.utf8.count > length else { return [line] }
+            var out: [ShownLine] = [], rest = Substring(line.text)
+            while !rest.isEmpty {
+                var piece = line
+                piece.text = String(rest.prefix(length))
+                if !out.isEmpty { piece.number = nil }
+                out.append(piece)
+                rest = rest.dropFirst(length)
+            }
+            return out
+        }
+    }
 }
 
 /// The code for the person who may allow it.
@@ -256,7 +273,8 @@ public struct ExtensionDraft: Identifiable, Equatable, Sendable {
     /// A name for the file at a path.
     public static func name(ofFile name: String) -> String {
         let stem = name.split(separator: ".").first.map(String.init) ?? ""
-        return String(stem.map { ClientConfig.fitsExtensionName($0) ? $0 : "-" }.prefix(64))
+        let name = stem.map { ClientConfig.fitsExtensionName($0) ? $0 : "-" }.drop { "._-".contains($0) }
+        return String(name.prefix(40))
     }
 }
 
@@ -276,7 +294,8 @@ func lineRange(_ line: Int, of text: NSString) -> NSRange? {
 }
 
 extension ClientConfig {
-    static func fitsExtensionName(_ c: Character) -> Bool { c.isASCII && (c.isLetter || c.isNumber || "._-".contains(c)) }
+    /// As snake-core shared/match CheckExtensionName.
+    static func fitsExtensionName(_ c: Character) -> Bool { c.isLetter || c.isNumber || "._-".contains(c) }
 
     /// The policies whose rules name an extension.
     public func policies(usingExtension name: String) -> [Policy] {
@@ -294,9 +313,10 @@ extension ClientConfig {
         var it = draft.it
         it.name = it.name.trimmingCharacters(in: .whitespaces)
         guard !it.name.isEmpty else { return tr("Give the extension a name.") }
-        guard it.name.allSatisfy(Self.fitsExtensionName), it.name.count <= 64 else {
-            return tr("The name can have only letters from a to z, digits, dots, - and _, and at most 64 of them.")
+        guard it.name.allSatisfy(Self.fitsExtensionName), let first = it.name.first, !"._-".contains(first) else {
+            return tr("The name can have only letters, digits, dots, - and _, and begins with a letter or digit.")
         }
+        guard it.name.utf8.count <= 64 else { return tr("The name is too long.") }
         guard it.code.utf8.count <= ExtensionCode.most else { return tr("The code is too long: 256 KB are the most.") }
         let i = draft.old.flatMap { old in extensions.firstIndex { $0.name.lowercased() == old.lowercased() } }
         if let other = extensions.firstIndex(where: { $0.name.lowercased() == it.name.lowercased() }), other != i {
