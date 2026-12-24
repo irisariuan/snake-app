@@ -91,9 +91,9 @@ shot overview-paused --es page overview --ez on true --ei pause 30
 shot diagnostics --es page overview --ez on true --es screen diagnostics
 shot interception --es page overview --ez on true --es screen interception
 shot interception-rule --es page overview --ez on true --es screen interception-rule
-shot interception-live --es page overview --ez on true --es screen interception-live
-shot interception-request --es page overview --ez on true --es screen interception-request
-shot interception-picture --es page overview --ez on true --es screen interception-picture
+shot activity-live --es page activity --ez on true --es screen activity-live
+shot activity-request --es page activity --ez on true --es screen activity-request
+shot activity-picture --es page activity --ez on true --es screen activity-picture
 shot rule-lists --es page policies --ez on true --es screen lists
 shot rule-list --es page policies --ez on true --es screen list
 shot profiles --es page policies --ez on true --es screen profiles

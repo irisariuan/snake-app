@@ -363,153 +363,6 @@ public struct ContentRuleEditor<Apps: View>: View {
     }
 }
 
-/// What goes through intercepted connections, as it happens.
-public struct LiveTrafficView: View {
-    private let helper: any HelperAPI
-    /// Why there is nothing to see (nil: there may be).
-    private let nothing: String?
-    /// Wraps the sheet about one request (the iPhone's holds alerts back).
-    private let sheet: (AnyView) -> AnyView
-    @State private var state = LiveTrafficState()
-    @State private var shown: Exchange?
-    @State private var failure: String?
-    @State private var openedForTest = false
-    @Environment(\.scenePhase) private var phase
-
-    public init(helper: any HelperAPI, nothing: String?, sheet: @escaping (AnyView) -> AnyView = { $0 }) {
-        self.helper = helper
-        self.sheet = sheet
-        self.nothing = nothing
-    }
-
-    public var body: some View {
-        Form {
-            Section {
-                Toggle(isOn: Binding(get: { state.keepsContent }, set: { on in Task { failure = await state.keepContent(on, helper) } })) {
-                    Text("Keep Headers and Bodies")
-                    Text("The start of each body, in memory only. They can hold passwords.")
-                }
-            } footer: {
-                if let failure { Text(said(failure)).foregroundStyle(.red) }
-            }
-            Section {
-                if let problem = state.problem {
-                    Label(said(problem), systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
-                } else if state.live.events.isEmpty {
-                    Text(nothing ?? tr("Nothing yet. Open one of the sites in an app: its requests appear here while this page is open."))
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(state.live.events.reversed()) { e in
-                    Button { shown = e } label: { ExchangeRow(exchange: e) }
-                        .buttonStyle(.plain)
-                }
-            } header: {
-                HStack {
-                    Text("Requests")
-                    Spacer()
-                    Button("Clear") { Task { failure = await state.clear(helper) } }
-                        .disabled(state.live.events.isEmpty)
-                }
-            }
-        }
-        .formStyle(.grouped)
-        .task(id: phase == .background) {
-            guard phase != .background else { return }
-            while !Task.isCancelled {
-                await state.read(helper)
-                await openForTest()
-                try? await Task.sleep(for: .seconds(1))
-            }
-        }
-        .sheet(item: $shown) { sheet(AnyView(ExchangeView(helper: helper, exchange: $0))) }
-    }
-
-    /// Opens a request (for pictures): SNAKE_TEST_EDIT or SNAKE_OPEN is
-    /// interception-request or interception-picture.
-    private func openForTest() async {
-        let env = ProcessInfo.processInfo.environment
-        guard !openedForTest, let what = env["SNAKE_TEST_EDIT"] ?? env["SNAKE_OPEN"],
-              let i = ["interception-request", "interception-picture"].firstIndex(of: what), state.live.events.count > i else { return }
-        openedForTest = true
-        _ = await state.keepContent(true, helper)
-        shown = state.live.events[i]
-    }
-}
-
-private struct ExchangeRow: View {
-    let exchange: Exchange
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: exchange.title)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text(exchange.detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text(exchange.outcome)
-                .foregroundStyle(exchange.blocked != nil || exchange.error != nil ? .red : .secondary)
-        }
-        .contentShape(Rectangle())
-    }
-}
-
-/// One request and its answer.
-private struct ExchangeView: View {
-    let helper: any HelperAPI
-    @State var exchange: Exchange
-    @State private var problem: String?
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("Request") {
-                    LabeledContent("Address") { Text(verbatim: exchange.address).textSelection(.enabled) }
-                    LabeledContent("Method", value: exchange.method.escapingControls)
-                    if !exchange.app.shownName.isEmpty { LabeledContent("App", value: exchange.app.shownName) }
-                    LabeledContent("Time") { Text(exchange.time, format: .dateTime.hour().minute().second()) }
-                    LabeledContent("Sent", value: Exchange.size(exchange.sent))
-                }
-                Section("Answer") {
-                    LabeledContent("Status", value: exchange.outcome)
-                    LabeledContent("Received", value: Exchange.size(exchange.received))
-                    if let error = exchange.error { LabeledContent("Problem", value: said(error).escapingControls) }
-                }
-                if !exchange.matches.isEmpty {
-                    Section("Content Rules") {
-                        ForEach(Array(exchange.matches.enumerated()), id: \.offset) { _, m in
-                            LabeledContent(m.rule, value: m.count == 1 ? tr("1 match") : tr("\(m.count) matches"))
-                        }
-                    }
-                }
-                ExchangeContents(exchange: exchange)
-                Complaint(problem.map { said($0) })
-            }
-            .navigationTitle(exchange.host.escapingControls)
-            .asSheet()
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
-        }
-        .task {
-            // The list has no headers and bodies; and it may not be over.
-            repeat {
-                do {
-                    exchange = try await helper.exchange(exchange.id)
-                } catch {
-                    if !Task.isCancelled { problem = error.localizedDescription }
-                    return
-                }
-                if !exchange.done { try? await Task.sleep(for: .seconds(1)) }
-            } while !exchange.done && !Task.isCancelled
-        }
-    }
-}
-
 /// The apps and sites that are left alone since a certificate was refused.
 public struct LeftAloneSection: View {
     let state: InterceptionState
@@ -549,18 +402,16 @@ public struct InterceptionSettings: View {
     let change: (_ what: String, _ edit: (inout Interception) -> Void) -> Void
     let host: any FollowHost
     let editRule: (ContentRuleDraft) -> Void
-    let showLive: AnyView
     @State private var moved: MovedSites?
     @State private var refused: String?
     @State private var moving = false
 
     public init(config: Interception, host: any FollowHost, change: @escaping (String, (inout Interception) -> Void) -> Void,
-                editRule: @escaping (ContentRuleDraft) -> Void, live: some View) {
+                editRule: @escaping (ContentRuleDraft) -> Void) {
         self.config = config
         self.change = change
         self.host = host
         self.editRule = editRule
-        showLive = AnyView(live)
     }
 
     private func toggle(_ what: String, _ path: WritableKeyPath<Interception, Bool>) -> Binding<Bool> {
@@ -654,9 +505,11 @@ public struct InterceptionSettings: View {
         } header: {
             Text("Content Rules")
         } footer: {
-            Text("Look for a text in what apps send and sites answer, and record, block or replace it.")
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Look for a text in what apps send and sites answer, and record, block or replace it.")
+                Text("The requests to these sites are in Activity, with Live Traffic switched on there.")
+            }
         }
-        Section { showLive }
     }
 
     private func delete(_ r: ContentRule) {

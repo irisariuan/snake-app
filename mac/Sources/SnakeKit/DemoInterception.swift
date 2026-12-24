@@ -60,8 +60,11 @@ extension DemoHelper {
         case ("GET", "/v1/mitm/live"), ("PUT", "/v1/mitm/live"), ("DELETE", "/v1/mitm/live"):
             if method == "PUT", let body { sampleContent = (try? JSONDecoder().decode([String: Bool].self, from: body))?["content"] ?? false }
             if method == "DELETE" { sampleCleared = true }
-            let events = sampleCleared || path.hasSuffix("after=3") ? "" : (1...3).map { sampleExchange($0, now, content: false) }.joined(separator: ",")
-            json = "{\"events\":[\(events)],\"seq\":3,\"content\":\(sampleContent)}"
+            if sampleContent { sampleSeen = true }
+            // Without the switch only what a rule recorded is there.
+            let seq = sampleSeen ? 4 : 3
+            let events = sampleCleared || path.hasSuffix("after=\(seq)") ? "" : (sampleSeen ? [1, 2, 3] : [1, 3]).map { sampleExchange($0, now, content: false) }.joined(separator: ",")
+            json = "{\"events\":[\(events)],\"seq\":\(seq),\"content\":\(sampleContent)}"
         default:
             json = sampleExchange(Int(path.split(separator: "?")[0].split(separator: "/").last ?? "") ?? 1, now, content: sampleContent)
         }
@@ -72,11 +75,11 @@ extension DemoHelper {
         let more = content ? "," + (id == 2 ? Self.samplePicture : Self.sampleNews) : ""
         let what = [
             #""host":"news.example","method":"GET","path":"/api/front?page=1&lang=en","status":200,"received":95,"edited":true,"matches":[{"rule":"No Ads","action":"replace","count":2}]"#,
-            #""host":"example.com","method":"GET","path":"/logo.png","status":200,"received":473"#,
+            #""host":"news.example","method":"GET","path":"/logo.png","status":200,"received":473"#,
             #""host":"example.com","method":"POST","path":"/track?id=7","received":0,"blocked":"upload","matches":[{"rule":"No Tracking","action":"block","count":1}]"#,
         ][max(1, min(id, 3)) - 1]
         return """
-            {"id":\(id),"seq":\(id),"time":"\(now)","app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":true,"has_content":\(content)\(more)}
+            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":true,"has_content":\(content)\(more)}
             """
     }
 
