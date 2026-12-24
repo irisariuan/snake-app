@@ -1,0 +1,114 @@
+using System.Text.Json;
+using Xunit;
+
+namespace SnakeKit.Tests;
+
+public class ExtensionsTests
+{
+    private static ClientConfig Config(string? domain = null, string? mitm = null) => new()
+    {
+        Extensions = [new() { Name = "Work", Code = "x" }],
+        Policies = [new() { Id = 1, Name = "P", Domains = domain is null ? [] : [domain], Mitm = mitm is null ? [] : [mitm] }],
+    };
+
+    [Theory]
+    [InlineData("extension:work", 1)]
+    [InlineData("extension[onfail=block]:Work;is:late", 1)]
+    [InlineData("if:extension:WORK", 1)]
+    [InlineData("extension:work2", 0)]
+    [InlineData("extension:my-work", 0)]
+    [InlineData("work", 0)]
+    [InlineData("noextension:work", 0)]
+    public void FindsThePoliciesThatAsk(string line, int n) => Assert.Equal(n, Config(line).PoliciesAsking("Work").Count);
+
+    [Fact]
+    public void FindsMitmRules()
+    {
+        Assert.Single(Config(mitm: "extension:example.com;run:\"work\"").PoliciesAsking("Work"));
+        Assert.Empty(Config(mitm: "extension:example.com;run:work-2").PoliciesAsking("Work"));
+    }
+
+    [Fact]
+    public void ChecksWhatIsSaved()
+    {
+        var c = Config("extension:work");
+        foreach (var bad in new[] { "", "-a", "a b", "a:b", new string('a', 65), "a\U000E002D" }) Assert.NotNull(c.SaveExtension(new() { Name = bad }, null));
+        foreach (var good in new[] { "work²", "partⅣ", "a.b_c-1" }) Assert.Null(ExtensionCode.NameProblem(good));
+        Assert.NotNull(c.SaveExtension(new() { Name = "WORK" }, null));
+        Assert.Contains("P", c.SaveExtension(new() { Name = "other" }, "Work"));
+        Assert.NotNull(c.SaveExtension(new() { Name = "a", Code = new string('é', ExtensionCode.Most / 2 + 1) }, null));
+        Assert.Null(c.SaveExtension(new() { Name = " work ", Code = "y" }, "Work"));
+        Assert.Null(c.SaveExtension(new() { Name = "cafe\u0301" }, null));
+        Assert.Equal(["work", "caf\u00e9"], c.Extensions.Select(x => x.Name));
+        Assert.Null(new ClientConfig { Extensions = [new() { Name = "s\u0131ra" }] }.Extension("sira"));
+        c.RemoveExtension("CAF\u00c9");
+        Assert.Single(c.Extensions);
+    }
+
+    [Fact]
+    public void AlwaysSendsTheCodeAndKeepsWhatItDoesNotKnow()
+    {
+        // Without the field the helper keeps what it has.
+        Assert.Contains("\"extensions\":[]", Json.Write(new ClientConfig()));
+        var c = Json.Read<ClientConfig>("""{"extensions":[{"name":"a","code":"x","later":1}]}""");
+        Assert.Equal("x", c.Copy().Extension("A")!.Code);
+        Assert.Contains("\"later\":1", Json.Write(c));
+    }
+
+    [Fact]
+    public void MakesANameOfAFile()
+    {
+        Assert.Equal("work-hours", ExtensionCode.NameOf("work hours.js"));
+        Assert.Equal("js", ExtensionCode.NameOf(".js"));
+        Assert.Equal("ключ-1", ExtensionCode.NameOf("ключ 1.js"));
+        Assert.Equal("a", ExtensionCode.NameOf("_a.js"));
+        Assert.Equal(21, ExtensionCode.NameOf(new string('名', 30) + ".js").Length);
+        Assert.Equal("caf\u00e9", ExtensionCode.NameOf("cafe\u0301.js"));
+    }
+
+    [Fact]
+    public void FindsALine()
+    {
+        Assert.Equal((2, 4), Extensions.LineRange("a\nbc\n\nd", 2));
+        Assert.Null(Extensions.LineRange("a\nbc\n\nd", 3));
+        Assert.Equal((6, 7), Extensions.LineRange("a\nbc\n\nd", 4));
+        Assert.Null(Extensions.LineRange("a\nbc\n\nd", 5));
+    }
+
+    [Fact]
+    public void ReadsWhatTheCodeAnswered()
+    {
+        static ExtensionTrial T(string s) => Json.Read<ExtensionTrial>(s);
+        Assert.Equal(["request"], T("""{"info":{"functions":["request"]}}""").Info!.Names);
+        var bad = T("""{"error":{"kind":"syntax","message":"unexpected token","line":3,"column":1}}""");
+        Assert.True(bad.Info is null && bad.Outcome is null && bad.Error!.Shown.Contains('3'));
+        Assert.Contains("yes", T("""{"verdict":{"yes":true}}""").Outcome);
+        Assert.Contains("late", T("""{"verdict":{"word":"late"}}""").Outcome);
+        Assert.Contains("says no", T("""{"verdict":{}}""").Outcome);
+        Assert.Contains("nothing", T("""{"change":{},"lines":[{"number":1,"text":"GET /"}]}""").Outcome);
+        Assert.Contains("changes this", T("""{"change":{},"lines":[{"kind":"-","text":"a: b"}]}""").Outcome);
+        Assert.NotNull(T("""{"change":{},"body_state":"cut"}""").BodyNote);
+        Assert.Null(T("""{"change":{}}""").BodyNote);
+    }
+
+    [Fact]
+    public void SaysWhenOneIsPaused()
+    {
+        var s = Json.Read<HelperStatus>("""{"version":"1","extensions":[{"name":"a","allowed":true,"paused":"2026-12-24T10:00:00Z"}]}""");
+        Assert.True(s.ExtensionPaused);
+        Assert.Equal("An extension is paused", new TraySummary(s, DateTimeOffset.Now).Title);
+    }
+
+    [Fact]
+    public async Task TheDemoAsksAgainAfterAChange()
+    {
+        var demo = new DemoHelper();
+        var info = (await demo.ExtensionsAsync())[1];
+        Assert.True(!info.Allowed && info.Before is not null);
+        var shown = await demo.ShownCodeAsync("clean-up");
+        Assert.True(shown.Changed);
+        await Assert.ThrowsAsync<HelperException>(() => demo.AllowExtensionAsync("clean-up", "other"));
+        Assert.All(await demo.AllowExtensionAsync("clean-up", shown.Code), x => Assert.True(x.Allowed));
+        Assert.False((await demo.ShownCodeAsync("clean-up")).Changed);
+    }
+}

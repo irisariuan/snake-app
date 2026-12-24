@@ -57,6 +57,7 @@ public sealed partial class DemoHelper : IHelperApi
                 new Tunnel { Id = "lab", Name = "Lab", Type = TunnelType.Snakey, Conf = SnakeyConf },
             ],
             Mitm = SampleInterception(),
+            Extensions = SampleExtensions(),
             RuleLists =
             [
                 new RuleList { Name = "Trackers", Source = "https://lists.example.org/trackers.rules", Domains = ["# Made by example.org", "ads.example.com", "*.track.example.net"], Cidrs = ["203.0.113.0/24"] },
@@ -116,7 +117,7 @@ public sealed partial class DemoHelper : IHelperApi
     {
         // First: it can add a profile.
         Follows = Follows(),
-        Version = "demo", Features = ["country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_move", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_again", "keep_bodies", "all_private", "path", "follow_router", "follow_own"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
+        Version = "demo", Features = ["country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_move", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_again", "keep_bodies", "all_private", "path", "follow_router", "follow_own", "extensions"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
         Paused = stopped || paused?.Until < DateTimeOffset.Now ? null : paused,
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {

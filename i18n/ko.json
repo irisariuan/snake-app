@@ -3062,7 +3062,9 @@
   "{0} extensions": "확장 기능 {0}개",
   "The code": "코드",
   "Could not allow the extension “{0}”": "확장 기능 ‘{0}’을(를) 허용할 수 없습니다",
-  "This is too long to edit here. Open it as a file.": "너무 길어 여기서 편집할 수 없습니다. 파일로 여십시오."
+  "This is too long to edit here. Open it as a file.": "너무 길어 여기서 편집할 수 없습니다. 파일로 여십시오.",
+  "Not now": "나중에",
+  "Open a file…": "파일 열기…"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

@@ -1,0 +1,676 @@
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.Windows.Storage.Pickers;
+using SnakeKit;
+using Windows.UI;
+
+namespace Snake;
+
+/// The extensions of this computer: scripts that rules ask. Never shown for
+/// a computer that this one manages: whether code runs is asked on itself.
+public sealed class ExtensionsPage : LivePage
+{
+    private readonly MainWindow window;
+    private List<ExtensionInfo> infos = [];
+    private string? problem;
+    /// Counts what the person did: an answer asked for before is dropped.
+    private int turn;
+    /// Counts how often the page came on or left the screen; odd: on it.
+    private int turns;
+
+    public ExtensionsPage(AppModel model, MainWindow window) : base(model)
+    {
+        this.window = window;
+        Loaded += (_, _) =>
+        {
+            if (turns % 2 == 0) _ = Follow(++turns);
+        };
+        Unloaded += (_, _) => { if (turns % 2 == 1) turns++; };
+    }
+
+    private bool Known => Model.Status?.Knows("extensions") ?? true;
+
+    /// What the helper says of the saved code; null: it has other code yet.
+    private ExtensionInfo? Info(ExtensionCode x) => infos.FirstOrDefault(i => ExtensionCode.Key(i.Name) == ExtensionCode.Key(x.Name) && i.Code == x.Code);
+
+    protected override string Key() => Json.Write(new
+    {
+        Model.Problem, Known, why = problem,
+        l = Model.Config.Extensions.Select(x => new { x.Name, d = Details(x), i = Info(x) is { } i ? i.Allowed : (bool?)null }).ToList(),
+    });
+
+    /// For screenshots (SNAKE_OPEN): edit, try, allow.
+    protected override void Open(string[] what)
+    {
+        if (Model.Config.Extensions is not [var first, .., var last]) return;
+        if (what[0] == "allow") _ = Ask(last.Name);
+        else if (what[0] is "edit" or "try") _ = Edit(first, first.Name, what[0] == "try");
+    }
+
+    protected override void Build(StackPanel page)
+    {
+        page.Children.Add(Ui.Row(Ui.Title(Tr.T("Extensions")), Known ? Editing(Ui.Button(Tr.T("New extension"), Ui.Glyph.Add, () => _ = Edit(new ExtensionCode { Code = ExtensionCode.Start }, null), accent: true)) : null));
+        if (HelperProblem(page)) return;
+        if (!Known)
+        {
+            page.Children.Add(Editors.Older(false));
+            return;
+        }
+        if (problem is not null) page.Children.Add(Ui.Info(InfoBarSeverity.Error, "", Format.Sentence(problem)));
+        if (Model.Config.Extensions.Count == 0)
+            page.Children.Add(Ui.Note(Tr.T("An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site.")));
+        foreach (var x in Model.Config.Extensions)
+        {
+            var name = x.Name;
+            var info = Info(x);
+            var buttons = Ui.Across(8);
+            if (info?.Allowed == false) buttons.Children.Add(Ui.Button(Tr.T("Allow…"), null, () => _ = Ask(name), accent: true));
+            buttons.Children.Add(Editing(Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => { if (Model.Config.Extension(name) is { } now) _ = Edit(now, now.Name); })));
+            buttons.Children.Add(Ui.Button(Tr.T("Log"), null, () => _ = Log(name)));
+            if (info?.Allowed == true) buttons.Children.Add(Ui.Button(Tr.T("Do not allow any more"), null, () => _ = Stop(name)));
+            buttons.Children.Add(Editing(Editors.Remove(() => _ = Delete(name))));
+            page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Code, 20), Ui.Label(name, Details(x))), buttons)));
+        }
+        page.Children.Add(Ui.Note(Tr.T("Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files or the network. It runs only after you have allowed its code on this device, and again after each change.")));
+    }
+
+    private string Details(ExtensionCode x)
+    {
+        var info = Info(x);
+        var users = Model.Config.PoliciesAsking(x.Name);
+        string?[] parts =
+        [
+            info switch
+            {
+                null => null,
+                { Allowed: false, Before: null } => Tr.T("Does not run: you have not allowed it here yet"),
+                { Allowed: false } => Tr.T("Does not run: its code changed since you allowed it"),
+                { Paused: not null } => Tr.T("Paused: it failed several times"),
+                _ => Tr.T("Allowed"),
+            },
+            users.Count switch
+            {
+                0 => Tr.T("no policy uses it"),
+                1 => Tr.F($"used by \u201c{users[0].Name}\u201d"),
+                _ => Tr.F($"used by {users.Count} policies"),
+            },
+        ];
+        var said = string.Join(" · ", parts.OfType<string>());
+        return info is { Allowed: true, Problem: { Length: > 0 } why } ? said + "\n" + Format.Sentence(why).ControlsShown() : said;
+    }
+
+    private async Task Follow(int mine)
+    {
+        while (turns == mine)
+        {
+            // Closed to the tray, nobody looks at it.
+            if (Model.Problem is null && Known && Model.Status is not null && MainWindow.Main.AppWindow.IsVisible) await Read();
+            await Task.Delay(2000);
+        }
+    }
+
+    private async Task Read()
+    {
+        var mine = turn;
+        try
+        {
+            var got = await Model.Helper.ExtensionsAsync();
+            if (mine != turn) return;
+            (infos, problem) = (got, null);
+        }
+        catch (Exception e)
+        {
+            if (mine == turn) problem = Model.Said(e);
+        }
+        Redraw();
+    }
+
+    /// Shown at once; it is allowed again when the helper refuses.
+    private async Task Stop(string name)
+    {
+        var was = infos;
+        turn++;
+        infos = [.. was.Select(i => ExtensionCode.Key(i.Name) != ExtensionCode.Key(name) ? i : new ExtensionInfo { Name = i.Name, Code = i.Code })];
+        Redraw();
+        string? why = null;
+        try { infos = await Model.Helper.AllowExtensionAsync(name, null); }
+        catch (Exception e) { (infos, why) = (was, Model.Said(e)); }
+        turn++;
+        Redraw();
+        if (why is not null) await Ui.Tell(Root, Model.NotSaved, why);
+    }
+
+    private async Task Delete(string name)
+    {
+        var asks = Model.Config.PoliciesAsking(name).FirstOrDefault();
+        if (!await Ui.Confirm(Root, Tr.F($"Delete the extension \u201c{name}\u201d?"), asks is null ? "" : Tr.F($"The policy \u201c{asks.Name}\u201d asks it. Its rule then gets no answer."), Tr.T("Delete"))) return;
+        if (await Model.Save(c => c.RemoveExtension(name)) is { } no && no != AppModel.UndoneWithEarlier) await Ui.Tell(Root, Model.NotSaved, no);
+        Rebuild();
+    }
+
+    /// Asks whether an extension may run on this computer.
+    private async Task Ask(string name)
+    {
+        ShownCode? shown = null;
+        var body = Ui.Stack(12);
+        var refusal = Editors.Problem();
+        refusal.Title = "";
+        var code = new CodeBox(Tr.T("The code")) { Height = 340 };
+        code.View.Visibility = Visibility.Collapsed;
+        var dialog = Editors.Dialog(Root, Tr.F($"Allow \u201c{name}\u201d?"), Ui.Stack(12, refusal, body, code.View), 720);
+        dialog.PrimaryButtonText = Tr.T("Allow");
+        dialog.CloseButtonText = Tr.T("Not now");
+        dialog.DefaultButton = ContentDialogButton.None;
+        dialog.IsPrimaryButtonEnabled = false;
+
+        async Task Read()
+        {
+            // Allow counts for what is shown, so it waits until that is there.
+            shown = null;
+            dialog.IsPrimaryButtonEnabled = false;
+            code.View.Visibility = Visibility.Collapsed;
+            body.Children.Clear();
+            body.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(Tr.T("Reading the code…"))));
+            InfoBar? bad = null;
+            try
+            {
+                var s = await Model.Helper.ShownCodeAsync(name);
+                body.Children.Clear();
+                body.Children.Add(Ui.Text(s.Changed ? Tr.T("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
+                    : Tr.T("Read the code before you allow it. It runs on this device only, and Snake asks again when the code changes.")));
+                // Always all that it may see: which functions the code has is
+                // known only from running it, and it can have others the next time.
+                body.Children.Add(Ui.Stack(4,
+                    Ui.Text("• " + Tr.T("It learns the site, address and app of each connection that a rule asks it about.")),
+                    Ui.Text("• " + Tr.T("It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in.")),
+                    Ui.Text("• " + Tr.T("It has no access to files or the network."))));
+                if (s.Odd) body.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", Tr.T("The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there.")));
+                if (s.Changed)
+                {
+                    var only = new CheckBox { Content = Tr.T("Show only what changed") };
+                    only.Click += (_, _) => code.Show(only.IsChecked == true ? [.. s.Lines.Where(l => !string.IsNullOrEmpty(l.Kind))] : s.Lines);
+                    body.Children.Add(only);
+                }
+                code.Show(s.Lines);
+                code.View.Visibility = Visibility.Visible;
+                shown = s;
+                dialog.IsPrimaryButtonEnabled = true;
+                if ((await Model.Helper.CheckExtensionAsync(s.Code)).Error is { } e) bad = Ui.Info(InfoBarSeverity.Warning, "", Tr.F($"The code does not run yet. {e.Shown}"));
+            }
+            catch (Exception e)
+            {
+                if (shown is null) body.Children.Clear();
+                bad = Ui.Info(InfoBarSeverity.Error, "", Format.Sentence(Model.Said(e)));
+            }
+            if (bad is not null) body.Children.Add(bad);
+        }
+
+        Editors.OnSave(dialog, refusal, async () =>
+        {
+            if (shown is not { } s) return Tr.T("Reading the code…");
+            turn++;
+            try
+            {
+                infos = await Model.Helper.AllowExtensionAsync(name, s.Code);
+                return null;
+            }
+            catch (Exception e)
+            {
+                // The code may be another one now: it is read and shown again.
+                _ = Read();
+                (dialog.Content as ScrollViewer)?.ChangeView(null, 0, null);
+                return Format.Sentence(Model.Said(e));
+            }
+            finally { turn++; }
+        });
+        _ = Read();
+        await Ui.InTurn(dialog);
+        Rebuild();
+    }
+
+    /// What a script wrote, and why answers of it are missing.
+    private async Task Log(string name)
+    {
+        var failed = Editors.Problem();
+        failed.Title = "";
+        var list = Ui.Stack(2);
+        var dialog = Editors.Dialog(Root, Tr.F($"Log of \u201c{name}\u201d"), Ui.Stack(12, failed, list), 640);
+        dialog.PrimaryButtonText = "";
+        dialog.SecondaryButtonText = Tr.T("Clear");
+        dialog.CloseButtonText = Tr.T("Close");
+        dialog.DefaultButton = ContentDialogButton.Close;
+        // Counts the clearings: an answer from before one is old.
+        var clearing = 0;
+        var closed = false;
+        List<ExtensionLogLine> lines = [];
+        string? drawn = null;
+
+        void Say(string? why)
+        {
+            failed.Message = why ?? "";
+            failed.IsOpen = why is not null;
+        }
+
+        void Draw(List<ExtensionLogLine> now)
+        {
+            lines = now;
+            dialog.IsSecondaryButtonEnabled = now.Count > 0;
+            var text = Json.Write(now);
+            if (text == drawn) return;
+            drawn = text;
+            list.Children.Clear();
+            if (now.Count == 0) list.Children.Add(Ui.Note(Tr.T("Nothing yet. A script writes here with log(\"text\"). What it writes is not saved.")));
+            foreach (var l in Enumerable.Reverse(now))
+            {
+                var row = Ui.Text(l.Shown);
+                row.FontFamily = CodeBox.Mono;
+                row.IsTextSelectionEnabled = true;
+                if (l.Problem == true) row.Foreground = Ui.Brush("SystemFillColorCriticalBrush");
+                list.Children.Add(row);
+            }
+        }
+
+        async Task Read()
+        {
+            while (!closed)
+            {
+                var mine = clearing;
+                try
+                {
+                    var now = await Model.Helper.ExtensionLogAsync(name);
+                    if (mine == clearing)
+                    {
+                        Draw(now);
+                        Say(null);
+                    }
+                }
+                catch (Exception e) { if (mine == clearing) Say(Format.Sentence(Model.Said(e))); }
+                await Task.Delay(2000);
+            }
+        }
+
+        async Task Clear()
+        {
+            var was = lines;
+            clearing++;
+            Draw([]);
+            try { await Model.Helper.ClearExtensionLogAsync(name); }
+            catch (Exception e)
+            {
+                Draw(was);
+                Say(Format.Sentence(Model.Said(e)));
+            }
+            clearing++;
+        }
+
+        dialog.SecondaryButtonClick += (sender, args) =>
+        {
+            args.Cancel = true; // it stays open
+            _ = Clear();
+        };
+        _ = Read();
+        await Ui.InTurn(dialog);
+        closed = true;
+    }
+
+    /// The name and code of an extension; old null: a new one.
+    private async Task Edit(ExtensionCode x, string? old, bool tryAtOnce = false)
+    {
+        var changed = old is null ? null : Model.Watch(c => c.Extension(old));
+        var bad = Editors.Problem();
+        var name = InterceptionPage.Typed(Tr.T("Name"), x.Name, "work-hours");
+        var code = new CodeBox(Tr.T("The code")) { MinHeight = 220, MaxHeight = 380 };
+        code.Text = x.Code;
+        var state = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, IsTabStop = false };
+        var form = Ui.Stack(12, bad, name);
+        if (old is null)
+        {
+            var begin = new ComboBox { Header = Tr.T("Begin with"), HorizontalAlignment = HorizontalAlignment.Stretch };
+            string[] starts = [ExtensionCode.Start, ExtensionCode.StartMessages];
+            begin.Items.Add(Tr.T("Choosing connections"));
+            begin.Items.Add(Tr.T("Changing requests and answers"));
+            begin.SelectedIndex = 0;
+            begin.SelectionChanged += (_, _) => { if (begin.SelectedIndex >= 0) code.Text = starts[begin.SelectedIndex]; };
+            // What the person wrote is not replaced.
+            code.Changed += () => begin.IsEnabled = code.Text.Length == 0 || starts.Contains(code.Text);
+            form.Children.Add(begin);
+        }
+        var tries = new TryPanel(Model);
+        var title = old is null ? Tr.T("New extension") : Tr.T("Extension");
+        var dialog = Editors.Dialog(Root, title, Ui.Stack(0, form, tries.View), 720);
+        // Enter belongs to the code.
+        dialog.DefaultButton = ContentDialogButton.None;
+        ExtensionTrial? check = null;
+        var version = 0;
+        var tryIt = Ui.Button(Tr.T("Try it"), Ui.Glyph.Play, () => Try(true));
+        tryIt.IsEnabled = false;
+        var file = Ui.Button(Tr.T("Open a file…"), Ui.Glyph.OpenFile, () => _ = FromFile());
+        foreach (var part in new UIElement[] { Ui.Heading(Tr.T("The code")), code.View, state, Ui.Across(8, tryIt, file), Ui.Note(Tr.T("“Try it” asks the code about a connection or request that was there. That changes no real traffic.")) })
+            form.Children.Add(part);
+
+        tries.View.Visibility = Visibility.Collapsed;
+
+        void Try(bool on)
+        {
+            form.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            tries.View.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            dialog.Title = on ? Tr.T("Try it") : title;
+            dialog.IsPrimaryButtonEnabled = !on;
+            (dialog.Content as ScrollViewer)?.ChangeView(null, 0, null, true);
+            if (on) tries.Open(code.Text, check?.Info?.Names ?? []);
+        }
+        tries.Back = () => Try(false);
+
+        async Task FromFile()
+        {
+            var picker = new FileOpenPicker(window.AppWindow.Id);
+            picker.FileTypeFilter.Add("*");
+            try
+            {
+                if (await picker.PickSingleFileAsync() is not { } picked) return;
+                code.Text = await ExtensionCode.FromFile(picked.Path);
+                if (name.Text.Trim().Length == 0) name.Text = ExtensionCode.NameOf(Path.GetFileName(picked.Path));
+                bad.IsOpen = false;
+            }
+            catch (Exception e)
+            {
+                bad.Message = Format.Sentence(e.Message);
+                bad.IsOpen = true;
+            }
+        }
+
+        // Once nothing was typed for a moment.
+        async Task Check(bool wait)
+        {
+            var mine = ++version;
+            if (wait) await Task.Delay(600);
+            if (mine != version) return;
+            try
+            {
+                var got = await Model.Helper.CheckExtensionAsync(code.Text);
+                if (mine != version) return;
+                check = got;
+                code.BadLine = got.Error?.Line ?? 0;
+                state.Content = got switch
+                {
+                    { Error: { } e } => Ui.Info(InfoBarSeverity.Error, "", e.Shown),
+                    { Info.Names.Count: > 0 } => Ui.Note(Tr.F($"The code runs. It has: {string.Join(", ", got.Info!.Names)}.")),
+                    _ => Ui.Info(InfoBarSeverity.Warning, "", Tr.T("The code runs, but it has none of the functions connection, request and answer.")),
+                };
+            }
+            catch (Exception e)
+            {
+                if (mine != version) return;
+                check = null;
+                state.Content = Ui.Info(InfoBarSeverity.Error, "", Format.Sentence(Model.Said(e)));
+            }
+            tryIt.IsEnabled = check?.Info?.Names.Count > 0;
+            if (tryAtOnce && tryIt.IsEnabled) Try(true);
+            tryAtOnce = false;
+        }
+        code.Changed += () =>
+        {
+            tryIt.IsEnabled = false;
+            _ = Check(true);
+        };
+        state.Content = Ui.Note(Tr.T("Checking the code…"));
+        dialog.Opened += (_, _) => _ = Check(false);
+
+        Editors.OnSave(dialog, bad, () =>
+        {
+            ExtensionCode Typed()
+            {
+                var typed = Json.Read<ExtensionCode>(Json.Write(x));
+                (typed.Name, typed.Code) = (name.Text, code.Text);
+                return typed;
+            }
+            if (changed?.Invoke() is { } elsewhere) return Task.FromResult<Saved>(elsewhere);
+            if (Model.Config.Copy().SaveExtension(Typed(), old) is { } no) return Task.FromResult<Saved>(no);
+            var saved = Typed();
+            return Task.FromResult(Saved.Behind(Model, Tr.F($"Saving \u201c{saved.Name.Trim()}\u201d"), Model.Save(c => c.SaveExtension(Json.Read<ExtensionCode>(Json.Write(saved)), old))));
+        });
+        await Ui.InTurn(dialog);
+        version++;
+        Rebuild();
+    }
+}
+
+/// Asks code about a connection or request that the person picks: a part of
+/// the editor's dialog, as a window shows one dialog at a time.
+internal sealed class TryPanel(AppModel model)
+{
+    public StackPanel View { get; } = Ui.Stack(12);
+    public Action Back { get; set; } = () => { };
+    private string code = "";
+    private int turn;
+
+    public async void Open(string text, List<string> functions)
+    {
+        code = text;
+        var mine = ++turn;
+        List<FlowRecord> records = [];
+        List<Exchange> requests = [];
+        string? problem = null;
+        Begin(Back);
+        View.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }));
+        var connections = functions.Contains("connection");
+        bool ofRequest = functions.Contains("request"), ofAnswer = functions.Contains("answer");
+        try
+        {
+            if (connections) records = [.. (await model.Helper.RecordsAsync()).OrderByDescending(r => r.Time).Take(50)];
+            if (ofRequest || ofAnswer)
+                requests = [.. (await model.Helper.LiveAsync(0)).Events.Where(e => e.HasContent == true && !e.WebSocket).OrderByDescending(e => e.Id).Take(50)];
+        }
+        catch (Exception e) { problem = Format.Sentence(model.Said(e)); }
+        if (mine != turn) return;
+        Draw();
+
+        void Draw()
+        {
+            Begin(Back);
+            if (problem is not null) View.Children.Add(Ui.Info(InfoBarSeverity.Error, "", problem));
+            if (connections)
+            {
+                View.Children.Add(Ui.Heading(Tr.T("Connections")));
+                if (records.Count == 0 && problem is null) View.Children.Add(Ui.Note(Tr.T("No connections yet. Open a site, then come back.")));
+                foreach (var r in records)
+                    View.Children.Add(Pick(First(r.Name, r.ReverseName, r.Dst), string.Join(" · ", new[] { r.IsLookup ? Tr.T("Name lookup") : r.Dst, r.App.DisplayName }.Where(t => t.Length > 0)), new(r), Draw));
+            }
+            if (!ofRequest && !ofAnswer) return;
+            View.Children.Add(Ui.Heading(Tr.T("Requests")));
+            if (requests.Count == 0 && problem is null) View.Children.Add(Ui.Note(Tr.T("No requests are kept. Switch on Live traffic on the Activity page and open an intercepted site, then come back.")));
+            foreach (var e in requests)
+            {
+                var site = e.Host + e.Path;
+                var how = $"{e.Method} · {(e.Status is > 0 ? e.Status + " · " : "")}{e.Time.ToLocalTime():T}";
+                if (ofRequest) View.Children.Add(Pick(site, how + " · " + Tr.T("Try the request"), new(null, e.Id), Draw));
+                if (ofAnswer && e.Status is > 0) View.Children.Add(Pick(site, how + " · " + Tr.T("Try the answer"), new(null, e.Id, true), Draw));
+            }
+        }
+    }
+
+    private static string First(params string?[] names) => names.First(n => !string.IsNullOrEmpty(n)) ?? "";
+
+    private void Begin(Action back)
+    {
+        View.Children.Clear();
+        View.Children.Add(Ui.Button(Tr.T("Back"), "\uE72B", back));
+    }
+
+    private Button Pick(string title, string detail, ExtensionSample sample, Action list)
+    {
+        static string Cut(string t) => t.Length > 300 ? t[..300] : t;
+        var b = Ui.Button("", null, () => Show(sample, list));
+        b.Content = Ui.Label(Cut(title).ControlsShown(), Cut(detail).ControlsShown());
+        (b.HorizontalAlignment, b.HorizontalContentAlignment) = (HorizontalAlignment.Stretch, HorizontalAlignment.Left);
+        return b;
+    }
+
+    private async void Show(ExtensionSample sample, Action list)
+    {
+        var mine = ++turn;
+        Begin(list);
+        View.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(Tr.T("Asking the code…"))));
+        UIElement[] parts;
+        try { parts = Result(await model.Helper.TryExtensionAsync(code, sample), sample); }
+        catch (Exception e) { parts = [Ui.Info(InfoBarSeverity.Error, "", Format.Sentence(model.Said(e)))]; }
+        if (mine != turn) return;
+        Begin(list);
+        foreach (var p in parts) View.Children.Add(p);
+    }
+
+    private static UIElement[] Result(ExtensionTrial t, ExtensionSample sample)
+    {
+        var parts = new List<UIElement>();
+        if (t.Error is { } e) parts.Add(Ui.Info(InfoBarSeverity.Error, "", e.Shown));
+        if (t.Outcome is { } said)
+        {
+            var text = Ui.Heading(said);
+            text.TextWrapping = TextWrapping.Wrap;
+            parts.Add(text);
+        }
+        if (t.BodyNote is { } note) parts.Add(Ui.Note(note));
+        if (t.Edited == true) parts.Add(Ui.Note(Tr.T("Snake had already changed this message before it was kept, maybe with this extension.")));
+        if (t.Log.Count > 0)
+        {
+            var log = Ui.Text(string.Join("\n", t.Log.Select(l => l.ControlsShown())));
+            (log.FontFamily, log.IsTextSelectionEnabled) = (CodeBox.Mono, true);
+            parts.AddRange([Ui.Heading(Tr.T("Log")), log]);
+        }
+        if (t.Lines.Count > 0)
+        {
+            var title = sample.Connection is not null ? Tr.T("What it was told") : t.Did?.Reply == true ? Tr.T("Its answer") : Tr.T("The message");
+            var box = new CodeBox(title) { MaxHeight = 360 };
+            box.Show(t.Lines);
+            parts.AddRange([Ui.Heading(title), box.View]);
+        }
+        return [.. parts];
+    }
+}
+
+/// A box for code: to type in, with the line of an error marked, or to read
+/// lines with what changed. One text box, so that thousands of lines are fine.
+internal sealed class CodeBox
+{
+    public static FontFamily Mono { get; } = new("Cascadia Mono, Consolas");
+    private readonly RichEditBox edit;
+    private string shown = "", given = "";
+    private bool applying;
+    private int badLine;
+
+    /// The person typed, or a text was put in.
+    public event Action? Changed;
+
+    public FrameworkElement View => edit;
+    public double Height { set => edit.Height = value; }
+    public double MinHeight { set => edit.MinHeight = value; }
+    public double MaxHeight { set => edit.MaxHeight = value; }
+
+    public CodeBox(string name)
+    {
+        edit = new RichEditBox
+        {
+            AcceptsReturn = true, IsSpellCheckEnabled = false, IsTextPredictionEnabled = false, TextWrapping = TextWrapping.NoWrap, HorizontalAlignment = HorizontalAlignment.Stretch,
+            FontFamily = Mono, FontSize = 13, ClipboardCopyFormat = RichEditClipboardFormat.PlainText, DisabledFormattingAccelerators = DisabledFormattingAccelerators.All,
+        };
+        ScrollViewer.SetHorizontalScrollBarVisibility(edit, ScrollBarVisibility.Auto);
+        ScrollViewer.SetVerticalScrollBarVisibility(edit, ScrollBarVisibility.Auto);
+        AutomationProperties.SetName(edit, name);
+        edit.TextChanged += (_, _) =>
+        {
+            if (applying || Now() == shown) return;
+            shown = Now();
+            Changed?.Invoke();
+        };
+    }
+
+    /// The text with \n between lines. One that nobody changed is as it was
+    /// put in: other line ends would make it other code.
+    public string Text
+    {
+        get => Now() is var now && now == Lines(given) ? given : now;
+        set
+        {
+            given = value;
+            edit.Document.SetText(TextSetOptions.None, value);
+            shown = Now();
+            Changed?.Invoke();
+        }
+    }
+
+    private static string Lines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
+
+    private string Now()
+    {
+        edit.Document.GetText(TextGetOptions.None, out var t);
+        t = Lines(t);
+        return t.EndsWith('\n') ? t[..^1] : t;
+    }
+
+    /// Marks a line (0: none).
+    public int BadLine
+    {
+        set
+        {
+            if (value == badLine && value == 0) return;
+            badLine = value;
+            Paint(value > 0 && Extensions.LineRange(Now(), value) is { } at ? [(at.Start, at.End, Rgb(0xC42B1C, 90))] : []);
+        }
+    }
+
+    /// Shows lines to read.
+    public void Show(List<ShownLine> lines)
+    {
+        var text = new System.Text.StringBuilder();
+        var marks = new List<(int, int, Color)>();
+        foreach (var l in lines)
+        {
+            var start = text.Length;
+            text.Append((l.Number?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "").PadLeft(5)).Append(' ').Append(string.IsNullOrEmpty(l.Kind) ? " " : l.Kind).Append(' ').Append(l.Text);
+            var colour = l.Kind == "+" ? Rgb(0x2E9E4F, 60) : l.Kind == "-" ? Rgb(0xC42B1C, 60) : l.Odd == true ? Rgb(0xE08A00, 70) : (Color?)null;
+            if (colour is { } c)
+            {
+                // Lines alike that follow each other are one mark.
+                if (marks.Count > 0 && marks[^1] is var last && last.Item2 == start - 1 && last.Item3 == c) marks[^1] = (last.Item1, text.Length, c);
+                else marks.Add((start, text.Length, c));
+            }
+            text.Append('\n');
+        }
+        if (text.Length > 0) text.Length--;
+        edit.TextWrapping = TextWrapping.Wrap;
+        // A box that is only for reading refuses the marks too.
+        edit.IsReadOnly = false;
+        edit.Document.SetText(TextSetOptions.None, text.ToString());
+        Paint(marks);
+        edit.IsReadOnly = true;
+        edit.Document.Selection.SetRange(0, 0);
+    }
+
+    private static Color Rgb(int v, byte alpha)
+    {
+        // The box draws no half-clear marks: mixed with its background here.
+        var dark = Application.Current.RequestedTheme == ApplicationTheme.Dark;
+        byte Mix(int c) => (byte)((c * alpha + (dark ? 0x2D : 0xFF) * (255 - alpha)) / 255);
+        return Color.FromArgb(255, Mix((v >> 16) & 255), Mix((v >> 8) & 255), Mix(v & 255));
+    }
+
+    private void Paint(List<(int Start, int End, Color Colour)> marks)
+    {
+        var doc = edit.Document;
+        applying = true;
+        doc.BatchDisplayUpdates();
+        try
+        {
+            doc.GetRange(0, int.MaxValue).CharacterFormat.BackgroundColor = TextConstants.AutoColor;
+            foreach (var (start, end, colour) in marks) doc.GetRange(start, end).CharacterFormat.BackgroundColor = colour;
+        }
+        finally
+        {
+            doc.ApplyDisplayUpdates();
+            applying = false;
+        }
+    }
+}

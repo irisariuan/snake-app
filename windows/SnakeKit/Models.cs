@@ -354,6 +354,8 @@ public sealed class ClientConfig
     [JsonPropertyName("tunnels")] public List<Tunnel> Tunnels { get; set => field = value ?? []; } = [];
     [JsonPropertyName("policies")] public List<Policy> Policies { get; set => field = value ?? []; } = [];
     [JsonPropertyName("rule_lists")] public List<RuleList> RuleLists { get; set => field = value ?? []; } = [];
+    /// Always sent, also empty: the helper keeps them when an app leaves them out.
+    [JsonPropertyName("extensions")] public List<ExtensionCode> Extensions { get; set => field = value ?? []; } = [];
     /// Whether the device looks for its saved routers on each network, as
     /// the helper decides it (snake-core WatchesRouters): in connected
     /// mode, and alone as soon as a router is saved (its policies can be
@@ -552,6 +554,11 @@ public sealed class HelperStatus
     [JsonPropertyName("features")] public List<string> Features { get; set => field = value ?? []; } = [];
     /// The routers it follows, or asked to (Follow.cs).
     [JsonPropertyName("follows")] public List<FollowStatus> Follows { get; set => field = value ?? []; } = [];
+
+    /// The extensions of the settings (without their code).
+    [JsonPropertyName("extensions")] public List<ExtensionInfo> Extensions { get; set => field = value ?? []; } = [];
+    /// One of them failed several times in a row and rests.
+    [JsonIgnore] public bool ExtensionPaused => Extensions.Any(x => x.Paused is not null);
 
     /// The names of the policies a saved router offers: live on its
     /// network, else as last seen. null: never seen, so not known.
