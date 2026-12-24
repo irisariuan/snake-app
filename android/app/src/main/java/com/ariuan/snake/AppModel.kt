@@ -510,6 +510,12 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** A refusal that no page can show any more. */
     fun followRefused(why: String) = tellLater(Problem(tr("Could not change what is followed"), why))
 
+    /** Makes a followed policy the person's own, instead of the router's or (keep) beside it. */
+    fun makeOwn(p: Policy, keep: Boolean) =
+        follow("/own", JSONObject().put("id", p.id).put("keep", keep), { it }, { it.makeOwn(p.id, keep) }) { why ->
+            if (why != null) followRefused(tr("\u201c{0}\u201d still follows the router. ", p.name) + why)
+        }
+
     /** Deletes a followed profile: its policies go too, and the router is not followed any more. */
     fun deleteFollowed(router: String) =
         follow("/stop", JSONObject().put("router", router).put("remove", true), { it.notFollowing(router) }, { it.stopFollowing(router, remove = true) }) { why ->

@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Folder
+import com.ariuan.snake.R
 import com.ariuan.snake.depthOf
 import com.ariuan.snake.parentOf
 import com.ariuan.snake.folderIsIn
@@ -110,6 +111,9 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
         var testing by rememberSaveable { mutableStateOf(startTesting) }
         var path by rememberSaveable(stateSaver = ShownPathSaver) { mutableStateOf<ShownPath?>(null) }
         path?.let { PathDialog(model, it) { path = null } }
+        var making by rememberSaveable { mutableStateOf<Int?>(null) }
+        config.policies.firstOrNull { it.id == making && it.from != null }?.let { MakeOwnDialog(model, it, { making = null }) }
+        val knowsOwn = knows(model, "follow_own")
         if (testing) TestConnection(model, config, sample = startTesting && model.demo) { testing = false }
         ProfileRow(config, status, onProfiles, onLists, onDefault)
         Spacer(Modifier.height(12.dp))
@@ -149,7 +153,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                         }
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            PolicyMenu(p.name.ifEmpty { tr("Policy {0}", p.id) }) { path = ShownPath.of(p) }
+                            PolicyMenu(p.name.ifEmpty { tr("Policy {0}", p.id) }, onOwn = if (p.from != null && knowsOwn) ({ making = p.id }) else null) { path = ShownPath.of(p) }
                             // The running profile's switch (no profile: the policy's own).
                             Switch(
                                 checked = config.switchOn(p.id, shown),
@@ -198,7 +202,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                         FolderHeader(f, inside, open, { setOpen(r.name, it) }, config, model, onFolder, Modifier.padding(start = indent))
                         val next = rows.getOrNull(k + 1)
                         if (open && (next == null || config.depthOf(next) <= config.depthOf(r))) {
-                            Note(tr("Nothing is in this folder yet. Choose it in a policy's Rules tab, or use Reorder."), Modifier.padding(start = indent + 16.dp))
+                            Note(if (f.from != null) tr("The router has no policy for this device.") else tr("Nothing is in this folder yet. Choose it in a policy's Rules tab, or use Reorder."), Modifier.padding(start = indent + 16.dp))
                         }
                     }
                     k++
@@ -269,8 +273,18 @@ private fun FolderHeader(
                     .padding(start = 13.dp)
                     .rotate(turn),
             )
+            val followed = folder.from != null
+            if (followed) {
+                Icon(
+                    painterResource(R.drawable.ic_router),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
             Column(Modifier.weight(1f)) {
                 SectionTitle(folder.name)
+                if (followed) Note(tr("Follows this router"))
                 when {
                     folder.off -> Note(tr("Off: nothing in it routes."))
                     !open -> Note(if (count == 1) tr("1 policy") else tr("{0} policies", count))
@@ -304,7 +318,7 @@ internal fun summary(p: Policy, config: Config, status: Status, shown: Int?): St
 
 /** What else can be done with a policy than open it and switch it. */
 @Composable
-private fun PolicyMenu(label: String, onPath: () -> Unit) {
+private fun PolicyMenu(label: String, onOwn: (() -> Unit)?, onPath: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Actions for {0}", label)) }
@@ -313,6 +327,12 @@ private fun PolicyMenu(label: String, onPath: () -> Unit) {
                 open = false
                 onPath()
             })
+            if (onOwn != null) {
+                DropdownMenuItem(text = { Text(tr("Make it your own…")) }, onClick = {
+                    open = false
+                    onOwn()
+                })
+            }
         }
     }
 }

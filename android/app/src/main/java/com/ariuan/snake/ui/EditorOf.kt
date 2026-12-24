@@ -5,9 +5,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Editing
+import com.ariuan.snake.followedRouter
 
 /**
  * The full-screen editor e of this phone's settings, or of a computer's.
@@ -71,7 +73,13 @@ internal fun EditorOf(
 
             Editing.OfSettings -> SettingsEditor(model, config, snackbar, onFolder = { open(Editing.OfFolder(it, true)) }, onDone = back)
 
-            is Editing.OfFolder -> key(e) { FolderEditor(model, config, e, snackbar, onDone = back) }
+            is Editing.OfFolder -> key(e) {
+                // The folder of a router's policies has no settings of its
+                // own: what is followed. Also when that ends meanwhile.
+                val router = remember { e.name?.let { config.followedRouter(it) }?.key }
+                if (router != null) FollowPage(model, config, status, router, snackbar, onDone = back)
+                else FolderEditor(model, config, e, snackbar, onDone = back)
+            }
 
             is Editing.OfRouter -> key(e) { RouterEditor(model, config, status, e.key, snackbar, onDone = back) }
 

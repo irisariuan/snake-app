@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -109,12 +111,18 @@ internal fun FollowPage(model: AppModel, config: Config, status: Status, key: St
         if (new != null && waiting == 0) info = new
     }
 
-    /** Sends a change; the page says why it was refused. */
-    fun send(path: String, body: JSONObject, expected: (Status) -> Status = { it }, change: ((Config) -> Config)? = null) {
+    /** Shows these as the policies made their own. */
+    fun show(own: List<FollowDetail.Own>) {
+        info = info?.let { i -> i.copy(follows = i.follows.map { if (it.router == key) it.copy(own = own) else it }) }
+    }
+
+    /** Sends a change; the page says why it was refused, after undo. */
+    fun send(path: String, body: JSONObject, expected: (Status) -> Status = { it }, undo: () -> Unit = {}, change: ((Config) -> Config)? = null) {
         problem = null
         waiting++
         model.follow(path, body.put("router", key), expected, change) { why ->
             waiting--
+            if (why != null) undo()
             when {
                 why == null -> {}
                 life[0] -> problem = why
@@ -158,6 +166,11 @@ internal fun FollowPage(model: AppModel, config: Config, status: Status, key: St
                 }
             }
             TheirPolicies(config.policiesFrom(key), detail)
+            val own = detail?.own.orEmpty()
+            MadeOwn(own) { p ->
+                show(own - p)
+                send("/back", JSONObject().put("id", p.id), undo = { show(own) })
+            }
         }
         Spacer(Modifier.height(16.dp))
         OutlinedButton(onClick = { if (f.profile == 0) stop(true) else stopping = true }) {
@@ -276,16 +289,62 @@ private fun TheirPolicies(policies: List<Policy>, detail: FollowDetail?) {
     }
 }
 
+/** The router's policies that the person made their own here. */
+@Composable
+private fun MadeOwn(own: List<FollowDetail.Own>, back: (FollowDetail.Own) -> Unit) {
+    if (own.isEmpty()) return
+    SectionTitle(tr("Made your own"))
+    Group {
+        own.forEachIndexed { i, p ->
+            GroupItem(index = i, count = own.size, title = p.name, trailing = { TextButton(onClick = { back(p) }) { Text(tr("Bring back")) } })
+        }
+    }
+    Note(tr("Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own."))
+}
+
+/** Asks how a followed policy becomes the person's own, each time. done: an answer was sent. */
+@Composable
+internal fun MakeOwnDialog(model: AppModel, p: Policy, onDismiss: () -> Unit, done: () -> Unit = {}) {
+    fun make(keep: Boolean) {
+        model.makeOwn(p, keep)
+        onDismiss()
+        done()
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Make \u201c{0}\u201d your own?", p.name)) },
+        text = {
+            // It scrolls on a small screen or with large text.
+            Text(
+                tr("You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy."),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { make(false) }) { Text(tr("Replace the router's here")) }
+            TextButton(onClick = { make(true) }) { Text(tr("Keep both")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
+    )
+}
+
 /**
  * The top of the editor of a followed policy: whose it is, whether it can be
- * changed here, and what of it is not as on the router.
+ * changed here, and what of it is not as on the router. edited: something was
+ * typed that is not saved. onDone closes the editor.
  */
 @Composable
-internal fun FollowedNote(config: Config, status: Status, p: Policy, from: Origin, notes: FollowDetail.Notes?) {
+internal fun FollowedNote(model: AppModel, config: Config, status: Status, p: Policy, from: Origin, notes: FollowDetail.Notes?, edited: Boolean, onDone: () -> Unit) {
+    var making by rememberSaveable { mutableStateOf(false) }
+    if (making) MakeOwnDialog(model, p, { making = false }, onDone)
     Text(tr("From the router \u201c{0}\u201d", config.routerName(from)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
     notes?.notes?.forEach { Note(said(it)) }
     Note(
-        if (status.mayEdit(p)) tr("What you change here is saved on the router, for every device that uses this policy. Its switches and its folder are only yours.")
-        else tr("Only the router can change this policy. Its switches and its folder are yours."),
+        if (status.mayEdit(p)) tr("What you change here is saved on the router, for every device that uses this policy. Its switches are only yours.")
+        else tr("Only the router can change this policy. Its switches are yours."),
     )
+    if (knows(model, "follow_own")) {
+        OutlinedButton(onClick = { making = true }, enabled = !edited, modifier = Modifier.padding(horizontal = 16.dp)) { Text(tr("Make it your own…")) }
+        if (edited) Note(tr("Save or cancel your changes first."))
+    }
 }

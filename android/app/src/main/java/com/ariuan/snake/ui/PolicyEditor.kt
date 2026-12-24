@@ -88,6 +88,7 @@ import com.ariuan.snake.countryName
 import com.ariuan.snake.keepingOwn
 import com.ariuan.snake.mayEdit
 import com.ariuan.snake.packageOfRule
+import com.ariuan.snake.followedRouter
 import com.ariuan.snake.sameOnRouter
 import com.ariuan.snake.savingOwn
 import com.ariuan.snake.Problem
@@ -249,7 +250,11 @@ fun PolicyEditor(
                     .padding(horizontal = 16.dp)
                     .padding(top = 12.dp, bottom = 32.dp),
             ) {
-                if (from != null && original != null && tab == 0) FollowedNote(config, status, original, from, asFollowed)
+                if (from != null && original != null && tab == 0) {
+                    val was = opened.value
+                    val edited = was != null && (p != was.first || inProfiles != was.second || sitesText != RuleText.sitesText(was.first) || dns != DnsDraft.of(was.first.leak.withoutAnnounced()))
+                    FollowedNote(model, config, status, original, from, asFollowed, edited, onDone)
+                }
                 CompositionLocalProvider(LocalLocked provides locked) {
                     when (tab) {
                         0 -> RulesTab(model, config, p, rules, inProfiles, { inProfiles = it }) { p = it }
@@ -317,12 +322,14 @@ internal fun rulesProblem(box: String, mode: String, text: String, check: RuleCh
     return RuleText.parse(text, mode).firstOrNull { it.problem != null }?.let { tr("Line {0} of {1} needs {2}.", it.number, box, it.problem) }
 }
 
-/** What of a policy is the person's, whoever's it is: its folder, and where it is on. */
+/** What of a policy is the person's: its folder, and where it is on, also of a router's. */
 @Composable
 private fun OwnPart(config: Config, p: Policy, inProfiles: Set<Int>, setProfiles: (Set<Int>) -> Unit, set: (Policy) -> Unit) {
-    if (config.folders.isNotEmpty() || p.folder.isNotEmpty()) {
+    // A router's policy stays in the router's folder, and no other goes in it.
+    val folders = config.folders.filter { it.from == null }
+    if (config.followedRouter(p.folder) == null && (folders.isNotEmpty() || p.folder.isNotEmpty())) {
         SectionTitle(tr("Folder"))
-        val names = (config.folders.map { it.name } + p.folder).filter { it.isNotEmpty() }.distinct()
+        val names = (folders.map { it.name } + p.folder).filter { it.isNotEmpty() }.distinct()
         Choice(listOf("" to tr("None")) + names.map { it to config.folderPath(it) }, p.folder) { set(p.copy(folder = it)) }
     }
 
