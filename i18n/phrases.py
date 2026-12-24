@@ -74,7 +74,7 @@ NOT_TEXTS = {
     "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC",
     "settings changed meanwhile",  # looked for in an answer
     "start: {0} (not told: another switch followed)", "DNS over TLS", "DNS over HTTPS",
-    "the tunnel does not lead to the internet", "this can only be done on the computer itself",  # compared with an answer
+    "the tunnel does not lead to the internet", "this can only be done on the computer itself", "this is no longer kept",  # compared with an answer
     "The core did not answer.", "no routing core",  # looked up in core.txt when shown
     # Examples of rules to type.
     "app:(id:com.android.chrome):example.com", "app:(name:curl):example.com",
