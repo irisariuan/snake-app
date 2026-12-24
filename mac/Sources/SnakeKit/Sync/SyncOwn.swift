@@ -22,6 +22,9 @@ struct OwnTunnels {
     private let links: [String: String]
     private var refs: [Item: Set<String>] = [:]
     private let before: [Item: Set<String>]
+    /// The folders renamed on this device since the last round: their old
+    /// names.
+    var were: [Item: Item] = [:]
 
     /// - Parameters:
     ///   - shared: this device's tunnels that are in iCloud.
@@ -43,10 +46,10 @@ struct OwnTunnels {
     }
 
     /// Whether the item uses the tunnel for itself, and not as one in iCloud.
-    /// - Parameter was: the item's name before it was renamed.
+    /// - Parameter was: the item's name before another device renamed it.
     func has(_ tunnel: String, in item: Item, was: Item? = nil) -> Bool {
         guard !shared.contains(tunnel) else { return false }
-        let items = [item, was].compactMap { $0 }
+        let names = [item, was].compactMap { $0 }, items = names + names.compactMap { were[$0] }
         // Another device that adds one it can stand for does not change that.
         return items.contains { before[$0]?.contains(tunnel) ?? false }
             || !items.contains { refs[$0]?.contains { links[$0] == tunnel } ?? false }

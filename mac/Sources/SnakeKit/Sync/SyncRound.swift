@@ -69,7 +69,7 @@ public struct SyncRound: Sendable {
         let device = state.device ?? newID()
         state.device = device
         let links = Self.linked(state.links, theirs ?? SyncDoc(), c)
-        let own = OwnTunnels(device: device, shared: Set((vault?.done.shared ?? [:]).values), links: links, before: state.own,
+        var own = OwnTunnels(device: device, shared: Set((vault?.done.shared ?? [:]).values), links: links, before: state.own,
                              theirs: theirs ?? SyncDoc(), base: state.base, known: open != nil)
         /// The folders that got another name in `doc`.
         func names(_ doc: SyncDoc, since old: SyncDoc?) -> [OwnTunnels.Item: OwnTunnels.Item] {
@@ -81,6 +81,7 @@ public struct SyncRound: Sendable {
             let there = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: links, own: own, names: names($0, since: state.base))) } ?? SyncLocal()
             var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, own: own, newID: newID)
             let d = e.doc()
+            own = e.own
             return (d, e.links)
         }
         var (mine, all) = try export()

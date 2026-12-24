@@ -70,6 +70,9 @@ public final class PolicySync {
         /// What was known when the tunnels were switched off here: with it
         /// they go on from there.
         var paused: VaultState? = nil
+        /// Tunnels switched on (or off) for iCloud that no round has taken in
+        /// yet.
+        var wishes: [String: Bool]? = nil
     }
 
     private struct Moved: Error {}
@@ -93,8 +96,10 @@ public final class PolicySync {
     @ObservationIgnored private var refused: (tag: CloudTag?, config: ClientConfig, why: Refused, until: Date)?
     /// Tunnels chosen by the person that no round has taken in yet.
     @ObservationIgnored private var picks: [String: String] = [:]
-    /// Tunnels switched on (or off) for iCloud that no round has taken in yet.
-    @ObservationIgnored private var wishes: [String: Bool] = [:]
+    private var wishes: [String: Bool] {
+        get { kept.wishes ?? [:] }
+        set { kept.wishes = newValue.isEmpty ? nil : newValue }
+    }
     @ObservationIgnored private var watching = false
     /// The state on disk, once `writing` is through.
     @ObservationIgnored private var written: Kept

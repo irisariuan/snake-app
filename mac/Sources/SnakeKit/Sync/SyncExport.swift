@@ -15,10 +15,8 @@ struct SyncExport {
     private let newID: () -> String
     /// Routers that were saved here at the last round and were forgotten since.
     private let forgotten: Set<String>
-    private let own: OwnTunnels
+    private(set) var own: OwnTunnels
     private let mine: Set<String>
-    /// The folders renamed here since the last round: their old names.
-    private var were: [OwnTunnels.Item: OwnTunnels.Item] = [:]
 
     init(_ config: ClientConfig, state: SyncState, links: [String: String], theirs: SyncDoc, there: SyncLocal,
          own: OwnTunnels, newID: @escaping () -> String) {
@@ -70,7 +68,7 @@ struct SyncExport {
         for (old, new) in doc(now).renamed(\.folders, since: was).sorted(by: { $0.key < $1.key }) {
             guard base.folders.byKey("name")[old] != nil, base.rename(\.folders, old, new) else { continue }
             _ = was.rename(\.folders, old, new)
-            were[.folder(new)] = .folder(old)
+            own.were[.folder(new)] = .folder(old)
         }
         (before.folders, before.policies) = (was.folders, was.policies)
     }
@@ -116,7 +114,7 @@ struct SyncExport {
 
     /// With word of whether this device has its own tunnel there.
     private func marked(_ f: SyncFields, _ now: SyncFields, _ item: OwnTunnels.Item) -> SyncFields {
-        own.marked(f, has: now.texts("tunnels").contains { mine.contains($0) && own.has($0, in: item, was: were[item]) }, waiting: now.waits)
+        own.marked(f, has: now.texts("tunnels").contains { mine.contains($0) && own.has($0, in: item) }, waiting: now.waits)
     }
 
     /// Part by part: what is as it was stays as the document has it.
@@ -144,7 +142,7 @@ struct SyncExport {
     private mutating func refs(_ now: SyncFields, _ was: SyncFields, _ base: SyncFields, _ item: OwnTunnels.Item) -> SyncValue? {
         let old = base.texts("tunnels"), named = Set(old.compactMap { links[$0] })
         // One of its own that stands for one in iCloud as well is both.
-        let here = now.texts("tunnels").filter { mine.contains($0) && (named.contains($0) || !own.has($0, in: item, was: were[item])) }
+        let here = now.texts("tunnels").filter { mine.contains($0) && (named.contains($0) || !own.has($0, in: item)) }
         let lacks = now.missingTunnels
         // One saved in iCloud since was there, but not for the others.
         if here == was.texts("tunnels").filter({ mine.contains($0) && named.contains($0) }), lacks == was.missingTunnels { return base["tunnels"] }

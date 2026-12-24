@@ -454,6 +454,80 @@ import Testing
         #expect(isBlocked(phone) && mac.saved.folders[0].name == "G" && mac.saved.folders[0].tunnels == ["Home-here"])
     }
 
+    /// The phone's own Home stands for the Mac's, which is in iCloud.
+    @Test func aRenamedFolderKeepsTheTunnelInICloud() async {
+        let cloud = MemoryCloud(), mac = Device(cloud), phone = Device(cloud)
+        phone.saved.tunnels[0].conf = "other"
+        mac.add("One", tunnels: [])
+        mac.saved.policies[0].folder = "F"
+        mac.saved.folders = [Folder(name: "F")]
+        mac.saved.folders[0].tunnels = ["Home-here"]
+        _ = await mac.sync.turnOn()
+        await mac.share()
+        _ = await phone.sync.turnOn()
+        #expect(phone.saved.folders[0].tunnels == ["Home-here"])
+        phone.saved.folders[0].name = "G"
+        phone.saved.policies[0].folder = "G"
+        await phone.sync.sync()
+        await phone.sync.sync()
+        await mac.sync.sync()
+        #expect(mac.saved.folders.map(\.name) == ["G"] && mac.saved.folders[0].tunnels == ["Home-here"])
+        mac.saved.folders[0].tunnels = nil
+        await mac.sync.sync()
+        await phone.sync.sync()
+        #expect((phone.saved.folders[0].tunnels ?? []).isEmpty)
+    }
+
+    @Test func aFolderRenamedHereKeepsItsOwnTunnel() async {
+        let (mac, phone) = await inAFolder(via: false)
+        mac.saved.folders[0].name = "G"
+        mac.saved.policies[0].folder = "G"
+        for _ in 0..<2 {
+            await mac.sync.sync()
+            await phone.sync.sync()
+        }
+        #expect(mac.saved.folders[0].tunnels == ["Home-here"] && isBlocked(phone))
+    }
+
+    /// Each deletes its own tunnel before it hears of the other.
+    @Test func bothDeleteTheirsAndStayBlocked() async {
+        let (mac, phone) = await inAFolder(via: false)
+        phone.saved.folders[0].tunnels = ["Phone-here"]
+        phone.saved.tidyMissing(since: phone.saved)
+        await phone.sync.sync()
+        await mac.sync.sync()
+        for d in [mac, phone] {
+            d.saved.tunnels.append(Tunnel(id: "g", name: "Global", type: TunnelType.wireGuard, conf: "g"))
+            var g = PolicySettings()
+            g.tunnels = ["g"]
+            d.saved.global = g
+            d.sync.delete(d.saved.tunnels[0], from: &d.saved)
+        }
+        mac.saved.folders[0].leak = { var l = Leak(); l.blockQUIC = true; return l }()
+        await mac.sync.sync()
+        await phone.sync.sync()
+        await mac.sync.sync()
+        #expect(isBlocked(mac) && isBlocked(phone))
+    }
+
+    @Test func aChosenTunnelIsNotForgottenByARestart() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cloud = MemoryCloud(), safe = MemorySafe()
+        let mac = Device(cloud, tunnels: ["A", "B"], safe: safe, file: file)
+        _ = await mac.sync.turnOn()
+        await mac.share()
+        await mac.sync.leaveTunnels(removing: true)
+        await mac.sync.addTunnels()
+        mac.ready = .no("offline")
+        await mac.sync.setSaved("A-here", true)
+        await mac.sync.onDisk()
+        let again = Device(cloud, tunnels: ["A", "B"], safe: safe, file: file)
+        again.saved = mac.saved
+        await again.sync.sync()
+        #expect(try await inICloud(cloud) == ["A"] && again.sync.isSaved("A-here") && !again.sync.isSaved("B-here"))
+    }
+
     @Test func anEditThatLeavesNoWayStaysBlocked() throws {
         var old = ClientConfig()
         old.profileSwitches = true

@@ -124,7 +124,10 @@ struct SyncMerge {
             if k == OwnTunnels.field {
                 // Each device speaks for itself.
                 let was = b[k]?.strings ?? [], now = m[k]?.strings ?? []
-                let all = Set(t[k]?.strings ?? []).union(now.filter { !was.contains($0) }).subtracting(was.filter { !now.contains($0) })
+                var all = Set(t[k]?.strings ?? []).union(now.filter { !was.contains($0) }).subtracting(was.filter { !now.contains($0) })
+                // Each took out its own and still counted on the other one's:
+                // nobody said that the traffic may go another way.
+                if all.isEmpty, let there = t[k]?.strings, !now.isEmpty, !there.isEmpty { all = [OwnTunnels.someone] }
                 out[k] = all.isEmpty ? nil : .array(all.sorted().map(SyncValue.string))
                 own[k] = out[k]
             } else if m[k] == t[k] || m[k] == b[k] {
