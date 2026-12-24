@@ -107,14 +107,17 @@
 "Blocked" = "已拦截";
 "Blocked Connections Are" = "被拦截的连接";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches. A choice made in a policy or folder wins over these." = "拦截后，App 会退回普通 DNS，由 Snake 通过该名称对应策略选择的隧道自行应答。“由各策略决定”会使用匹配策略的防泄漏设置。在策略或文件夹中作出的选择优先于这些设置。";
+"Body" = "正文";
 "Bring Back" = "恢复";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "将保存在 iCloud 中的隧道连同其密钥、用户名和密码同步到此设备。它们在 iCloud 中用只有你的设备才拥有的密钥（保存在 iCloud 钥匙串中）锁定。大多数服务器只允许一个密钥同时由一台设备使用：两台设备同时使用同一隧道时，可能会互相断开。如果某台设备已有自己的同名隧道，则会保留自己的隧道。";
+"Browsers and other tools can open the file. Without logins, Snake leaves out cookies, login headers and what looks like a login in addresses. Bodies stay as they are, and can hold passwords." = "浏览器和其他工具可以打开此文件。不含登录信息时，Snake 会去掉 Cookie、登录标头以及地址中看似登录信息的内容。正文保持原样，可能含有密码。";
 "Camera Not Allowed" = "未允许使用相机";
 "Cancel" = "取消";
 "Cannot Reach %@" = "无法连接到%1$@";
 "Cannot Reach %lld" = "无法连接到%1$lld";
 "Certificate" = "证书";
 "Certificate Name" = "证书名称";
+"Change and Send…" = "更改并发送…";
 "Changed on Two Devices" = "在两台设备上都有更改";
 "Changes from Here" = "从这里更改";
 "Changes on the router no longer arrive here." = "路由器上的更改将不再同步到这里。";
@@ -155,6 +158,7 @@
 "Copy Invite" = "拷贝邀请";
 "Copy Rule for %@" = "拷贝%1$@的规则";
 "Copy Rule for %lld" = "拷贝%1$lld的规则";
+"Copy as cURL" = "拷贝为 cURL";
 "Copy from a Router" = "从路由器拷贝";
 "Could Not Add" = "无法添加";
 "Could Not Save" = "无法保存";
@@ -239,6 +243,7 @@
 "Group" = "分组";
 "HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS 拦截";
+"Headers" = "标头";
 "Hidden" = "已隐藏";
 "If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "如果打开的不是 Safari 而是其他浏览器，请改为通过电子邮件将描述文件共享给自己，然后在“邮件”中打开它。";
 "Import a File" = "导入文件";
@@ -331,6 +336,7 @@
 "New Folder…" = "新建文件夹…";
 "New List" = "新建列表";
 "New Profile" = "新建方案";
+"New requests to these sites wait until you send, change or stop them." = "发往这些网站的新请求会等待，直到您发送、更改或停止它们。";
 "No %@ is waiting on this network." = "此网络中没有等待配对的%1$@。";
 "No %lld is waiting on this network." = "此网络中没有等待配对的%1$lld。";
 "No Connections Yet" = "暂无连接";
@@ -377,6 +383,7 @@
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$lld上终点为此路由器（其 VPN 服务器）的一个隧道。设为经由此路由器的策略会在%2$@外出时通过它发送流量，再由路由器自己的策略进行路由。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$lld上终点为此路由器（其 VPN 服务器）的一个隧道。设为经由此路由器的策略会在%2$lld外出时通过它发送流量，再由路由器自己的策略进行路由。";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "每行一个，也可带路径：example.com/shop。留空：所有被拦截的网站。规则不会把网站加入拦截范围。";
+"One per line, as Name: value. Snake adds the site and the length of the body." = "每行一个，格式为 Name: value。Snake 会添加网站和正文长度。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一条规则，与策略中相同：example.com 表示网站及其子域名，asn:13335 表示一个网络，cidr:203.0.113.0/24 或直接写地址表示地址段，# 表示注释。";
 "Only Sites Whose Name Can Be Hidden" = "仅限可隐藏域名的网站";
 "Only on This Device" = "仅在此设备上";
@@ -412,6 +419,7 @@
 "Path of the app’s program on %lld" = "%1$lld上该 App 程序的路径";
 "Pause" = "暂停";
 "Pause Length" = "暂停时长";
+"Pause Requests" = "暂停请求";
 "Pause Snake" = "暂停 Snake";
 "Pause Snake for ${length}" = "暂停 Snake ${length}";
 "Picture" = "图片";
@@ -486,6 +494,10 @@
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "在所有网络运行某一个方案，或选择“自动”：运行与当前路由器关联的方案，否则运行默认方案。";
 "Save" = "保存";
 "Save This Router as One of Mine" = "将此路由器保存为我的路由器";
+"Save With Cookies and Logins" = "连同 Cookie 和登录信息存储";
+"Save Without Logins" = "不含登录信息存储";
+"Save as HAR…" = "存储为 HAR…";
+"Save as a HAR file?" = "存储为 HAR 文件？";
 "Save in iCloud" = "保存到 iCloud";
 "Save in iCloud…" = "保存到 iCloud…";
 "Save or cancel your changes first." = "请先保存或取消你的更改。";
@@ -494,6 +506,8 @@
 "Scan the %@’s QR Code" = "扫描%1$@的二维码";
 "Scan the %lld’s QR Code" = "扫描%1$lld的二维码";
 "Scan the QR Code" = "扫描二维码";
+"Send" = "发送";
+"Send Again…" = "再次发送…";
 "Send It" = "发送方式";
 "Send it privately: whoever has it can see that a server answers there, but only a device you add below can connect." = "请私下发送：拿到它的人能看出那里有服务器应答，但只有你在下面添加的设备才能连接。";
 "Sent" = "已发送";
@@ -515,6 +529,7 @@
 "Site" = "网站";
 "Site, address, policy or DNS" = "网站、地址、策略或 DNS";
 "Sites" = "网站";
+"Sites to Pause" = "要暂停的网站";
 "Snake Client" = "Snake 客户端";
 "Snake Is Not Answering" = "Snake 没有应答";
 "Snake Is Off" = "Snake 已关闭";
@@ -551,6 +566,8 @@
 "State" = "状态";
 "Status" = "状态";
 "Staying On" = "保持开启";
+"Stop It" = "停止它";
+"Stop Pausing" = "停止暂停";
 "Stop following “%@”?" = "停止跟随“%1$@”？";
 "Stop following “%lld”?" = "停止跟随“%1$lld”？";
 "Suggestion %@" = "建议 %1$@";
@@ -616,6 +633,7 @@
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "此策略的流量通过隧道时，这些设置会生效，与路由器的防泄漏相同。继承：遵循文件夹设置，否则遵循“默认”页面。";
 "They Differ" = "不一致";
 "They Match" = "一致";
+"They go on by themselves after 5 minutes, or soon after you leave this page." = "请求会在 5 分钟后，或在您离开此页面后不久自动继续。";
 "They match here. Waiting for the %@’s side…" = "这边一致。正在等待%1$@那边…";
 "They match here. Waiting for the %lld’s side…" = "这边一致。正在等待%1$lld那边…";
 "They match here. Waiting for the device’s side…" = "这边一致。正在等待设备那边…";
@@ -707,6 +725,7 @@
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "这些策略分别由你自己的策略代替。恢复后，它会重新跟随路由器，与你自己的策略并存。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请在拥有该隧道的设备上将其保存到 iCloud，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请打开“同步保存在 iCloud 中的隧道”以获取其中已保存到 iCloud 的隧道，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
+"example.com, or * for all" = "example.com，或用 * 表示全部";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS 不允许 App 自行关闭并重新打开。此操作会停止 Snake 的路由并重新启动，然后重新读取所有内容。在此期间，App 会直接连接。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS 不会告知连接来自哪个 App，因此这里不显示。";
 "iOS does not trust the certificate yet" = "iOS 尚未信任此证书";

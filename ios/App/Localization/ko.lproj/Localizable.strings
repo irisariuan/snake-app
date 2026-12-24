@@ -107,14 +107,17 @@
 "Blocked" = "차단됨";
 "Blocked Connections Are" = "차단된 연결 처리";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches. A choice made in a policy or folder wins over these." = "차단하면 앱이 일반 DNS로 전환되고, Snake가 이름에 해당하는 정책이 선택한 터널을 통해 직접 응답합니다. “정책별 설정”은 일치하는 정책의 유출 방지 설정을 사용합니다. 정책이나 폴더에서 선택한 설정이 이 설정보다 우선합니다.";
+"Body" = "본문";
 "Bring Back" = "되돌리기";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "iCloud에 저장된 터널을 키, 사용자 이름, 암호와 함께 이 기기로 가져옵니다. iCloud에서는 iCloud 키체인에 있는, 내 기기에만 있는 키로 잠깁니다. 대부분의 서버는 키 하나를 한 번에 한 기기에서만 쓰게 하므로, 두 기기가 같은 터널을 동시에 쓰면 서로 연결이 끊길 수 있습니다. 같은 이름의 터널이 이미 있는 기기는 자기 터널을 유지합니다.";
+"Browsers and other tools can open the file. Without logins, Snake leaves out cookies, login headers and what looks like a login in addresses. Bodies stay as they are, and can hold passwords." = "브라우저와 다른 도구에서 파일을 열 수 있습니다. 로그인 정보 없이 저장하면 Snake가 쿠키, 로그인 헤더, 주소에서 로그인 정보로 보이는 것을 뺍니다. 본문은 그대로이므로 암호가 포함될 수 있습니다.";
 "Camera Not Allowed" = "카메라가 허용되지 않음";
 "Cancel" = "취소";
 "Cannot Reach %@" = "%1$@에 연결할 수 없음";
 "Cannot Reach %lld" = "%1$lld에 연결할 수 없음";
 "Certificate" = "인증서";
 "Certificate Name" = "인증서 이름";
+"Change and Send…" = "변경하여 보내기…";
 "Changed on Two Devices" = "두 기기에서 변경됨";
 "Changes from Here" = "여기에서 변경";
 "Changes on the router no longer arrive here." = "라우터의 변경 사항이 더 이상 여기에 반영되지 않습니다.";
@@ -155,6 +158,7 @@
 "Copy Invite" = "초대 복사";
 "Copy Rule for %@" = "%1$@의 규칙 복사";
 "Copy Rule for %lld" = "%1$lld의 규칙 복사";
+"Copy as cURL" = "cURL로 복사";
 "Copy from a Router" = "라우터에서 복사";
 "Could Not Add" = "추가할 수 없음";
 "Could Not Save" = "저장할 수 없음";
@@ -239,6 +243,7 @@
 "Group" = "그룹";
 "HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS 가로채기";
+"Headers" = "헤더";
 "Hidden" = "가려짐";
 "If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "Safari가 아닌 다른 브라우저가 열리면 대신 프로파일을 이메일로 자신에게 공유한 다음 Mail에서 여십시오.";
 "Import a File" = "파일 가져오기";
@@ -331,6 +336,7 @@
 "New Folder…" = "새로운 폴더…";
 "New List" = "새 목록";
 "New Profile" = "새로운 프로필";
+"New requests to these sites wait until you send, change or stop them." = "이 사이트로 가는 새 요청은 보내거나 변경하거나 중지할 때까지 기다립니다.";
 "No %@ is waiting on this network." = "이 네트워크에 대기 중인 %1$@이(가) 없습니다.";
 "No %lld is waiting on this network." = "이 네트워크에 대기 중인 %1$lld이(가) 없습니다.";
 "No Connections Yet" = "아직 연결 없음";
@@ -377,6 +383,7 @@
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$lld의 터널 중 하나. 이 라우터를 경유하도록 설정된 정책은 %2$@이(가) 밖에 있을 때 이 터널로 트래픽을 보내고, 거기서부터 라우터의 정책이 라우팅합니다.";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$lld의 터널 중 하나. 이 라우터를 경유하도록 설정된 정책은 %2$lld이(가) 밖에 있을 때 이 터널로 트래픽을 보내고, 거기서부터 라우터의 정책이 라우팅합니다.";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "한 줄에 하나씩, example.com/shop처럼 경로도 적을 수 있습니다. 비워 두면 가로채는 모든 사이트입니다. 규칙이 가로챌 사이트를 추가하지는 않습니다.";
+"One per line, as Name: value. Snake adds the site and the length of the body." = "한 줄에 하나씩 Name: value 형식으로 씁니다. 사이트와 본문 길이는 Snake가 추가합니다.";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
 "Only Sites Whose Name Can Be Hidden" = "이름을 숨길 수 있는 사이트만";
 "Only on This Device" = "이 기기에만 있음";
@@ -412,6 +419,7 @@
 "Path of the app’s program on %lld" = "%1$lld에 있는 앱 프로그램의 경로";
 "Pause" = "일시 정지";
 "Pause Length" = "일시 정지 시간";
+"Pause Requests" = "요청 일시 정지";
 "Pause Snake" = "Snake 일시 정지";
 "Pause Snake for ${length}" = "Snake를 ${length} 동안 일시 정지";
 "Picture" = "이미지";
@@ -486,6 +494,10 @@
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "하나의 프로필을 어디서나 실행하거나, 자동으로 현재 라우터에 연결된 프로필을, 없으면 기본 프로필을 실행합니다.";
 "Save" = "저장";
 "Save This Router as One of Mine" = "이 라우터를 내 라우터로 저장";
+"Save With Cookies and Logins" = "쿠키와 로그인 정보를 포함하여 저장";
+"Save Without Logins" = "로그인 정보 없이 저장";
+"Save as HAR…" = "HAR로 저장…";
+"Save as a HAR file?" = "HAR 파일로 저장하시겠습니까?";
 "Save in iCloud" = "iCloud에 저장";
 "Save in iCloud…" = "iCloud에 저장…";
 "Save or cancel your changes first." = "먼저 변경 사항을 저장하거나 취소하세요.";
@@ -494,6 +506,8 @@
 "Scan the %@’s QR Code" = "%1$@의 QR 코드 스캔";
 "Scan the %lld’s QR Code" = "%1$lld의 QR 코드 스캔";
 "Scan the QR Code" = "QR 코드 스캔";
+"Send" = "보내기";
+"Send Again…" = "다시 보내기…";
 "Send It" = "보내는 길";
 "Send it privately: whoever has it can see that a server answers there, but only a device you add below can connect." = "비공개로 보내십시오. 초대를 가진 사람은 그곳에 응답하는 서버가 있음을 알 수 있지만, 아래에서 추가한 기기만 연결할 수 있습니다.";
 "Sent" = "보냄";
@@ -515,6 +529,7 @@
 "Site" = "사이트";
 "Site, address, policy or DNS" = "사이트, 주소, 정책 또는 DNS";
 "Sites" = "사이트";
+"Sites to Pause" = "일시 정지할 사이트";
 "Snake Client" = "Snake 클라이언트";
 "Snake Is Not Answering" = "Snake가 응답하지 않음";
 "Snake Is Off" = "Snake가 꺼져 있음";
@@ -551,6 +566,8 @@
 "State" = "상태";
 "Status" = "상태";
 "Staying On" = "켜진 상태 유지";
+"Stop It" = "중지";
+"Stop Pausing" = "일시 정지 끝내기";
 "Stop following “%@”?" = "“%1$@” 따르기를 중지하시겠습니까?";
 "Stop following “%lld”?" = "“%1$lld” 따르기를 중지하시겠습니까?";
 "Suggestion %@" = "제안 %1$@";
@@ -616,6 +633,7 @@
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "이 정책의 트래픽이 터널을 통과하는 동안 적용되며, 라우터의 유출 방지와 같습니다. 상속: 폴더 설정을, 없으면 “기본값” 페이지를 따릅니다.";
 "They Differ" = "다름";
 "They Match" = "일치함";
+"They go on by themselves after 5 minutes, or soon after you leave this page." = "5분 후 또는 이 페이지를 떠난 직후 저절로 계속됩니다.";
 "They match here. Waiting for the %@’s side…" = "여기에서는 일치합니다. %1$@ 쪽을 기다리는 중…";
 "They match here. Waiting for the %lld’s side…" = "여기에서는 일치합니다. %1$lld 쪽을 기다리는 중…";
 "They match here. Waiting for the device’s side…" = "여기에서는 일치합니다. 기기 쪽을 기다리는 중…";
@@ -707,6 +725,7 @@
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "이 정책들 대신 내 정책이 사용됩니다. 되돌리면 내 정책과 별도로 다시 라우터를 따릅니다.";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. 터널이 있는 기기에서 iCloud에 저장하거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. ‘iCloud에 저장된 터널 동기화’를 켜서 그중 iCloud에 저장된 터널을 가져오거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
+"example.com, or * for all" = "example.com, 전체는 *";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS는 앱이 스스로 닫고 다시 여는 것을 허용하지 않습니다. Snake의 라우팅을 중지했다가 다시 시작한 다음 모든 내용을 새로 읽습니다. 그 순간에는 앱이 직접 연결됩니다.";
 "iOS does not tell which app made a connection, so none is shown." = "iOS는 어떤 앱이 연결했는지 알려 주지 않으므로 표시되지 않습니다.";
 "iOS does not trust the certificate yet" = "iOS가 아직 이 인증서를 신뢰하지 않습니다";

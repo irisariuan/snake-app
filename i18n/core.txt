@@ -870,3 +870,29 @@ the port makes no difference: it can be left out; all of this is the text: optio
 this matches only names without a dot: write ~ and a word for every name that contains it; all of this is the text: options go in brackets behind the command, and a second command on its own line
 HTTPS interception: "{0}": {1}
 HTTPS interception: {0}
+this request is no longer waiting
+switch Live Traffic on first
+a paused request can only go to the site it was made for
+the body of this request goes as it is and cannot be changed
+"{0}" is a rule: only names of sites can be paused
+at most {0} sites can be paused
+name at least one site to pause
+the request this was made from is no longer known: open it again
+the contents of this request were not kept: switch Live Traffic on before the request is made
+the address of this request is too long to be kept whole
+"{0}" is not a header: write Name: value
+the value of the header {0} has characters that cannot be sent
+the header {0} cannot be set: Snake sets it itself
+the address cannot be read
+the address has to begin with https:// and name a site
+a name and password do not go in the address: use an Authorization header
+"{0}" is not a method, such as GET or POST
+the answer could not be read
+HTTPS interception is off
+switch Snake on first: requests go the way your policies say
+the name of this site cannot be hidden, and Snake is set not to send it in clear
+{0} is no name of a site
+this address is Snake's own
+the connection was refused
+the policy "{0}" blocks this site
+this site is blocked

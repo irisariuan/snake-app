@@ -29,6 +29,12 @@ public actor DemoHelper: HelperAPI {
     var sampleContent = false
     var sampleCleared = false
     var sampleSeen = false
+    /// The sites whose requests wait, and what became of the one that did.
+    var sampleHold: [String] = []
+    var sampleHeld: String?
+    var sampleAgain = false
+    /// Counts the changes of the requests.
+    var sampleChanges = 0
     /// The followed routers (DemoFollow.swift).
     var sampleFollows = DemoHelper.sampleFollows()
 
@@ -355,7 +361,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","all_private","missing","follow_router","follow_own"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","mitm_again","all_private","missing","follow_router","follow_own"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))

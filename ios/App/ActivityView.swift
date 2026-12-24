@@ -28,6 +28,8 @@ struct ActivityView: View {
         LiveTrafficBar.unable(known: model.status?.knows("mitm_activity") ?? true, running: model.routing)
     }
 
+    private var again: Bool { model.status?.canSendAgain ?? true }
+
     private var items: [ActivityItem] {
         let needle = search.lowercased()
         return ActivityItem.list(rows, requests.filter { ActivityItem.found($0, needle) })
@@ -42,7 +44,7 @@ struct ActivityView: View {
                 let items = items
                 List {
                     if showsTraffic {
-                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable) { model.alert = $0.sentence }
+                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable, again: again) { model.alert = $0.sentence }
                     }
                     ForEach(items) { item in
                         ZStack {
@@ -97,7 +99,7 @@ struct ActivityView: View {
     }
 
     private func form(_ e: Exchange, @ViewBuilder connection: () -> some View) -> some View {
-        ExchangeForm(helper: model.helper, exchange: e, kept: traffic.live.content, connection: connection)
+        ExchangeForm(helper: model.helper, exchange: e, kept: traffic.live.content, again: again, connection: connection)
             .navigationTitle(e.shownHost)
             .navigationBarTitleDisplayMode(.inline)
     }

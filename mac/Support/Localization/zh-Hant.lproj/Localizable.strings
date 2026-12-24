@@ -115,8 +115,10 @@
 "Blocked" = "已阻擋";
 "Blocked Connections Are" = "被阻擋的連線";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these." = "阻擋後，App 會退回普通 DNS，由 Snake 透過該名稱對應策略選擇的通道自行回應。「由各策略決定」會使用覆蓋該 App 的策略的防洩漏設定。在策略或資料夾中作出的選擇優先於這些設定。";
+"Body" = "本文";
 "Bring Back" = "恢復";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "將儲存在 iCloud 中的通道連同其金鑰、使用者名稱和密碼同步到此裝置。它們在 iCloud 中用只有你的裝置才擁有的金鑰（儲存在 iCloud 鑰匙圈中）鎖定。大多數伺服器只允許一個金鑰同時由一部裝置使用：兩部裝置同時使用同一通道時，可能會互相斷線。如果某部裝置已有自己的同名通道，則會保留自己的通道。";
+"Browsers and other tools can open the file. Without logins, Snake leaves out cookies, login headers and what looks like a login in addresses. Bodies stay as they are, and can hold passwords." = "瀏覽器和其他工具可以打開此檔案。不含登入資訊時，Snake 會去掉 Cookie、登入標頭以及位址中看似登入資訊的內容。本文保持原樣，可能含有密碼。";
 "Build Snake again from the newest code to get them." = "用最新的程式碼重新建置 Snake 即可取得這些更改。";
 "Built from %@" = "建置自 %1$@";
 "Built from %lld" = "建置自 %1$lld";
@@ -127,6 +129,7 @@
 "Cannot Reach %lld" = "無法連線到%1$lld";
 "Certificate" = "憑證";
 "Certificate Name" = "憑證名稱";
+"Change and Send…" = "更改並傳送…";
 "Changed on Two Devices" = "在兩部裝置上都有更改";
 "Changes from Here" = "從這裡更改";
 "Changes on the router no longer arrive here." = "路由器上的更改將不再同步到這裡。";
@@ -173,6 +176,7 @@
 "Copy Policies from a Router" = "從路由器拷貝策略";
 "Copy Rule for %@" = "拷貝%1$@的規則";
 "Copy Rule for %lld" = "拷貝%1$lld的規則";
+"Copy as cURL" = "拷貝為 cURL";
 "Could Not Save" = "無法儲存";
 "DNS Lookups" = "DNS 查詢";
 "DNS Server" = "DNS 伺服器";
@@ -258,6 +262,7 @@
 "Getting ready…" = "正在準備…";
 "Group" = "群組";
 "HTTPS" = "HTTPS";
+"Headers" = "標頭";
 "Helper" = "輔助程式";
 "Helper Not Running" = "輔助程式未執行";
 "Helper Version" = "輔助程式版本";
@@ -361,6 +366,7 @@
 "New Profile" = "新建方案";
 "New connections from %@ appear here." = "來自%1$@的新連線會顯示在這裡。";
 "New connections from %lld appear here." = "來自%1$lld的新連線會顯示在這裡。";
+"New requests to these sites wait until you send, change or stop them." = "送往這些網站的新請求會等待，直到您傳送、更改或停止它們。";
 "No Connections Yet" = "暫無連線";
 "No Policies" = "沒有策略";
 "No Rule Lists" = "沒有規則列表";
@@ -404,6 +410,7 @@
 "One app per line, as in a policy. Empty: every app." = "每行一個 App，寫法與策略中相同。留空：所有 App。";
 "One of the Router's Policies" = "路由器的某個策略";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "每行一個，也可帶路徑：example.com/shop。留空：所有被攔截的網站。規則不會把網站加入攔截範圍。";
+"One per line, as Name: value. Snake adds the site and the length of the body." = "每行一個，格式為 Name: value。Snake 會加上網站和本文長度。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
 "Only Sites Whose Name Can Be Hidden" = "僅限可隱藏網域名稱的網站";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "僅限你在這裡配對的裝置，且僅限同一網路。它們幾乎可以做你在這裡能做的一切：檢視你的活動和通道金鑰，並更改所有設定。它們不能停止輔助程式，也不能選擇誰來管理這台 Mac。按住 Control 鍵點一下裝置即可移除。";
@@ -443,6 +450,7 @@
 "Path" = "路徑";
 "Pause" = "暫停";
 "Pause Length" = "暫停持續時間";
+"Pause Requests" = "暫停請求";
 "Pause Routing" = "暫停路由";
 "Pause Routing There" = "暫停那裡的路由";
 "Pause Snake" = "暫停 Snake";
@@ -528,6 +536,10 @@
 "Sample data is shown. No helper is in use." = "當前顯示的是範例資料。未使用輔助程式。";
 "Save" = "儲存";
 "Save This Router…" = "儲存此路由器…";
+"Save With Cookies and Logins" = "連同 Cookie 和登入資訊儲存";
+"Save Without Logins" = "不含登入資訊儲存";
+"Save as HAR…" = "儲存為 HAR…";
+"Save as a HAR file?" = "儲存為 HAR 檔案？";
 "Save in iCloud" = "儲存到 iCloud";
 "Save in iCloud…" = "儲存到 iCloud…";
 "Save or cancel your changes first." = "請先儲存或取消你的更改。";
@@ -536,6 +548,8 @@
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "告訴你 Snake 是開啟還是暫停，以及正在執行哪個方案。同時以文字形式返回。";
 "Section" = "部分";
 "See What Changed" = "查看更改內容";
+"Send" = "傳送";
+"Send Again…" = "再次傳送…";
 "Send It" = "傳送方式";
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "請私下發送：拿到它的人能看出這裡有伺服器回應，但只有你在下面新增的裝置才能連線。";
 "Sent" = "已傳送";
@@ -558,6 +572,7 @@
 "Site" = "網站";
 "Sites" = "網站";
 "Sites and Addresses" = "網站和位址";
+"Sites to Pause" = "要暫停的網站";
 "Snake Client" = "Snake 用戶端";
 "Snake Is Off" = "Snake 已關閉";
 "Snake Server Not Available" = "Snake 伺服器不可用";
@@ -584,6 +599,8 @@
 "Starts routing, so this Mac's traffic follows your policies." = "開始路由，讓這台 Mac 的流量遵循你的策略。";
 "State" = "狀態";
 "Status" = "狀態";
+"Stop It" = "停止它";
+"Stop Pausing" = "停止暫停";
 "Stop Trusting…" = "停止信任…";
 "Stop following “%@”?" = "停止跟隨「%1$@」？";
 "Stop following “%lld”?" = "停止跟隨「%1$lld」？";
@@ -651,6 +668,7 @@
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says." = "流量透過通道時，這些設定保護此策略的 App（策略未指定則為所有 App），就像路由器的防洩漏保護策略中的裝置一樣。繼承：遵循資料夾設定，否則遵循「預設」頁面。";
 "They Differ" = "不一致";
 "They Match" = "一致";
+"They go on by themselves after 5 minutes, or soon after you leave this page." = "請求會在 5 分鐘後，或在您離開此頁面後不久自動繼續。";
 "They match here. Waiting for the %@’s side…" = "這邊一致。正在等待%1$@那邊…";
 "They match here. Waiting for the %lld’s side…" = "這邊一致。正在等待%1$lld那邊…";
 "They match here. Waiting for the device’s side…" = "這邊一致。正在等待裝置那邊…";
@@ -755,6 +773,7 @@
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了這些位於你其他裝置上的通道。請開啟「同步儲存在 iCloud 中的通道」以取得其中已儲存到 iCloud 的通道，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
 "connected over %@" = "已連線（%1$@）";
 "connected over %lld" = "已連線（%1$lld）";
+"example.com, or * for all" = "example.com，或用 * 表示全部";
 "home.example.org or 203.0.113.7" = "home.example.org 或 203.0.113.7";
 "living room, Wi-Fi 7" = "客廳，Wi-Fi 7";
 "macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before." = "macOS 會要求輸入管理員密碼。輔助程式隨 Mac 啟動，且只有你的帳號可以控制它。它執行時，這台 Mac 的所有流量都會經過它；沒有策略覆蓋的連線照常發出。";

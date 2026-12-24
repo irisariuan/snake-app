@@ -115,8 +115,10 @@
 "Blocked" = "ブロック";
 "Blocked Connections Are" = "ブロックした接続の扱い";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these." = "ブロックすると、アプリは通常の DNS に切り替わり、Snake がその名前のポリシーで選ばれたトンネルを通して応答します。「各ポリシーで設定」では、そのアプリを対象とするポリシーの漏洩防止設定を使います。ポリシーやフォルダでの選択は、これらより優先されます。";
+"Body" = "本文";
 "Bring Back" = "元に戻す";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "iCloud に保存したトンネルを、鍵、ユーザ名、パスワードと一緒にこのデバイスに取り込みます。iCloud では、あなたのデバイスだけが iCloud キーチェーンに持つ鍵でロックされます。多くのサーバーでは、1 つの鍵を同時に使えるデバイスは 1 台だけです。2 台が同じトンネルを同時に使うと、互いに接続が切れることがあります。同じ名前のトンネルをすでに持っているデバイスでは、そのトンネルが残ります。";
+"Browsers and other tools can open the file. Without logins, Snake leaves out cookies, login headers and what looks like a login in addresses. Bodies stay as they are, and can hold passwords." = "ファイルはブラウザなどのツールで開けます。ログイン情報を除く場合、Cookie、ログイン用のヘッダ、アドレス内のログイン情報らしきものを取り除きます。本文はそのままなので、パスワードが含まれることがあります。";
 "Build Snake again from the newest code to get them." = "これらを取り込むには、最新のコードから Snake をもう一度ビルドしてください。";
 "Built from %@" = "ビルド元：%1$@";
 "Built from %lld" = "ビルド元：%1$lld";
@@ -127,6 +129,7 @@
 "Cannot Reach %lld" = "%1$lldに接続できません";
 "Certificate" = "証明書";
 "Certificate Name" = "証明書の名前";
+"Change and Send…" = "変更して送信…";
 "Changed on Two Devices" = "2 台のデバイスで変更";
 "Changes from Here" = "ここからの変更";
 "Changes on the router no longer arrive here." = "ルーターでの変更は、ここに届かなくなります。";
@@ -173,6 +176,7 @@
 "Copy Policies from a Router" = "ルーターからポリシーをコピー";
 "Copy Rule for %@" = "%1$@のルールをコピー";
 "Copy Rule for %lld" = "%1$lldのルールをコピー";
+"Copy as cURL" = "cURL としてコピー";
 "Could Not Save" = "保存できませんでした";
 "DNS Lookups" = "DNS 検索";
 "DNS Server" = "DNS サーバー";
@@ -258,6 +262,7 @@
 "Getting ready…" = "準備中…";
 "Group" = "グループ";
 "HTTPS" = "HTTPS";
+"Headers" = "ヘッダ";
 "Helper" = "ヘルパー";
 "Helper Not Running" = "ヘルパーが動作していません";
 "Helper Version" = "ヘルパーのバージョン";
@@ -361,6 +366,7 @@
 "New Profile" = "新規プロファイル";
 "New connections from %@ appear here." = "%1$@からの新しい接続がここに表示されます。";
 "New connections from %lld appear here." = "%1$lldからの新しい接続がここに表示されます。";
+"New requests to these sites wait until you send, change or stop them." = "これらのサイトへの新しいリクエストは、送信、変更、または停止するまで待機します。";
 "No Connections Yet" = "接続はまだありません";
 "No Policies" = "ポリシーなし";
 "No Rule Lists" = "ルールリストなし";
@@ -404,6 +410,7 @@
 "One app per line, as in a policy. Empty: every app." = "ポリシーと同じ書き方で、1 行に 1 つのアプリ。空の場合：すべてのアプリ。";
 "One of the Router's Policies" = "ルーターのポリシーの 1 つ";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "1 行に 1 つ。example.com/shop のようにパスも付けられます。空の場合：傍受されるすべてのサイト。ルールによって傍受されるサイトが増えることはありません。";
+"One per line, as Name: value. Snake adds the site and the length of the body." = "1 行に 1 つ、Name: value の形で書きます。サイトと本文の長さは Snake が追加します。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "ポリシーと同じく、1 行に 1 ルールです。example.com はサイトとそのサブドメイン、asn:13335 はネットワーク、cidr:203.0.113.0/24 またはアドレスだけならアドレス範囲、# はコメントです。";
 "Only Sites Whose Name Can Be Hidden" = "名前を隠せるサイトのみ";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "ここでペアリングしたデバイスだけが、同じネットワーク上でのみ管理できます。ここでできることのほとんどができます。アクティビティやトンネルの鍵を見たり、すべての設定を変更したりできます。ヘルパーを停止したり、この Mac を管理できる相手を選んだりすることはできません。デバイスを Control キーを押しながらクリックすると削除できます。";
@@ -443,6 +450,7 @@
 "Path" = "パス";
 "Pause" = "一時停止";
 "Pause Length" = "一時停止の長さ";
+"Pause Requests" = "リクエストを一時停止";
 "Pause Routing" = "ルーティングを一時停止";
 "Pause Routing There" = "相手のルーティングを一時停止";
 "Pause Snake" = "Snake を一時停止";
@@ -528,6 +536,10 @@
 "Sample data is shown. No helper is in use." = "サンプルデータを表示しています。ヘルパーは使っていません。";
 "Save" = "保存";
 "Save This Router…" = "このルーターを保存…";
+"Save With Cookies and Logins" = "Cookie とログイン情報を含めて保存";
+"Save Without Logins" = "ログイン情報を除いて保存";
+"Save as HAR…" = "HAR として保存…";
+"Save as a HAR file?" = "HAR ファイルとして保存しますか？";
 "Save in iCloud" = "iCloud に保存";
 "Save in iCloud…" = "iCloud に保存…";
 "Save or cancel your changes first." = "先に変更を保存するかキャンセルしてください。";
@@ -536,6 +548,8 @@
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake がオンか一時停止中か、どのプロファイルが実行中かを伝えます。同じ内容をテキストで返します。";
 "Section" = "セクション";
 "See What Changed" = "変更内容を見る";
+"Send" = "送信";
+"Send Again…" = "再送信…";
 "Send It" = "送信方法";
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "非公開で送ってください。これを持つ人にはここにサーバーがあることがわかりますが、接続できるのは下で追加したデバイスだけです。";
 "Sent" = "送信";
@@ -558,6 +572,7 @@
 "Site" = "サイト";
 "Sites" = "サイト";
 "Sites and Addresses" = "サイトとアドレス";
+"Sites to Pause" = "一時停止するサイト";
 "Snake Client" = "Snake クライアント";
 "Snake Is Off" = "Snake はオフです";
 "Snake Server Not Available" = "Snake サーバーを利用できません";
@@ -584,6 +599,8 @@
 "Starts routing, so this Mac's traffic follows your policies." = "ルーティングを開始し、この Mac の通信をポリシーに従わせます。";
 "State" = "状態";
 "Status" = "状態";
+"Stop It" = "停止";
+"Stop Pausing" = "一時停止を終了";
 "Stop Trusting…" = "信頼をやめる…";
 "Stop following “%@”?" = "「%1$@」のフォローをやめますか？";
 "Stop following “%lld”?" = "「%1$lld」のフォローをやめますか？";
@@ -651,6 +668,7 @@
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says." = "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。継承：フォルダの設定、なければ「デフォルト」ページに従います。";
 "They Differ" = "違う";
 "They Match" = "一致する";
+"They go on by themselves after 5 minutes, or soon after you leave this page." = "5 分後、またはこのページを離れてまもなく、自動的に続行します。";
 "They match here. Waiting for the %@’s side…" = "こちらは一致しています。%1$@側を待っています…";
 "They match here. Waiting for the %lld’s side…" = "こちらは一致しています。%1$lld側を待っています…";
 "They match here. Waiting for the device’s side…" = "こちらは一致しています。デバイス側を待っています…";
@@ -755,6 +773,7 @@
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにして iCloud に保存されているものを取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "connected over %@" = "接続済み（%1$@）";
 "connected over %lld" = "接続済み（%1$lld）";
+"example.com, or * for all" = "example.com、すべてなら *";
 "home.example.org or 203.0.113.7" = "home.example.org または 203.0.113.7";
 "living room, Wi-Fi 7" = "リビング, Wi-Fi 7";
 "macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before." = "macOS から管理者パスワードを求められます。ヘルパーは Mac と同時に起動し、あなたのアカウントだけが操作できます。動作中は、この Mac のすべての通信がヘルパーを通ります。どのポリシーにも該当しない接続は、これまでどおり送信されます。";

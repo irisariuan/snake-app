@@ -303,6 +303,10 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var edited: Bool?
     @NullAsEmpty public var matches: [Match] = []
     public var error: String?
+    /// A person sent it, not the app.
+    public var again: Bool?
+    /// It waited for a person: "waiting", "sent", "changed" or "stopped".
+    public var held: String?
     public var hasContent: Bool?
     @NullAsEmpty public var requestHeaders: [String] = []
     @NullAsEmpty public var answerHeaders: [String] = []
@@ -312,7 +316,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var parsed: ParsedExchange?
 
     enum CodingKeys: String, CodingKey {
-        case id, time, conn, app, host, method, path, status, sent, received, ms, done, blocked, edited, matches, error, parsed
+        case id, time, conn, app, host, method, path, status, sent, received, ms, done, blocked, edited, matches, error, again, held, parsed
         case hasContent = "has_content"
         case requestHeaders = "req_headers"
         case answerHeaders = "resp_headers"
@@ -322,6 +326,8 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
 
     /// How it went: "200", "Blocked", "Failed".
     public var outcome: String {
+        if isWaiting { return tr("Paused") }
+        if held == "stopped" { return tr("Stopped") }
         if blocked != nil { return tr("Blocked") }
         if error != nil { return tr("Failed") }
         if let status { return String(status) }
@@ -330,7 +336,11 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
 
     public var failed: Bool { blocked != nil || error != nil }
 
+    /// It waits for the person.
+    public var isWaiting: Bool { held == "waiting" && !done }
+
     var symbol: String {
+        if isWaiting { return "pause.circle" }
         if blocked != nil { return "nosign" }
         if error != nil { return "exclamationmark.triangle" }
         return done ? "arrow.down" : "hourglass"
@@ -348,7 +358,10 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     /// which has no contents.
     var missing: [String] {
         var why: [String] = []
-        if blocked == "upload" { why.append(tr("Snake blocked this request, so there is no answer from the site.")) }
+        if held == "stopped" {
+            why.append(tr("You stopped this request, so there is no answer from the site."))
+        } else if blocked == "upload" { why.append(tr("Snake blocked this request, so there is no answer from the site."))
+        }
         if done, requestHeaders.isEmpty, answerHeaders.isEmpty {
             why.append(tr("Its headers and bodies were not kept. Switch live traffic on before the request is made."))
         }
@@ -364,7 +377,8 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         var parts = [String]()
         if !app.shownName.isEmpty { parts.append(app.shownName) }
         if done { parts.append(Self.size(received)) }
-        if edited == true { parts.append(tr("changed by a rule")) }
+        if again == true { parts.append(tr("sent by you")) }
+        if held == "changed" { parts.append(tr("changed by you")) } else if edited == true { parts.append(tr("changed by a rule")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -374,6 +388,8 @@ public struct LiveTraffic: Codable, Equatable, Sendable {
     @NullAsEmpty public var events: [Exchange] = []
     public var seq: UInt64 = 0
     public var content = false
+    /// The sites whose requests wait for the person.
+    @NullAsEmpty public var hold: [String] = []
 
     public init() {}
 
@@ -400,14 +416,72 @@ public struct LiveTraffic: Codable, Equatable, Sendable {
             events.removeFirst(events.count - Self.most)
         }
         seq = new.seq
+        hold = new.hold
         switched(to: new.content)
     }
 
     /// Without the switch only what a content rule was for stays, as in the helper.
     mutating func switched(to on: Bool) {
         content = on
+        if !on { hold = [] }
         if !on { events.removeAll { $0.matches.isEmpty } }
     }
+}
+
+/// A request as the person edits it (inspect.Draft).
+public struct RequestDraft: Codable, Equatable, Sendable {
+    public var method = ""
+    public var url = ""
+    @NullAsEmpty public var headers: [String] = []
+    public var body = ""
+    /// What `body` is, unless it is all of it: "cut", "missing", "other" or "fixed".
+    public var bodyState: String?
+    /// The request it was made from.
+    public var from: UInt64 = 0
+
+    enum CodingKeys: String, CodingKey {
+        case method, url, headers, body, from
+        case bodyState = "body_state"
+    }
+
+    /// The body goes as it is.
+    public var isBodyFixed: Bool { bodyState == "fixed" }
+
+    public var bodyNote: String? {
+        switch bodyState {
+        case nil, "": nil
+        case "cut": tr("Only the start of the body was kept. What you send is what is written here.")
+        case "missing": tr("The body was not kept. What you send is what is written here.")
+        case "other": tr("The body is not plain text, so some of it may not be as it was.")
+        default: tr("The body goes as it is. It cannot be changed because it is long, compressed or not plain text.")
+        }
+    }
+
+    /// The editor's text, a header a line.
+    public var headerText: String {
+        get { headers.joined(separator: "\n") }
+        set { headers = newValue.split(whereSeparator: \.isNewline).map(String.init) }
+    }
+}
+
+/// What becomes of a request that waits (inspect.Answer).
+public struct HeldAnswer: Codable, Equatable, Sendable {
+    public var stop: Bool?
+    public var draft: RequestDraft?
+
+    public static let go = HeldAnswer()
+    public static let stop = HeldAnswer(stop: true)
+
+    public init(stop: Bool? = nil, draft: RequestDraft? = nil) {
+        self.stop = stop
+        self.draft = draft
+    }
+}
+
+/// A command that sends a request once more. `loses`: it is not all of it.
+public struct CurlCommand: Codable, Equatable, Sendable {
+    public var text: String
+    public var loses: Bool?
 }
 
 extension HelperAPI {
@@ -433,6 +507,21 @@ extension HelperAPI {
     public func liveTraffic(after seq: UInt64) async throws -> LiveTraffic { try await ask("GET", "/live?quiet=1&after=\(seq)") }
     public func exchange(_ id: UInt64) async throws -> Exchange { try await ask("GET", "/live/\(id)?parsed=1") }
     public func keepContent(_ on: Bool) async throws -> LiveTraffic { try await ask("PUT", "/live?quiet=1", JSONEncoder().encode(["content": on])) }
+    public func requestDraft(_ id: UInt64) async throws -> RequestDraft { try await ask("GET", "/live/\(id)/request") }
+    /// Sends it the way that the app's own would go. The answer is in the list.
+    public func sendAgain(_ draft: RequestDraft) async throws {
+        struct Sent: Decodable { var id: UInt64 }
+        let _: Sent = try await ask("POST", "/send", JSONEncoder().encode(draft))
+    }
+    /// Has requests to these sites wait, in place of those before. None: nothing waits.
+    public func hold(_ sites: [String]) async throws -> LiveTraffic { try await ask("PUT", "/hold?quiet=1", JSONEncoder().encode(["sites": sites])) }
+    public func letGo(_ id: UInt64, _ answer: HeldAnswer) async throws -> LiveTraffic { try await ask("POST", "/live/\(id)/go?quiet=1", JSONEncoder().encode(answer)) }
+    public func curl(_ id: UInt64) async throws -> CurlCommand { try await ask("GET", "/live/\(id)/curl") }
+    /// A HAR file of these requests (none: of all).
+    public func har(_ ids: [UInt64], logins: Bool) async throws -> Data {
+        let choice = [ids.isEmpty ? nil : "id=" + ids.map(String.init).joined(separator: ","), logins ? "logins=1" : nil].compactMap { $0 }
+        return try await interceptionCall("GET", "/v1/mitm/har" + (choice.isEmpty ? "" : "?" + choice.joined(separator: "&")), body: nil)
+    }
     public func clearLive() async throws -> LiveTraffic { try await ask("DELETE", "/live?quiet=1") }
 
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
@@ -617,12 +706,13 @@ public final class LiveTrafficState {
     }
 
     /// For the automatic pictures: SNAKE_TEST_EDIT or SNAKE_OPEN is
-    /// activity-live, activity-request or activity-picture. The switch goes
-    /// on, and the request to open is given back.
+    /// activity-live, activity-request, activity-picture or activity-paused.
+    /// The switch goes on, and the request to open is given back.
     public func openForTest(_ helper: any HelperAPI) async -> Exchange? {
         let env = ProcessInfo.processInfo.environment
-        guard let i = ["activity-live", "activity-request", "activity-picture"].firstIndex(of: env["SNAKE_TEST_EDIT"] ?? env["SNAKE_OPEN"] ?? "") else { return nil }
+        guard let i = ["activity-live", "activity-request", "activity-picture", "-", "activity-paused"].firstIndex(of: env["SNAKE_TEST_EDIT"] ?? env["SNAKE_OPEN"] ?? "") else { return nil }
         _ = await keepContent(true, helper)
+        if i == 4 { _ = await hold(["example.com"], helper) }
         await read(helper)
         return i == 0 ? nil : live.events.first { $0.id == i }
     }
@@ -646,6 +736,46 @@ public final class LiveTrafficState {
             return nil
         } catch {
             live.events = was
+            return error.localizedDescription
+        }
+    }
+
+    /// The sites whose requests wait.
+    public var holding: [String] { live.hold }
+    public var waiting: Int { live.events.count { $0.isWaiting } }
+
+    /// The person's text as sites: "example.com, *.example.org".
+    public static func sites(_ text: String) -> [String] {
+        text.split { $0 == "," || $0 == ";" || $0.isWhitespace }.map(String.init)
+    }
+
+    /// Has requests to these sites wait (none: nothing waits). Returns why not.
+    public func hold(_ sites: [String], _ helper: any HelperAPI) async -> String? {
+        turn += 1
+        let mine = turn, was = live.hold
+        live.hold = sites
+        do {
+            let new = try await helper.hold(sites)
+            if mine == turn {
+                turn += 1
+                live.hold = new.hold
+            }
+            return nil
+        } catch {
+            if mine == turn {
+                turn += 1
+                live.hold = was
+            }
+            return error.localizedDescription
+        }
+    }
+
+    /// Lets a waiting request go, changed or not, or stops it. Returns why not.
+    public func letGo(_ id: UInt64, _ answer: HeldAnswer, _ helper: any HelperAPI) async -> String? {
+        do {
+            _ = try await helper.letGo(id, answer)
+            return nil
+        } catch {
             return error.localizedDescription
         }
     }
