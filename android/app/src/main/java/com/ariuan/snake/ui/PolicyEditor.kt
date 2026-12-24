@@ -302,19 +302,28 @@ fun PolicyEditor(
     }
 }
 
+/** The policy's redirect: rules, cut short: another device may have written them. */
+@Composable
+private fun Leads(led: List<String>) {
+    if (led.isEmpty()) return
+    WarningLine(tr("This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate."))
+    Note(led.take(20).joinToString("\n") { it.take(200).controlsShown() })
+    if (led.size > 20) Note(tr("and {0} more", led.size - 20))
+}
+
 /** What Snake opens of the connections the policy takes. Another computer takes this only from itself. */
 @Composable
 private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, onChange: (String) -> Unit, onCheck: (RuleCheck?) -> Unit, set: (Policy) -> Unit) {
     val known = knows(model, "policy_mitm")
     val locked = LocalLocked.current
+    // Rule lists can be long.
+    val led = remember(config, p.domains, p.lists) { config.redirects(p) }
     if (p.mitmHeld) {
         WarningLine(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."))
-        val led = config.redirects(p)
-        if (led.isNotEmpty()) {
-            WarningLine(tr("This policy also leads sites elsewhere. Once you say yes, Snake shows the other site under the old site’s name, with its own certificate."))
-            led.forEach { Note(it.controlsShown()) }
-        }
+        Leads(led)
         OutlinedButton(enabled = !locked, onClick = { set(p.copy(mitmHeld = false)) }) { Text(tr("Use these rules here")) }
+    } else {
+        Leads(led)
     }
     if (!known) {
         Note(olderText())

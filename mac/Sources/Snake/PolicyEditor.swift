@@ -813,7 +813,7 @@ struct PolicyEditor: View {
 
     private var mitmTab: some View {
         let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return PolicySitesTab(host: model, policy: $policy, takesNothing: !named, elsewhere: model.computer != nil, redirects: model.config.redirects(of: policy)) {
+        return PolicySitesTab(host: model, policy: $policy, takesNothing: !named, elsewhere: model.computer != nil, redirects: { model.config.redirects(of: policy) }) {
             RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com")
         }
     }

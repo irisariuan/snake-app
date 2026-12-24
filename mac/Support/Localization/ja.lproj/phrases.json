@@ -514,7 +514,7 @@
 "This is a Snakey invite. Add it with Paste Snakey Invite in the Add Tunnel menu.": "これは Snakey の招待です。「トンネルを追加」メニューの「Snakey の招待をペースト」で追加してください。",
 "This is not the text of a WireGuard or OpenVPN file: it has neither an [Interface] section nor a remote line.": "これは WireGuard または OpenVPN ファイルのテキストではありません。[Interface] セクションも remote の行もありません。",
 "This may not have been saved. ": "保存されていない可能性があります。",
-"This policy also leads sites elsewhere. Once you say yes, Snake shows the other site under the old site’s name, with its own certificate.": "このポリシーはサイトを別の場所にもつなぎます。許可すると、Snake は別のサイトを元のサイトの名前で、Snake 自身の証明書を使って表示します。",
+"This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.": "このポリシーはサイトを別の場所にもつなぎます。ここのルールが元のサイトを開く場合、Snake は別のサイトを元のサイトの名前で、Snake 自身の証明書を使って表示します。",
 "This policy names no traffic, so these rules count for the connections that no other policy takes.": "このポリシーは対象の通信を指定していないため、これらのルールはほかのどのポリシーも扱わない接続に適用されます。",
 "This profile does not ask for a user name and password, so these can stay empty. ": "このプロファイルではユーザー名とパスワードは不要なので、空のままでかまいません。",
 "This router is not saved, so {0} works alone here. ": "このルーターは保存されていないため、{0}はここでは単独で動作します。",

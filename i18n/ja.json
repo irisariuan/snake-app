@@ -2833,7 +2833,7 @@
   "Only the start is kept.": "先頭部分だけが保持されています。",
   "“{0}” is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes.": "「{0}」をポリシーの最後に追加しました。ほかのどのポリシーも扱わない接続のためのもので、通信の行き先は変わりません。",
   "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name, or the old site in the MITM tab with HTTPS interception on: then Snake gives its own.": "サイト本来のサーバーの代わりに別のサーバーに接続するには、redirect:old.example.com;to:new.example.com と書きます。どちらの側にもアドレスを書けます。アプリは元の名前を使い続けるため、安全なサイトにはその名前の証明書が必要です。または、元のサイトを「MITM」タブに書いて HTTPS の傍受をオンにすると、Snake が自分の証明書を使います。",
-  "This policy also leads sites elsewhere. Once you say yes, Snake shows the other site under the old site’s name, with its own certificate.": "このポリシーはサイトを別の場所にもつなぎます。許可すると、Snake は別のサイトを元のサイトの名前で、Snake 自身の証明書を使って表示します。"
+  "This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.": "このポリシーはサイトを別の場所にもつなぎます。ここのルールが元のサイトを開く場合、Snake は別のサイトを元のサイトの名前で、Snake 自身の証明書を使って表示します。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

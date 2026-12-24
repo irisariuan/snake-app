@@ -856,7 +856,7 @@
 "This phone": "이 휴대전화",
 "This phone can no longer manage it, until you pair again. It also stays on that computer's list of devices: remove it there too.": "다시 페어링할 때까지 이 휴대폰에서 더 이상 관리할 수 없습니다. 해당 컴퓨터의 기기 목록에도 남아 있으니 거기에서도 제거하십시오.",
 "This picture cannot be shown.": "이 이미지는 표시할 수 없습니다.",
-"This policy also leads sites elsewhere. Once you say yes, Snake shows the other site under the old site’s name, with its own certificate.": "이 정책은 사이트를 다른 곳으로 연결하기도 합니다. 허용하면 Snake가 다른 사이트를 이전 사이트의 이름으로, Snake 자체 인증서를 사용해 표시합니다.",
+"This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.": "이 정책은 사이트를 다른 곳으로 연결하기도 합니다. 여기의 규칙이 이전 사이트를 열면 Snake가 다른 사이트를 이전 사이트의 이름으로, Snake 자체 인증서를 사용해 표시합니다.",
 "This policy names no traffic, so these rules count for the connections that no other policy takes.": "이 정책은 트래픽을 지정하지 않으므로 이 규칙은 다른 어떤 정책도 처리하지 않는 연결에 적용됩니다.",
 "This router is saved, but {0} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.": "이 라우터는 저장되어 있지만 {0}은(는) 단독으로 작동합니다. 정책은 “라우터” 탭에서 그렇게 정했거나 라우터를 경유하는 경우에만 라우터를 사용합니다.",
 "This router offers no policy to copy.": "이 라우터는 복사할 정책을 제공하지 않습니다.",

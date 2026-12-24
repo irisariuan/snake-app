@@ -2833,7 +2833,7 @@
   "Only the start is kept.": "只保留了开头部分。",
   "“{0}” is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes.": "“{0}”是新增在策略列表末尾的策略。它用于其他策略都不接管的连接，不会改变任何流量的去向。",
   "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name, or the old site in the MITM tab with HTTPS interception on: then Snake gives its own.": "要连接到另一台服务器而不是网站自己的服务器，请写 redirect:old.example.com;to:new.example.com。两边都可以写地址。App 仍使用旧名称，因此安全网站需要有该名称的证书；或者把旧网站写入 MITM 标签页并开启 HTTPS 拦截，这时由 Snake 提供自己的证书。",
-  "This policy also leads sites elsewhere. Once you say yes, Snake shows the other site under the old site’s name, with its own certificate.": "此策略还会把网站指向别处。您同意后，Snake 会以旧网站的名称显示另一个网站，并使用 Snake 自己的证书。"
+  "This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.": "此策略还会把网站指向别处。如果这里的规则打开了旧网站，Snake 会以它的名称显示另一个网站，并使用 Snake 自己的证书。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

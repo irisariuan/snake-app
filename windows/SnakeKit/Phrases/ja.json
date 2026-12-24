@@ -934,7 +934,7 @@
 "This list has {0} rules, too many to edit here.": "このリストには {0} 件のルールがあり、多すぎるためここでは編集できません。",
 "This may not have been saved. ": "保存されていない可能性があります。",
 "This picture cannot be shown.": "この画像は表示できません。",
-"This policy also leads sites elsewhere. Once you say yes, Snake shows the other site under the old site’s name, with its own certificate.": "このポリシーはサイトを別の場所にもつなぎます。許可すると、Snake は別のサイトを元のサイトの名前で、Snake 自身の証明書を使って表示します。",
+"This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.": "このポリシーはサイトを別の場所にもつなぎます。ここのルールが元のサイトを開く場合、Snake は別のサイトを元のサイトの名前で、Snake 自身の証明書を使って表示します。",
 "This policy names no traffic, so these rules count for the connections that no other policy takes.": "このポリシーは対象の通信を指定していないため、これらのルールはほかのどのポリシーも扱わない接続に適用されます。",
 "This profile asks for a user name and password.": "このプロファイルではユーザー名とパスワードが必要です。",
 "This router has no policies a device may copy.": "このルーターには、デバイスがコピーできるポリシーがありません。",

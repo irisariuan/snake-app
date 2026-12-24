@@ -31,11 +31,6 @@ internal sealed class SitesTab
         if (held)
         {
             var waits = Ui.Stack(8, Ui.Info(InfoBarSeverity.Warning, "", Tr.T("These rules came from elsewhere, such as another of your devices. They are not used here until you say so.")));
-            if (model.Config.Redirects(p) is { Count: > 0 } led)
-            {
-                waits.Children.Add(Ui.Note(Tr.T("This policy also leads sites elsewhere. Once you say yes, Snake shows the other site under the old site’s name, with its own certificate.")));
-                waits.Children.Add(Ui.Note(string.Join("\n", led.Select(l => l.ControlsShown()))));
-            }
             var use = Ui.Button(Tr.T("Use these rules here"), null, () =>
             {
                 held = false;
@@ -44,6 +39,13 @@ internal sealed class SitesTab
             use.IsEnabled = here;
             waits.Children.Add(use);
             View.Children.Add(waits);
+        }
+        if (model.Config.Redirects(p) is { Count: > 0 } led)
+        {
+            View.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", Tr.T("This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.")));
+            // Short: another device may have written them.
+            View.Children.Add(Ui.Note(string.Join("\n", led.Take(20).Select(l => (l.Length > 200 ? l[..200] : l).ControlsShown()))));
+            if (led.Count > 20) View.Children.Add(Ui.Note(Tr.F($"and {led.Count - 20} more")));
         }
         if (!known) View.Children.Add(Editors.Older(false));
         else if (!here) View.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {model.Computer!.Name} itself.")));

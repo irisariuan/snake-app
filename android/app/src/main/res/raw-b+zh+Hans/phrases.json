@@ -856,7 +856,7 @@
 "This phone": "这部手机",
 "This phone can no longer manage it, until you pair again. It also stays on that computer's list of devices: remove it there too.": "重新配对之前，这部手机无法再管理它。它也仍在那台电脑的设备列表中，请在那边一并移除。",
 "This picture cannot be shown.": "无法显示这张图片。",
-"This policy also leads sites elsewhere. Once you say yes, Snake shows the other site under the old site’s name, with its own certificate.": "此策略还会把网站指向别处。您同意后，Snake 会以旧网站的名称显示另一个网站，并使用 Snake 自己的证书。",
+"This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.": "此策略还会把网站指向别处。如果这里的规则打开了旧网站，Snake 会以它的名称显示另一个网站，并使用 Snake 自己的证书。",
 "This policy names no traffic, so these rules count for the connections that no other policy takes.": "此策略没有指定任何流量，因此这些规则对其他策略都不接管的连接有效。",
 "This router is saved, but {0} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.": "此路由器已保存，但{0}单独工作：只有当策略的“路由器”标签页这样设置，或策略设为通过路由器时，该策略才会使用路由器。",
 "This router offers no policy to copy.": "此路由器没有提供可拷贝的策略。",

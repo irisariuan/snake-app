@@ -934,7 +934,7 @@
 "This list has {0} rules, too many to edit here.": "此列表有 {0} 条规则，太多，无法在这里编辑。",
 "This may not have been saved. ": "此项可能未保存。",
 "This picture cannot be shown.": "无法显示这张图片。",
-"This policy also leads sites elsewhere. Once you say yes, Snake shows the other site under the old site’s name, with its own certificate.": "此策略还会把网站指向别处。您同意后，Snake 会以旧网站的名称显示另一个网站，并使用 Snake 自己的证书。",
+"This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.": "此策略还会把网站指向别处。如果这里的规则打开了旧网站，Snake 会以它的名称显示另一个网站，并使用 Snake 自己的证书。",
 "This policy names no traffic, so these rules count for the connections that no other policy takes.": "此策略没有指定任何流量，因此这些规则对其他策略都不接管的连接有效。",
 "This profile asks for a user name and password.": "此配置文件要求用户名和密码。",
 "This router has no policies a device may copy.": "此路由器没有允许设备拷贝的策略。",
