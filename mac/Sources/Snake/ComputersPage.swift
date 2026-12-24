@@ -309,7 +309,7 @@ private struct ComputerPage: View {
         (.profiles, tr("Sets of policies, by network")),
         (.allApps, tr("Settings for every policy")),
         (.tunnels, tr("Add, change and remove its tunnels")),
-        (.router, tr("Working with a snake router")),
+        (.router, tr("Working with my router")),
         (.server, tr("Devices that connect through it")),
         (.activity, tr("The connections of its apps")),
         (.diagnostics, tr("Look up names in DNS, and read Snake’s log there")),

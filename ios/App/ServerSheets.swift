@@ -87,23 +87,23 @@ struct ServerSettingsSheet: View {
                         Text("TCP").tag(true)
                     }
                     Field(tr("Port"), text: $settings.openVPNPort)
-                    Field(tr("Clients’ Network"), text: $settings.openVPNNetwork, prompt: ServerOpenVPN.defaultNetwork)
+                    Field(tr("Devices’ Network"), text: $settings.openVPNNetwork, prompt: ServerOpenVPN.defaultNetwork)
                 } header: {
                     Text("OpenVPN Server")
                 } footer: {
                     if !model.serverConfig.openVPN.clients.isEmpty {
-                        Text("The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.")
+                        Text("The port and UDP or TCP are written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices.")
                     }
                 }
                 if model.server?.wireGuard != nil {
                     Section {
                         Field(tr("Port (UDP)"), text: $settings.wireGuardPort)
-                        Field(tr("Clients’ Network"), text: $settings.wireGuardNetwork, prompt: ServerWireGuard.defaultNetwork)
+                        Field(tr("Devices’ Network"), text: $settings.wireGuardNetwork, prompt: ServerWireGuard.defaultNetwork)
                     } header: {
                         Text("WireGuard Server")
                     } footer: {
                         if !model.serverConfig.wireGuard.clients.isEmpty {
-                            Text("The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.")
+                            Text("The port is written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices.")
                         }
                     }
                 }
@@ -263,7 +263,7 @@ struct ServerPairSheet: View {
                     .frame(maxWidth: .infinity)
             }
         } footer: {
-            Text(tr("On the other device, open Snake, add a snakey tunnel and choose to pair.") + (p.nearby ? tr(" On this network it finds \(model.here) by itself. A phone can scan the code too.") : ""))
+            Text(tr("On the other device, open Snake, add a Snakey tunnel and choose to pair.") + (p.nearby ? tr(" On this network it finds \(model.here) by itself. A phone can scan the code too.") : ""))
         }
         if !p.addresses.isEmpty {
             Section("Or Enter This Address There") {
@@ -637,7 +637,7 @@ struct VPNClientSheet: View {
                 }
             }
             .autocorrectionDisabled()
-            .navigationTitle(vpn == .openVPN ? tr("Add an OpenVPN Client") : tr("Add a WireGuard Client"))
+            .navigationTitle(vpn == .openVPN ? tr("Add an OpenVPN Device") : tr("Add a WireGuard Device"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if made == nil {
@@ -676,7 +676,7 @@ struct VPNClientSheet: View {
         .confirmationDialog("Close without saving the profile?", isPresented: $leaving, titleVisibility: .visible) {
             Button("Close", role: .destructive) { finish() }
         } message: {
-            Text((codeShown ? tr("Close it only if the device has scanned the code. ") : "") + tr("The profile cannot be shown again. You would have to remove the client and add it again."))
+            Text((codeShown ? tr("Close it only if the device has scanned the code. ") : "") + tr("The profile cannot be shown again. You would have to remove the device and add it again."))
         }
     }
 

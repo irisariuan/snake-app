@@ -24,7 +24,7 @@ struct TunnelsView: View {
                 ContentUnavailableView {
                     Label("No Tunnels", systemImage: "lock.shield")
                 } description: {
-                    Text("Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a snakey server by entering the icons it shows. Its keys stay on \(model.here).")
+                    Text("Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a Snakey server by entering the icons it shows. Its keys stay on \(model.here).")
                 } actions: {
                     Button("Import a File") { importing = true }
                     Button("Paste a Configuration") { pasting = true }
@@ -353,7 +353,7 @@ struct TunnelEditor: View {
                     } header: {
                         Text(model.computer?.name ?? tr("This Device"))
                     } footer: {
-                        Text("The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself.")
+                        Text("The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself.")
                     }
                     let offered = tunnel.snakeyProtocols
                     if !offered.isEmpty {

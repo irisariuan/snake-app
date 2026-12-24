@@ -423,7 +423,7 @@ internal fun routersPage(model: AppModel): String = model.page(if (model.there =
 
 /** Why a saved router has no policy to choose. */
 internal fun nothingOffered(model: AppModel, status: Status, r: RouterLink): String =
-    if (status.offered(r) != null) tr("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\".")
+    if (status.offered(r) != null) tr("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\".")
     else tr("This router's policies show here once {0} has been on its network with Snake on, or has reached it through the tunnel to it.", model.here)
 
 /** The words for a place's action, as lists and notes say it. here: the device it is about (AppModel.here). */

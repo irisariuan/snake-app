@@ -68,7 +68,7 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item(Tr.T("Tunnels"), "tunnels", Ui.Glyph.Vpn));
         nav.MenuItems.Add(Item(Tr.T("Profiles"), "profiles", "\uE77B"));
         nav.MenuItems.Add(Item(Tr.T("Routers"), "router", Ui.Glyph.Network));
-        nav.MenuItems.Add(Item(Tr.T("Server"), "server", Ui.Glyph.Server));
+        nav.MenuItems.Add(Item(Tr.T("Snake Server"), "server", Ui.Glyph.Server));
         nav.MenuItems.Add(Item(Tr.T("Computers"), "computers", Ui.Glyph.Computer));
         nav.MenuItems.Add(Item(Tr.T("Activity"), "activity", Ui.Glyph.History));
         nav.MenuItems.Add(Item(Tr.T("Default"), "settings", "\uE713"));
@@ -261,8 +261,8 @@ public sealed class MainWindow : Window
             var connected = model.Config.Mode == Mode.Connected;
             items.Add(new(Tr.T("How this computer works"), Sub:
             [
-                new(Tr.T("Alone (isolated)"), () => _ = FromTray(Tr.T("Could not save"), model.Save(c => c.Mode = Mode.Isolated)), Checked: !connected),
-                new(Tr.T("With my router (connected)"), () => _ = FromTray(Tr.T("Could not save"), model.Save(c => c.Mode = Mode.Connected)), Checked: connected),
+                new(Tr.T("Alone"), () => _ = FromTray(Tr.T("Could not save"), model.Save(c => c.Mode = Mode.Isolated)), Checked: !connected),
+                new(Tr.T("With my router"), () => _ = FromTray(Tr.T("Could not save"), model.Save(c => c.Mode = Mode.Connected)), Checked: connected),
             ]));
         }
         if (model.Loaded && model.Config.Policies.Count > 0)
@@ -350,7 +350,7 @@ public sealed class MainWindow : Window
                     {
                         XamlRoot = Content.XamlRoot, Title = Tr.T("Quit Snake?"),
                         Content = Ui.Stack(12, Ui.Text(Tr.T("Routing is done by the helper, which keeps working without this window. Stop routing too, and this computer's traffic goes out as if Snake were not installed, until you start it again.")
-                            + (serves ? Tr.T(" Devices that use this computer as their server are then cut off.") : "")), never),
+                            + (serves ? Tr.T(" Devices that use this computer as their Snake Server are then cut off.") : "")), never),
                         PrimaryButtonText = Tr.T("Stop routing and quit"), SecondaryButtonText = Tr.T("Just close"), CloseButtonText = Tr.T("Cancel"), DefaultButton = ContentDialogButton.Secondary,
                     };
                     answer = await Ui.InTurn(d);

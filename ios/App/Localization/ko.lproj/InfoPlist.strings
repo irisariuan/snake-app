@@ -1,3 +1,3 @@
 // Written by i18n/phrases.py.
-"NSCameraUsageDescription" = "Snake는 snakey 서버나 컴퓨터와 페어링할 때 표시되는 QR 코드를 스캔합니다.";
-"NSLocalNetworkUsageDescription" = "Snake는 이 네트워크에서 집의 라우터, 페어링을 기다리는 snakey 서버, 관리하는 컴퓨터를 찾습니다.";
+"NSCameraUsageDescription" = "Snake는 Snakey 서버나 컴퓨터와 페어링할 때 표시되는 QR 코드를 스캔합니다.";
+"NSLocalNetworkUsageDescription" = "Snake는 이 네트워크에서 내 라우터, 페어링을 기다리는 Snakey 서버, 관리하는 컴퓨터를 찾습니다.";

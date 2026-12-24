@@ -53,7 +53,7 @@ public sealed class ServerPage : LivePage
     protected override void Build(StackPanel page)
     {
         var settings = Ui.Button(Tr.T("Server settings…"), Ui.Glyph.Edit, () => _ = ServerDialogs.Settings(Model, Root));
-        page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Server"))), settings));
+        page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Snake Server"))), settings));
         settings.IsEnabled = false;
         if (HelperProblem(page)) return;
         if (Model.Status?.Stopped == true)
@@ -65,7 +65,7 @@ public sealed class ServerPage : LivePage
         if (Model.Server is not { } view)
         {
             page.Children.Add(Model.ServerProblem is { } why
-                ? Ui.Info(InfoBarSeverity.Warning, Tr.T("The server is not available"), why)
+                ? Ui.Info(InfoBarSeverity.Warning, Tr.T("The Snake Server is not available"), why)
                 : Ui.Note(Tr.T("Asking the helper…")));
             return;
         }
@@ -103,7 +103,7 @@ public sealed class ServerPage : LivePage
             if (c.Krait && view.Status.KraitRoom is { Length: > 0 } room)
                 card.rows.Children.Add(Ui.Row(Ui.Text(Tr.T("Room at the meeting point")), Ui.Button(Tr.T("Copy"), null, () => Ui.CopyPrivately(room))));
             card.rows.Children.Add(Ui.Note(c.PortsNote(Model.Here) + " " +
-                Tr.T("The server runs while Snake routes, also when its window is closed.")));
+                Tr.T("The Snake Server runs while Snake routes, also when its window is closed.")));
         }
         if (!c.On && c.Devices.Count == 0) return;
 
@@ -152,7 +152,7 @@ public sealed class ServerPage : LivePage
         var card = Part(Tr.F($"Let {vpn.Shown()} apps connect"), vpn == ServerVpn.OpenVpn ? Tr.T("For devices that have an OpenVPN app but not Snake.") : Tr.T("For devices that have a WireGuard app but not Snake."), on, status, read, set);
         page.Children.Add(card.border);
         if (on)
-            card.rows.Children.Add(Ui.Note(Tr.F($"Each client gets a profile of its own for its {vpn.Shown()} app. From outside your home, forward {port} to {Model.Here} on your router.")));
+            card.rows.Children.Add(Ui.Note(Tr.F($"Each device gets a profile of its own for its {vpn.Shown()} app. From outside your home, forward {port} to {Model.Here} on your router.")));
         foreach (var client in c.ClientsOf(vpn))
         {
             var connected = status.Connected.Any(x => x.Name == client.Name);
@@ -161,7 +161,7 @@ public sealed class ServerPage : LivePage
                 Editors.Remove(() => _ = Remove(client.Name, Tr.T("Its profile stops working for good. To let it in again, add it again and give it the new profile."),
                     () => Model.RemoveVpnClient(client)))));
         }
-        if (on) card.rows.Children.Add(Ui.Button(Tr.T("Add a client…"), Ui.Glyph.Add, () => _ = ServerDialogs.AddClient(Model, window, vpn)));
+        if (on) card.rows.Children.Add(Ui.Button(Tr.T("Add a device…"), Ui.Glyph.Add, () => _ = ServerDialogs.AddClient(Model, window, vpn)));
     }
 
     private void ServingPart(StackPanel page, ServerView view, ServerConfig c)

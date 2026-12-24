@@ -101,7 +101,7 @@ internal fun ServerPage(computers: ComputersModel, there: ComputerModel, snackba
     var removing by remember { mutableStateOf<Removing?>(null) }
     // A profile that is not saved yet, and whose page is gone: it exists nowhere else.
     LaunchedEffect(newClient) { newClient?.let { computers.open(ComputerPlace.Client(computer.id, it.vpn)) } }
-    EditorPage(tr("Server on {0}", computer.name), snackbar, canSave = false, onSave = null, onBack = onBack) {
+    EditorPage(tr("Snake Server on {0}", computer.name), snackbar, canSave = false, onSave = null, onBack = onBack) {
         val view = server
         val why = problem
         when {
@@ -141,7 +141,7 @@ private fun Parts(computers: ComputersModel, there: ComputerModel, view: ServerV
     FilledTonalButton(onClick = ::settings, enabled = usable, modifier = Modifier.padding(top = 4.dp)) { Text(tr("Server settings")) }
 
     SectionTitle(tr("Snakey server"))
-    Flag(tr("Let devices connect to {0}", here), c.on, tr("the snakey server")) { s, on -> s.copy(on = on) }
+    Flag(tr("Let devices connect to {0}", here), c.on, tr("the Snakey server")) { s, on -> s.copy(on = on) }
     if (c.on) {
         PartState(view.status, c.on)
         Line(
@@ -158,7 +158,7 @@ private fun Parts(computers: ComputersModel, there: ComputerModel, view: ServerV
     }
     Note(
         if (c.on) {
-            c.portsNote(here) + " " + tr("The server runs while Snake routes there.")
+            c.portsNote(here) + " " + tr("The Snake Server runs while Snake routes there.")
         } else {
             tr("Devices with Snake connect to {0} from anywhere, and their connections go through its policies.", here)
         },
@@ -234,11 +234,11 @@ private fun Parts(computers: ComputersModel, there: ComputerModel, view: ServerV
             }
         }
         if (on) {
-            FilledTonalButton(onClick = { computers.open(ComputerPlace.Client(id, vpn)) }, enabled = usable, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Add a client")) }
+            FilledTonalButton(onClick = { computers.open(ComputerPlace.Client(id, vpn)) }, enabled = usable, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Add a device")) }
         }
         Note(
             if (on) {
-                tr("Each client gets a profile of its own for its {0} app. From outside your home, forward {1} to {2} on your router.", vpn.title, c.portText(vpn), here)
+                tr("Each device gets a profile of its own for its {0} app. From outside your home, forward {1} to {2} on your router.", vpn.title, c.portText(vpn), here)
             } else {
                 tr("For devices that have {0} app but not Snake.", if (vpn == ServerVpn.OPENVPN) tr("an OpenVPN") else tr("a WireGuard"))
             },
@@ -339,17 +339,17 @@ internal fun ServerSettingsPage(model: AppModel, there: ComputerModel, place: Co
         SectionTitle(tr("OpenVPN server"))
         Choice(listOf(false to "UDP", true to "TCP"), s.openVpnTcp, Modifier.padding(horizontal = 16.dp)) { s = s.copy(openVpnTcp = it) }
         PortField(tr("Port"), s.openVpnPort) { s = s.copy(openVpnPort = it) }
-        Field(tr("Clients' network"), s.openVpnNetwork, ServerConfig.OPENVPN_NETWORK) { s = s.copy(openVpnNetwork = it) }
+        Field(tr("Devices' network"), s.openVpnNetwork, ServerConfig.OPENVPN_NETWORK) { s = s.copy(openVpnNetwork = it) }
         if (server?.config?.openVpnClients?.isNotEmpty() == true) {
-            Note(tr("The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients."))
+            Note(tr("The port and UDP or TCP are written into each device's profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices."))
         }
 
         if (server?.wireGuard != null) {
             SectionTitle(tr("WireGuard server"))
             PortField(tr("Port (UDP)"), s.wireGuardPort) { s = s.copy(wireGuardPort = it) }
-            Field(tr("Clients' network"), s.wireGuardNetwork, ServerConfig.WIREGUARD_NETWORK) { s = s.copy(wireGuardNetwork = it) }
+            Field(tr("Devices' network"), s.wireGuardNetwork, ServerConfig.WIREGUARD_NETWORK) { s = s.copy(wireGuardNetwork = it) }
             if (server?.config?.wireGuardClients?.isNotEmpty() == true) {
-                Note(tr("The port is written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients."))
+                Note(tr("The port is written into each device's profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices."))
             }
         }
         // Again beside the last fields: the top of the page is off the screen there.
@@ -412,7 +412,7 @@ internal fun ServerPairPage(computers: ComputersModel, there: ComputerModel, sna
                 Waiting(tr("Waiting for a device\u2026"))
                 if (p.qr.isNotEmpty()) QrCode(p.qr, tr("QR code with the address of {0}", here), 200.dp)
                 Note(
-                    tr("On the other device, open Snake, add a snakey tunnel and choose to pair.") +
+                    tr("On the other device, open Snake, add a Snakey tunnel and choose to pair.") +
                         if (p.nearby) tr(" On this network it finds {0} by itself. A phone can scan the code too.", here) else "",
                 )
                 if (p.addresses.isNotEmpty()) {
@@ -615,7 +615,7 @@ internal fun VpnClientPage(model: AppModel, there: ComputerModel, asked: ServerV
         }
     }
 
-    EditorPage(if (vpn == ServerVpn.OPENVPN) tr("Add an OpenVPN client") else tr("Add a WireGuard client"), snackbar, canSave = false, onSave = null, onBack = ::leave) {
+    EditorPage(if (vpn == ServerVpn.OPENVPN) tr("Add an OpenVPN device") else tr("Add a WireGuard device"), snackbar, canSave = false, onSave = null, onBack = ::leave) {
         if (made != null) {
             Text(tr("\u201c{0}\u201d was added.", made.name), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
             Button(onClick = { saver.launch(made.fileName) }) { Text(if (new?.saved == true) tr("Save again") else tr("Save profile")) }
@@ -645,14 +645,14 @@ internal fun VpnClientPage(model: AppModel, there: ComputerModel, asked: ServerV
             Button(
                 onClick = { model.computers.addClient(there, vpn, name.trim(), host.trim()) },
                 enabled = !working && name.isNotBlank() && host.isNotBlank() && problem == null,
-            ) { Text(if (working) tr("Adding\u2026") else tr("Add client")) }
+            ) { Text(if (working) tr("Adding\u2026") else tr("Add device")) }
         }
     }
     if (leaving) {
         Confirm(
             tr("Close without saving the profile?"),
             (if (codeShown) tr("Close it only if the device has scanned the code. ") else "") +
-                tr("The profile cannot be shown again. You would have to remove the client and add it again."),
+                tr("The profile cannot be shown again. You would have to remove the device and add it again."),
             tr("Close"), { leaving = false }, ::finish,
         )
     }

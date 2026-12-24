@@ -74,6 +74,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             .padding(horizontal = 16.dp)
             .padding(bottom = 24.dp),
     ) {
+        SectionTitle(tr("Snake Client"))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -89,7 +90,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
                 onCheckedChange = { if (it) model.save(config.copy(mode = MODE_CONNECTED)) { ok -> if (ok) model.checkHome() } },
                 shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
                 modifier = Modifier.weight(1f),
-            ) { Text(tr("With a snake router")) }
+            ) { Text(tr("With my router")) }
         }
         Note(
             if (connected) {
@@ -120,8 +121,8 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
                             else -> tr("The router cannot be told which policy a connection follows.")
                         }
 
-                        home.state == "found" -> tr("A snake router is here") to tr("It is not one of your saved routers.")
-                        else -> tr("Away from home") to capital(home.error).ifEmpty { tr("No snake router on this network.") }
+                        home.state == "found" -> tr("A Snake router is here") to tr("It is not one of your saved routers.")
+                        else -> tr("Away from home") to capital(home.error).ifEmpty { tr("No Snake router on this network.") }
                     },
                 )
                 if (home.router.isNotEmpty()) add(tr("Router") to listOf(home.router, home.version).filter { it.isNotEmpty() }.joinToString(" · "))
@@ -148,7 +149,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
         }
         if (home.state == "home" && config.savedRouter(home.key) != null) CopyPolicies(model, copyAtOnce)
         if (home.state == "found") {
-            Note(tr("Compare the fingerprint with the one the router shows in its policy editor (\"Offer to the snake app on devices\") before you use it."))
+            Note(tr("Compare the fingerprint with the one the router shows in its policy editor (\"Offer to the Snake App on devices\") before you use it."))
         }
 
         if (home.policies.isNotEmpty()) {

@@ -1,6 +1,6 @@
 # Snake for iPhone and iPad
 
-The iPhone version of the Snake client: the same policies and tunnels as
+The Snake App for the iPhone, as a Snake Client: the same policies and tunnels as
 the Mac app, with iOS 26's design (standard SwiftUI components, so the
 tab bar and navigation bars are Liquid Glass and the lists stay plain
 content).

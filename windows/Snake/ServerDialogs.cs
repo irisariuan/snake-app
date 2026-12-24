@@ -117,16 +117,16 @@ public static class ServerDialogs
             Ui.Heading(Tr.T("OpenVPN server")),
             over,
             Box(Tr.T("Port"), s.OpenVpnPort, "", v => s.OpenVpnPort = v),
-            Box(Tr.T("Clients' network"), s.OpenVpnNetwork, ServerOpenVpn.DefaultNetwork, v => s.OpenVpnNetwork = v));
+            Box(Tr.T("Devices' network"), s.OpenVpnNetwork, ServerOpenVpn.DefaultNetwork, v => s.OpenVpnNetwork = v));
         if (model.ServerSetup.OpenVpn.Clients.Count > 0)
-            form.Children.Add(Ui.Note(Tr.T("The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.")));
+            form.Children.Add(Ui.Note(Tr.T("The port and UDP or TCP are written into each device's profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices.")));
         if (model.Server?.WireGuard is not null)
         {
             form.Children.Add(Ui.Heading(Tr.T("WireGuard server")));
             form.Children.Add(Box(Tr.T("Port (UDP)"), s.WireGuardPort, "", v => s.WireGuardPort = v));
-            form.Children.Add(Box(Tr.T("Clients' network"), s.WireGuardNetwork, ServerWireGuard.DefaultNetwork, v => s.WireGuardNetwork = v));
+            form.Children.Add(Box(Tr.T("Devices' network"), s.WireGuardNetwork, ServerWireGuard.DefaultNetwork, v => s.WireGuardNetwork = v));
             if (model.ServerSetup.WireGuard.Clients.Count > 0)
-                form.Children.Add(Ui.Note(Tr.T("The port is written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.")));
+                form.Children.Add(Ui.Note(Tr.T("The port is written into each device's profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices.")));
         }
 
         var dialog = Editors.Dialog(root, model.Computer is null ? Tr.T("Server settings") : Tr.F($"Server settings of {model.Here}"), form);
@@ -237,7 +237,7 @@ public static class ServerDialogs
                         body.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Older version"), Tr.T("A device with an older version tried to connect. To compare icons with it, start again.")));
                         body.Children.Add(Ui.Button(Tr.T("Start again"), null, Start));
                     }
-                    var says = Ui.Stack(10, Busy(Tr.T("Waiting for a device…")), Ui.Text(toManage ? Tr.T("On the other device, open Snake, go to Computers and choose Add a computer.") : Tr.T("On the other device, open Snake, add a snakey tunnel and choose to pair.")));
+                    var says = Ui.Stack(10, Busy(Tr.T("Waiting for a device…")), Ui.Text(toManage ? Tr.T("On the other device, open Snake, go to Computers and choose Add a computer.") : Tr.T("On the other device, open Snake, add a Snakey tunnel and choose to pair.")));
                     if (pairing.Nearby) says.Children.Add(Ui.Note(Tr.F($"On this network it finds {model.Here} by itself. A phone can scan the code too.")));
                     body.Children.Add(string.IsNullOrEmpty(pairing.Qr) ? says : Ui.Lead(QrCode(pairing.Qr, Tr.F($"QR code with the address of {model.Here}")), says));
                     if (pairing.Addresses.Count > 0)
@@ -526,7 +526,7 @@ public static class ServerDialogs
         body.Children.Add(name);
         body.Children.Add(host);
         body.Children.Add(Ui.Note(Tr.F($"The name or address the device reaches {model.Here} at. It is written into the profile.")));
-        var dialog = Editors.Dialog(window.Content.XamlRoot, vpn == ServerVpn.OpenVpn ? Tr.T("Add an OpenVPN client") : Tr.T("Add a WireGuard client"), Ui.Stack(12, problem, body));
+        var dialog = Editors.Dialog(window.Content.XamlRoot, vpn == ServerVpn.OpenVpn ? Tr.T("Add an OpenVPN device") : Tr.T("Add a WireGuard device"), Ui.Stack(12, problem, body));
         dialog.PrimaryButtonText = Tr.T("Add");
 
         void Check()
@@ -544,10 +544,10 @@ public static class ServerDialogs
         {
             if (working)
             {
-                Say(problem, Tr.T("Wait a moment"), Tr.T("The client is being added. Its profile is given out only once."));
+                Say(problem, Tr.T("Wait a moment"), Tr.T("The device is being added. Its profile is given out only once."));
                 return;
             }
-            Say(problem, Tr.T("The profile is not saved"), Tr.T("It cannot be shown again. Without it you would have to remove the client and add it again."));
+            Say(problem, Tr.T("The profile is not saved"), Tr.T("It cannot be shown again. Without it you would have to remove the device and add it again."));
             if (discard is not null) return;
             discard = Ui.Button(Tr.T("Close without saving"), null, () =>
             {
@@ -575,8 +575,8 @@ public static class ServerDialogs
                 await model.RefreshServer();
                 var there = now?.Config?.ClientsOf(vpn).Any(c => c.Name == Trimmed(name));
                 model.ProfileUnsaved = false;
-                if (there == true) Say(problem, Tr.T("The profile was lost"), Tr.T("The client was added, but its profile did not arrive. Remove the client and add it again."));
-                else if (now is null) Say(problem, Tr.T("The profile did not arrive"), model.Said(e) + Tr.T("\n\nThe client may have been added all the same. If it is on the list, remove it and add it again."));
+                if (there == true) Say(problem, Tr.T("The profile was lost"), Tr.T("The device was added, but its profile did not arrive. Remove the device and add it again."));
+                else if (now is null) Say(problem, Tr.T("The profile did not arrive"), model.Said(e) + Tr.T("\n\nThe device may have been added all the same. If it is on the list, remove it and add it again."));
                 else Say(problem, Tr.T("Not added"), model.Said(e));
                 name.IsEnabled = host.IsEnabled = dialog.IsPrimaryButtonEnabled = true;
                 return;

@@ -5,11 +5,16 @@ devices. Each app is a thin layer over one shared routing core (the
 `snaked` helper, kept in its own repository); this repository holds the
 per-platform apps.
 
+The Snake App has two modes, which can be on together: as a **Snake
+Client** it routes its own device's traffic, as a **Snake Server** (on
+computers) it lets other devices connect to it. Both support Snakey. The
+names used here and in the apps are in [GLOSSARY.md](GLOSSARY.md).
+
 | Platform | Folder | State |
 | --- | --- | --- |
-| Mac (macOS 26 or later) | `mac/` | first version: policies, tunnels, router (connected mode), activity, helper install |
+| Mac (macOS 26 or later) | `mac/` | first version: policies, tunnels, saved routers, activity, helper install |
 | iPhone | | waits for a paid Apple developer account (Network Extension) |
-| Android (12 or later) | `android/` | first version: policies with per-app routing, WireGuard, OpenVPN and snakey tunnels, router (connected mode), activity |
+| Android (12 or later) | `android/` | first version: policies with per-app routing, WireGuard, OpenVPN and Snakey tunnels, saved routers, activity |
 | Windows (10 version 2004 or later, 11) | `windows/` | first version: the same pages as the Mac app, helper service install |
 | Linux | | not started |
 
@@ -46,14 +51,14 @@ helper's OpenVPN server; its licence goes in
 `scripts/build-mac-helper.sh` makes them; the Helper page then installs
 it (macOS asks for an administrator password).
 
-The Server page makes the Mac, or the Windows computer, a server for
-other devices, as a router is: a snakey server (pair a device by icons),
+The Snake Server page makes the Mac, or the Windows computer, a Snake
+Server, as a router is: a Snakey server (pair a device by icons),
 gateway mode for devices without an app, and an OpenVPN and a WireGuard
 server that hand out profiles.
 
 The Computers page (Mac and Windows; Settings > Computers on the iPhone,
 Router > Computers on Android) manages Snake on other computers of the
-same network, after pairing by icons: their Server page, pause, policies,
+same network, after pairing by icons: their Snake Server page, pause, policies,
 profiles, tunnels, routers and activity, as on the computer itself. On a
 computer it also says which devices may manage it; a phone only manages
 others. A paired device may do almost everything there, so it can also
@@ -75,15 +80,15 @@ it was revoked. With iCloud Private Relay, Snake does not see Safari's
 connections. Most Android apps accept only the authorities that come with
 Android, whatever the person installs.
 
-### Connected mode
+### Working with a router
 
-The Router page switches between working alone and working with a snake
+The Routers page says how the Snake Client works: alone, or with your
 router. With a router, on the home network the router carries the
 traffic and the Mac only tells it which of the router's offered policies
 a connection follows; away from home the Mac uses its own tunnels. The
 router never gives its tunnel keys to the Mac. Pairing is one click: the
-page shows the key fingerprint of the snake router it found, and
-"Use This Router as Home" saves that key.
+page shows the key fingerprint of the Snake router it found, and
+"Save This Router…" saves that key.
 
 ## Rules that depend on what is open
 
@@ -325,7 +330,7 @@ routing core is the same Go code as on the Mac, built as a library
   those start. Every program in between is a step, a shell too. Phones
   cannot see which program started another. Needs snake-core PR 214.
 - "Copy this router's policies" (Router page, on a saved router's
-  network) needs a router whose snake version offers its policies to
+  network) needs a router whose Snake version offers its policies to
   the app.
 - Android itself owns the whole-device kill switch: Settings > Network >
   VPN > snake > "Always-on VPN" and "Block connections without VPN". The
@@ -335,7 +340,7 @@ routing core is the same Go code as on the Mac, built as a library
   the core; `build-android.sh` builds what it needs (OpenSSL, LZ4) for
   Android the first time, which takes a few minutes.
 - Snakey tunnels come from a server's invite (Tunnels > Add tunnel >
-  From a snakey invite). The tunnel's page shows the pin and the Mamba
+  From a Snakey invite). The tunnel's page shows the pin and the Mamba
   key to give the server's owner, and lets you pick the protocol
   (Automatic, Mamba, Viper or Boa) and, for Mamba, kernel UDP offload
   (on by default; off writes `"no_offload": true`, needs snake-core

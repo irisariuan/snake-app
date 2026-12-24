@@ -70,7 +70,7 @@ NOT_TEXTS = {
     "\n**.video.example # streaming\n=example.org\nexa mple.com", "Cascadia Mono, Consolas", "ddd HH:mm",
     "%.1f s", "%.1f GB", "%.1f MB", "%.0f KB", "folder arrow", "Library/Application Support/Snake",
     'do shell script "{0}" with administrator privileges', "Snake on this Mac", "Change Snake on another computer",
-    "Add a client", "Pair with a computer", "Save Default settings", "Sync policies", "Office Files", "Hand the certificate to Safari", "Snake tunnels in iCloud", ", such as ", "routing is stopped",
+    "Add a device", "Pair with a computer", "Save Default settings", "Sync policies", "Office Files", "Hand the certificate to Safari", "Snake tunnels in iCloud", ", such as ", "routing is stopped",
     "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC",
     "settings changed meanwhile",  # looked for in an answer
     "start: {0} (not told: another switch followed)", "DNS over TLS", "DNS over HTTPS",

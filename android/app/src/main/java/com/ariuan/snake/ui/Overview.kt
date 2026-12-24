@@ -256,7 +256,7 @@ private fun stateLine(status: Status, config: Config, routing: Boolean): String 
     !routing -> tr("Traffic goes out as usual.")
     config.mode != MODE_CONNECTED -> tr("Working alone, with this device's own tunnels.")
     status.home.state == "home" -> tr("At home: the router carries the traffic.")
-    status.home.state == "found" -> tr("A snake router is here, but it is not your home router.")
+    status.home.state == "found" -> tr("A Snake router is here, but it is not one of your saved routers.")
     else -> tr("Away from home: using this device's own tunnels.")
 }
 

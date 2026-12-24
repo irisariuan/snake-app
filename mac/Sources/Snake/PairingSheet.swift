@@ -164,7 +164,7 @@ struct SnakeyPairSheet: View {
         } footer: {
             Text(toManage
                 ? tr("On the other computer, first open Computers in Snake, switch on Let Other Devices Manage and choose Pair a Device. On Linux: “snake control on”, then “snake control pair”.")
-                : tr("On the server, start pairing first: “Pair a device” on the router’s snakey server, or “snakey device pair” on a computer."))
+                : tr("On the server, start pairing first: “Pair a device” on the router’s Snakey server, or “snakey device pair” on a computer."))
         }
         Section {
             HStack {
