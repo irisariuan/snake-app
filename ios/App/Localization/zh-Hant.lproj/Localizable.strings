@@ -188,6 +188,7 @@
 "Download" = "下載";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "每個方案都單獨記錄各策略的開關：切換方案也會切換下面的策略。所有方案的編號順序相同。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "每個方案都單獨記錄各策略的開關：切換方案也會切換策略。策略列表中的開關更改的是當前執行的方案。";
+"Earlier List" = "先前的清單";
 "Edit" = "編輯";
 "Edit Again" = "再次編輯";
 "Edit Computer" = "編輯電腦";
@@ -239,6 +240,7 @@
 "Group" = "群組";
 "HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS 攔截";
+"HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception." = "HTTPS 攔截已關閉，因此這些規則尚未生效。請在「HTTPS 攔截」中開啟它。";
 "Hidden" = "已隱藏";
 "If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "如果開啟的不是 Safari 而是其他瀏覽器，請改為透過電子郵件將描述檔分享給自己，然後在「郵件」中打開它。";
 "Import a File" = "匯入檔案";
@@ -300,6 +302,7 @@
 "Look for a text in what apps send and sites answer, and record, block or replace it." = "在 App 傳送和網站回應的內容中尋找文字，並將其記錄、阻擋或取代。";
 "Look up a name in DNS, and read what Snake did lately." = "在 DNS 中查詢網域名稱，並查看 Snake 最近做了什麼。";
 "Looking on this network…" = "正在此網路中尋找…";
+"MITM" = "MITM";
 "Made Your Own" = "已變為你自己的";
 "Make It Your Own…" = "變為我自己的…";
 "Make a New Certificate" = "產生新憑證";
@@ -315,6 +318,7 @@
 "Move Down" = "下移";
 "Move To" = "移到";
 "Move Up" = "上移";
+"Move into Policies" = "移入策略";
 "Must Come Out In" = "出口必須在";
 "My Routers" = "我的路由器";
 "My Tunnels" = "我的通道";
@@ -380,8 +384,8 @@
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$lld上終點為此路由器（其 VPN 伺服器）的一個通道。設為經由此路由器的策略會在%2$lld外出時透過它傳送流量，再由路由器自己的策略進行路由。";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "每行一個，也可帶路徑：example.com/shop。留空：所有被攔截的網站。規則不會把網站加入攔截範圍。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
-"Only Sites Whose Name Can Be Hidden" = "僅限可隱藏網域名稱的網站";
 "Only on This Device" = "僅在此裝置上";
+"Open All Listed Sites" = "開啟所有列出的網站";
 "Open Snake to do this." = "請打開 Snake 進行此操作。";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "請在裝置的 %1$@ App 中打開該檔案。它包含裝置的金鑰，請私下傳送，用完後刪除。Snake 不保留副本，請立即儲存。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "請在裝置的 %1$lld App 中打開該檔案。它包含裝置的金鑰，請私下傳送，用完後刪除。Snake 不保留副本，請立即儲存。";
@@ -423,6 +427,7 @@
 "Policies of %@" = "%1$@的策略";
 "Policies of %lld" = "%1$lld的策略";
 "Policies that name these follow their kill switch at home: blocked when it is on, sent out without a tunnel when it is off." = "使用這些名稱的策略在家時遵循各自的斷網保護：開啟時阻擋，關閉時不經通道發出。";
+"Policies with Rules" = "有規則的策略";
 "Policy" = "策略";
 "Policy's Tunnels" = "策略的通道";
 "Port" = "連接埠";
@@ -518,6 +523,7 @@
 "Site" = "網站";
 "Site, address, policy or DNS" = "網站、位址、策略或 DNS";
 "Sites" = "網站";
+"Sites to Intercept" = "要攔截的網站";
 "Snake Client" = "Snake 用戶端";
 "Snake Is Not Answering" = "Snake 沒有回應";
 "Snake Is Off" = "Snake 已關閉";
@@ -531,7 +537,7 @@
 "Snake did not stay off." = "Snake 沒能保持關閉。";
 "Snake did not stay on." = "Snake 沒能保持開啟。";
 "Snake follows your policies again." = "Snake 重新遵循你的策略。";
-"Snake hides the site’s name from the network (ECH) where the site can do that. Other sites are then left alone." = "在網站支援的情況下，Snake 會對網路隱藏網站的網域名稱（ECH）。開啟後，其他網站不作處理。";
+"Snake hides the site’s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened." = "在網站支援的情況下，Snake 會對網路隱藏網站的網域名稱（ECH），即使 App 沒有這樣做。關閉後，網域名稱會依 App 傳送的原樣傳送。這不會改變開啟哪些網站。";
 "Snake is already off." = "Snake 已經關閉。";
 "Snake is already on." = "Snake 已經開啟。";
 "Snake is off." = "Snake 已關閉。";
@@ -576,6 +582,7 @@
 "Test a Connection" = "測試連線";
 "Text to Look For" = "要尋找的文字";
 "The Fastest" = "最快的通道";
+"The MITM tab of a policy says which sites are opened." = "策略的 MITM 分頁決定開啟哪些網站。";
 "The Router's Tunnels Here" = "路由器的通道在這裡對應";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "執行策略的 Snake 版本較舊，不會保留此設定。請先更新它。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "執行策略的 Snake 版本較舊：開啟此項後，私人網路仍在通道之外，已儲存的規則也仍然生效。更新它即可改變這一點。";
@@ -617,6 +624,8 @@
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "匯入時的通道設定。它包含此通道的金鑰。儲存時核心會檢查它。";
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "此策略的流量透過通道時，這些設定會生效，與路由器的防洩漏相同。繼承：遵循資料夾設定，否則遵循「預設」頁面。";
+"These rules can be changed only on %@ itself." = "這些規則只能在%1$@本機上更改。";
+"These rules can be changed only on %lld itself." = "這些規則只能在%1$lld本機上更改。";
 "They Differ" = "不一致";
 "They Match" = "一致";
 "They match here. Waiting for the %@’s side…" = "這邊一致。正在等待%1$@那邊…";
@@ -671,9 +680,11 @@
 "Unencrypted" = "不加密";
 "Until I Resume" = "直到我手動恢復";
 "Until Resumed" = "直到手動恢復";
+"Upgrade Connections to ECH" = "將連線升級為 ECH";
 "Use First" = "優先使用";
 "Use My Tunnels Below" = "使用下面的「我的通道」";
 "Use Now" = "立即使用";
+"Use These Rules Here" = "在此使用這些規則";
 "Use in a Policy" = "在策略中使用";
 "Used by" = "使用者";
 "Used by policies that choose no tunnels of their own." = "用於沒有自行選擇通道的策略。";

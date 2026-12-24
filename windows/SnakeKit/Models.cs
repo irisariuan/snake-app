@@ -246,6 +246,12 @@ public sealed class Policy
     [JsonPropertyName("selection")] public string? Selection { get; set; }
     /// The country its tunnels must come out in, a code of two letters; null: any.
     [JsonPropertyName("expected_country")] public string? Country { get; set; }
+    /// The rules of its MITM tab: what Snake opens of the connections it
+    /// takes while HTTPS interception is on. Sent also when it is empty:
+    /// without the field the helper keeps the rules.
+    [JsonPropertyName("mitm")] public List<string> Mitm { get; set => field = value ?? []; } = [];
+    /// Those came from elsewhere: not used until the person says so.
+    [JsonPropertyName("mitm_held")] public bool? MitmHeld { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     /// Blocked connections stay silent.

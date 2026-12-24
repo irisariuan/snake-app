@@ -79,7 +79,11 @@ extension SyncRound {
             f["id"] = .int(Int64(id))
             if f["enabled"] == nil { f["enabled"] = .bool(false) }
             if f["name"] == nil { f["name"] = .string("") }
-            let p = try read(f, Policy.self)
+            f["mitm_held"] = nil
+            var p = try read(f, Policy.self)
+            // What it opens here now changes only when the person says so.
+            let old = f.text("uid").flatMap { before[$0] }
+            if !p.mitm.isEmpty, old.map({ $0.mitmHeld == true || p.opensMore(than: $0) }) ?? true { p.mitmHeld = true }
             if id == next { next += 1 }
             return p
         }[...]

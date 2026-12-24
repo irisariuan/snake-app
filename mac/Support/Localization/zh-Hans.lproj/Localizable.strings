@@ -203,6 +203,7 @@
 "Double-click a profile to choose its policies and routers. A policy can be in several profiles." = "双击方案即可选择其策略和路由器。一个策略可以属于多个方案。";
 "Download" = "下载";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "每个方案都单独记录各策略的开关：切换方案也会切换策略。策略列表中的开关更改的是当前运行的方案。";
+"Earlier List" = "以前的列表";
 "Edit Again" = "再次编辑";
 "Edit Computer" = "编辑电脑";
 "Edit…" = "编辑…";
@@ -258,6 +259,7 @@
 "Getting ready…" = "正在准备…";
 "Group" = "分组";
 "HTTPS" = "HTTPS";
+"HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception." = "HTTPS 拦截已关闭，因此这些规则尚未生效。请在“HTTPS 拦截”中打开它。";
 "Helper" = "辅助程序";
 "Helper Not Running" = "辅助程序未运行";
 "Helper Version" = "辅助程序版本";
@@ -325,6 +327,7 @@
 "Look Up a Name" = "查询域名";
 "Look for a Newer Snake Every Day" = "每天检查是否有新版 Snake";
 "Look for a text in what apps send and sites answer, and record, block or replace it." = "在 App 发送和网站应答的内容中查找文本，并将其记录、阻止或替换。";
+"MITM" = "MITM";
 "Made Your Own" = "已变为你自己的";
 "Make It Your Own…" = "变为我自己的…";
 "Make a New Certificate" = "生成新证书";
@@ -342,6 +345,7 @@
 "More" = "更多";
 "Move Down" = "下移";
 "Move Up" = "上移";
+"Move into Policies" = "移入策略";
 "Must Come Out In" = "出口必须在";
 "My Routers" = "我的路由器";
 "My Tunnels" = "我的隧道";
@@ -407,9 +411,9 @@
 "One of the Router's Policies" = "路由器的某个策略";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "每行一个，也可带路径：example.com/shop。留空：所有被拦截的网站。规则不会把网站加入拦截范围。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一条规则，与策略中相同：example.com 表示网站及其子域名，asn:13335 表示一个网络，cidr:203.0.113.0/24 或直接写地址表示地址段，# 表示注释。";
-"Only Sites Whose Name Can Be Hidden" = "仅限可隐藏域名的网站";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "仅限你在这里配对的设备，且仅限同一网络。它们几乎可以做你在这里能做的一切：查看你的活动和隧道密钥，并更改所有设置。它们不能停止辅助程序，也不能选择谁来管理这台 Mac。按住 Control 键点按设备即可移除。";
 "Only on This Device" = "仅在此设备上";
+"Open All Listed Sites" = "打开所有列出的网站";
 "Open Snake" = "打开 Snake";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "请在设备的 %1$@ App 中打开该文件。它包含设备的密钥，请私下传送，用完后删除。Snake 不保留副本，请立即保存。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "请在设备的 %1$lld App 中打开该文件。它包含设备的密钥，请私下传送，用完后删除。Snake 不保留副本，请立即保存。";
@@ -456,6 +460,7 @@
 "Policies of %@" = "%1$@的策略";
 "Policies of %lld" = "%1$lld的策略";
 "Policies that name these follow their kill switch here: blocked when it is on, sent out without a tunnel when it is off." = "使用这些名称的策略在这里遵循各自的断网保护：开启时拦截，关闭时不经隧道发出。";
+"Policies with Rules" = "有规则的策略";
 "Policy" = "策略";
 "Port" = "端口";
 "Port (UDP)" = "端口（UDP）";
@@ -561,13 +566,14 @@
 "Site" = "网站";
 "Sites" = "网站";
 "Sites and Addresses" = "网站和地址";
+"Sites to Intercept" = "要拦截的网站";
 "Snake Client" = "Snake 客户端";
 "Snake Is Off" = "Snake 已关闭";
 "Snake Server Not Available" = "Snake 服务器不可用";
 "Snake Version" = "Snake 版本";
 "Snake asks GitHub which code is the newest. GitHub sees your address and the version you have. Nothing is downloaded or installed." = "Snake 会向 GitHub 询问最新的代码。GitHub 会看到你的地址和你所用的版本。不会下载或安装任何内容。";
 "Snake follows your policies again." = "Snake 重新遵循你的策略。";
-"Snake hides the site’s name from the network (ECH) where the site can do that. Other sites are then left alone." = "在网站支持的情况下，Snake 会对网络隐藏网站的域名（ECH）。开启后，其他网站不作处理。";
+"Snake hides the site’s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened." = "在网站支持的情况下，Snake 会对网络隐藏网站的域名（ECH），即使应用没有这样做。关闭后，域名按应用发送的原样传送。这不会改变打开哪些网站。";
 "Snake is already off." = "Snake 已经关闭。";
 "Snake is already on." = "Snake 已经开启。";
 "Snake is off, so no device can manage this Mac." = "Snake 已关闭，因此没有设备可以管理这台 Mac。";
@@ -604,6 +610,7 @@
 "Test a Connection" = "测试连接";
 "Text to Look For" = "要查找的文本";
 "The Fastest" = "最快的隧道";
+"The MITM tab of a policy says which sites are opened." = "策略的 MITM 标签页决定打开哪些网站。";
 "The Router's Tunnels Here" = "路由器的隧道在这里对应";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "运行策略的 Snake 版本较旧，不会保留此设置。请先更新它。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "运行策略的 Snake 版本较旧：开启此项后，专用网络仍在隧道之外，已保存的规则也仍然生效。更新它即可改变这一点。";
@@ -652,6 +659,8 @@
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$@上。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$lld上。";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says." = "流量通过隧道时，这些设置保护此策略的 App（策略未指定则为所有 App），就像路由器的防泄漏保护策略中的设备一样。继承：遵循文件夹设置，否则遵循“默认”页面。";
+"These rules can be changed only on %@ itself." = "这些规则只能在%1$@本机上更改。";
+"These rules can be changed only on %lld itself." = "这些规则只能在%1$lld本机上更改。";
 "They Differ" = "不一致";
 "They Match" = "一致";
 "They match here. Waiting for the %@’s side…" = "这边一致。正在等待%1$@那边…";
@@ -716,9 +725,11 @@
 "Update Helper…" = "更新辅助程序…";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "请更新那里的 Snake，以便从这台 Mac 更改其策略和隧道并查看其活动。";
 "Updates" = "更新";
+"Upgrade Connections to ECH" = "将连接升级为 ECH";
 "Use First" = "优先使用";
 "Use My Tunnels Below" = "使用下面的“我的隧道”";
 "Use Now" = "立即使用";
+"Use These Rules Here" = "在此使用这些规则";
 "Use an invite line instead" = "改用邀请";
 "Use in a Policy" = "在策略中使用";
 "Use macOS’s Network Extension" = "使用 macOS 的网络扩展";

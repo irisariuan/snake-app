@@ -312,6 +312,10 @@ data class Policy(
     val allTrafficRules: Boolean = false,
     /** The router it follows (null: this device's own policy). */
     val from: Origin? = null,
+    /** The rules of its MITM tab: what Snake opens of the connections it takes while HTTPS interception is on. */
+    val mitm: List<String> = emptyList(),
+    /** Those came from elsewhere: not used until the person says so. */
+    val mitmHeld: Boolean = false,
     val rest: Map<String, String> = emptyMap(),
 ) {
     /** Blocked connections stay silent. */
@@ -392,13 +396,16 @@ data class Policy(
         if (country.isNotEmpty()) put("expected_country", country)
         if (allTrafficRules) put("all_traffic_rules", true)
         from?.let { put("from", it.toJson()) }
+        // Also when it is empty: without the field the core keeps the rules.
+        put("mitm", JSONArray(mitm))
+        if (mitmHeld && mitm.isNotEmpty()) put("mitm_held", true)
     }
 
     companion object {
         private val known = setOf(
             "id", "name", "enabled", "action", "via", "via_fallback", "at_routers", "other_routers", "tunnels", "router_policy",
             "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder", "drop_mode", "selection",
-            "expected_country", "all_traffic_rules", "from",
+            "expected_country", "all_traffic_rules", "from", "mitm", "mitm_held",
         )
 
         fun from(o: JSONObject) = Policy(
@@ -428,6 +435,8 @@ data class Policy(
             country = o.optString("expected_country"),
             allTrafficRules = o.optBoolean("all_traffic_rules"),
             from = Origin.of(o),
+            mitm = o.strings("mitm"),
+            mitmHeld = o.optBoolean("mitm_held"),
             rest = o.rest(known),
         )
     }

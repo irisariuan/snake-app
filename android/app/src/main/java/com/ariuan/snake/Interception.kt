@@ -22,27 +22,20 @@ data class Interception(
      * null: the core has none, or does not know the field.
      */
     val siteRules: List<String>? = null,
-    /** Only sites whose name can be hidden (ECH). */
+    /** Only sites whose name can be hidden (ECH) are opened: an earlier setting, which can only be taken back. */
     val echOnly: Boolean = false,
+    /** The site's name goes on as the app sent it, instead of hidden (ECH) where the site can do that. */
+    val echAsSent: Boolean = false,
     /** Refuse the connections of apps that do not accept the certificate, instead of leaving them alone. */
     val blockRefused: Boolean = false,
     val rules: List<ContentRule> = emptyList(),
     val rest: Map<String, String> = emptyMap(),
 ) {
-    /** The list as the editor shows it, a rule per line. */
-    val list: List<String> get() = domains + siteRules.orEmpty()
-
     /**
-     * With the editor's text, as the core saves it: it keeps a list of plain names in
-     * domains, where older versions find it. An empty list is sent too:
-     * without the field the core keeps the one it has.
+     * The list for all connections, from before each policy had its own
+     * (Policy.mitm). It counts until it is moved there.
      */
-    fun withList(text: String): Interception {
-        val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
-        val names = lines.map { it.lowercase() }
-        return if (names.all { it == "*" || plainName.matches(it) }) copy(domains = names.distinct(), siteRules = emptyList())
-        else copy(domains = emptyList(), siteRules = lines)
-    }
+    val list: List<String> get() = domains + siteRules.orEmpty()
 
     /** "3 sites", "4 rules", "Every site". */
     val sitesText: String
@@ -66,24 +59,53 @@ data class Interception(
         if (domains.isNotEmpty()) put("domains", JSONArray(domains))
         siteRules?.let { put("site_rules", JSONArray(it)) }
         if (echOnly) put("ech_only", true)
+        if (echAsSent) put("ech_as_sent", true)
         if (blockRefused) put("block_refused", true)
         if (rules.isNotEmpty()) put("rules", JSONArray().also { a -> rules.forEach { a.put(it.toJson()) } })
     }
 
     companion object {
-        /** A name as the core keeps it in domains; an address is refused as a rule. */
-        private val plainName = Regex("!?(?![0-9.]+\$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+")
-        private val known = setOf("on", "domains", "site_rules", "ech_only", "block_refused", "rules")
+        private val known = setOf("on", "domains", "site_rules", "ech_only", "ech_as_sent", "block_refused", "rules")
 
         fun from(o: JSONObject) = Interception(
             on = o.optBoolean("on"),
             domains = o.strings("domains"),
             siteRules = if (o.has("site_rules") && !o.isNull("site_rules")) o.strings("site_rules") else null,
             echOnly = o.optBoolean("ech_only"),
+            echAsSent = o.optBoolean("ech_as_sent"),
             blockRefused = o.optBoolean("block_refused"),
             rules = o.objects("rules").map(ContentRule::from),
             rest = o.rest(known),
         )
+    }
+}
+
+/** With the text of its MITM tab. Rules that wait go on waiting: only the button in the tab is a yes. */
+fun Policy.withSites(text: String): Policy = copy(mitm = text.lines().map { it.trim() }.filter { it.isNotEmpty() })
+
+/** The MITM tab says something. */
+val Policy.hasSites: Boolean get() = mitm.any { !it.startsWith("#") }
+
+/** It names no traffic: its MITM rules count for the connections that no policy takes. */
+val Policy.takesNothing: Boolean get() = !allTraffic && rules.isEmpty()
+
+/** Where the list for all connections went (POST /v1/mitm/move). */
+data class MovedSites(
+    val policies: List<String> = emptyList(),
+    /** A new policy for the connections that no other one takes. */
+    val added: String = "",
+    /** Those of policies whose rules wait (Policy.mitmHeld). */
+    val waiting: List<String> = emptyList(),
+) {
+    val text: String
+        get() = listOfNotNull(
+            if (policies.isEmpty()) null else tr("The rules are now in the MITM tab of: {0}.", policies.joinToString()),
+            if (added.isEmpty()) null else tr("\u201c{0}\u201d is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes.", added),
+            if (waiting.isEmpty()) null else tr("These wait for your yes in that tab: {0}.", waiting.joinToString()),
+        ).joinToString(" ").ifEmpty { tr("There was nothing to move.") }
+
+    companion object {
+        fun parse(json: String): MovedSites = JSONObject(json).let { MovedSites(it.strings("policies"), it.optString("added"), it.strings("waiting")) }
     }
 }
 

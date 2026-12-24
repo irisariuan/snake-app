@@ -18,34 +18,23 @@ public sealed class Interception
     /// and what is done with a site's traffic (shared/sitelist in the core).
     /// Null: the helper has none, or does not know the field.
     [JsonPropertyName("site_rules")] public List<string>? SiteRules { get; set; }
-    /// Only sites whose name can be hidden (ECH).
+    /// Only sites whose name can be hidden (ECH) are opened: an earlier
+    /// setting, which can only be taken back.
     [JsonPropertyName("ech_only")] public bool? EchOnly { get; set; }
+    /// The site's name goes on as the program sent it, instead of hidden
+    /// (ECH) where the site can do that.
+    [JsonPropertyName("ech_as_sent")] public bool? EchAsSent { get; set; }
     /// Refuse the connections of programs that do not accept the
     /// certificate, instead of leaving them alone.
     [JsonPropertyName("block_refused")] public bool? BlockRefused { get; set; }
     [JsonPropertyName("rules")] public List<ContentRule> Rules { get; set => field = value ?? []; } = [];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
-    [JsonIgnore] public bool IsEmpty => On != true && EchOnly != true && BlockRefused != true && Domains.Count == 0 && SiteRules is null && Rules.Count == 0 && Extra is not { Count: > 0 };
+    [JsonIgnore] public bool IsEmpty => On != true && EchOnly != true && EchAsSent != true && BlockRefused != true && Domains.Count == 0 && SiteRules is null && Rules.Count == 0 && Extra is not { Count: > 0 };
 
-    /// The list as the editor shows it, a rule per line.
+    /// The list for all connections, from before each policy had its own
+    /// (Policy.Mitm). It counts until it is moved there.
     [JsonIgnore] public IEnumerable<string> Entries => Domains.Concat(SiteRules ?? []);
-
-    /// A name as the helper keeps it there; an address is refused as a rule.
-    private static readonly System.Text.RegularExpressions.Regex PlainName = new(@"^!?(?![0-9.]+$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+\z");
-
-    /// Takes the editor's text, as the helper saves it: it keeps a list of plain names in
-    /// Domains, where older versions find it.
-    public void SetList(string text)
-    {
-        var lines = Lines(text);
-        var names = lines.ConvertAll(l => l.ToLowerInvariant());
-        // SiteRules is sent also when it is empty: without the field the
-        // helper keeps the list.
-        var plain = names.TrueForAll(n => n == "*" || PlainName.IsMatch(n));
-        Domains = plain ? names.Distinct().ToList() : [];
-        SiteRules = plain ? [] : lines;
-    }
 
     /// "3 sites", "4 rules", "Every site".
     [JsonIgnore]
@@ -154,6 +143,49 @@ public sealed class ContentRule
         if (Action != Replace || Replacement is "") Replacement = null;
         if (Regex != true) Regex = null;
         return null;
+    }
+}
+
+/// The MITM tab of a policy.
+public static class PolicySites
+{
+    /// Takes the editor's text. Rules that wait go on waiting: only the
+    /// button in the tab is a yes.
+    public static void SetSites(this Policy p, string text)
+    {
+        p.Mitm = Interception.Lines(text);
+        if (p.Mitm.Count == 0) p.MitmHeld = null;
+    }
+
+    public static bool SameSites(this Policy a, Policy b) => a.Mitm.SequenceEqual(b.Mitm) && a.MitmHeld == true == (b.MitmHeld == true);
+
+    public static bool HasSites(this Policy p) => p.Mitm.Exists(l => !l.StartsWith('#'));
+
+    /// It names no traffic: its MITM rules count for the connections that no policy takes.
+    public static bool TakesNothing(this Policy p) =>
+        p.AllTraffic != true && p.Apps.Count + p.ExcludeApps.Count + p.Domains.Count + p.Asns.Count + p.Cidrs.Count + p.Lists.Count == 0;
+}
+
+/// Where the list for all connections went (POST /v1/mitm/move).
+public sealed class MovedSites
+{
+    [JsonPropertyName("policies")] public List<string> Policies { get; set => field = value ?? []; } = [];
+    /// A new policy for the connections that no other one takes.
+    [JsonPropertyName("added")] public string? Added { get; set; }
+    /// Those of Policies whose rules wait (Policy.MitmHeld).
+    [JsonPropertyName("waiting")] public List<string> Waiting { get; set => field = value ?? []; } = [];
+
+    [JsonIgnore]
+    public string Text
+    {
+        get
+        {
+            var said = new List<string>();
+            if (Policies.Count > 0) said.Add(Tr.F($"The rules are now in the MITM tab of: {string.Join(", ", Policies)}."));
+            if (!string.IsNullOrEmpty(Added)) said.Add(Tr.F($"\u201c{Added}\u201d is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes."));
+            if (Waiting.Count > 0) said.Add(Tr.F($"These wait for your yes in that tab: {string.Join(", ", Waiting)}."));
+            return said.Count == 0 ? Tr.T("There was nothing to move.") : string.Join(" ", said);
+        }
     }
 }
 
@@ -440,6 +472,9 @@ public sealed class LiveTraffic
 
 public partial interface IHelperApi
 {
+    /// Puts the list for all connections into the policies. name: of a new
+    /// policy, when one is needed.
+    Task<MovedSites> MoveSitesAsync(string name, CancellationToken ct = default);
     Task<InterceptionStatus> InterceptionAsync(CancellationToken ct = default);
     /// The authority; it is made when interception is first switched on.
     Task<Authority> AuthorityAsync(CancellationToken ct = default);
@@ -461,6 +496,9 @@ public sealed partial class HelperClient
 {
     private Task<T> Mitm<T>(HttpMethod method, string path, string? body, CancellationToken ct) where T : class =>
         Known(Call<T>(method, "/v1/mitm" + path, body, 15, ct), Tr.T("the running helper is older and cannot intercept HTTPS; update Snake there"));
+
+    public Task<MovedSites> MoveSitesAsync(string name, CancellationToken ct = default) =>
+        Known(Call<MovedSites>(HttpMethod.Post, "/v1/mitm/move", Json.Write(new { name }), 90, ct), Tr.T("The Snake that runs the policies is older and would not keep this. Update it first."));
 
     public Task<InterceptionStatus> InterceptionAsync(CancellationToken ct = default) => Mitm<InterceptionStatus>(HttpMethod.Get, "", null, ct);
 

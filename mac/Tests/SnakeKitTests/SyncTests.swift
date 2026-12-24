@@ -81,6 +81,44 @@ import Testing
         #expect(mac.config.effective(mac["Mine"]).killSwitch == true)
     }
 
+    /// The rules of the MITM tab come along, but open nothing on another
+    /// device before its person agrees, also when it is switched on later.
+    @Test func interceptionRulesWait() throws {
+        var (a, b, cloud) = try pair()
+        a["One"].mitm = ["one.example"]
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b["One"].mitm == ["one.example"] && b["One"].mitmHeld == true && b["Two"].mitmHeld == nil)
+        #expect(!String(decoding: try #require(cloud).data(), as: UTF8.self).contains("mitm_held"))
+        // Another change leaves them waiting, and a yes stays one.
+        a["One"].domains = ["other.example"]
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b["One"].domains == ["other.example"] && b["One"].mitmHeld == true)
+        b["One"].mitmHeld = nil
+        let uploads = try b.round(cloud).uploads
+        #expect(!uploads)
+        a["One"].name = "Uno"
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b["Uno"].mitm == ["one.example"] && b["Uno"].mitmHeld == nil && a["Uno"].mitmHeld == nil)
+        // Its own changes wait nowhere here.
+        b["Uno"].setSites("two.example")
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(b["Uno"].mitmHeld == nil && a["Uno"].mitm == ["two.example"] && a["Uno"].mitmHeld == true)
+        // Every site of a policy means others once the policy takes others.
+        a["Uno"].mitmHeld = nil
+        a["Uno"].mitm = ["* # all"]
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        b["Uno"].mitmHeld = nil
+        a["Uno"].domains = ["bank.example"]
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b["Uno"].mitm == ["* # all"] && b["Uno"].mitmHeld == true)
+    }
+
     /// Two devices with "Home" and "Work", in step.
     func pair(_ edit: (inout Device) -> Void = { _ in }) throws -> (Device, Device, SyncDoc?) {
         var cloud: SyncDoc?

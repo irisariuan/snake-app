@@ -226,7 +226,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     when {
                         e is Editing.OfProfile -> Editing.OfProfiles
                         e is Editing.OfList -> Editing.OfLists
-                        e is Editing.OfContentRule || e == Editing.OfInterceptedSites -> Editing.OfInterception
+                        e is Editing.OfContentRule -> Editing.OfInterception
                         e is Editing.OfFolder && e.fromSettings -> Editing.OfSettings
                         else -> null
                     },
@@ -414,7 +414,6 @@ private val EditingSaver = listSaver<Editing?, String>(
             Editing.OfLists -> listOf("lists")
             Editing.OfDiagnostics -> listOf("diagnostics")
             Editing.OfInterception -> listOf("interception")
-            Editing.OfInterceptedSites -> listOf("interception-sites")
             is Editing.OfContentRule -> listOfNotNull("interception-rule", e.index?.toString())
             is Editing.OfList -> listOfNotNull("list", e.name)
             Editing.OfComputers -> listOf("computers")
@@ -433,7 +432,6 @@ private val EditingSaver = listSaver<Editing?, String>(
             "lists" -> Editing.OfLists
             "diagnostics" -> Editing.OfDiagnostics
             "interception" -> Editing.OfInterception
-            "interception-sites" -> Editing.OfInterceptedSites
             "interception-rule" -> Editing.OfContentRule(l.getOrNull(1)?.toIntOrNull())
             "list" -> Editing.OfList(l.getOrNull(1))
             "computers" -> Editing.OfComputers

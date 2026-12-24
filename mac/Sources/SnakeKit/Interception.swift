@@ -17,7 +17,11 @@ public struct Interception: Codable, Equatable, Sendable {
     /// The whole list when it needs more than names: rules, as in a policy,
     /// and what is done with a site's traffic (shared/sitelist in the core).
     public var siteRules: [String]?
+    /// Only sites whose name can be hidden are opened: an earlier setting,
+    /// which can only be taken back.
     public var echOnly: Bool?
+    /// The site's name goes on as the app sent it.
+    public var echAsSent: Bool?
     public var blockRefused: Bool?
     @NullAsEmpty public var rules: [ContentRule] = []
 
@@ -25,6 +29,7 @@ public struct Interception: Codable, Equatable, Sendable {
         case on, domains, rules
         case siteRules = "site_rules"
         case echOnly = "ech_only"
+        case echAsSent = "ech_as_sent"
         case blockRefused = "block_refused"
     }
 
@@ -40,28 +45,20 @@ public struct Interception: Codable, Equatable, Sendable {
         set { echOnly = newValue ? true : nil }
     }
 
+    /// The site's name is hidden (ECH) where the site can do that.
+    public var upgradesECH: Bool {
+        get { echAsSent != true }
+        set { echAsSent = newValue ? nil : true }
+    }
+
     public var blocksRefused: Bool {
         get { blockRefused ?? false }
         set { blockRefused = newValue ? true : nil }
     }
 
-    /// The list as the editor shows it, a rule per line.
+    /// The list for all connections, from before each policy had its own
+    /// (Policy.mitm). It counts until it is moved there.
     public var list: [String] { domains + (siteRules ?? []) }
-
-    /// A name as the helper keeps it there; an address is refused as a rule.
-    private static let name = #"^!?(?![0-9.]+$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"#
-
-    /// Takes the editor's text, as the helper saves it: it keeps a list of plain names in
-    /// `domains`, where older versions find it.
-    public mutating func setList(_ text: String) {
-        let lines = Lines.split(text)
-        // Sent also when it is empty: without the field the helper keeps the list.
-        (domains, siteRules) = ([], lines)
-        let names = lines.map { $0.lowercased() }
-        guard names.allSatisfy({ $0 == "*" || $0.range(of: Self.name, options: .regularExpression) != nil }) else { return }
-        var seen = Set<String>()
-        (domains, siteRules) = (names.filter { seen.insert($0).inserted }, [])
-    }
 
     /// "3 sites", "4 rules", "Every site".
     public var sitesText: String {
@@ -76,6 +73,50 @@ public struct Interception: Codable, Equatable, Sendable {
     /// when there is no old one or it is gone.
     public mutating func save(_ rule: ContentRule, replacing old: ContentRule?) {
         if let old, let i = rules.firstIndex(of: old) { rules[i] = rule } else { rules.append(rule) }
+    }
+}
+
+extension Policy {
+    /// The rules of the MITM tab as its editor shows them, one per line.
+    public var sitesText: String { mitm.joined(separator: "\n") }
+
+    /// Takes the editor's text. Rules that wait go on waiting: only the
+    /// button in the tab is a yes.
+    public mutating func setSites(_ text: String) {
+        mitm = Lines.split(text)
+        if mitm.isEmpty { mitmHeld = nil }
+    }
+
+    /// It may open something that `old`, the same policy, did not: it has
+    /// other rules, or it is for other traffic and they are not only names.
+    func opensMore(than old: Policy) -> Bool {
+        if mitm != old.mitm { return true }
+        let same = allTraffic == old.allTraffic && apps == old.apps && excludeApps == old.excludeApps
+            && domains == old.domains && asns == old.asns && cidrs == old.cidrs && lists == old.lists
+        let nothing = allTraffic != true && apps.isEmpty && excludeApps.isEmpty && domains.isEmpty && asns.isEmpty && cidrs.isEmpty && lists.isEmpty
+        return !same && (nothing || !mitm.allSatisfy { l in
+            // A name, or what opens nothing.
+            l.hasPrefix("!") || l.hasPrefix("#") || l.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-.".contains($0)) }
+        })
+    }
+
+    public var hasSites: Bool { mitm.contains { !$0.hasPrefix("#") } }
+}
+
+/// Where the list for all connections went (POST /v1/mitm/move).
+public struct MovedSites: Codable, Equatable, Sendable {
+    @NullAsEmpty public var policies: [String] = []
+    /// A new policy for the connections that no other one takes.
+    public var added: String?
+    /// Those of `policies` whose rules wait (Policy.mitmHeld).
+    public var waiting: [String]?
+
+    public var text: String {
+        var said: [String] = []
+        if !policies.isEmpty { said.append(tr("The rules are now in the MITM tab of: \(policies.joined(separator: ", ")).")) }
+        if let added { said.append(tr("“\(added)” is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes.")) }
+        if let waiting, !waiting.isEmpty { said.append(tr("These wait for your yes in that tab: \(waiting.joined(separator: ", ")).")) }
+        return said.isEmpty ? tr("There was nothing to move.") : said.joined(separator: " ")
     }
 }
 
@@ -489,6 +530,9 @@ extension HelperAPI {
     public func interception() async throws -> InterceptionStatus { try await ask("GET", "") }
     /// The authority; it is made when interception is first switched on.
     public func authority() async throws -> Authority { try await ask("GET", "/ca") }
+    /// Puts the list for all connections into the policies. name: of a new
+    /// policy, when one is needed.
+    public func moveSites(name: String) async throws -> MovedSites { try await ask("POST", "/move", JSONEncoder().encode(["name": name])) }
     public func newAuthority() async throws -> Authority { try await ask("POST", "/ca") }
     /// Tries again the apps and sites that were left alone.
     public func askAgain() async throws -> InterceptionStatus { try await ask("DELETE", "/passed") }

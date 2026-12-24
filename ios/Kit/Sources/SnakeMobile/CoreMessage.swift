@@ -281,7 +281,8 @@ public struct TransportHelper: HelperAPI {
     }
 
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
-        try await answer(method, path, body: body)
+        // Moving the earlier list changes the settings, as a save does.
+        try await answer(method, path, body: body, timeout: path.hasSuffix("/move") ? HelperClient.saveTimeout : 15)
     }
 
     public func followCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
