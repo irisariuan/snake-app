@@ -2802,7 +2802,7 @@
   "This picture cannot be shown.": "この画像は表示できません。",
   "Parameters in the Address": "アドレス内のパラメータ",
   "Parameters in the address": "アドレス内のパラメータ",
-  "Not kept. Snake keeps only texts, and pictures that are not too large.": "保持されていません。Snake が保持するのは、テキストと、大きすぎない画像だけです。",
+  "Not kept. Snake keeps only texts, and a few pictures that are not too large.": "保持されていません。Snake が保持するのは、テキストと、大きすぎない少数の画像だけです。",
   "Only the start is kept.": "先頭部分だけが保持されています。"
  },
  "core": {

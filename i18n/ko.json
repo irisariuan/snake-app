@@ -2802,7 +2802,7 @@
   "This picture cannot be shown.": "이 이미지는 표시할 수 없습니다.",
   "Parameters in the Address": "주소의 매개변수",
   "Parameters in the address": "주소의 매개변수",
-  "Not kept. Snake keeps only texts, and pictures that are not too large.": "보관되지 않았습니다. Snake는 텍스트와 너무 크지 않은 이미지만 보관합니다.",
+  "Not kept. Snake keeps only texts, and a few pictures that are not too large.": "보관되지 않았습니다. Snake는 텍스트와 너무 크지 않은 이미지 몇 개만 보관합니다.",
   "Only the start is kept.": "앞부분만 보관됩니다."
  },
  "core": {

@@ -1,5 +1,6 @@
 #if canImport(SwiftUI)
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The headers and bodies of a request and its answer, parsed or as they
 /// came: sections of a form.
@@ -39,14 +40,14 @@ struct ExchangeContents: View {
 
     private func lines(_ headers: [String]) -> [String] { [headers.map(\.escapingControls).joined(separator: "\n")] }
 
-    @ViewBuilder private func rawText(_ title: String, _ blocks: [String], note: String? = nil) -> some View {
+    @ViewBuilder private func rawText(_ title: String, _ blocks: [String], note: String? = nil, copy: Bool = false) -> some View {
         if blocks.contains(where: { !$0.isEmpty }) || note != nil {
             Section {
                 if blocks.contains(where: { !$0.isEmpty }) {
                     Blocks(blocks: blocks) { Text(verbatim: $0.withoutLastBreak) }
                 }
             } header: {
-                Text(title)
+                BodyHeader(title: title, text: copy ? { blocks.joined() } : nil)
             } footer: {
                 if let note { Text(note) }
             }
@@ -54,12 +55,12 @@ struct ExchangeContents: View {
     }
 
     @ViewBuilder private func rawBody(_ title: String, _ body: ParsedExchange.Body?) -> some View {
-        if let body { rawText(title, body.raw, note: note(body)) }
+        if let body { rawText(title, body.raw, note: note(body), copy: !body.raw.isEmpty) }
     }
 
     /// What of a body is not there.
     private func note(_ body: ParsedExchange.Body) -> String? {
-        if body.kind == "left_out" { return tr("Not kept. Snake keeps only texts, and pictures that are not too large.") }
+        if body.kind == "left_out" { return tr("Not kept. Snake keeps only texts, and a few pictures that are not too large.") }
         return body.cut == true ? tr("Only the start is kept.") : nil
     }
 
@@ -80,11 +81,40 @@ struct ExchangeContents: View {
                 default: Blocks(blocks: body.raw) { Text(verbatim: $0.withoutLastBreak) }
                 }
             } header: {
-                if let format = body.format { Text(verbatim: title + " · " + format) } else { Text(title) }
+                BodyHeader(title: body.format.map { title + " · " + $0 } ?? title,
+                           text: body.kind == "text" ? { body.blocks.joined().map(\.text).joined() } : nil)
             } footer: {
                 if let note = note(body) { Text(note) }
             }
         }
+    }
+}
+
+/// The title of a body, with a button that copies all of it: a selection
+/// ends with its block.
+private struct BodyHeader: View {
+    let title: String
+    let text: (() -> String)?
+
+    var body: some View {
+        HStack {
+            Text(verbatim: title)
+            if let text {
+                Spacer()
+                Button("Copy") { copy(text()) }
+            }
+        }
+    }
+
+    /// It can hold passwords, so it stays on this device where the system
+    /// can be told so.
+    private func copy(_ text: String) {
+        #if os(iOS)
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text]], options: [.localOnly: true])
+        #elseif os(macOS)
+        NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
+        NSPasteboard.general.setString(text, forType: .string)
+        #endif
     }
 }
 
@@ -94,7 +124,8 @@ private struct Blocks<Block, Shown: View>: View {
     @ViewBuilder let text: (Block) -> Shown
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
+        // Not a lazy stack: a row of a form has to know its height.
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { text($1) }
         }
         .font(.caption.monospaced())

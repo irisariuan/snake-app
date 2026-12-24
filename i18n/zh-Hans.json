@@ -2802,7 +2802,7 @@
   "This picture cannot be shown.": "无法显示这张图片。",
   "Parameters in the Address": "地址中的参数",
   "Parameters in the address": "地址中的参数",
-  "Not kept. Snake keeps only texts, and pictures that are not too large.": "未保留。Snake 只保留文本，以及不太大的图片。",
+  "Not kept. Snake keeps only texts, and a few pictures that are not too large.": "未保留。Snake 只保留文本，以及少量不太大的图片。",
   "Only the start is kept.": "只保留了开头部分。"
  },
  "core": {

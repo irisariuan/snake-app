@@ -17,6 +17,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -88,13 +90,22 @@ private fun LazyListScope.rawText(title: String, blocks: List<String>) {
 private fun LazyListScope.rawBody(title: String, body: ParsedExchange.Body?) {
     if (body == null) return
     if (body.raw.isEmpty()) title(title) else rawText(title, body.raw)
+    if (body.raw.isNotEmpty()) copyButton(title) { body.raw.joinToString("") }
     note(body)
+}
+
+private const val MOST_COPIED = 200_000
+
+/** Copies all of a body: a selection reaches only what is on the screen. */
+private fun LazyListScope.copyButton(title: String, text: () -> String) = item {
+    val context = LocalContext.current
+    TextButton(onClick = { copySecret(context, title, text()) }) { Text(tr("Copy")) }
 }
 
 /** What of a body is not there. */
 private fun LazyListScope.note(body: ParsedExchange.Body) {
     val text = when {
-        body.kind == ParsedExchange.LEFT_OUT -> tr("Not kept. Snake keeps only texts, and pictures that are not too large.")
+        body.kind == ParsedExchange.LEFT_OUT -> tr("Not kept. Snake keeps only texts, and a few pictures that are not too large.")
         body.cut -> tr("Only the start is kept.")
         else -> return
     }
@@ -134,7 +145,14 @@ private fun LazyListScope.parsedBody(title: String, body: ParsedExchange.Body?, 
     if (body == null) return
     title(if (body.format.isEmpty()) title else title + " \u00b7 " + body.format)
     when (body.kind) {
-        ParsedExchange.TEXT -> items(body.blocks) { b -> Code(remember(b, dark) { coloured(b, dark) }) }
+        ParsedExchange.TEXT -> {
+            items(body.blocks) { b -> Code(remember(b, dark) { coloured(b, dark) }) }
+            // The clipboard takes up to about 1 MB: laid out, a text can be too long.
+            copyButton(title) {
+                val length = body.blocks.sumOf { b -> b.sumOf { it.text.length } }
+                if (length <= MOST_COPIED) body.blocks.joinToString("") { b -> b.joinToString("") { it.text } } else body.raw.joinToString("")
+            }
+        }
         ParsedExchange.FORM -> fields(body.fields)
         ParsedExchange.IMAGE -> item { SitePicture(body.data) }
         ParsedExchange.LEFT_OUT -> {}

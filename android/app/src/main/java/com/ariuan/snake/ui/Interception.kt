@@ -222,7 +222,7 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
             GroupItem(index = m.rules.size, count = m.rules.size + 1, title = tr("Add a content rule"), onClick = { open(Editing.OfContentRule(null)) })
         }
         Note(tr("Look for a text in what apps send and sites answer, and record, block or replace it."))
-        Group { GroupItem(index = 0, count = 1, title = tr("Live traffic"), supporting = tr("The requests to these sites, as they happen."), onClick = { open(Editing.OfLiveTraffic) }) }
+        Group { GroupItem(index = 0, count = 1, title = tr("Live traffic"), supporting = tr("The requests to these sites, as they happen."), onClick = { open(Editing.OfLiveTraffic()) }) }
 
         val list = state.status?.list.orEmpty()
         if (list.isNotEmpty()) {
@@ -586,7 +586,7 @@ private fun ExchangeDetails(model: AppModel, from: Exchange, onClose: () -> Unit
         text = {
             SelectionContainer {
                 // Lazy: a body can have thousands of lines.
-                LazyColumn {
+                LazyColumn(Modifier.fillMaxWidth()) {
                     problem?.let { item { WarningLine(it) } }
                     items(rows) { (title, value) -> NamedText(title) { Text(value, style = MaterialTheme.typography.bodyMedium) } }
                     exchangeContents(e, dark, raw) {

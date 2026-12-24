@@ -85,13 +85,20 @@ public sealed partial class ExchangeContents : StackPanel
         if (body is null) return;
         if (body.Raw.Count == 0) shown.Children.Add(Ui.Heading(title));
         else Raw(title, body.Raw);
+        Copy(string.Concat(body.Raw));
         Note(body);
+    }
+
+    /// All of a body: a selection ends with its block.
+    private void Copy(string text)
+    {
+        if (text.Length > 0) shown.Children.Add(Ui.Button(Tr.T("Copy"), null, () => Ui.CopyPrivately(text)));
     }
 
     /// What of a body is not there.
     private void Note(ParsedExchange.Body body)
     {
-        if (body.Kind == ParsedExchange.Body.LeftOut) shown.Children.Add(Ui.Note(Tr.T("Not kept. Snake keeps only texts, and pictures that are not too large.")));
+        if (body.Kind == ParsedExchange.Body.LeftOut) shown.Children.Add(Ui.Note(Tr.T("Not kept. Snake keeps only texts, and a few pictures that are not too large.")));
         else if (body.Cut) shown.Children.Add(Ui.Note(Tr.T("Only the start is kept.")));
     }
 
@@ -130,6 +137,7 @@ public sealed partial class ExchangeContents : StackPanel
         {
             case ParsedExchange.Body.Text:
                 shown.Children.Add(Blocks(body.Blocks.Select(Coloured)));
+                Copy(string.Concat(body.Blocks.SelectMany(b => b).Select(r => r.Text)));
                 break;
             case ParsedExchange.Body.Form:
                 Fields(body.Fields);
@@ -196,14 +204,15 @@ public sealed partial class ExchangeContents : StackPanel
             var about = await BitmapDecoder.CreateAsync(stream);
             var (width, height) = (about.OrientedPixelWidth, about.OrientedPixelHeight);
             if (width == 0 || height == 0 || (long)width * height > MostPixels) throw new InvalidDataException();
-            stream.Seek(0);
-            var picture = new BitmapImage();
-            if (Math.Max(width, height) > MostShown)
-            {
-                if (width >= height) picture.DecodePixelWidth = MostShown;
-                else picture.DecodePixelHeight = MostShown;
-            }
-            await picture.SetSourceAsync(stream);
+            // Only the frame that was measured: a BitmapImage would open
+            // the file by itself, animations and all.
+            var part = Math.Min(1, MostShown / (double)Math.Max(width, height));
+            uint Scaled(uint n) => (uint)Math.Max(1, Math.Round(n * part));
+            var scale = new BitmapTransform { ScaledWidth = Scaled(about.PixelWidth), ScaledHeight = Scaled(about.PixelHeight), InterpolationMode = BitmapInterpolationMode.Fant };
+            using var bitmap = await about.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, scale,
+                ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb);
+            var picture = new SoftwareBitmapSource();
+            await picture.SetBitmapAsync(bitmap);
             var image = new Image { Source = picture, Stretch = Stretch.Uniform, MaxWidth = width, MaxHeight = Math.Min(height, 400), HorizontalAlignment = HorizontalAlignment.Left };
             AutomationProperties.SetName(image, Tr.T("Picture"));
             place.Children.Add(image);
