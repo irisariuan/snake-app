@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Microsoft.Windows.Storage.Pickers;
 using SnakeKit;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
@@ -17,11 +18,12 @@ public sealed partial class ExchangeContents : StackPanel
 {
     private const string RawKey = "live_traffic_raw";
     private readonly Exchange exchange;
+    private readonly AppModel model;
     private readonly StackPanel shown = Ui.Stack(8);
 
-    public ExchangeContents(Exchange e)
+    public ExchangeContents(Exchange e, AppModel model)
     {
-        exchange = e;
+        (exchange, this.model) = (e, model);
         Spacing = 8;
         if (e.Parsed is not null)
         {
@@ -57,17 +59,17 @@ public sealed partial class ExchangeContents : StackPanel
         else if (Prefs.Get(RawKey, false))
         {
             Raw(Tr.T("Request headers"), sent);
-            RawBody(Tr.T("Request body"), p.RequestBody);
+            RawBody(Tr.T("Request body"), p.RequestBody, exchange.WholeRequest, true);
             Raw(Tr.T("Answer headers"), answered);
-            RawBody(Tr.T("Answer body"), p.AnswerBody);
+            RawBody(Tr.T("Answer body"), p.AnswerBody, exchange.WholeAnswer, false);
         }
         else
         {
             Fields(Tr.T("Parameters in the address"), p.Query);
             Fields(Tr.T("Request headers"), p.RequestHeaders);
-            Parsed(Tr.T("Request body"), p.RequestBody);
+            Parsed(Tr.T("Request body"), p.RequestBody, exchange.WholeRequest, true);
             Fields(Tr.T("Answer headers"), p.AnswerHeaders);
-            Parsed(Tr.T("Answer body"), p.AnswerBody);
+            Parsed(Tr.T("Answer body"), p.AnswerBody, exchange.WholeAnswer, false);
         }
     }
 
@@ -80,13 +82,14 @@ public sealed partial class ExchangeContents : StackPanel
         shown.Children.Add(Blocks(blocks.Select(b => Code(ParsedExchange.WithoutLastBreak(b)))));
     }
 
-    private void RawBody(string title, ParsedExchange.Body? body)
+    private void RawBody(string title, ParsedExchange.Body? body, Exchange.Whole? whole, bool sent)
     {
         if (body is null) return;
         if (body.Raw.Count == 0) shown.Children.Add(Ui.Heading(title));
         else Raw(title, body.Raw);
         Copy(string.Concat(body.Raw));
-        Note(body);
+        Note(body, whole);
+        Save(whole, sent);
     }
 
     /// All of a body: a selection ends with its block.
@@ -95,10 +98,54 @@ public sealed partial class ExchangeContents : StackPanel
         if (text.Length > 0) shown.Children.Add(Ui.Button(Tr.T("Copy"), null, () => Ui.CopyPrivately(text)));
     }
 
-    /// What of a body is not there.
-    private void Note(ParsedExchange.Body body)
+    /// Saves a whole body where the person chooses.
+    private void Save(Exchange.Whole? whole, bool sent)
     {
-        if (body.Kind == ParsedExchange.Body.LeftOut) shown.Children.Add(Ui.Note(Tr.T("Not kept. Snake keeps only texts, and a few pictures that are not too large.")));
+        if (whole is null) return;
+        var problem = Ui.Note("");
+        problem.Visibility = Visibility.Collapsed;
+        var save = new Button { Content = Tr.T("Save body…") };
+        save.Click += async (_, _) =>
+        {
+            save.IsEnabled = false;
+            problem.Visibility = Visibility.Collapsed;
+            try
+            {
+                var name = exchange.FileName(sent);
+                var picker = new FileSavePicker(XamlRoot.ContentIslandEnvironment.AppWindowId) { SuggestedFileName = name, DefaultFileExtension = System.IO.Path.GetExtension(name) };
+                picker.FileTypeChoices.Add(Tr.T("File"), new List<string> { System.IO.Path.GetExtension(name) });
+                if (await picker.PickSaveFileAsync() is { } picked)
+                {
+                    // Beside it first: half a body never takes the place of a file.
+                    var part = picked.Path + "." + Guid.NewGuid().ToString("N")[..8] + ".part";
+                    try
+                    {
+                        await using (var to = File.Create(part)) await model.Helper.SaveBodyAsync(exchange.Id, sent, to);
+                        File.Move(part, picked.Path, true);
+                    }
+                    finally
+                    {
+                        File.Delete(part); // there only if it failed
+                    }
+                }
+            }
+            catch (Exception x)
+            {
+                (problem.Text, problem.Visibility) = (model.Said(x), Visibility.Visible);
+            }
+            save.IsEnabled = true;
+        };
+        shown.Children.Add(Ui.Row(Ui.Note(Exchange.Size(whole.Size)), save));
+        shown.Children.Add(problem);
+    }
+
+    /// What of a body is not there.
+    private void Note(ParsedExchange.Body body, Exchange.Whole? whole)
+    {
+        if (whole is not null && body.Kind == ParsedExchange.Body.LeftOut)
+            shown.Children.Add(Ui.Note(whole.Cut ? Tr.T("Only the start is kept, and it cannot be shown. Save it to open it with another app.") : Tr.T("This is not a text or picture that can be shown. Save it to open it with another app.")));
+        else if (whole is { Cut: false } && body.Cut) shown.Children.Add(Ui.Note(Tr.T("Only the start is shown. Save it to see all of it.")));
+        else if (body.Kind == ParsedExchange.Body.LeftOut) shown.Children.Add(Ui.Note(Tr.T("Not kept. Snake keeps only texts, and a few pictures that are not too large.")));
         else if (body.Cut) shown.Children.Add(Ui.Note(Tr.T("Only the start is kept.")));
     }
 
@@ -129,7 +176,7 @@ public sealed partial class ExchangeContents : StackPanel
         }
     }
 
-    private void Parsed(string title, ParsedExchange.Body? body)
+    private void Parsed(string title, ParsedExchange.Body? body, Exchange.Whole? whole, bool sent)
     {
         if (body is null) return;
         shown.Children.Add(Ui.Heading(string.IsNullOrEmpty(body.Format) ? title : title + " \u00b7 " + body.Format));
@@ -153,7 +200,8 @@ public sealed partial class ExchangeContents : StackPanel
                 shown.Children.Add(Blocks(body.Raw.Select(b => Code(ParsedExchange.WithoutLastBreak(b)))));
                 break;
         }
-        Note(body);
+        Note(body, whole);
+        Save(whole, sent);
     }
 
     private static StackPanel Blocks(IEnumerable<TextBlock> blocks) => Ui.Stack(0, [.. blocks]);

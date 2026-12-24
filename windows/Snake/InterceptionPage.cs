@@ -38,11 +38,12 @@ public sealed class InterceptionPage : LivePage
     private bool Known => Model.Status?.Knows("mitm") ?? true;
     private bool KnowsMove => Model.Status?.Knows("mitm_move") ?? true;
     private bool KnowsEch => Model.Status?.Knows("mitm_ech") ?? true;
+    private bool KnowsKept => Model.Status?.Knows("keep_bodies") ?? true;
     private List<string> Named => [.. Model.Config.Policies.Where(p => p.HasSites()).Select(p => p.Name)];
     private List<string> Held => [.. Model.Config.Policies.Where(p => p.HasSites() && p.MitmHeld == true).Select(p => p.Name)];
     private Interception Settings => Model.Config.Mitm ?? new();
 
-    protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, KnowsEch, Named, Held, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
+    protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, KnowsEch, KnowsKept, Named, Held, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
 
     /// For screenshots (SNAKE_OPEN): rule.
     protected override void Open(string[] what)
@@ -98,6 +99,19 @@ public sealed class InterceptionPage : LivePage
             page.Children.Add(Ui.Card(Ui.Row(Ui.Label(r.Title, r.Detail), Ui.Across(8, toggle,
                 Editing(Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(r))), Editors.Remove(() => _ = Delete(r))))));
         }
+
+        page.Children.Add(Ui.Heading(Tr.T("Live traffic")));
+        var choices = m.KeptChoices;
+        var kept = new ComboBox { MinWidth = 160, IsEnabled = KnowsKept };
+        AutomationProperties.SetName(kept, Tr.T("Keep of each body"));
+        foreach (var (_, name) in choices) kept.Items.Add(name);
+        kept.SelectedIndex = choices.FindIndex(x => x.Value == (m.KeepBodies ?? 0));
+        kept.SelectionChanged += (_, _) =>
+        {
+            if (kept.SelectedIndex >= 0) Change(x => x.KeepBodies = choices[kept.SelectedIndex].Value);
+        };
+        page.Children.Add(Ui.Card(Ui.Row(Ui.Label(Tr.T("Keep of each body"), Tr.T("How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.")), kept), Editors.Older(KnowsKept)));
+        if (m.KeepBodies is not (null or 0)) page.Children.Add(Ui.Note(Tr.T("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free.")));
         page.Children.Add(Ui.Note(Tr.T("The requests to these sites are in Activity, with Live traffic switched on there.")));
 
         if (status?.List is not { Count: > 0 } list) return;

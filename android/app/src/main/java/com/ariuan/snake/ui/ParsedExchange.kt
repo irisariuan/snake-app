@@ -2,8 +2,11 @@
 
 package com.ariuan.snake.ui
 
+import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +37,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.ariuan.snake.AppModel
 import com.ariuan.snake.Exchange
 import com.ariuan.snake.ParsedExchange
 import com.ariuan.snake.bytesText
@@ -44,7 +48,7 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /** The headers and bodies of a request and its answer, parsed or as they came. */
-internal fun LazyListScope.exchangeContents(e: Exchange, dark: Boolean, raw: Boolean, onRaw: (Boolean) -> Unit) {
+internal fun LazyListScope.exchangeContents(e: Exchange, model: AppModel, dark: Boolean, raw: Boolean, onRaw: (Boolean) -> Unit) {
     val requestHeaders = listOf(e.requestHeaders.joinToString("\n") { it.controlsShown() })
     val answerHeaders = listOf(e.answerHeaders.joinToString("\n") { it.controlsShown() })
     val parsed = e.parsed
@@ -65,15 +69,19 @@ internal fun LazyListScope.exchangeContents(e: Exchange, dark: Boolean, raw: Boo
     }
     if (raw) {
         rawText(tr("Request headers"), requestHeaders)
-        rawBody(tr("Request body"), parsed.requestBody)
+        rawBody(tr("Request body"), parsed.requestBody, e.wholeRequest)
+        saveBody(e, e.wholeRequest, true, model)
         rawText(tr("Answer headers"), answerHeaders)
-        rawBody(tr("Answer body"), parsed.answerBody)
+        rawBody(tr("Answer body"), parsed.answerBody, e.wholeAnswer)
+        saveBody(e, e.wholeAnswer, false, model)
     } else {
         fields(tr("Parameters in the address"), parsed.query)
         fields(tr("Request headers"), parsed.requestHeaders)
-        parsedBody(tr("Request body"), parsed.requestBody, dark)
+        parsedBody(tr("Request body"), parsed.requestBody, dark, e.wholeRequest)
+        saveBody(e, e.wholeRequest, true, model)
         fields(tr("Answer headers"), parsed.answerHeaders)
-        parsedBody(tr("Answer body"), parsed.answerBody, dark)
+        parsedBody(tr("Answer body"), parsed.answerBody, dark, e.wholeAnswer)
+        saveBody(e, e.wholeAnswer, false, model)
     }
 }
 
@@ -87,11 +95,11 @@ private fun LazyListScope.rawText(title: String, blocks: List<String>) {
     items(blocks) { Code(AnnotatedString(it.removeSuffix("\n"))) }
 }
 
-private fun LazyListScope.rawBody(title: String, body: ParsedExchange.Body?) {
+private fun LazyListScope.rawBody(title: String, body: ParsedExchange.Body?, whole: Exchange.Whole?) {
     if (body == null) return
     if (body.raw.isEmpty()) title(title) else rawText(title, body.raw)
     if (body.raw.isNotEmpty()) copyButton(title) { body.raw.joinToString("") }
-    note(body)
+    note(body, whole)
 }
 
 private const val MOST_COPIED = 200_000
@@ -102,9 +110,30 @@ private fun LazyListScope.copyButton(title: String, text: () -> String) = item {
     TextButton(onClick = { copySecret(context, title, text()) }) { Text(tr("Copy")) }
 }
 
+/** Saves a whole body where the person chooses. */
+private fun LazyListScope.saveBody(e: Exchange, whole: Exchange.Whole?, sent: Boolean, model: AppModel) {
+    if (whole == null) return
+    item {
+        val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { to ->
+            if (to != null) model.saveBody(e.id, sent, to)
+        }
+        TextButton(onClick = {
+            try {
+                saver.launch(e.fileName(sent))
+            } catch (_: ActivityNotFoundException) {
+                model.message.value = tr("No app here can save a file.")
+            }
+        }) { Text(tr("Save body ({0})", bytesText(whole.size))) }
+    }
+}
+
 /** What of a body is not there. */
-private fun LazyListScope.note(body: ParsedExchange.Body) {
+private fun LazyListScope.note(body: ParsedExchange.Body, whole: Exchange.Whole?) {
+    val all = whole != null && !whole.cut
     val text = when {
+        all && body.kind == ParsedExchange.LEFT_OUT -> tr("This is not a text or picture that can be shown. Save it to open it with another app.")
+        whole != null && body.kind == ParsedExchange.LEFT_OUT -> tr("Only the start is kept, and it cannot be shown. Save it to open it with another app.")
+        all && body.cut -> tr("Only the start is shown. Save it to see all of it.")
         body.kind == ParsedExchange.LEFT_OUT -> tr("Not kept. Snake keeps only texts, and a few pictures that are not too large.")
         body.cut -> tr("Only the start is kept.")
         else -> return
@@ -141,7 +170,7 @@ private fun LazyListScope.fields(list: List<ParsedExchange.Field>) = items(list)
     }
 }
 
-private fun LazyListScope.parsedBody(title: String, body: ParsedExchange.Body?, dark: Boolean) {
+private fun LazyListScope.parsedBody(title: String, body: ParsedExchange.Body?, dark: Boolean, whole: Exchange.Whole?) {
     if (body == null) return
     title(if (body.format.isEmpty()) title else title + " \u00b7 " + body.format)
     when (body.kind) {
@@ -158,7 +187,7 @@ private fun LazyListScope.parsedBody(title: String, body: ParsedExchange.Body?, 
         ParsedExchange.LEFT_OUT -> {}
         else -> items(body.raw) { Code(AnnotatedString(it.removeSuffix("\n"))) }
     }
-    note(body)
+    note(body, whole)
 }
 
 /** A small title over what it names. */

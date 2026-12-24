@@ -153,7 +153,7 @@ internal class DemoComputers {
     }
 
     private fun status() = JSONObject().put("version", "demo").put("running", true)
-        .put("features", JSONArray(listOf("country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_move", "mitm_ech", "mitm_edit", "all_private", "path")))
+        .put("features", JSONArray(listOf("country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_move", "mitm_ech", "mitm_edit", "keep_bodies", "all_private", "path")))
         .also { if (paused) it.put("paused", JSONObject()) }
         .put(
             "tunnels",

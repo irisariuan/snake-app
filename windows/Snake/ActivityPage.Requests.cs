@@ -41,7 +41,7 @@ public sealed partial class ActivityPage
         clear = Ui.Button(Tr.T("Clear"), Ui.Glyph.Delete, () => _ = Clear());
         ToolTipService.SetToolTip(clear, Tr.T("Clear the requests"));
         barNote = Ui.Note("");
-        bar = Ui.Card(Ui.Row(Ui.Label(Tr.T("Live traffic"), Tr.T("Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords.")),
+        bar = Ui.Card(Ui.Row(Ui.Label(Tr.T("Live traffic"), Tr.T("Shows the requests in connections that Snake opens from now on, with their contents, while this page is open. They stay on this device until you switch this off, and can hold passwords.")),
             Ui.Across(8, clear, keep)), barNote);
         ShowTraffic();
         return bar;
@@ -205,7 +205,7 @@ public sealed partial class ActivityPage
             panel.Children.Add(grid);
             if (line is not null) panel.Children.Add(Ui.Button(Tr.T("Show the connection"), null, () => GoTo(KeyOf(line))));
             if (read) foreach (var why in e.Missing) panel.Children.Add(Ui.Note(why));
-            panel.Children.Add(new ExchangeContents(e));
+            panel.Children.Add(new ExchangeContents(e, Model));
         }
         Fill();
         var looking = false;

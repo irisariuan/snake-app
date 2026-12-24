@@ -66,6 +66,7 @@ private fun Config.tidied(): Any? {
         defaultProfile = defaultProfile.takeIf { it in hasProfile } ?: 0,
         profilePick = profilePick.takeIf { it in hasProfile } ?: 0,
         profileSwitches = true,
+        mitm = mitm?.let { if (it.keepBodies == 0L) it.copy(keepBodies = null) else it },
     )
     return plain(c.toJson())
 }
