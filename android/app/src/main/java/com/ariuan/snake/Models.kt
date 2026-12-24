@@ -1073,6 +1073,8 @@ data class Status(
     val features: List<String> = emptyList(),
     /** The routers it follows, or asked to. */
     val follows: List<FollowStatus> = emptyList(),
+    /** It is a router: others only watch it and switch its policies. */
+    val router: Boolean = false,
 ) {
     /** Whether it keeps and applies a setting (snake-core daemon.features). Before its first answer nothing is held against it. */
     fun knows(feature: String): Boolean = version.isEmpty() || feature in features
@@ -1096,6 +1098,7 @@ data class Status(
                 revision = o.optString("revision").ifEmpty { null },
                 features = o.strings("features"),
                 follows = o.objects("follows").map(FollowStatus::from),
+                router = o.optBoolean("router"),
                 // A helper from before "running" existed is always running.
                 running = o.optBoolean("running", true),
                 mode = o.optString("mode", MODE_ISOLATED),

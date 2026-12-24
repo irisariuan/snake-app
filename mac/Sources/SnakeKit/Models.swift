@@ -657,9 +657,13 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var features: [String]?
     /// The routers it follows, or asked to (Follow.swift).
     public var follows: [FollowStatus]?
+    /// It is a router, which another device may only watch and whose
+    /// policies it may switch (nil: a computer).
+    public var router: Bool?
+    public var isRouter: Bool { router == true }
 
     enum CodingKeys: String, CodingKey {
-        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, offline, paused, profile, policies, stats, unsupported, features, follows
+        case version, build, router, mode, interface, tunnels, openvpn, snakey, home, stopped, offline, paused, profile, policies, stats, unsupported, features, follows
         case routerPolicies = "router_policies"
         case configRevision = "config_revision"
         case revision

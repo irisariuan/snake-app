@@ -552,6 +552,8 @@ public sealed class HelperStatus
     [JsonPropertyName("features")] public List<string> Features { get; set => field = value ?? []; } = [];
     /// The routers it follows, or asked to (Follow.cs).
     [JsonPropertyName("follows")] public List<FollowStatus> Follows { get; set => field = value ?? []; } = [];
+    /// It is a router: others only watch it and switch its policies.
+    [JsonPropertyName("router")] public bool Router { get; set; }
 
     /// The names of the policies a saved router offers: live on its
     /// network, else as last seen. null: never seen, so not known.

@@ -233,12 +233,14 @@ private struct ComputerView: View {
                                 }
                             }
                         }
-                        NavigationLink(value: ComputerPlace.server(model.computer)) {
-                            Label("Snake Server", systemImage: "server.rack")
+                        if !s.isRouter {
+                            NavigationLink(value: ComputerPlace.server(model.computer)) {
+                                Label("Snake Server", systemImage: "server.rack")
+                            }
                         }
                         LabeledContent("Version", value: s.version)
                     } footer: {
-                        Text(tr("Snake Server: the devices that connect through \(model.here).")
+                        Text(s.isRouter ? (s.stopped == true ? tr("Snake is off on \(model.here).") : tr("This is a router. Everything else is set on its own page.")) : tr("Snake Server: the devices that connect through \(model.here).")
                             + (model.pages.fullAccess || s.stopped == true ? "" : tr(" Update Snake there to change its policies and tunnels and see its activity from this \(deviceName).")))
                     }
                     if !model.pages.fullAccess && s.stopped != true {
@@ -258,11 +260,11 @@ private struct ComputerView: View {
                     }
                     if !s.tunnels.isEmpty {
                         Section {
-                            ForEach(s.tunnels) { t in tunnel(t) }
+                            ForEach(s.tunnels) { t in tunnel(t, acts: !s.isRouter) }
                         } header: {
                             Text("Tunnels")
                         } footer: {
-                            Text("Swipe a tunnel to restart it.")
+                            if !s.isRouter { Text("Swipe a tunnel to restart it.") }
                         }
                     }
                 }
@@ -275,7 +277,7 @@ private struct ComputerView: View {
             ToolbarItem(placement: .primaryAction) {
                 if model.status?.paused != nil {
                     Button("Resume", systemImage: "play.fill") { model.pages.resume() }
-                } else {
+                } else if model.status?.isRouter != true {
                     Menu("Pause", systemImage: "pause") {
                         Section("Everything There Goes Out Directly, Kill Switches Too") {
                             Button("For 5 Minutes") { model.pages.pause(minutes: 5) }
@@ -292,7 +294,7 @@ private struct ComputerView: View {
         .polling { await model.refresh() }
     }
 
-    private func tunnel(_ t: TunnelStatus) -> some View {
+    private func tunnel(_ t: TunnelStatus, acts: Bool) -> some View {
         LabeledContent {
             Text(t.shortState)
         } label: {
@@ -300,17 +302,19 @@ private struct ComputerView: View {
             if let health = model.pages.healthText(t) { Text(health) }
         }
             .swipeActions {
-                if t.running {
+                if t.running && acts {
                     Button("Restart", systemImage: "arrow.clockwise") { model.pages.restartTunnel(t.id) }.tint(.blue)
                 }
             }
             .contextMenu {
-                Button("Restart", systemImage: "arrow.clockwise") { model.pages.restartTunnel(t.id) }
-                    .disabled(!t.running)
-                Button("Check Now", systemImage: "stethoscope") { model.pages.checkTunnel(t.id) }
-                    .disabled(!t.running)
-                Button("Show Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { path = ShownPath(tunnel: t.id, name: t.label) }
-                    .disabled(!t.running)
+                if acts {
+                    Button("Restart", systemImage: "arrow.clockwise") { model.pages.restartTunnel(t.id) }
+                        .disabled(!t.running)
+                    Button("Check Now", systemImage: "stethoscope") { model.pages.checkTunnel(t.id) }
+                        .disabled(!t.running)
+                    Button("Show Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { path = ShownPath(tunnel: t.id, name: t.label) }
+                        .disabled(!t.running)
+                }
             }
     }
 }

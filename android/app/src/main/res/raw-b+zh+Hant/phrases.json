@@ -894,6 +894,7 @@
 "This device is on the list already.": "此裝置已在列表中。",
 "This device's name": "此裝置的名稱",
 "This is a WireGuard configuration.": "這是 WireGuard 設定。",
+"This is a router. Everything else is set on its own page.": "這是路由器。其他一切在它自己的頁面上設定。",
 "This is not a text or picture that can be shown. Save it to open it with another app.": "這不是可以顯示的文字或圖片。請儲存後用其他 App 開啟。",
 "This is read as an OpenVPN profile.": "將作為 OpenVPN 設定檔讀取。",
 "This is the demo build: it shows sample data and routes nothing.": "這是演示版：顯示範例資料，不路由任何流量。",

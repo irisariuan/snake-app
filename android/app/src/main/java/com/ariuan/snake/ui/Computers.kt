@@ -256,19 +256,21 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
         if (s == null) {
             ComputerMissing(there)
         } else {
-            PauseRow(there, s)
+            if (!s.router) PauseRow(there, s) else if (!s.running) Note(tr("Snake is off on {0}.", there.here))
             // An older Snake, and one that is off, lets others see its server only.
             val all = s.configRevision != null
             val pages = if (all) ComputerPage.entries else emptyList()
             Group(Modifier.padding(top = 12.dp)) {
-                val count = pages.size + if (all) 3 else 2
+                val count = if (s.router) 1 else pages.size + if (all) 3 else 2
                 pages.forEachIndexed { i, page ->
                     GroupItem(index = i, count = count, title = page.title, onClick = { computers.open(ComputerPlace.Page(computer.id, page)) })
                 }
-                GroupItem(
-                    index = pages.size, count = count, title = tr("Snake Server"), supporting = tr("The devices that connect through {0}", there.here),
-                    onClick = { computers.open(ComputerPlace.Server(computer.id)) },
-                )
+                if (!s.router) {
+                    GroupItem(
+                        index = pages.size, count = count, title = tr("Snake Server"), supporting = tr("The devices that connect through {0}", there.here),
+                        onClick = { computers.open(ComputerPlace.Server(computer.id)) },
+                    )
+                }
                 if (all) {
                     GroupItem(
                         index = pages.size + 1, count = count, title = tr("Diagnostics"), supporting = tr("Look up a name in DNS, and read what Snake did lately."),
@@ -279,7 +281,10 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
             }
             val list = policies
             if (!all && s.running) {
-                Note(tr("Update Snake there to change its policies and tunnels and see its activity from this phone."))
+                Note(
+                    if (s.router) tr("This is a router. Everything else is set on its own page.")
+                    else tr("Update Snake there to change its policies and tunnels and see its activity from this phone."),
+                )
                 SectionTitle(tr("Policies"))
             }
             when {
@@ -305,7 +310,7 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
                             index = i, count = s.tunnels.size, title = t.label,
                             supporting = listOfNotNull(state, t.healthText(t.id in checking)).joinToString("\n"),
                             supportingIcon = protocolIconSlot(protocolNamedIn(state), 16.dp),
-                            trailing = if (t.canRestart) {
+                            trailing = if (t.canRestart && !s.router) {
                                 {
                                     TunnelMenu(
                                         t.label,

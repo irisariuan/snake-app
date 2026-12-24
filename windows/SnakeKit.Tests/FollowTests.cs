@@ -12,6 +12,13 @@ public class FollowTests
         """);
 
     [Fact]
+    public void ARouterSaysSo()
+    {
+        Assert.True(Json.Read<HelperStatus>("""{"version":"v2.1.0","router":true}""").Router);
+        Assert.False(Json.Read<HelperStatus>("""{"version":"1"}""").Router);
+    }
+
+    [Fact]
     public void TheHelpersAnswersAreRead()
     {
         var s = Json.Read<HelperStatus>("""

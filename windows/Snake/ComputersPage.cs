@@ -176,7 +176,7 @@ public sealed class ComputerPage : LivePage
         return Json.Write(new
         {
             Model.Problem, Model.Computer?.Name, Model.PolicySwitches, Known = s is not null,
-            Paused = s?.Paused?.Text(DateTimeOffset.Now), s?.Trouble, s?.ModeText, s?.Version,
+            Paused = s?.Paused?.Text(DateTimeOffset.Now), s?.Trouble, s?.ModeText, s?.Version, s?.Router, s?.Stopped,
             Tunnels = s?.Tunnels.Select(t => new { t.Id, t.Label, t.ShortState, t.Running, t.Healthy, t.IsRestarting, Health = Model.HealthText(t) }),
         });
     }
@@ -194,9 +194,9 @@ public sealed class ComputerPage : LivePage
             ? Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Pause, 28), Ui.Stack(2, Ui.Big(pause.Text(DateTimeOffset.Now)),
                     Ui.Note(Tr.T("Everything there goes out directly, as if Snake were off: no policies, no kill switches.")))),
                 Ui.Button(Tr.T("Resume"), Ui.Glyph.Play, () => _ = Tell(Tr.T("could not resume"), Model.SetPause(null)), accent: true)))
-            : Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(s.Trouble ? Tr.T("A tunnel is not working") : Tr.T("Routing")), Ui.Note(Tr.F($"{s.ModeText}. Helper {s.Version}.")))),
-                OverviewPage.PauseMenu(m => _ = Tell(Tr.T("could not pause"), Model.SetPause(m))))));
-        foreach (var p in pages.Where(p => Model.FullAccess || p.Page == "server"))
+            : Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(s.Trouble || s.Router && s.Stopped == true ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(s.Router && s.Stopped == true ? Tr.F($"Snake is off on {Model.Here}.") : s.Trouble ? Tr.T("A tunnel is not working") : Tr.T("Routing")), Ui.Note(s.Router ? Tr.F($"Snake {s.Version}") : Tr.F($"{s.ModeText}. Helper {s.Version}.")))),
+                s.Router ? null : OverviewPage.PauseMenu(m => _ = Tell(Tr.T("could not pause"), Model.SetPause(m))))));
+        foreach (var p in pages.Where(p => Model.FullAccess || (p.Page == "server" && !s.Router)))
         {
             var button = Ui.Button(Tr.T("Open"), null, () => open(p.Page));
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, Tr.F($"Open the page {p.Title}"));
@@ -206,7 +206,7 @@ public sealed class ComputerPage : LivePage
         // All an older Snake lets another computer do with its policies.
         if (!Model.FullAccess)
         {
-            page.Children.Add(Ui.Note(Tr.T("Update Snake there to change its policies and tunnels and see its activity from this computer.")));
+            page.Children.Add(Ui.Note(s.Router ? Tr.T("This is a router. Everything else is set on its own page.") : Tr.T("Update Snake there to change its policies and tunnels and see its activity from this computer.")));
             page.Children.Add(Ui.Heading(Tr.T("Policies")));
             if (Model.PolicySwitches is not { } list) page.Children.Add(Ui.Note(Tr.T("Asking…")));
             else if (list.Count == 0) page.Children.Add(Ui.Card(Ui.Text(Tr.T("No policies."))));
