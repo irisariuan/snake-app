@@ -19,7 +19,7 @@ public sealed partial class ActivityPage : LivePage
 
     public override bool NeedsActivity => true;
 
-    protected override string Key() => Json.Write(new { Model.Problem, Model.RecordsRead, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.ReverseName, r.Via, r.Error, r.Abandoned, r.NoAnswer, r.App.Pid, r.Way, r.TookMs, r.Intercepted, r.Conn }).ToList(), ShowsTraffic, Unable, live.Seq, live.Content, requests = live.Events.Count, wanted, trafficProblem });
+    protected override string Key() => Json.Write(new { Model.Problem, Model.RecordsRead, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.ReverseName, r.Via, r.Error, r.Abandoned, r.NoAnswer, r.App.Pid, r.Way, r.TookMs, r.Intercepted, r.Conn }).ToList(), ShowsTraffic, Unable, CanSendAgain, live.Seq, live.Content, requests = live.Events.Count, live.Hold, live.Waiting, wanted, trafficProblem });
 
     // Controls are made anew on each build (WinUI refuses an element that
     // still sits in the old page); the search text carries over.

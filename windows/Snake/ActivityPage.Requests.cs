@@ -17,6 +17,7 @@ public sealed partial class ActivityPage
     private bool sending;
     /// Counts what the person did: an answer asked for before is dropped.
     private int turn;
+    private int holds; // choices of Hold on their way: what is read meanwhile may not have them yet
     /// Counts how often the page came on or left the screen; odd: on it.
     private int turns;
 
@@ -40,9 +41,11 @@ public sealed partial class ActivityPage
         keep.Toggled += (_, _) => _ = KeepContent(keep.IsOn);
         clear = Ui.Button(Tr.T("Clear"), Ui.Glyph.Delete, () => _ = Clear());
         ToolTipService.SetToolTip(clear, Tr.T("Clear the requests"));
+        export = Ui.Button(Tr.T("Save as HAR\u2026"), Ui.Glyph.Save, () => _ = SaveHar(null));
+        ToolTipService.SetToolTip(export, Tr.T("Save the requests as a HAR file"));
         barNote = Ui.Note("");
         bar = Ui.Card(Ui.Row(Ui.Label(Tr.T("Live traffic"), Tr.T("Shows the requests in connections that Snake opens from now on, with their contents, while this page is open. They stay on this device until you switch this off, and can hold passwords.")),
-            Ui.Across(8, clear, keep)), barNote);
+            Ui.Across(8, export, clear, keep)), PauseControl(), barNote);
         ShowTraffic();
         return bar;
     }
@@ -54,6 +57,8 @@ public sealed partial class ActivityPage
         keep.IsEnabled = Unable is null || (wanted ?? live.Content); // what is kept can always be dropped
         if (keep.IsOn != (wanted ?? live.Content)) keep.IsOn = wanted ?? live.Content;
         clear.Visibility = live.Events.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        export.Visibility = live.Events.Count > 0 && CanSendAgain ? Visibility.Visible : Visibility.Collapsed;
+        ShowPause();
         barNote.Text = Unable ?? trafficProblem ?? "";
         barNote.Visibility = barNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -74,7 +79,7 @@ public sealed partial class ActivityPage
         try
         {
             var more = await Model.Helper.LiveAsync(after);
-            if (mine != turn) return;
+            if (mine != turn || holds > 0) return;
             live.Add(more, after);
             trafficProblem = null;
         }
@@ -152,10 +157,11 @@ public sealed partial class ActivityPage
     /// request open.
     protected override async void Open(string[] what)
     {
-        if (!Model.Demo || what[0] is not ("live" or "request" or "picture" or "messages")) return;
+        if (!Model.Demo || what[0] is not ("live" or "request" or "picture" or "messages" or "paused")) return;
         await KeepContent(true);
+        if (what[0] == "paused") await Hold(["example.com"]);
         await ReadTraffic();
-        if (what[0] != "live") GoTo(what[0] switch { "request" => "request|1", "picture" => "request|2", _ => "request|4" });
+        if (what[0] != "live") GoTo(what[0] switch { "request" => "request|1", "picture" => "request|2", "messages" => "request|4", _ => "request|5" });
     }
 
     /// Puts a request in its row, if the row does not show it as it is now.
@@ -172,7 +178,7 @@ public sealed partial class ActivityPage
         var who = e.App.DisplayName.Length > 0 ? e.App.DisplayName : Tr.T("Unknown program");
         var place = Ui.Text(e.Place);
         (place.TextWrapping, place.TextTrimming, place.MaxLines) = (TextWrapping.Wrap, TextTrimming.CharacterEllipsis, 2);
-        var glyph = !string.IsNullOrEmpty(e.Blocked) ? Ui.Glyph.Blocked : e.IsFailed ? Ui.Glyph.Warning : Ui.Glyph.Globe;
+        var glyph = e.IsWaiting ? Ui.Glyph.Pause : !string.IsNullOrEmpty(e.Blocked) ? Ui.Glyph.Blocked : e.IsFailed ? Ui.Glyph.Warning : Ui.Glyph.Globe;
         row.Box.Header = Ui.Row(Ui.Lead(Ui.Icon(glyph, 18), Ui.Stack(2, Ui.Text(who), Ui.Lead(Chip(e.ShownMethod), place), Ui.Note(e.Detail))), Ui.Note($"{e.Time.ToLocalTime():T}"));
         AutomationProperties.SetName(row.Box, $"{who}, {e.ShownMethod} {e.Place}, {e.Detail}");
         row.Details = () => RequestDetails(e, line);
@@ -192,6 +198,8 @@ public sealed partial class ActivityPage
         var panel = Ui.Stack(10, about);
         // This one stays, and so does the focus on it.
         if (line is not null) panel.Children.Add(Ui.Button(Tr.T("Show the connection"), null, () => GoTo(KeyOf(line))));
+        var actions = new RequestActions(this, e);
+        panel.Children.Add(actions);
         panel.Children.Add(notes);
         InfoBar? problem = null;
         if (messages is not null) panel.Children.Add(messages);
@@ -199,6 +207,7 @@ public sealed partial class ActivityPage
         var (read, had) = (false, "\n"); // e is more than the list's; the contents shown
         void Fill()
         {
+            actions.Show(e);
             about.Children.Clear();
             var (grid, Line) = Lines();
             Line(Tr.T("Address"), "https://" + e.Place);

@@ -60,11 +60,30 @@ extension DemoHelper {
         case ("GET", "/v1/mitm/live"), ("PUT", "/v1/mitm/live"), ("DELETE", "/v1/mitm/live"):
             if method == "PUT", let body { sampleContent = (try? JSONDecoder().decode([String: Bool].self, from: body))?["content"] ?? false }
             if method == "DELETE" { sampleCleared = true }
+            if !sampleContent { sampleHold = [] }
             if sampleContent { sampleSeen = true }
-            // Without the switch only what a rule recorded is there.
-            let seq = sampleSeen ? 5 : 3
-            let events = sampleCleared || path.hasSuffix("after=\(seq)") ? "" : (sampleSeen ? [1, 2, 3, 4] : [1, 3]).map { sampleExchange($0, now, content: false) }.joined(separator: ",")
-            json = "{\"events\":[\(events)],\"seq\":\(seq),\"content\":\(sampleContent)}"
+            json = sampleLive(path, now)
+        case ("PUT", "/v1/mitm/hold"):
+            sampleHold = (try? JSONDecoder().decode([String: [String]].self, from: body ?? Data()))?["sites"] ?? []
+            if sampleHold.isEmpty, sampleHeld == "waiting" { sampleHeld = "sent" } else if !sampleHold.isEmpty { sampleHeld = "waiting" }
+            sampleChanges += 1
+            json = sampleLive(path, now)
+        case ("POST", "/v1/mitm/live/5/go"):
+            guard sampleHeld == "waiting" else { throw HelperError.refused("this request is no longer waiting") }
+            let answer = try JSONDecoder().decode(HeldAnswer.self, from: body ?? Data())
+            sampleHeld = answer.stop == true ? "stopped" : answer.draft == nil ? "sent" : "changed"
+            sampleChanges += 1
+            json = sampleLive(path, now)
+        case ("GET", let p) where p.hasSuffix("/request"):
+            let id = UInt64(p.split(separator: "/").dropLast().last ?? "") ?? 1
+            return try JSONEncoder().encode(Self.sampleDraft(id))
+        case ("GET", let p) where p.hasSuffix("/curl"):
+            json = #"{"text":"curl --globoff --url 'https://news.example/api/front?page=1&lang=en' \\\n  -H 'accept: application/json'"}"#
+        case ("GET", "/v1/mitm/har"):
+            json = #"{"log":{"version":"1.2","creator":{"name":"Snake","version":"demo"},"entries":[]}}"#
+        case ("POST", "/v1/mitm/send"):
+            (sampleAgain, sampleChanges) = (true, sampleChanges + 1)
+            json = #"{"id":6}"#
         case ("GET", let p) where p.contains("/messages/"):
             json = Self.sampleMessage(Int(p.split(separator: "/").last ?? "") ?? 1)
         case _ where path.split(separator: "?")[0].hasSuffix("/body"):
@@ -75,19 +94,48 @@ extension DemoHelper {
         return Data(json.utf8)
     }
 
+    /// Without the switch only what a rule recorded is there.
+    private func sampleLive(_ path: String, _ now: String) -> String {
+        let seq = (sampleSeen ? 5 : 3) + sampleChanges
+        var ids = sampleSeen ? [1, 2, 3, 4] : [1, 3]
+        if sampleSeen, sampleHeld != nil { ids.append(5) }
+        if sampleSeen, sampleAgain { ids.append(6) }
+        let events = sampleCleared || path.hasSuffix("after=\(seq)") ? "" : ids.map { sampleExchange($0, now, content: false) }.joined(separator: ",")
+        let hold = sampleHold.map { "\"\($0)\"" }.joined(separator: ",")
+        return "{\"events\":[\(events)],\"seq\":\(seq),\"content\":\(sampleContent),\"hold\":[\(hold)]}"
+    }
+
+    static func sampleDraft(_ id: UInt64) -> RequestDraft {
+        var d = RequestDraft()
+        d.from = id
+        if id == 5 {
+            d.method = "POST"
+            d.url = "https://example.com/cart"
+            d.headers = ["content-type: application/json", "cookie: session=7f3a"]
+            d.body = "{\"item\":7,\"count\":1}"
+        } else {
+            d.method = "GET"
+            d.url = "https://news.example/api/front?page=1&lang=en"
+            d.headers = ["accept: application/json", "cookie: session=7f3a; theme=dark"]
+        }
+        return d
+    }
+
     /// In the marks that values of lines have: those of JSON are among them.
     private func quoted(_ s: String) -> String { (try? JSONEncoder().encode(s)).map { String(decoding: $0, as: UTF8.self) } ?? "" }
 
     private func sampleExchange(_ id: Int, _ now: String, content: Bool) -> String {
-        let more = content ? "," + [Self.sampleNews, Self.samplePicture, Self.sampleBlocked, Self.sampleTalk(now)][max(1, min(id, 4)) - 1] : ""
+        let more = content ? "," + [Self.sampleNews, Self.samplePicture, Self.sampleBlocked, Self.sampleTalk(now), Self.sampleWaiting, Self.sampleNews][max(1, min(id, 6)) - 1] : ""
         let what = [
             #""host":"news.example","method":"GET","path":"/api/front?page=1&lang=en","status":200,"received":95,"edited":true,"matches":[{"rule":"No Ads","action":"replace","count":2}]"#,
             #""host":"news.example","method":"GET","path":"/logo.png","status":200,"received":473"#,
             #""host":"example.com","method":"POST","path":"/track?id=7","received":0,"blocked":"upload","matches":[{"rule":"No Tracking","action":"block","count":1}]"#,
             #""host":"chat.example","method":"GET","path":"/live","status":101,"received":1108,"websocket":true,"msgs_sent":2,"msgs_received":2,"msgs_blocked":1"#,
-        ][max(1, min(id, 4)) - 1]
+            #""host":"example.com","method":"POST","path":"/cart","held":"\#(sampleHeld ?? "waiting")","received":\#(sampleHeld == "waiting" ? "0" : "18,\"status\":200")"#,
+            #""host":"news.example","method":"GET","path":"/api/front?page=1&lang=en","status":200,"received":95,"again":true"#,
+        ][max(1, min(id, 6)) - 1]
         return """
-            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":\(id != 4),"has_content":\(content)\(more)}
+            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":\(id != 4 && (id != 5 || sampleHeld != "waiting")),"has_content":\(content)\(more)}
             """
     }
 
@@ -114,5 +162,6 @@ extension DemoHelper {
     /// Two answers as the helper gives them.
     private static let sampleNews = ##""req_headers":["accept: application/json","cookie: session=7f3a; theme=dark"],"resp_headers":["cache-control: private, max-age=60","content-type: application/json"],"resp_whole":{"size":2411724},"resp_body":"{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}","parsed":{"query":[{"name":"page","value":"1"},{"name":"lang","value":"en"}],"req_headers":[{"name":"Accept","value":"application/json"},{"name":"Cookie","value":"session=7f3a; theme=dark","parts":[{"name":"session","value":"7f3a"},{"name":"theme","value":"dark"}]}],"resp_headers":[{"name":"Cache-Control","value":"private, max-age=60","parts":[{"name":"private"},{"name":"max-age","value":"60"}]},{"name":"Content-Type","value":"application/json"}],"resp_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"title\""},{"text":": "},{"kind":"string","text":"\"Hello\""},{"text":",\n  "},{"kind":"key","text":"\"ads\""},{"text":": "},{"kind":"word","text":"false"},{"text":",\n  "},{"kind":"key","text":"\"stories\""},{"text":": [\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"1"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"number","text":"4.5"},{"text":",\n      "},{"kind":"key","text":"\"by\""},{"text":": "},{"kind":"string","text":"\"Ada\"\n    "},{"text":"},\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"2"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"word","text":"null\n    "},{"text":"}\n  ]\n}"}]],"raw":["{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}"]}}"##
     private static let sampleBlocked = ##""req_headers":["content-type: application/json"],"req_body":"{\"page\":\"front\",\"seconds\":42}","parsed":{"query":[{"name":"id","value":"7"}],"req_headers":[{"name":"Content-Type","value":"application/json"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"page\""},{"text":": "},{"kind":"string","text":"\"front\""},{"text":",\n  "},{"kind":"key","text":"\"seconds\""},{"text":": "},{"kind":"number","text":"42\n"},{"text":"}"}]],"raw":["{\"page\":\"front\",\"seconds\":42}"]}}"##
+    private static let sampleWaiting = ##""req_headers":["content-type: application/json"],"req_body":"{\"item\":7,\"count\":1}","parsed":{"req_headers":[{"name":"Content-Type","value":"application/json"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"item\""},{"text":": "},{"kind":"number","text":"7"},{"text":",\n  "},{"kind":"key","text":"\"count\""},{"text":": "},{"kind":"number","text":"1\n"},{"text":"}"}]],"raw":["{\"item\":7,\"count\":1}"]}}"##
     private static let samplePicture = ##""req_headers":["accept: image/*"],"resp_headers":["content-type: image/png"],"parsed":{"req_headers":[{"name":"Accept","value":"image/*"}],"resp_headers":[{"name":"Content-Type","value":"image/png"}],"resp_body":{"kind":"image","format":"PNG","data":"iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAAADFBMVEUAAAAufTKBx4T///+bL6pVAAAAAXRSTlMAQObYZgAAAXtJREFUeNp0lCFy60AMhpXM5IE8HNIbNKS8oMkRAvwHBBX7PuYlnrF/gxzBOY9RsIHV2ZVsx97pgszkm9W32pVk+WPtgMvq/5IAALDa8LoFWG7xDfOWAwAAQLaKGGM2mNZ5qRglk2KUAEvJi8IkrriydImDnLUDd5IszHrwCLI0AADAjYwxE8gn4Key0Z7x3I0rWh2C9eyn3qiqXQlcRtCoal/PIL+r6sAZsJ3Auzl14F1ZIJOjKzo2wZrJsTAFybavAygB8D6Q4SeAOqbVk2yURSafjGl1BspMvlggb5S14UxOtOjCAis5ddHPeNYQQNDFa4RsAhhoKcV8u0o+lJZ0BH0l/7VjO3C84o/s1V/CbvCUfetvZdan7MPTsPSX1adsG7XnNclDtlQrAOKtHyJstasxlktEaFX1aojI0eoOALhWIvJGEuMK4J9VGQCAbxHZzQrgIiKbfFJ4567bMm3cpLWT5k/GIx2gZMSSIUzHNBnkdNSTj8HL+h0AAS9v7U8slUAAAAAASUVORK5CYII=","raw":["00000000  89 50 4e 47 0d 0a 1a 0a  00 00 00 0d 49 48 44 52  |.PNG........IHDR|\n00000010  00 00 00 40 00 00 00 40  02 03 00 00 00 d7 07 99  |...@...@........|\n00000020  4d 00 00 00 0c 50 4c 54  45 00 00 00 2e 7d 32 81  |M....PLTE....}2.|\n00000030  c7 84 ff ff ff 9b 2f aa  55 00 00 00 01 74 52 4e  |....../.U....tRN|\n00000040  53 00 40 e6 d8 66 00 00  01 7b 49 44 41 54 78 da  |S.@..f...{IDATx.|\n00000050  74 94 21 72 eb 40 0c 86  95 cc e4 81 3c 1c d2 1b  |t.!r.@......<...|\n"]}}"##
 }

@@ -178,6 +178,37 @@ public class InterceptionTests
         Assert.Equal(106, Assert.Single(l.Events).Id);
     }
 
+    [Fact]
+    public async Task PausedRequests()
+    {
+        var on = Json.Read<LiveTraffic>("""{"events":[{"id":1,"host":"a.example","held":"waiting"}],"seq":2,"content":true,"hold":["a.example"]}""");
+        Assert.Equal(("Paused", 1), (on.Events[0].Outcome, on.Waiting));
+        // Only the sites changed.
+        Assert.True(on.Add(new() { Seq = 2, Content = true }, 2));
+        Assert.Empty(on.Hold);
+        on.Hold = ["b.example"];
+        on.Switched(false);
+        Assert.Empty(on.Hold);
+        Assert.Equal("Stopped", new Exchange { Held = "stopped", Blocked = "upload", Done = true }.Outcome);
+        Assert.Equal("200 \u00b7 sent by you \u00b7 changed by you", new Exchange { Status = 200, Again = true, Held = "changed", Edited = true }.Detail);
+        Assert.Equal(["a.example", "*.b.example"], LiveTraffic.Sites(" a.example, *.b.example\r"));
+
+        var d = new RequestDraft { Method = "POST", Url = "u", Body = "a\r\nb\n", BodyState = "cut", From = 7 };
+        var t = d.Typed("PUT", "v", "A: 1\r\rB: 2\r", "a\rb\r");
+        Assert.Equal(("PUT", "v", "a\r\nb\n", "cut", 7), (t.Method, t.Url, t.Body, t.BodyState, t.From));
+        Assert.Equal(["A: 1", "B: 2"], t.Headers);
+        Assert.Equal("a\r\nc", d.Typed("", "", "", "a\rc").Body);
+        Assert.NotNull(t.BodyNote);
+
+        var demo = new DemoHelper();
+        await demo.KeepContentAsync(true);
+        await demo.HoldAsync(["example.com"]);
+        Assert.True((await demo.ExchangeAsync(5)).IsWaiting);
+        await demo.LetGoAsync(5, new HeldAnswer { Stop = true });
+        Assert.Equal("Stopped", (await demo.ExchangeAsync(5)).Outcome);
+        await Assert.ThrowsAsync<HelperException>(() => demo.LetGoAsync(5, new HeldAnswer()));
+    }
+
     /// Requests are rows of the Activity list, by time; one from before every connection comes last.
     [Fact]
     public async Task RequestsInActivity()

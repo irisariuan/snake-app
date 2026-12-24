@@ -78,9 +78,15 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
     val requests = if (own) traffic.live.events else emptyList()
     val showsTraffic = own && (config.intercepts.on || requests.isNotEmpty())
     if (showsTraffic && routing) Polling(1000) { traffic.read() }
+    var saving by remember { mutableStateOf<Long?>(null) } // 0: all requests
+    var saveProblem by remember(request?.id) { mutableStateOf<String?>(null) }
+    SavesHAR(model, saving, onDone = { saving = null }) { id, why ->
+        if (id != 0L && id == request?.id) saveProblem = why else model.message.value = why // that would show behind the request
+    }
     if (test in TRAFFIC_TESTS) {
         LaunchedEffect(Unit) {
             traffic.keepContent(true)
+            if (test == "activity-paused") traffic.hold(listOf("example.com"))
             traffic.read()
             request = traffic.live.events.firstOrNull { it.id == TRAFFIC_TESTS.indexOf(test).toLong() }
         }
@@ -93,10 +99,13 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
     }
     request?.let { e ->
         val on = records.firstOrNull { e.conn != 0L && it.conn == e.conn }
-        ExchangeDetails(model, e, on?.let { wentText(it, config) }, onConnection = {
+        ExchangeDetails(model, e, traffic.on, on?.let { wentText(it, config) }, onConnection = {
             request = null
             shown = on
-        }) { request = null }
+        }, onSave = {
+            saveProblem = null
+            saving = e.id
+        }, saveProblem) { request = null }
     }
 
     val q = query.trim().lowercase()
@@ -126,7 +135,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
-        if (showsTraffic && rows.isEmpty()) LiveTrafficBar(traffic, routing, scope)
+        if (showsTraffic && rows.isEmpty()) LiveTrafficBar(traffic, routing, scope) { saving = 0L }
         when {
             rows.isNotEmpty() -> {
                 // The keys hold the rows in place while the person reads
@@ -145,7 +154,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
-                    if (showsTraffic) item(key = "live") { LiveTrafficBar(traffic, routing, scope) }
+                    if (showsTraffic) item(key = "live") { LiveTrafficBar(traffic, routing, scope) { saving = 0L } }
                     items(rows, key = { it.key }) {
                         when (it) {
                             is ActivityItem.Connection -> RecordRow(it.record, model, config) { shown = it.record }
@@ -172,7 +181,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
 }
 
 /** The pictures of CI: the switch on, and the request with this number open. */
-private val TRAFFIC_TESTS = listOf("activity-live", "activity-request", "activity-picture", "activity-blocked", "activity-messages")
+private val TRAFFIC_TESTS = listOf("activity-live", "activity-request", "activity-picture", "activity-blocked", "activity-messages", "activity-paused")
 
 private fun matches(e: Exchange, q: String, model: AppModel): Boolean =
     listOf(e.method, e.address, e.app, if (e.app.isNotEmpty()) model.label(e.app) else "", e.outcome).any { it.lowercase().contains(q) }

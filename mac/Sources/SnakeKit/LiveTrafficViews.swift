@@ -11,16 +11,55 @@ public struct LiveTrafficBar: View {
     private let helper: any HelperAPI
     /// Why it cannot be switched on (nil: it can).
     private let unable: String?
+    /// The helper can pause and export requests.
+    private let again: Bool
     private let tell: (String) -> Void
+    @State private var saving = false
 
-    public init(state: LiveTrafficState, helper: any HelperAPI, unable: String?, tell: @escaping (String) -> Void) {
+    public init(state: LiveTrafficState, helper: any HelperAPI, unable: String?, again: Bool, tell: @escaping (String) -> Void) {
         self.state = state
         self.helper = helper
         self.unable = unable
+        self.again = again
         self.tell = tell
     }
 
     public var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            switches
+            if !state.live.events.isEmpty {
+                HStack(spacing: 16) {
+                    Button("Clear") { Task { if let why = await state.clear(helper) { tell(why) } } }
+                        .accessibilityLabel(tr("Clear the requests"))
+                    if again {
+                        Button("Save as HAR…") { saving = true }
+                            .accessibilityLabel(tr("Save the requests as a HAR file"))
+                    }
+                }
+                .buttonStyle(.borderless)
+            }
+            if unable == nil, state.isOn {
+                if again {
+                    PauseControl(state: state, helper: helper, tell: tell)
+                } else {
+                    Text(RequestActions.older).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.vertical, 4)
+        .savesHAR($saving, of: saved, helper, failed: tell)
+    }
+
+    /// The requests of the HAR file. The iPhone names them, to get them in parts.
+    private var saved: [UInt64] {
+        #if os(iOS)
+        state.live.events.map(\.id)
+        #else
+        []
+        #endif
+    }
+
+    private var switches: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Live Traffic").fontWeight(.medium)
@@ -33,17 +72,11 @@ public struct LiveTrafficBar: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            if !state.live.events.isEmpty {
-                Button("Clear") { Task { if let why = await state.clear(helper) { tell(why) } } }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(tr("Clear the requests"))
-            }
             Toggle("Live Traffic", isOn: Binding(get: { state.isOn }, set: { on in Task { if let why = await state.keepContent(on, helper) { tell(why) } } }))
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .disabled(unable != nil && !state.isOn) // what is kept can always be dropped
         }
-        .padding(.vertical, 4)
     }
 }
 
@@ -66,7 +99,7 @@ public struct RequestLines: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Label(exchange.outcome, systemImage: exchange.symbol)
-                    .foregroundStyle(exchange.failed ? .red : .secondary)
+                    .foregroundStyle(exchange.isWaiting ? .orange : exchange.failed ? .red : .secondary)
                 if !exchange.detail.isEmpty {
                     Text("·").foregroundStyle(.tertiary)
                     Text(exchange.detail).foregroundStyle(.secondary)
@@ -85,20 +118,39 @@ public struct ExchangeForm<Connection: View>: View {
     @State private var problem: String?
     /// `exchange` is more than the list's.
     @State private var read = false
+    /// Counts what was done with it: then it is read again.
+    @State private var turn = 0
     /// Contents are kept: once they are not, the ones shown go too.
     private let kept: Bool
+    /// The helper can send requests again.
+    private let again: Bool
     private let connection: Connection
+    /// It waited when it was opened: what to do with it comes first, and stays there.
+    @State private var waited: Bool
 
     /// Another exchange needs another `id` of the view.
-    public init(helper: any HelperAPI, exchange: Exchange, kept: Bool, @ViewBuilder connection: () -> Connection) {
+    public init(helper: any HelperAPI, exchange: Exchange, kept: Bool, again: Bool, @ViewBuilder connection: () -> Connection) {
         self.helper = helper
         self.kept = kept
+        self.again = again
         _exchange = State(initialValue: exchange)
+        _waited = State(initialValue: exchange.isWaiting)
         self.connection = connection()
+    }
+
+    private var actions: some View {
+        RequestActions(exchange: exchange, helper: helper,
+                       unable: !again ? RequestActions.older : kept ? nil : tr("Switch live traffic on to use this request.")) { turn += 1 }
+    }
+
+    private struct Reading: Equatable {
+        var kept: Bool
+        var turn: Int
     }
 
     public var body: some View {
         Form {
+            if waited { actions }
             Section("Request") {
                 LabeledContent("Address") { Text(verbatim: exchange.address).textSelection(.enabled) }
                 LabeledContent("Method", value: exchange.shownMethod)
@@ -111,6 +163,7 @@ public struct ExchangeForm<Connection: View>: View {
                 LabeledContent("Received", value: Exchange.size(exchange.received))
                 if let error = exchange.error { LabeledContent("Problem", value: said(error).escapingControls) }
             }
+            if !waited { actions }
             if !exchange.matches.isEmpty {
                 Section("Content Rules") {
                     ForEach(Array(exchange.matches.enumerated()), id: \.offset) { _, m in
@@ -126,7 +179,7 @@ public struct ExchangeForm<Connection: View>: View {
             connection
         }
         .formStyle(.grouped)
-        .task(id: kept) {
+        .task(id: Reading(kept: kept, turn: turn)) {
             // The list has no headers and bodies; and it may not be over.
             repeat {
                 do {

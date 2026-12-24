@@ -186,6 +186,48 @@ import Testing
         #expect(try await demo.clearLive().events.isEmpty)
     }
 
+    @Test @MainActor func pausedRequests() async throws {
+        let demo = DemoHelper(), s = LiveTrafficState()
+        #expect(LiveTrafficState.sites(" a.example, *.b.example;\n c.example ") == ["a.example", "*.b.example", "c.example"])
+        _ = await s.keepContent(true, demo)
+        #expect(await s.hold(["example.com"], demo) == nil && s.holding == ["example.com"])
+        await s.read(demo)
+        let e = try #require(s.live.events.last)
+        #expect(e.isWaiting && e.outcome == "Paused" && s.waiting == 1)
+        var d = try await demo.requestDraft(e.id)
+        #expect(d.from == e.id && d.headers.count == 2 && d.bodyNote == nil)
+        d.headerText = "a: 1\n\nb: 2\n"
+        #expect(d.headers == ["a: 1", "b: 2"])
+        d.bodyState = "fixed"
+        #expect(d.isBodyFixed && d.bodyNote != nil)
+        _ = try await demo.letGo(e.id, HeldAnswer(draft: d))
+        await s.read(demo)
+        #expect(s.waiting == 0 && s.live.events.last?.detail.contains("changed by you") == true)
+        await #expect(throws: (any Error).self) { try await demo.letGo(e.id, .stop) }
+        // What is sent: nothing that was not chosen.
+        #expect(String(decoding: try JSONEncoder().encode(HeldAnswer.go), as: UTF8.self) == "{}")
+        try await demo.sendAgain(try await demo.requestDraft(1))
+        await s.read(demo)
+        #expect(s.live.events.last?.again == true && s.live.events.last?.detail.contains("sent by you") == true)
+        #expect(try await demo.curl(1).text.hasPrefix("curl "))
+        #expect(try await !demo.har([], logins: false).isEmpty)
+        // Asked for in parts, it is one file.
+        let whole = try joinedHAR([Data(#"{"log":{"version":"1.2","entries":[{"a":1},{"a":2}]}}"#.utf8), Data(#"{"log":{"version":"1.2","entries":[{"a":3}]}}"#.utf8)])
+        #expect(String(decoding: whole, as: UTF8.self) == #"{"log":{"entries":[{"a":1},{"a":2},{"a":3}],"version":"1.2"}}"#)
+        // Only the pause changed, elsewhere: it shows.
+        let other = LiveTrafficState()
+        _ = await other.hold([], demo)
+        await s.read(demo)
+        #expect(s.holding.isEmpty)
+        _ = await s.hold(["example.com"], demo)
+        // Refused: the choice is undone.
+        #expect(await s.hold([], Older()) != nil && s.holding == ["example.com"])
+        #expect(await s.hold([], demo) == nil && s.holding.isEmpty)
+        _ = await s.hold(["*"], demo)
+        _ = await s.keepContent(false, demo)
+        #expect(s.holding.isEmpty)
+    }
+
     @Test @MainActor func state() async {
         let demo = DemoHelper(), s = InterceptionState()
         await s.read(demo, here: false)

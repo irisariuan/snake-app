@@ -113,12 +113,14 @@
 "Body" = "本文";
 "Bring Back" = "恢復";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "將儲存在 iCloud 中的通道連同其金鑰、使用者名稱和密碼同步到此裝置。它們在 iCloud 中用只有你的裝置才擁有的金鑰（儲存在 iCloud 鑰匙圈中）鎖定。大多數伺服器只允許一個金鑰同時由一部裝置使用：兩部裝置同時使用同一通道時，可能會互相斷線。如果某部裝置已有自己的同名通道，則會保留自己的通道。";
+"Browsers and other tools can open the file. Without logins, Snake leaves out cookies, login headers and what looks like a login in addresses. Bodies stay as they are, and can hold passwords." = "瀏覽器和其他工具可以打開此檔案。不含登入資訊時，Snake 會去掉 Cookie、登入標頭以及位址中看似登入資訊的內容。本文保持原樣，可能含有密碼。";
 "Camera Not Allowed" = "未允許使用相機";
 "Cancel" = "取消";
 "Cannot Reach %@" = "無法連線到%1$@";
 "Cannot Reach %lld" = "無法連線到%1$lld";
 "Certificate" = "憑證";
 "Certificate Name" = "憑證名稱";
+"Change and Send…" = "更改並傳送…";
 "Changed on Two Devices" = "在兩部裝置上都有更改";
 "Changes from Here" = "從這裡更改";
 "Changes on the router no longer arrive here." = "路由器上的更改將不再同步到這裡。";
@@ -159,6 +161,7 @@
 "Copy Invite" = "拷貝邀請";
 "Copy Rule for %@" = "拷貝%1$@的規則";
 "Copy Rule for %lld" = "拷貝%1$lld的規則";
+"Copy as cURL" = "拷貝為 cURL";
 "Copy from a Router" = "從路由器拷貝";
 "Could Not Add" = "無法新增";
 "Could Not Save" = "無法儲存";
@@ -346,6 +349,7 @@
 "New Folder…" = "新建資料夾…";
 "New List" = "新建列表";
 "New Profile" = "新建方案";
+"New requests to these sites wait until you send, change or stop them." = "送往這些網站的新請求會等待，直到您傳送、更改或停止它們。";
 "Newest first. Choose a message to see all of it." = "最新的在最前面。選擇一則訊息可查看其全部內容。";
 "No %@ is waiting on this network." = "此網路中沒有等待配對的%1$@。";
 "No %lld is waiting on this network." = "此網路中沒有等待配對的%1$lld。";
@@ -394,6 +398,7 @@
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$lld上終點為此路由器（其 VPN 伺服器）的一個通道。設為經由此路由器的策略會在%2$@外出時透過它傳送流量，再由路由器自己的策略進行路由。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$lld上終點為此路由器（其 VPN 伺服器）的一個通道。設為經由此路由器的策略會在%2$lld外出時透過它傳送流量，再由路由器自己的策略進行路由。";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "每行一個，也可帶路徑：example.com/shop。留空：所有被攔截的網站。規則不會把網站加入攔截範圍。";
+"One per line, as Name: value. Snake adds the site and the length of the body." = "每行一個，格式為 Name: value。Snake 會加上網站和本文長度。";
 "One per line, as in X-Test: 1." = "每行一個，例如 X-Test: 1。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
 "Only on This Device" = "僅在此裝置上";
@@ -431,6 +436,7 @@
 "Path of the app’s program on %lld" = "%1$lld上該 App 程式的路徑";
 "Pause" = "暫停";
 "Pause Length" = "暫停持續時間";
+"Pause Requests" = "暫停請求";
 "Pause Snake" = "暫停 Snake";
 "Pause Snake for ${length}" = "暫停 Snake ${length}";
 "Picture" = "圖片";
@@ -507,6 +513,10 @@
 "Save" = "儲存";
 "Save Body…" = "儲存本文…";
 "Save This Router as One of Mine" = "將此路由器儲存為我的路由器";
+"Save With Cookies and Logins" = "連同 Cookie 和登入資訊儲存";
+"Save Without Logins" = "不含登入資訊儲存";
+"Save as HAR…" = "儲存為 HAR…";
+"Save as a HAR file?" = "儲存為 HAR 檔案？";
 "Save in iCloud" = "儲存到 iCloud";
 "Save in iCloud…" = "儲存到 iCloud…";
 "Save or cancel your changes first." = "請先儲存或取消你的更改。";
@@ -515,6 +525,9 @@
 "Scan the %@’s QR Code" = "掃描%1$@的 QR Code";
 "Scan the %lld’s QR Code" = "掃描%1$lld的 QR Code";
 "Scan the QR Code" = "掃描 QR Code";
+"Send" = "傳送";
+"Send Again…" = "再次傳送…";
+"Send As It Is" = "原樣傳送";
 "Send It" = "傳送方式";
 "Send it privately: whoever has it can see that a server answers there, but only a device you add below can connect." = "請私下發送：拿到它的人能看出那裡有伺服器回應，但只有你在下面新增的裝置才能連線。";
 "Sent" = "已傳送";
@@ -538,6 +551,7 @@
 "Site, address, policy or DNS" = "網站、位址、策略或 DNS";
 "Sites" = "網站";
 "Sites to Intercept" = "要攔截的網站";
+"Sites to Pause" = "要暫停的網站";
 "Snake Client" = "Snake 用戶端";
 "Snake Is Not Answering" = "Snake 沒有回應";
 "Snake Is Off" = "Snake 已關閉";
@@ -575,6 +589,8 @@
 "State" = "狀態";
 "Status" = "狀態";
 "Staying On" = "保持開啟";
+"Stop It" = "停止它";
+"Stop Pausing" = "停止暫停";
 "Stop following “%@”?" = "停止跟隨「%1$@」？";
 "Stop following “%lld”?" = "停止跟隨「%1$lld」？";
 "Suggestion %@" = "建議 %1$@";
