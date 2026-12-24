@@ -1856,6 +1856,7 @@
 "the tunnel's server passes nothing on to another server": "通道的伺服器不向其他伺服器轉交流量",
 "the tunnel's server passes traffic on through a tunnel of another kind": "通道的伺服器經由另一種通道轉交流量",
 "the tunnel's server sends traffic different ways by its own rules": "通道的伺服器依自己的規則讓流量走不同的路",
+"the value is not valid JSON, so it is put there as a text": "該值不是有效的 JSON，因此會作為文字放入",
 "the virtual interface stopped": "虛擬介面已停止",
 "the {0} did not add this device": "{0}未新增此裝置",
 "the {0} did not add this device: {1}": "{0}未新增此裝置：{1}",

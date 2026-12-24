@@ -3746,6 +3746,7 @@
   "write a field as in user.name, items[0].price or items.*.price, and '\"a.b\"' for a name with a dot": "項目は user.name、items[0].price、items.*.price のように書き、ドットを含む名前は '\"a.b\"' と書いてください",
   "the field is too long": "項目が長すぎます",
   "unknown option \"{0}\" ({1})": "不明なオプション「{0}」（{1}）",
-  "too many large JSON documents at once": "大きな JSON 文書が同時に多すぎます"
+  "too many large JSON documents at once": "大きな JSON 文書が同時に多すぎます",
+  "the value is not valid JSON, so it is put there as a text": "値が正しい JSON ではないため、文字列として入れられます"
  }
 }

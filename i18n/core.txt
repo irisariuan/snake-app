@@ -919,6 +919,7 @@ sites send this header, apps do not: write header[in=download]
 the header Host says which site it is: use redirect: in the policy to lead a site elsewhere
 write a field as in user.name, items[0].price or items.*.price, and '"a.b"' for a name with a dot
 the field is too long
+the value is not valid JSON, so it is put there as a text
 too many large JSON documents at once
 unknown option "{0}" ({1})
 the text is a regular expression

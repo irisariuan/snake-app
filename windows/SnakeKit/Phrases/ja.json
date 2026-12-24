@@ -1947,6 +1947,7 @@
 "the tunnel's server passes nothing on to another server": "トンネルのサーバーは、ほかのサーバーへ通信を渡していません",
 "the tunnel's server passes traffic on through a tunnel of another kind": "トンネルのサーバーは、別の種類のトンネルで通信を先へ渡しています",
 "the tunnel's server sends traffic different ways by its own rules": "トンネルのサーバーは、自身のルールで通信を別々の経路に送っています",
+"the value is not valid JSON, so it is put there as a text": "値が正しい JSON ではないため、文字列として入れられます",
 "the virtual interface stopped": "仮想インターフェイスが停止しました",
 "the {0} did not add this device": "{0}がこのデバイスを追加しませんでした",
 "the {0} did not add this device: {1}": "{0}がこのデバイスを追加しませんでした：{1}",

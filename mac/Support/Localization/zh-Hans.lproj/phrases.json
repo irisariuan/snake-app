@@ -1456,6 +1456,7 @@
 "the tunnel's server passes nothing on to another server": "隧道的服务器不向其他服务器转交流量",
 "the tunnel's server passes traffic on through a tunnel of another kind": "隧道的服务器经由另一种隧道转交流量",
 "the tunnel's server sends traffic different ways by its own rules": "隧道的服务器按自己的规则让流量走不同的路",
+"the value is not valid JSON, so it is put there as a text": "该值不是有效的 JSON，因此会作为文字放入",
 "the virtual interface stopped": "虚拟接口已停止",
 "the {0} did not add this device": "{0}未添加此设备",
 "the {0} did not add this device: {1}": "{0}未添加此设备：{1}",

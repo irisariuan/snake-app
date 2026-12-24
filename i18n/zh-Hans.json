@@ -3746,6 +3746,7 @@
   "write a field as in user.name, items[0].price or items.*.price, and '\"a.b\"' for a name with a dot": "字段请写成 user.name、items[0].price 或 items.*.price，含有点的名称写成 '\"a.b\"'",
   "the field is too long": "字段太长",
   "unknown option \"{0}\" ({1})": "未知选项“{0}”（{1}）",
-  "too many large JSON documents at once": "同时有太多大型 JSON 文档"
+  "too many large JSON documents at once": "同时有太多大型 JSON 文档",
+  "the value is not valid JSON, so it is put there as a text": "该值不是有效的 JSON，因此会作为文字放入"
  }
 }
