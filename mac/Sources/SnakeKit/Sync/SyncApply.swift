@@ -72,8 +72,14 @@ extension SyncRound {
             var f = f
             // What is empty is left out there.
             if f["code"] == nil { f["code"] = .string("") }
+            // Only a router's has it, and none of those is in iCloud.
+            f["from"] = nil
             return try read(f, ExtensionCode.self)
         }
+        // A router's stays. Where the person has another one of its name now,
+        // the core gives it a new name, also in the router's rules.
+        let named = Set(c.extensions.map(\.name.extensionKey))
+        c.extensions += config.extensions.filter { $0.from != nil && !named.contains($0.name.extensionKey) }
         guard c.extensions.count <= ExtensionCode.mostOfThem, c.extensions.reduce(0, { $0 + $1.code.utf8.count }) <= ExtensionCode.mostTogether else {
             throw SyncError.extensionsTooLarge
         }

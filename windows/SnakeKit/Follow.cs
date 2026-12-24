@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -18,7 +19,7 @@ public sealed class Origin
     [JsonPropertyName("router")] public string Router { get; set; } = "";
     /// A policy's number at the router.
     [JsonPropertyName("id")] public int? Id { get; set; }
-    /// A rule list's name at the router.
+    /// The name of a rule list or an extension at the router.
     [JsonPropertyName("name")] public string? Name { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
@@ -162,6 +163,8 @@ public static class Following
         if (off) p.Enabled = false;
         var named = p.Lists;
         p.Lists = named.ConvertAll(c.OwnList);
+        var asked = c.Extensions.FindAll(x => x.From is not null && p.Asks(x));
+        foreach (var x in asked) p.AskInstead(x.Name, c.OwnExtension(x));
         // Not between the router's: in front of them, or behind them when it
         // was the last, or takes all traffic and was not the first.
         var first = c.Policies.FindIndex(x => x.From?.Router == router);
@@ -183,6 +186,13 @@ public static class Following
             if (users.Count == 0) c.RuleLists.Remove(l);
             else if (users.All(x => x.From is null)) l.From = null;
         }
+        // The same with extensions.
+        foreach (var x in asked)
+        {
+            var users = c.PoliciesAsking(x.Name);
+            if (users.Count == 0) c.Extensions.Remove(x);
+            else if (users.All(u => u.From is null)) x.From = null;
+        }
     }
 
     /// The person's list that says the same as a router's: it does not
@@ -199,6 +209,23 @@ public static class Following
         return own.Name;
     }
 
+    /// The same for an extension: the name of one with its code. The computer
+    /// asks about it again.
+    private static string OwnExtension(this ClientConfig c, ExtensionCode x)
+    {
+        if (c.Extensions.Find(e => e.From is null && e.Code == x.Code) is { } same) return same.Name;
+        var theirs = x.From?.Name is { Length: > 0 } there ? there : x.Name;
+        var name = theirs;
+        for (var n = 2; c.Extension(name) is not null || c.PoliciesAsking(name).Count > 0; n++)
+        {
+            var start = theirs;
+            while (Encoding.UTF8.GetByteCount($"{start}-{n}") > 64) start = start[..^(char.IsLowSurrogate(start[^1]) ? 2 : 1)];
+            name = $"{start}-{n}";
+        }
+        c.Extensions.Add(new ExtensionCode { Name = name, Code = x.Code });
+        return name;
+    }
+
     /// Following ended. remove: what was the router's goes; else it stays
     /// as the person's own.
     public static void StopFollowing(this ClientConfig c, string router, bool remove)
@@ -208,6 +235,7 @@ public static class Following
             foreach (var p in c.Policies.Where(p => p.From?.Router == router)) p.From = null;
             foreach (var p in c.Profiles.Where(p => p.From?.Router == router)) p.From = null;
             foreach (var l in c.RuleLists.Where(l => l.From?.Router == router)) l.From = null;
+            foreach (var x in c.Extensions.Where(x => x.From?.Router == router)) x.From = null;
             foreach (var f in c.Folders.Where(f => f.From?.Router == router)) f.From = null;
             return;
         }
@@ -217,6 +245,7 @@ public static class Following
         foreach (var p in c.Profiles) p.Policies.RemoveAll(gone.Contains);
         c.Folders.RemoveAll(f => f.From?.Router == router);
         c.RuleLists.RemoveAll(l => l.From?.Router == router && c.PoliciesWithList(l.Name).Count == 0);
+        c.Extensions.RemoveAll(x => x.From?.Router == router && c.PoliciesAsking(x.Name).Count == 0);
     }
 
     /// A followed policy as changed here, with what is the person's as it is.

@@ -24,6 +24,7 @@ internal class DemoFollow {
             if (f.profile != 0 || f.asked == Long.MAX_VALUE || System.currentTimeMillis() - f.asked < 4_000) continue
             val first = (c.policies.maxOfOrNull { it.id } ?: 0) + 1
             val list = RuleList("Router's Video Sites", domains = listOf("**.video.example"), from = Origin(key, name = "Video Sites"))
+            val script = ExtensionCode("after-work", AFTER_WORK, Origin(key, name = "after-work"))
             // As the core sets it: every option.
             val leak = Leak(
                 dnsServer = DNS_ANNOUNCED, blockDot = true, blockDoh = true, blockQuic = false, ipv6 = LEAK_IPV6_TUNNEL,
@@ -31,7 +32,7 @@ internal class DemoFollow {
             )
             val base = Policy(first, "Tokyo Apps", enabled = false, killSwitch = true, leak = leak, folder = "Flat", atRouters = mapOf(key to Place(PLACE_ROUTER_DECIDES)))
             val new = listOf(
-                base.copy(domains = listOf("news.example", "shop.example"), tunnels = listOf("tokyo"), lists = listOf(list.name), from = Origin(key, 4)),
+                base.copy(domains = listOf("news.example", "shop.example", "extension:after-work"), tunnels = listOf("tokyo"), lists = listOf(list.name), from = Origin(key, 4)),
                 base.copy(id = first + 1, name = "Work", domains = listOf("intranet.example"), action = ACTION_VIA, via = key, viaFallback = FALLBACK_BLOCK, from = Origin(key, 6)),
             )
             val (with, made) = c.withNewProfile(c.savedRouter(key)?.label ?: "Router")
@@ -40,6 +41,7 @@ internal class DemoFollow {
             c = c.copy(
                 policies = c.policies + new,
                 ruleLists = c.ruleLists.filter { it.name != list.name } + list,
+                extensions = c.extensions.filter { it.name != script.name } + script,
                 folders = c.folders.filter { it.name != "Flat" } + Folder("Flat", from = Origin(key)),
             )
         }
@@ -125,3 +127,11 @@ internal class DemoFollow {
         return JSONObject().put("name", follows.values.firstOrNull()?.name ?: "Pixel").put("code", "4F7K-92QD").put("follows", list).toString()
     }
 }
+
+private val AFTER_WORK = """
+    // Rule: extension:after-work
+    function connection(c) {
+      return c.hour >= 18 && c.names.some(n => n.endsWith("video.example"));
+    }
+
+""".trimIndent()

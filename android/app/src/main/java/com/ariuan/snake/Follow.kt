@@ -17,7 +17,7 @@ data class Origin(
     val router: String,
     /** A policy's number at the router. */
     val id: Int = 0,
-    /** A rule list's name at the router. */
+    /** The name of a rule list or an extension at the router. */
     val name: String = "",
     val rest: Map<String, String> = emptyMap(),
 ) {
@@ -198,8 +198,14 @@ fun Config.makeOwn(id: Int, keep: Boolean): Config {
         c = with
         own
     }
+    val asked = extensions.filter { it.from != null && was.domains.asking(it.name, "") != was.domains }
+    val sites = asked.fold(was.domains) { sites, x ->
+        val (with, own) = c.withOwnExtension(x)
+        c = with
+        sites.asking(x.name, own)
+    }
     val own = was.copy(
-        id = new, from = null, folder = if (holder != null) holder.parent else was.folder, lists = lists,
+        id = new, from = null, folder = if (holder != null) holder.parent else was.folder, lists = lists, domains = sites,
         enabled = was.enabled && !off, rest = was.rest - "uid",
     )
     // Not between the router's: in front of them, or behind them when it was
@@ -224,6 +230,15 @@ fun Config.makeOwn(id: Int, keep: Boolean): Config {
                 else -> l.copy(from = null)
             }
         },
+        // The same with extensions.
+        extensions = c.extensions.mapNotNull { x ->
+            val users = c.policiesAsking(x.name)
+            when {
+                x !in asked || users.any { it.from != null } -> x
+                users.isEmpty() -> null
+                else -> x.copy(from = null)
+            }
+        },
     )
 }
 
@@ -234,6 +249,19 @@ private fun Config.withOwnList(name: String): Pair<Config, String> {
     ruleLists.firstOrNull { it.from == null && it.domains == l.domains && it.asns == l.asns && it.cidrs == l.cidrs }?.let { return this to it.name }
     val free = generateSequence(2) { it + 1 }.map { "$name $it" }.first { n -> ruleLists.none { it.name.equals(n, ignoreCase = true) } }
     return copy(ruleLists = ruleLists + l.copy(name = free, from = null)) to free
+}
+
+/** The same for an extension: with one of the person that has its code, and the name of that. The phone asks about it again. */
+private fun Config.withOwnExtension(x: ExtensionCode): Pair<Config, String> {
+    extensions.firstOrNull { it.from == null && it.code == x.code }?.let { return this to it.name }
+    val theirs = x.from?.name.orEmpty().ifEmpty { x.name }
+    val free = sequenceOf(theirs) + generateSequence(2) { it + 1 }.map { n ->
+        var start = theirs
+        while ("$start-$n".toByteArray().size > 64) start = start.substring(0, start.offsetByCodePoints(start.length, -1))
+        "$start-$n"
+    }
+    val name = free.first { extension(it) == null && policiesAsking(it).isEmpty() }
+    return copy(extensions = extensions + ExtensionCode(name, x.code)) to name
 }
 
 /**
@@ -248,6 +276,7 @@ fun Config.stopFollowing(router: String, remove: Boolean): Config {
             folders = folders.map { if (theirs(it.from)) it.copy(from = null) else it },
             profiles = profiles.map { if (theirs(it.from)) it.copy(from = null) else it },
             ruleLists = ruleLists.map { if (theirs(it.from)) it.copy(from = null) else it },
+            extensions = extensions.map { if (theirs(it.from)) it.copy(from = null) else it },
         )
     }
     val gone = policiesFrom(router).map { it.id }.toSet()
@@ -257,7 +286,10 @@ fun Config.stopFollowing(router: String, remove: Boolean): Config {
         folders = c.folders.filter { !theirs(it.from) },
         profiles = c.profiles.map { p -> p.copy(policies = p.policies.filter { it !in gone }) },
     )
-    return left.copy(ruleLists = left.ruleLists.filter { !theirs(it.from) || left.policiesUsing(it.name).isNotEmpty() })
+    return left.copy(
+        ruleLists = left.ruleLists.filter { !theirs(it.from) || left.policiesUsing(it.name).isNotEmpty() },
+        extensions = left.extensions.filter { !theirs(it.from) || left.policiesAsking(it.name).isNotEmpty() },
+    )
 }
 
 /** With what of a policy is the person's: the switch, the folder and the MITM tab. */

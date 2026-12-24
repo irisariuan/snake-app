@@ -68,10 +68,12 @@ public sealed class ExtensionsPage : LivePage
             var info = Info(x);
             var buttons = Ui.Across(8);
             if (info?.Allowed == false) buttons.Children.Add(Ui.Button(Tr.T("Allow…"), null, () => _ = Ask(name), accent: true));
-            buttons.Children.Add(Editing(Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => { if (Model.Config.Extension(name) is { } now) _ = Edit(now, now.Name); })));
+            if (x.From is null) buttons.Children.Add(Editing(Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => { if (Model.Config.Extension(name) is { } now) _ = Edit(now, now.Name); })));
+            // Of a router: it is only looked at.
+            else if (info?.Allowed == true) buttons.Children.Add(Ui.Button(Tr.T("Show the code"), null, () => _ = Ask(name, allowed: true)));
             buttons.Children.Add(Ui.Button(Tr.T("Log"), null, () => _ = Log(name)));
             if (info?.Allowed == true) buttons.Children.Add(Ui.Button(Tr.T("Do not allow any more"), null, () => _ = Stop(name)));
-            buttons.Children.Add(Editing(Editors.Remove(() => _ = Delete(name))));
+            if (x.From is null) buttons.Children.Add(Editing(Editors.Remove(() => _ = Delete(name))));
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Code, 20), Ui.Label(name, Details(x))), buttons)));
         }
         page.Children.Add(Ui.Note(Tr.T("Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files or the network. It runs only after you have allowed its code on this device, and again after each change.")));
@@ -99,6 +101,7 @@ public sealed class ExtensionsPage : LivePage
             },
         ];
         var said = string.Join(" · ", parts.OfType<string>());
+        if (x.From is { } from) said = Tr.F($"From the router \u201c{Model.Config.RouterName(from.Router)}\u201d: it can be changed on the router only.") + "\n" + said;
         return info is { Allowed: true, Problem: { Length: > 0 } why } ? said + "\n" + Format.Sentence(why).ControlsShown() : said;
     }
 
@@ -151,8 +154,9 @@ public sealed class ExtensionsPage : LivePage
         Rebuild();
     }
 
-    /// Asks whether an extension may run on this computer.
-    private async Task Ask(string name)
+    /// Asks whether an extension may run on this computer. allowed: it may
+    /// already, so its code is only shown, unless it changes.
+    private async Task Ask(string name, bool allowed = false)
     {
         ShownCode? shown = null;
         var body = Ui.Stack(12);
@@ -160,9 +164,14 @@ public sealed class ExtensionsPage : LivePage
         refusal.Title = "";
         var code = new CodeBox(Tr.T("The code")) { Height = 340 };
         code.View.Visibility = Visibility.Collapsed;
-        var dialog = Editors.Dialog(Root, Tr.F($"Allow \u201c{name}\u201d?"), Ui.Stack(12, refusal, body, code.View), 720);
-        dialog.PrimaryButtonText = Tr.T("Allow");
-        dialog.CloseButtonText = Tr.T("Not now");
+        var dialog = Editors.Dialog(Root, name, Ui.Stack(12, refusal, body, code.View), 720);
+        void Asks(bool on)
+        {
+            dialog.Title = on ? Tr.F($"Allow \u201c{name}\u201d?") : name;
+            dialog.PrimaryButtonText = on ? Tr.T("Allow") : "";
+            dialog.CloseButtonText = on ? Tr.T("Not now") : Tr.T("Close");
+        }
+        Asks(!allowed);
         dialog.DefaultButton = ContentDialogButton.None;
         dialog.IsPrimaryButtonEnabled = false;
         // Counts the readings: an answer about the code before is dropped.
@@ -183,7 +192,9 @@ public sealed class ExtensionsPage : LivePage
                 var s = await Model.Helper.ShownCodeAsync(name);
                 if (mine != reading) return;
                 body.Children.Clear();
-                body.Children.Add(Ui.Text(s.Changed ? Tr.T("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
+                var asks = !allowed || s.Changed;
+                Asks(asks);
+                body.Children.Add(Ui.Text(!asks ? Tr.T("You have allowed this code on this device.") : s.Changed ? Tr.T("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
                     : Tr.T("Read the code before you allow it. It runs on this device only, and Snake asks again when the code changes.")));
                 // Always all that it may see: which functions the code has is
                 // known only from running it, and it can have others the next time.

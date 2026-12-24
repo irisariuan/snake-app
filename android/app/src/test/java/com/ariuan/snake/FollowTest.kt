@@ -123,6 +123,34 @@ class FollowTest {
         assertEquals(c, c.makeOwn(9, keep = false))
     }
 
+    /** A router's extension stays its own: a policy that becomes the person's asks a copy. */
+    @Test
+    fun extensionsOfARouter() {
+        val c = Config.parse(
+            """{"version":1,"mode":"isolated","routers":[{"key":"k","name":"Flat"}],
+                "extensions":[{"name":"Guard-2","code":"x","from":{"router":"k","name":"Guard","new":1}},{"name":"Guard","code":"mine"}],
+                "policies":[{"id":9,"name":"Mine"},{"id":2,"name":"B","domains":["Extension[onfail=block]:guard-2;is:yes # why","extension:Guard-22","a.example"],"from":{"router":"k","id":8}}]}""",
+        )
+        val theirs = c.extensions[0]
+        assertEquals("k" to "Guard", theirs.from!!.router to theirs.from!!.name)
+        assertEquals(c.extensions, Config.parse(c.toJson().toString()).extensions)
+        val kept = c.makeOwn(2, keep = true)
+        assertEquals(listOf("Extension[onfail=block]:Guard-3;is:yes # why", "extension:Guard-22", "a.example"), kept.policies.first { it.id == 10 }.domains)
+        assertEquals(c.extensions + ExtensionCode("Guard-3", "x"), kept.extensions)
+        // The router's goes when nothing asks it, or is the person's when a policy of theirs does.
+        assertEquals(listOf("Guard", "Guard-3"), c.makeOwn(2, keep = false).extensions.map { it.name })
+        val shared = c.copy(policies = c.policies.map { if (it.id == 9) it.copy(domains = listOf("extension:Guard-2")) else it })
+        assertEquals(listOf("Guard-2" to null, "Guard" to null, "Guard-3" to null), shared.makeOwn(2, keep = false).extensions.map { it.name to it.from })
+        // One of the person's with the same code is used.
+        val same = c.copy(extensions = c.extensions + ExtensionCode("same", "x")).makeOwn(2, keep = false)
+        assertEquals("Extension[onfail=block]:same;is:yes # why", same.policies.first { it.id == 2 }.domains[0])
+        assertEquals(listOf("Guard", "same"), same.extensions.map { it.name })
+        // Following ends.
+        assertEquals(listOf(null, null), c.stopFollowing("k", remove = false).extensions.map { it.from })
+        assertEquals(listOf("Guard"), c.stopFollowing("k", remove = true).extensions.map { it.name })
+        assertEquals(2, shared.stopFollowing("k", remove = true).extensions.size)
+    }
+
     @Test
     fun askingShowsAtOnce() {
         val s = Status().asking("k")

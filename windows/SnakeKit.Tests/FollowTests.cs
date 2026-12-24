@@ -214,6 +214,56 @@ public class FollowTests
         Assert.Equal(Json.Write(New()), Json.Write(Made(9, false)));
     }
 
+    /// A router's extension stays its own: a policy that becomes the person's
+    /// asks a copy.
+    [Fact]
+    public void ExtensionsOfARouter()
+    {
+        ClientConfig New(Action<ClientConfig>? first = null)
+        {
+            var c = Json.Read<ClientConfig>("""
+                {"version":1,"mode":"isolated","routers":[{"key":"k","name":"Flat"}],
+                 "extensions":[{"name":"Guard-2","code":"x","from":{"router":"k","name":"Guard","new":1}},{"name":"Guard","code":"mine"}],
+                 "policies":[{"id":9,"name":"Mine"},{"id":2,"name":"B","domains":["Extension[onfail=block]:guard-2;is:yes # why","extension:Guard-22","a.example"],"from":{"router":"k","id":8}}]}
+                """);
+            first?.Invoke(c);
+            return c;
+        }
+        static IEnumerable<string> Names(ClientConfig c) => c.Extensions.Select(x => x.Name);
+        void Asks(ClientConfig c) => c.Policies.Find(p => p.Id == 9)!.Domains = ["extension:Guard-2"];
+        var c = New();
+        Assert.True(c.Extensions[0].From is { Router: "k", Name: "Guard", Extra.Count: 1 });
+        Assert.Contains("\"new\":1", Json.Write(c));
+        c.MakeOwn(2, true);
+        Assert.Equal(["Extension[onfail=block]:Guard-3;is:yes # why", "extension:Guard-22", "a.example"], c.Policies.Find(p => p.Id == 10)!.Domains);
+        Assert.Equal(["Guard-2", "Guard", "Guard-3"], Names(c));
+        Assert.True(c.Extensions[0].From is not null && c.Extensions[2] is { From: null, Code: "x" });
+        // The router's goes when nothing asks it, or is the person's when a
+        // policy of theirs does.
+        c = New();
+        c.MakeOwn(2, false);
+        Assert.Equal(["Guard", "Guard-3"], Names(c));
+        c = New(Asks);
+        c.MakeOwn(2, false);
+        Assert.Equal(["Guard-2", "Guard", "Guard-3"], Names(c));
+        Assert.All(c.Extensions, x => Assert.Null(x.From));
+        // One of the person's with the same code is used.
+        c = New(c => c.Extensions.Add(new() { Name = "same", Code = "x" }));
+        c.MakeOwn(2, false);
+        Assert.Equal("Extension[onfail=block]:same;is:yes # why", c.Policies.Find(p => p.Id == 2)!.Domains[0]);
+        Assert.Equal(["Guard", "same"], Names(c));
+        // Following ends.
+        c = New();
+        c.StopFollowing("k", remove: false);
+        Assert.All(c.Extensions, x => Assert.Null(x.From));
+        c = New();
+        c.StopFollowing("k", remove: true);
+        Assert.Equal(["Guard"], Names(c));
+        c = New(Asks);
+        c.StopFollowing("k", remove: true);
+        Assert.Equal(2, c.Extensions.Count);
+    }
+
     /// The sample router allows it after a while; its policy is changed there.
     [Fact]
     public async Task TheSampleRouterIsFollowed()

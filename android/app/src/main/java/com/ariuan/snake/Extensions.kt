@@ -12,19 +12,26 @@ import kotlinx.coroutines.withContext
 // whether it may run is decided on each device, for each version of it.
 
 /** The code of an extension, as saved (snake-core config.Extension). */
-data class ExtensionCode(val name: String, val code: String, val rest: Map<String, String> = emptyMap()) {
+data class ExtensionCode(
+    val name: String,
+    val code: String,
+    /** Set: it came with the policies of a router that this device follows, and changes on the router only. */
+    val from: Origin? = null,
+    val rest: Map<String, String> = emptyMap(),
+) {
     fun toJson(): JSONObject = JSONObject().apply {
         putRest(rest)
         put("name", name)
         put("code", code)
+        from?.let { put("from", it.toJson()) }
     }
 
     companion object {
         /** The most that the core takes, in bytes. */
         const val MOST = 256 shl 10
-        private val known = setOf("name", "code")
+        private val known = setOf("name", "code", "from")
 
-        fun from(o: JSONObject) = ExtensionCode(o.optString("name"), o.optString("code"), o.rest(known))
+        fun from(o: JSONObject) = ExtensionCode(o.optString("name"), o.optString("code"), Origin.of(o), o.rest(known))
 
         /** What a new one begins with. */
         val START = """
@@ -228,12 +235,19 @@ data class ExtensionTrial(
 /** Names are the same in upper and lower case. */
 fun Config.extension(name: String): ExtensionCode? = ExtensionCode.key(name).let { k -> extensions.firstOrNull { ExtensionCode.key(it.name) == k } }
 
+private const val NAME_ENDS = """(?![\p{L}\p{M}\p{N}_.-])"""
+
+/** A rule of a policy that names an extension; its first group is what is in front of the name. */
+private fun ruleAsking(name: String) =
+    Regex("""((?<![\p{L}\p{M}\p{N}_.-])extension(?:\[[^\]]*\])?:\s*)${Regex.escape(name)}$NAME_ENDS""", RegexOption.IGNORE_CASE)
+
+/** The rules with another name for an extension. */
+internal fun List<String>.asking(old: String, now: String): List<String> = ruleAsking(old).let { r -> map { line -> r.replace(line) { it.groupValues[1] + now } } }
+
 /** The policies whose rules name an extension. */
 fun Config.policiesAsking(name: String): List<Policy> {
-    val n = Regex.escape(name)
-    val end = """(?![\p{L}\p{M}\p{N}_.-])"""
-    val asks = Regex("""(?<![\p{L}\p{M}\p{N}_.-])extension(?:\[[^\]]*\])?:\s*$n$end""", RegexOption.IGNORE_CASE)
-    val runs = Regex(""";\s*run:\s*["']?$n$end""", RegexOption.IGNORE_CASE)
+    val asks = ruleAsking(name)
+    val runs = Regex(""";\s*run:\s*["']?${Regex.escape(name)}$NAME_ENDS""", RegexOption.IGNORE_CASE)
     return policies.filter { p -> p.domains.any { asks.containsMatchIn(it) } || p.mitm.any { runs.containsMatchIn(it) } }
 }
 

@@ -7,13 +7,13 @@ import Foundation
 /// folder its policies are in, which holds nothing else; the switches and the
 /// place of that folder are the person's.
 
-/// Where a policy, a profile or a rule list comes from.
+/// Where a policy, a profile, a rule list or an extension comes from.
 public struct Origin: Codable, Equatable, Hashable, Sendable {
     /// The saved router's key.
     public var router: String
     /// A policy's number at the router.
     public var id: Int?
-    /// A rule list's name at the router.
+    /// The name of a rule list or an extension at the router.
     public var name: String?
 
     public init(router: String, id: Int? = nil, name: String? = nil) {
@@ -236,6 +236,8 @@ extension ClientConfig {
         if off { p.enabled = false }
         let named = p.lists
         p.lists = named.map { ownList($0) }
+        let asked = extensions.filter { x in x.from != nil && Self.asks(extension: x.name)(p.domains, []) }
+        for x in asked { p.domains = Self.rules(p.domains, asking: x.name, now: ownExtension(x)) }
         // Not between the router's: in front of them, or behind them when it
         // was the last, or takes all traffic and was not the first.
         let theirs = policies.indices.filter { policies[$0].from?.router == router }
@@ -252,6 +254,15 @@ extension ClientConfig {
             for k in ruleLists.indices.reversed() where named.contains(ruleLists[k].name) && ruleLists[k].from != nil {
                 let users = policies(usingList: ruleLists[k].name)
                 if users.isEmpty { ruleLists.remove(at: k) } else if users.allSatisfy({ $0.from == nil }) { ruleLists[k].from = nil }
+            }
+            // The same with extensions.
+            for x in asked {
+                let users = policies(usingExtension: x.name)
+                if users.isEmpty {
+                    extensions.removeAll { $0 == x }
+                } else if users.allSatisfy({ $0.from == nil }), let k = extensions.firstIndex(of: x) {
+                    extensions[k].from = nil
+                }
             }
         }
         groupFolders()
@@ -270,6 +281,22 @@ extension ClientConfig {
         own.from = nil
         ruleLists.append(own)
         return own.name
+    }
+
+    /// The same for an extension: the name of one with its code. The device
+    /// asks about it again.
+    private mutating func ownExtension(_ x: ExtensionCode) -> String {
+        if let same = extensions.first(where: { $0.from == nil && $0.code.utf8.elementsEqual(x.code.utf8) }) { return same.name }
+        let theirs = x.from?.name ?? x.name
+        var name = theirs, n = 2
+        while extensions.contains(where: { $0.name.extensionKey == name.extensionKey }) || !policies(usingExtension: name).isEmpty {
+            let end = "-\(n)"
+            var start = theirs
+            while (start + end).utf8.count > 64 { start.removeLast() }
+            (name, n) = (start + end, n + 1)
+        }
+        extensions.append(ExtensionCode(name: name, code: x.code))
+        return name
     }
 
     /// The part of a followed policy that is its router's, for comparing.
@@ -320,12 +347,15 @@ extension ClientConfig {
             for i in profiles.indices { profiles[i].policies.removeAll { gone.contains($0) } }
             let unused = Set(ruleLists.filter { $0.from?.router == router && policies(usingList: $0.name).isEmpty }.map(\.name))
             ruleLists.removeAll { $0.from?.router == router && unused.contains($0.name) }
+            let unasked = extensions.filter { $0.from?.router == router && policies(usingExtension: $0.name).isEmpty }
+            extensions.removeAll(where: unasked.contains)
             return
         }
         for i in policies.indices where policies[i].from?.router == router { policies[i].from = nil }
         for i in folders.indices where folders[i].from?.router == router { folders[i].from = nil }
         for i in profiles.indices where profiles[i].from?.router == router { profiles[i].from = nil }
         for i in ruleLists.indices where ruleLists[i].from?.router == router { ruleLists[i].from = nil }
+        for i in extensions.indices where extensions[i].from?.router == router { extensions[i].from = nil }
     }
 }
 

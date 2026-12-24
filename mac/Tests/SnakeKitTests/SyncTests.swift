@@ -823,6 +823,24 @@ import Testing
         #expect(b.config.extensions.isEmpty && cloud?.format == 3)
     }
 
+    @Test func extensionsOfARouterStay() throws {
+        var (a, b, cloud) = try pair()
+        let theirs = ExtensionCode(name: "Work", code: "r", from: Origin(router: "k", name: "Work"))
+        a.config.extensions = [theirs]
+        try a.sync(&cloud)
+        #expect(cloud?.extensions.isEmpty == true && a.config.extensions == [theirs])
+        // The person's own of another name comes beside it; of its name
+        // instead of it, and the core gives the router's another name.
+        b.config.extensions = [ExtensionCode(name: "Other", code: "o")]
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.config.extensions == [ExtensionCode(name: "Other", code: "o"), theirs])
+        b.config.extensions.append(ExtensionCode(name: "work", code: "w"))
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.config.extensions == b.config.extensions && a.config.extensions.count == 2)
+    }
+
     @Test func anExtensionChangedOnTwoDevices() throws {
         let long = String(repeating: "é", count: 32)
         var (a, b, cloud) = try pair { $0.config.extensions = [ExtensionCode(name: "Work", code: "1"), ExtensionCode(name: long, code: "1")] }
