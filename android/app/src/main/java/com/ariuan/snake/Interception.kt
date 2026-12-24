@@ -22,7 +22,7 @@ data class Interception(
      * null: the core has none, or does not know the field.
      */
     val siteRules: List<String>? = null,
-    /** Only sites whose name can be hidden (ECH). */
+    /** Only open sites that support ECH. */
     val echOnly: Boolean = false,
     /** Refuse the connections of apps that do not accept the certificate, instead of leaving them alone. */
     val blockRefused: Boolean = false,

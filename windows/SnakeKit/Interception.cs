@@ -18,7 +18,7 @@ public sealed class Interception
     /// and what is done with a site's traffic (shared/sitelist in the core).
     /// Null: the helper has none, or does not know the field.
     [JsonPropertyName("site_rules")] public List<string>? SiteRules { get; set; }
-    /// Only sites whose name can be hidden (ECH).
+    /// Only open sites that support ECH.
     [JsonPropertyName("ech_only")] public bool? EchOnly { get; set; }
     /// Refuse the connections of programs that do not accept the
     /// certificate, instead of leaving them alone.

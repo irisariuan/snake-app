@@ -186,7 +186,7 @@
 "Do These Match the Device’s Icons?" = "这些与设备的图标一致吗？";
 "Done" = "完成";
 "Download" = "下载";
-"ECH hides a site’s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual." = "ECH 会对网络隐藏网站的域名。开启：列表中不支持 ECH 的网站不作处理，您的规则对它们不起作用。关闭：这些网站也会被打开，其域名照常对网络可见。";
+"ECH hides a site’s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual." = "ECH 会对网络隐藏网站的域名。开启：列表中不支持 ECH 的网站不作处理，你的规则对它们不起作用。关闭：这些网站也会被打开，其域名照常对网络可见。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "每个方案都单独记录各策略的开关：切换方案也会切换下面的策略。所有方案的编号顺序相同。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "每个方案都单独记录各策略的开关：切换方案也会切换策略。策略列表中的开关更改的是当前运行的方案。";
 "Edit" = "编辑";

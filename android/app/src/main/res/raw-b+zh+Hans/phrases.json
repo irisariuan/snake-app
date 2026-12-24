@@ -277,7 +277,7 @@
 "Done": "完成",
 "Download": "下载",
 "Drops this tunnel's connection and makes it again. Connections through it start over.": "断开此隧道并重新建立连接。经过它的连接会重新开始。",
-"ECH hides a site’s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual.": "ECH 会对网络隐藏网站的域名。开启：列表中不支持 ECH 的网站不作处理，您的规则对它们不起作用。关闭：这些网站也会被打开，其域名照常对网络可见。",
+"ECH hides a site’s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual.": "ECH 会对网络隐藏网站的域名。开启：列表中不支持 ECH 的网站不作处理，你的规则对它们不起作用。关闭：这些网站也会被打开，其域名照常对网络可见。",
 "Each device gets a profile of its own for its {0} app. From outside your home, forward {1} to {2} on your router.": "每个设备都有自己的配置文件，用于其 {0} App。要从家外连接，请在路由器上将 {1} 转发到{2}。",
 "Each policy's kill switch works while Snake routes. To stop all traffic when Snake is off, turn on Always-on VPN and \"Block connections without VPN\" for Snake in Android's settings.": "各策略的断网保护在 Snake 路由时有效。要在 Snake 关闭时阻止所有流量，请在 Android 设置中为 Snake 开启始终开启的 VPN 和“屏蔽未使用 VPN 的所有连接”。",
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now.": "每个方案都单独记录各策略的开关：切换方案也会切换策略。策略列表中的开关更改的是当前运行的方案。",

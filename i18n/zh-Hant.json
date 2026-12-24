@@ -1742,7 +1742,7 @@
   "Snake did not stay on.": "Snake 沒能保持開啟。",
   "Snake follows your policies again.": "Snake 重新遵循你的策略。",
   "Snake has not loaded its settings yet. Try again in a moment.": "Snake 尚未載入設定。請稍後重試。",
-  "ECH hides a site’s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual.": "ECH 會對網路隱藏網站的網域名稱。開啟：清單中不支援 ECH 的網站不作處理，您的規則對它們不起作用。關閉：這些網站也會被開啟，其網域名稱照常對網路可見。",
+  "ECH hides a site’s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual.": "ECH 會對網路隱藏網站的網域名稱。開啟：清單中不支援 ECH 的網站不作處理，你的規則對它們不起作用。關閉：這些網站也會被開啟，其網域名稱照常對網路可見。",
   "Snake is already off.": "Snake 已經關閉。",
   "Snake is already on.": "Snake 已經開啟。",
   "Snake is off": "Snake 已關閉",

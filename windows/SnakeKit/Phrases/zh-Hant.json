@@ -269,7 +269,7 @@
 "Done": "完成",
 "Download": "下載",
 "Drag a policy or a folder to move it, or use its arrows. A drop line's indent shows how deep it lands.": "拖動策略或資料夾即可移動，也可以使用其箭頭。放置線的縮排表示它會放入哪一層。",
-"ECH hides a site’s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual.": "ECH 會對網路隱藏網站的網域名稱。開啟：清單中不支援 ECH 的網站不作處理，您的規則對它們不起作用。關閉：這些網站也會被開啟，其網域名稱照常對網路可見。",
+"ECH hides a site’s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual.": "ECH 會對網路隱藏網站的網域名稱。開啟：清單中不支援 ECH 的網站不作處理，你的規則對它們不起作用。關閉：這些網站也會被開啟，其網域名稱照常對網路可見。",
 "Each copy becomes a policy of {0} with the same rules, in a folder named after the router. A copy uses the tunnel of {1} with the same name; without one it goes via the router when the router has a tunnel set, else it is saved turned off for you to finish. Rules for devices and the router's keys are not copied.": "每份拷貝都會成為{0}上規則相同的策略，放在以路由器命名的資料夾中。拷貝的策略使用{1}上同名的通道；如果沒有，且路由器已設定通道，則經由路由器；否則會以關閉狀態儲存，由你完成設定。針對裝置的規則和路由器的金鑰不會拷貝。",
 "Each device gets a profile of its own for its {0} app. From outside your home, forward {1} to {2} on your router.": "每個裝置都有自己的設定檔，用於其 {0} App。要從家外連線，請在路由器上將 {1} 轉發到{2}。",
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now.": "每個方案都單獨記錄各策略的開關：切換方案也會切換策略。策略列表中的開關更改的是當前執行的方案。",
