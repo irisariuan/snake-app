@@ -67,7 +67,7 @@ public sealed class InterceptionPage : LivePage
         page.Children.Add(Ui.Card(
             Ui.Row(Ui.Label(Tr.T("Sites"), m.SitesText), KnowsRules ? Editing(Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = EditSites())) : new Button { Content = Tr.T("Edit"), IsEnabled = false }),
             Editors.Older(KnowsRules),
-            Switch(Tr.T("Only sites whose name can be hidden"), Tr.T("Snake hides the site\u2019s name from the network (ECH) where the site can do that. Other sites are then left alone."), m.EchOnly == true, on => Change(x => x.EchOnly = on ? true : null)),
+            Switch(Tr.T("Only open sites that support ECH"), Tr.T("ECH hides a site\u2019s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual."), m.EchOnly == true, on => Change(x => x.EchOnly = on ? true : null)),
             Switch(Tr.T("Block apps that refuse the certificate"), Tr.T("Off: their connections to the site go on unopened."), m.BlockRefused == true, on => Change(x => x.BlockRefused = on ? true : null))));
 
         page.Children.Add(Ui.Row(Ui.Heading(Tr.T("Content rules")), Editing(Ui.Button(Tr.T("New rule"), Ui.Glyph.Add, () => _ = Edit(null)))));

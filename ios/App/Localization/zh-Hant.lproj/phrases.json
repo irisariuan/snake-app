@@ -277,7 +277,7 @@
 "One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). ": "每行一條規則；輸入時鍵盤上方會提示關鍵詞，帶點狀下劃線的行需要修正。example.com 表示網站及其子網域名稱（.example.com 僅表示子網域名稱，與路由器上相同），asn:13335 表示一個網路，cidr:203.0.113.0/24 或單獨的位址表示一個範圍，# 表示註釋（儲存時不會保留）。",
 "One side has an older version, or the connection was cut once, so the icons are compared and not entered. If the {0} shows icons to enter, first choose there to compare them instead.": "其中一方使用舊版本，或連線曾中斷，因此需要比對圖示，而不是輸入。如果{0}顯示要輸入的圖示，請先在那裡選擇改為比對。",
 "One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.": "每行一個網站。網域名稱也包含其子網域，* 表示所有網站，!網域名稱 表示無論列出什麼都不處理該網站。請只列出你想查看的網站：Snake 能讀取傳送給它們的所有內容，包括密碼。",
-"Only Sites Whose Name Can Be Hidden": "僅限可隱藏網域名稱的網站",
+"Only Open Sites That Support ECH": "僅開啟支援 ECH 的網站",
 "Only needed when the server asks for them.": "僅在伺服器要求時才需要填寫。",
 "Only the router can change this policy. Its switches are yours.": "只有路由器能更改此策略。它的開關由你決定。",
 "Only the start is kept.": "只保留了開頭部分。",

@@ -202,6 +202,7 @@
 "Done" = "완료";
 "Double-click a profile to choose its policies and routers. A policy can be in several profiles." = "프로필을 이중 클릭하여 정책과 라우터를 선택하십시오. 하나의 정책이 여러 프로필에 속할 수 있습니다.";
 "Download" = "다운로드";
+"ECH hides a site’s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual." = "ECH는 사이트 이름을 네트워크로부터 숨깁니다. 켬: 목록에 있어도 ECH를 지원하지 않는 사이트는 건드리지 않으므로 규칙이 적용되지 않습니다. 끔: 이런 사이트도 열며, 그 이름은 평소처럼 네트워크에 보입니다.";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "프로필마다 각 정책의 켬/끔을 따로 저장합니다. 프로필을 전환하면 정책도 전환됩니다. 정책 목록의 스위치는 지금 실행 중인 프로필을 변경합니다.";
 "Edit Again" = "다시 편집";
 "Edit Computer" = "컴퓨터 편집";
@@ -405,7 +406,7 @@
 "One of the Router's Policies" = "라우터의 정책 중 하나";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "한 줄에 하나씩, example.com/shop처럼 경로도 적을 수 있습니다. 비워 두면 가로채는 모든 사이트입니다. 규칙이 가로챌 사이트를 추가하지는 않습니다.";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
-"Only Sites Whose Name Can Be Hidden" = "이름을 숨길 수 있는 사이트만";
+"Only Open Sites That Support ECH" = "ECH를 지원하는 사이트만 열기";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "여기에서 페어링한 기기만, 같은 네트워크에서만 가능합니다. 여기에서 할 수 있는 거의 모든 것을 할 수 있습니다. 활동과 터널 키를 보고 모든 설정을 변경할 수 있습니다. 도우미를 중지하거나 누가 이 Mac을 관리할지 선택할 수는 없습니다. 기기를 Control-클릭하여 제거하십시오.";
 "Only on This Device" = "이 기기에만 있음";
 "Open Snake" = "Snake 열기";
@@ -563,7 +564,6 @@
 "Snake Version" = "Snake 버전";
 "Snake asks GitHub which code is the newest. GitHub sees your address and the version you have. Nothing is downloaded or installed." = "Snake가 최신 코드를 GitHub에 물어봅니다. GitHub에 내 주소와 사용 중인 버전이 보입니다. 아무것도 다운로드하거나 설치하지 않습니다.";
 "Snake follows your policies again." = "Snake가 다시 정책을 따릅니다.";
-"Snake hides the site’s name from the network (ECH) where the site can do that. Other sites are then left alone." = "사이트가 지원하면 Snake가 사이트 이름을 네트워크로부터 숨깁니다(ECH). 켜면 다른 사이트는 건드리지 않습니다.";
 "Snake is already off." = "Snake가 이미 꺼져 있습니다.";
 "Snake is already on." = "Snake가 이미 켜져 있습니다.";
 "Snake is off, so no device can manage this Mac." = "Snake가 꺼져 있어 어떤 기기도 이 Mac을 관리할 수 없습니다.";

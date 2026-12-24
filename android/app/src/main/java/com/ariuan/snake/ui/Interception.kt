@@ -210,7 +210,7 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
         val knowsRules = knows(model, "mitm_rules")
         Group { GroupItem(index = 0, count = 1, title = tr("Sites"), supporting = m.sitesText, onClick = if (knowsRules) ({ open(Editing.OfInterceptedSites) }) else null) }
         if (!knowsRules) Note(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
-        SwitchRow(tr("Only sites whose name can be hidden"), tr("Snake hides the site\u2019s name from the network (ECH) where the site can do that. Other sites are then left alone."), m.echOnly) { on -> change { it.copy(echOnly = on) } }
+        SwitchRow(tr("Only open sites that support ECH"), tr("ECH hides a site\u2019s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual."), m.echOnly) { on -> change { it.copy(echOnly = on) } }
         SwitchRow(tr("Block apps that refuse the certificate"), tr("Off: their connections to the site go on unopened."), m.blockRefused) { on -> change { it.copy(blockRefused = on) } }
 
         SectionTitle(tr("Content rules"))

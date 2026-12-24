@@ -392,9 +392,9 @@ public struct InterceptionSettings: View {
                 Text(config.sitesText)
                 if !knowsRules { Text(verbatim: tr("The Snake that runs the policies is older and would not keep this. Update it first.")) }
             }
-            Toggle(isOn: toggle(tr("Only Sites Whose Name Can Be Hidden"), \.hiddenOnly)) {
-                Text("Only Sites Whose Name Can Be Hidden")
-                Text("Snake hides the site’s name from the network (ECH) where the site can do that. Other sites are then left alone.")
+            Toggle(isOn: toggle(tr("Only Open Sites That Support ECH"), \.hiddenOnly)) {
+                Text("Only Open Sites That Support ECH")
+                Text("ECH hides a site’s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual.")
             }
             Toggle(isOn: toggle(tr("Block Apps That Refuse the Certificate"), \.blocksRefused)) {
                 Text("Block Apps That Refuse the Certificate")

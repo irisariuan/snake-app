@@ -186,6 +186,7 @@
 "Do These Match the Device’s Icons?" = "이 아이콘이 기기의 아이콘과 일치합니까?";
 "Done" = "완료";
 "Download" = "다운로드";
+"ECH hides a site’s name from the network. On: listed sites without ECH are left alone, so your rules do nothing for them. Off: they are opened too, and their name stays visible to the network as usual." = "ECH는 사이트 이름을 네트워크로부터 숨깁니다. 켬: 목록에 있어도 ECH를 지원하지 않는 사이트는 건드리지 않으므로 규칙이 적용되지 않습니다. 끔: 이런 사이트도 열며, 그 이름은 평소처럼 네트워크에 보입니다.";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "프로필마다 각 정책의 켬/끔을 따로 저장합니다. 프로필을 전환하면 아래 정책도 전환됩니다. 번호는 모든 프로필에서 동일한 순서입니다.";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "프로필마다 각 정책의 켬/끔을 따로 저장합니다. 프로필을 전환하면 정책도 전환됩니다. 정책 목록의 스위치는 지금 실행 중인 프로필을 변경합니다.";
 "Edit" = "편집";
@@ -378,7 +379,7 @@
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$lld의 터널 중 하나. 이 라우터를 경유하도록 설정된 정책은 %2$lld이(가) 밖에 있을 때 이 터널로 트래픽을 보내고, 거기서부터 라우터의 정책이 라우팅합니다.";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "한 줄에 하나씩, example.com/shop처럼 경로도 적을 수 있습니다. 비워 두면 가로채는 모든 사이트입니다. 규칙이 가로챌 사이트를 추가하지는 않습니다.";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
-"Only Sites Whose Name Can Be Hidden" = "이름을 숨길 수 있는 사이트만";
+"Only Open Sites That Support ECH" = "ECH를 지원하는 사이트만 열기";
 "Only on This Device" = "이 기기에만 있음";
 "Open Snake to do this." = "Snake를 열어 이 작업을 하십시오.";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "기기의 %1$@ 앱에서 파일을 여십시오. 기기의 키가 들어 있으니 비공개로 옮기고 이후 삭제하십시오. Snake는 사본을 보관하지 않으니 지금 저장하십시오.";
@@ -527,7 +528,6 @@
 "Snake did not stay off." = "Snake가 꺼진 상태로 유지되지 않았습니다.";
 "Snake did not stay on." = "Snake가 켜진 상태로 유지되지 않았습니다.";
 "Snake follows your policies again." = "Snake가 다시 정책을 따릅니다.";
-"Snake hides the site’s name from the network (ECH) where the site can do that. Other sites are then left alone." = "사이트가 지원하면 Snake가 사이트 이름을 네트워크로부터 숨깁니다(ECH). 켜면 다른 사이트는 건드리지 않습니다.";
 "Snake is already off." = "Snake가 이미 꺼져 있습니다.";
 "Snake is already on." = "Snake가 이미 켜져 있습니다.";
 "Snake is off." = "Snake가 꺼져 있습니다.";
