@@ -67,6 +67,7 @@ struct RootView: View {
                 case .server(let there, let s): ServerSettingsSheet(settings: s).environment(there)
                 case .list(let d): RuleListEditor(draft: d)
                 case .contentRule(let d): ContentRuleSheet(draft: d)
+                case .extension(let d): ExtensionEditor(host: shown, draft: d)
                 case .router(let r): NavigationStack { RouterDetail(key: r.key, draft: r) }.holdsNotices()
                 }
             }

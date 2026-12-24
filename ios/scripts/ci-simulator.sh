@@ -96,7 +96,7 @@ shot refused 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=refused
 shot tunnel-restarting 3 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=restart
 shot paused 6 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=paused
 countdown
-for open in profiles profile lists list; do
+for open in profiles profile lists list extensions extensions-allow extensions-edit extensions-try; do
 	shot "$open" 6 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=$open
 done
 shot tunnel-snakey 5 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=snakey

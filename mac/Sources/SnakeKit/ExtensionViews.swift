@@ -1,0 +1,624 @@
+#if canImport(SwiftUI)
+import SwiftUI
+import UniformTypeIdentifiers
+
+// The Extensions page, the same on the Mac and the iPhone (Extensions.swift).
+
+/// The app's model, as far as the page needs it.
+@MainActor
+public protocol ExtensionHost: FollowHost {
+    /// What an editor starts from, and whether that changed meanwhile.
+    func editorBase() -> ClientConfig
+    func changedElsewhere(_ base: inout ClientConfig?, _ part: (ClientConfig) -> ClientConfig) -> String?
+    /// Saves the settings with this extension. A refusal offers to edit it again.
+    func save(_ new: ClientConfig, extension draft: ExtensionDraft, base: ClientConfig?)
+}
+
+/// The helper's words, as a sentence.
+private func words(_ text: String) -> String {
+    let said = said(text)
+    return said.prefix(1).uppercased() + said.dropFirst()
+}
+
+public struct ExtensionsForm: View {
+    private let host: any ExtensionHost
+    @Binding private var editing: ExtensionDraft?
+    @State private var state = ExtensionsState()
+    @State private var asked: AskedExtension?
+    @State private var logOf: AskedExtension?
+    @State private var deleting: String?
+    @State private var refused: String?
+    @State private var shownForTest = false
+
+    public init(host: any ExtensionHost, editing: Binding<ExtensionDraft?>) {
+        self.host = host
+        _editing = editing
+    }
+
+    private var known: Bool { host.status?.knows("extensions") ?? true }
+
+    public var body: some View {
+        Form {
+            Section {
+                if !known {
+                    Text(DemoHelper.noExtensions).foregroundStyle(.secondary)
+                } else if host.config.extensions.isEmpty {
+                    Text("An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(host.config.extensions, id: \.name) { row($0) }
+                Button("New Extension…") { editing = ExtensionDraft(ExtensionCode(name: "", code: ExtensionDraft.start)) }
+                    .disabled(!known || host.status == nil)
+                    .sheet(item: $editing) { ExtensionEditor(host: host, draft: $0) }
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    if let problem = state.problem, known, host.status != nil {
+                        Label(words(problem), systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                    }
+                    if let refused { Label(refused, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+                    Text("Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files or the network. It runs only after you have allowed its code on this device, and again after each change.")
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .sheet(item: $asked) { ExtensionQuestion(name: $0.id, state: state, helper: host.helper) }
+        .background {
+            // Two sheets on one view: only the last would open.
+            Color.clear.sheet(item: $logOf) { ExtensionLog(name: $0.id, helper: host.helper) }
+        }
+        .confirmationDialog("Delete the extension “\(deleting ?? "")”?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                            titleVisibility: .visible, presenting: deleting) { name in
+            Button("Delete", role: .destructive) { delete(name) }
+            Button("Cancel", role: .cancel) {}
+        } message: { name in
+            if let p = host.config.policies(usingExtension: name).first {
+                Text("The policy “\(p.name)” asks it. Its rule then gets no answer.")
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                if known, host.status != nil { await state.read(host.helper) }
+                openForTest()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    /// SNAKE_TEST_EDIT (Mac) or SNAKE_OPEN (iPhone) = extensions-… opens a
+    /// sheet, for pictures.
+    private func openForTest() {
+        let env = ProcessInfo.processInfo.environment
+        guard !shownForTest, let what = env["SNAKE_TEST_EDIT"] ?? env["SNAKE_OPEN"], what.hasPrefix("extensions-"), let first = host.config.extensions.first,
+              let waiting = state.list.first(where: { !$0.allowed }) else { return }
+        shownForTest = true
+        switch what {
+        case "extensions-edit", "extensions-try": editing = ExtensionDraft(first, old: first.name)
+        case "extensions-allow": asked = AskedExtension(id: waiting.name)
+        default: break
+        }
+    }
+
+    @ViewBuilder private func row(_ x: ExtensionCode) -> some View {
+        let info = state.info(x.name)
+        // Saved here, and not at the helper yet.
+        let current = info?.code == x.code ? info : nil
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Button { editing = ExtensionDraft(x, old: x.name) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: x.name).foregroundStyle(.primary)
+                        Text(detail(x, current)).font(.caption).foregroundStyle(current?.paused == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
+                        if current?.allowed == true, let why = current?.problem {
+                            Text(words(why).escapingControls).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Menu("More", systemImage: "ellipsis.circle") { actions(x, current) }
+                    .labelStyle(.iconOnly)
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+            }
+            if let current, !current.allowed {
+                Button("Look at the Code and Allow It…") { asked = AskedExtension(id: x.name) }
+                    .buttonStyle(.borderless)
+            }
+        }
+        .contextMenu { actions(x, current) }
+    }
+
+    @ViewBuilder private func actions(_ x: ExtensionCode, _ info: ExtensionInfo?) -> some View {
+        Button("Edit…") { editing = ExtensionDraft(x, old: x.name) }
+        Button("Log…") { logOf = AskedExtension(id: x.name) }
+        if info?.allowed == true {
+            Button("Do Not Allow Any More") { stop(x.name) }
+        } else if info != nil {
+            Button("Allow…") { asked = AskedExtension(id: x.name) }
+        }
+        Divider()
+        Button("Delete…", role: .destructive) { deleting = x.name }
+    }
+
+    private func detail(_ x: ExtensionCode, _ info: ExtensionInfo?) -> String {
+        var parts: [String] = []
+        if let info {
+            if !info.allowed {
+                parts.append(info.before == nil ? tr("Does not run: you have not allowed it here yet") : tr("Does not run: its code changed since you allowed it"))
+            } else if info.paused != nil {
+                parts.append(tr("Paused: it failed several times"))
+            } else {
+                parts.append(tr("Allowed"))
+            }
+        }
+        let users = host.config.policies(usingExtension: x.name)
+        switch users.count {
+        case 0: parts.append(tr("no policy uses it"))
+        case 1: parts.append(tr("used by “\(users[0].name)”"))
+        default: parts.append(tr("used by \(users.count) policies"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func stop(_ name: String) {
+        refused = nil
+        Task { refused = await state.allow(name, code: nil, host.helper).map(words) }
+    }
+
+    private func delete(_ name: String) {
+        host.change(tr("Deleting the extension “\(name)”")) { c in
+            c.extensions.removeAll { $0.name.lowercased() == name.lowercased() }
+        }
+    }
+}
+
+private struct AskedExtension: Identifiable { let id: String }
+
+/// Lines of code or of a message. Nothing is cut: long ones go on below.
+struct ShownLines: View {
+    let lines: [ShownLine]
+
+    var body: some View {
+        ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: l.number.map(String.init) ?? "")
+                    .foregroundStyle(.tertiary)
+                    .frame(minWidth: 34, alignment: .trailing)
+                    .accessibilityHidden(true)
+                Text(verbatim: l.kind ?? " ")
+                    .accessibilityLabel(l.kind == "+" ? tr("New Line") : l.kind == "-" ? tr("Removed Line") : "")
+                Text(verbatim: l.text.isEmpty ? " " : l.text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+            .font(.caption.monospaced())
+            .padding(.vertical, 1)
+            .background(l.kind == "+" ? Color.green.opacity(0.16) : l.kind == "-" ? Color.red.opacity(0.16) : l.odd == true ? Color.orange.opacity(0.2) : .clear)
+        }
+    }
+}
+
+/// A page of a sheet with words at the top and maybe thousands of lines.
+private struct LinesPage<Top: View>: View {
+    let lines: [ShownLine]
+    @ViewBuilder let top: Top
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 10) { top }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, 12)
+                ShownLines(lines: lines)
+            }
+            .padding()
+        }
+    }
+}
+
+/// Asks whether an extension may run on this device.
+struct ExtensionQuestion: View {
+    @Environment(\.dismiss) private var dismiss
+    let name: String
+    let state: ExtensionsState
+    let helper: any HelperAPI
+    @State private var shown: ShownCode?
+    @State private var functions: [String]?
+    @State private var problem: String?
+    @State private var onlyChanges = false
+    /// Counts the readings: the code can change while it is looked at.
+    @State private var turn = 0
+
+    var body: some View {
+        NavigationStack {
+            LinesPage(lines: shown.map { s in onlyChanges ? s.lines.filter { $0.kind != nil } : s.lines } ?? []) {
+                if let shown {
+                    Text(shown.changed ? tr("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
+                         : tr("Read the code before you allow it. It runs on this device only, and Snake asks again when the code changes."))
+                    ForEach(may, id: \.self) { Label($0, systemImage: "eye") }
+                    if shown.odd {
+                        Label("The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there.",
+                              systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    }
+                    if shown.changed { Toggle("Show Only What Changed", isOn: $onlyChanges) }
+                } else if problem == nil {
+                    ProgressView()
+                }
+                if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+            }
+            .navigationTitle(tr("Allow “\(name)”?"))
+            .asSheet()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Allow") { allow() }.disabled(shown == nil)
+                }
+            }
+        }
+        .task(id: turn) { await read() }
+    }
+
+    /// What it may see, by the functions it has.
+    private var may: [String] {
+        guard let functions else { return [] }
+        var out: [String] = []
+        if functions.contains("connection") { out.append(tr("It learns the site, address and app of each connection that a rule asks it about.")) }
+        if functions.contains("request") || functions.contains("answer") {
+            out.append(tr("It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in."))
+        }
+        out.append(tr("It has no access to files or the network."))
+        return out
+    }
+
+    private func read() async {
+        do {
+            let s = try await helper.shownCode(name)
+            shown = s
+            let t = try await helper.checkExtension(s.code)
+            functions = t.info?.functions
+            if let e = t.error { problem = tr("The code does not run yet. \(e.text)") }
+        } catch {
+            if !Task.isCancelled { problem = words(error.localizedDescription) }
+        }
+    }
+
+    private func allow() {
+        guard let shown else { return }
+        // At once; when the helper refuses, the sheet is still there to say so.
+        problem = nil
+        let state = state, helper = helper, name = name
+        Task {
+            if let why = await state.allow(name, code: shown.code, helper) {
+                problem = words(why)
+                turn += 1
+            } else {
+                dismiss()
+            }
+        }
+    }
+}
+
+/// What a script wrote, and why answers of it are missing.
+struct ExtensionLog: View {
+    @Environment(\.dismiss) private var dismiss
+    let name: String
+    let helper: any HelperAPI
+    @State private var lines: [ExtensionLogLine]?
+    @State private var problem: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+                if let lines, lines.isEmpty {
+                    Text("Nothing yet. A script writes here with log(\"text\"). What it writes is not saved.").foregroundStyle(.secondary)
+                }
+                ForEach(Array((lines ?? []).enumerated().reversed()), id: \.offset) { _, l in
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(l.time, format: .dateTime.hour().minute().second()).foregroundStyle(.secondary)
+                        Text(verbatim: l.problem == true ? words(l.text).escapingControls : l.text.escapingControls)
+                            .foregroundStyle(l.problem == true ? .red : .primary)
+                            .textSelection(.enabled)
+                    }
+                    .font(.callout.monospaced())
+                }
+            }
+            .navigationTitle(tr("Log of “\(name)”"))
+            .asSheet()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Clear") { clear() }.disabled(lines?.isEmpty != false) }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                await read()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    private func read() async {
+        do {
+            let now = try await helper.extensionLog(name)
+            if lines != now { lines = now }
+            problem = nil
+        } catch {
+            if !Task.isCancelled { problem = words(error.localizedDescription) }
+        }
+    }
+
+    private func clear() {
+        let was = lines
+        lines = []
+        Task {
+            do { _ = try await helper.clearExtensionLog(name) } catch {
+                lines = was
+                problem = words(error.localizedDescription)
+            }
+        }
+    }
+}
+
+/// The code of an extension.
+public struct ExtensionEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    let host: any ExtensionHost
+    @State private var draft: ExtensionDraft
+    @State private var base: ClientConfig?
+    @State private var checked: ExtensionTrial?
+    @State private var checkProblem: String?
+    @State private var complaint: String?
+    @State private var opening = false
+    @State private var trying: Bool
+
+    public init(host: any ExtensionHost, draft: ExtensionDraft) {
+        self.host = host
+        _draft = State(initialValue: draft)
+        _trying = State(initialValue: ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "extensions-try" || ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "extensions-try")
+    }
+
+    public var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $draft.it.name, prompt: Text(verbatim: "work-hours"))
+                        .asTyped()
+                    if draft.old == nil {
+                        Picker("Begin With", selection: Binding(get: { draft.it.code == ExtensionDraft.startMessages }, set: { draft.it.code = $0 ? ExtensionDraft.startMessages : ExtensionDraft.start })) {
+                            Text("Choosing Connections").tag(false)
+                            Text("Changing Requests and Answers").tag(true)
+                        }
+                        .disabled(![ExtensionDraft.start, ExtensionDraft.startMessages, ""].contains(draft.it.code))
+                    }
+                }
+                Section {
+                    PlainEditor(text: $draft.it.code, label: tr("Code"), badLine: checked?.error?.line)
+                        .frame(minHeight: 260)
+                    result
+                    Button("Open a File…") { opening = true }
+                        .fileImporter(isPresented: $opening, allowedContentTypes: [.javaScript, .text, .data]) { open($0) }
+                    Button("Try It…") { trying = true }
+                        .disabled(checked?.info == nil)
+                } header: {
+                    Text("Code")
+                } footer: {
+                    Text("Try It asks the code about a connection or request that was there. That changes no real traffic.")
+                }
+                Complaint(complaint)
+            }
+            .navigationTitle(draft.old == nil ? tr("New Extension") : tr("Extension"))
+            .asSheet()
+            .navigationDestination(isPresented: $trying) {
+                ExtensionTry(code: draft.it.code, functions: checked?.info?.functions ?? [], helper: host.helper)
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }.disabled(draft.it.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+        .onAppear { if base == nil { base = host.editorBase() } }
+        .task(id: draft.it.code) { await check() }
+    }
+
+    @ViewBuilder private var result: some View {
+        if let e = checked?.error {
+            Label(e.text, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+        } else if let f = checked?.info?.functions {
+            if f.isEmpty {
+                Label("The code runs, but it has none of the functions connection, request and answer.", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            } else {
+                Label("The code runs. It has: \(f.joined(separator: ", ")).", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+            }
+        } else if let checkProblem {
+            Label(checkProblem, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+        } else {
+            Text("Checking the code…").foregroundStyle(.secondary)
+        }
+    }
+
+    /// Once nothing was typed for a moment.
+    private func check() async {
+        if checked != nil || checkProblem != nil {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+        }
+        do {
+            let t = try await host.helper.checkExtension(draft.it.code)
+            guard !Task.isCancelled else { return }
+            (checked, checkProblem) = (t, nil)
+        } catch {
+            guard !Task.isCancelled else { return }
+            (checked, checkProblem) = (nil, words(error.localizedDescription))
+        }
+    }
+
+    private func open(_ picked: Result<URL, any Error>) {
+        complaint = nil
+        do {
+            let url = try picked.get()
+            let mine = url.startAccessingSecurityScopedResource()
+            defer { if mine { url.stopAccessingSecurityScopedResource() } }
+            let file = try FileHandle(forReadingFrom: url)
+            defer { try? file.close() }
+            let data = try file.read(upToCount: ExtensionCode.most + 1) ?? Data()
+            guard data.count <= ExtensionCode.most else { return complaint = tr("The file is too long: 256 KB are the most.") }
+            guard let text = String(data: data, encoding: .utf8) else { return complaint = tr("The file is not text.") }
+            draft.it.code = text
+            if draft.it.name.isEmpty { draft.it.name = ExtensionDraft.name(ofFile: url.lastPathComponent) }
+        } catch {
+            complaint = error.localizedDescription
+        }
+    }
+
+    private func save() {
+        if let old = draft.old, let changed = host.changedElsewhere(&base, { $0.only(extension: old) }) {
+            complaint = changed
+            return
+        }
+        var c = host.config
+        if let why = c.saveExtension(draft) {
+            complaint = why
+            return
+        }
+        host.save(c, extension: draft, base: base)
+        dismiss()
+    }
+}
+
+/// Asks code about a connection or request that the person picks.
+struct ExtensionTry: View {
+    let code: String
+    let functions: [String]
+    let helper: any HelperAPI
+    @State private var records: [FlowRecord] = []
+    @State private var requests: [Exchange] = []
+    @State private var read = false
+    @State private var problem: String?
+    @State private var picked: PickedSample?
+
+    private var messages: Bool { functions.contains("request") || functions.contains("answer") }
+
+    var body: some View {
+        List {
+            if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+            if functions.contains("connection") {
+                Section {
+                    if read, records.isEmpty { Text("No connections yet. Open a site, then come back.").foregroundStyle(.secondary) }
+                    ForEach(Array(records.prefix(50).enumerated()), id: \.offset) { _, r in
+                        pick(.connection(r)) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: (r.name ?? r.reverseName ?? r.dst).escapingControls).lineLimit(1).truncationMode(.middle)
+                                Text(verbatim: [r.isLookup ? tr("Name lookup") : r.dst, r.app.shownName].filter { !$0.isEmpty }.joined(separator: " · "))
+                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
+                    }
+                } header: { Text("Connections") }
+            }
+            if messages {
+                Section {
+                    if read, requests.isEmpty {
+                        Text("No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back.").foregroundStyle(.secondary)
+                    }
+                    ForEach(requests.prefix(50)) { e in
+                        if functions.contains("request") {
+                            pick(.message(e.id, answer: false)) {
+                                RequestLines(exchange: e)
+                                Text("Try the request").font(.caption)
+                            }
+                        }
+                        if functions.contains("answer"), e.status ?? 0 > 0 {
+                            pick(.message(e.id, answer: true)) {
+                                RequestLines(exchange: e)
+                                Text("Try the answer").font(.caption)
+                            }
+                        }
+                    }
+                } header: { Text("Requests") }
+            }
+        }
+        .navigationTitle("Try It")
+        .navigationDestination(item: $picked) { TrialResult(code: code, sample: $0.sample, helper: helper) }
+        .task { await load() }
+    }
+
+    private func pick(_ sample: ExtensionSample, @ViewBuilder label: () -> some View) -> some View {
+        Button { picked = PickedSample(sample: sample) } label: {
+            VStack(alignment: .leading, spacing: 2, content: label)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func load() async {
+        do {
+            if functions.contains("connection") { records = try await helper.records() }
+            if messages { requests = try await helper.liveTraffic(after: 0).events.filter { $0.hasContent == true && $0.webSocket != true }.sorted { $0.id > $1.id } }
+            read = true
+        } catch {
+            if !Task.isCancelled { problem = words(error.localizedDescription) }
+        }
+    }
+}
+
+private struct PickedSample: Hashable, Identifiable {
+    let id = UUID()
+    let sample: ExtensionSample
+
+    static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
+private struct TrialResult: View {
+    let code: String
+    let sample: ExtensionSample
+    let helper: any HelperAPI
+    @State private var trial: ExtensionTrial?
+    @State private var problem: String?
+
+    var body: some View {
+        LinesPage(lines: trial?.lines ?? []) {
+            if let trial {
+                if let e = trial.error {
+                    Label(e.text, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                } else if let outcome = trial.outcome {
+                    Text(outcome).font(.headline)
+                }
+                if let note = trial.bodyNote { Text(note).foregroundStyle(.secondary) }
+                if trial.edited == true {
+                    Text("Snake had already changed this message before it was kept, maybe with this extension.").foregroundStyle(.secondary)
+                }
+                if !trial.log.isEmpty {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Log").font(.subheadline.weight(.semibold))
+                        ForEach(Array(trial.log.enumerated()), id: \.offset) { Text(verbatim: $1.escapingControls).font(.caption.monospaced()) }
+                    }
+                }
+                Text(title).font(.subheadline.weight(.semibold))
+            } else if let problem {
+                Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+            } else {
+                ProgressView()
+            }
+        }
+        .navigationTitle("Try It")
+        .task {
+            do { trial = try await helper.tryExtension(code, with: sample) } catch {
+                if !Task.isCancelled { problem = words(error.localizedDescription) }
+            }
+        }
+    }
+
+    private var title: String {
+        if case .connection = sample { return tr("What It Was Told") }
+        return trial?.change?.reply == true ? tr("Its Answer") : tr("The Message")
+    }
+}
+#endif

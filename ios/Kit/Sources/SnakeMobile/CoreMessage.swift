@@ -290,6 +290,10 @@ public struct TransportHelper: HelperAPI {
         try await answer(method, path, body: body, timeout: HelperClient.saveTimeout)
     }
 
+    public func extensionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
+        try await answer(method, path, body: body, timeout: 15)
+    }
+
     private func call<T: Decodable & Sendable>(_ method: String, _ path: String, body: Data? = nil,
                                                timeout: Int = 15) async throws -> T {
         let said = try await answer(method, path, body: body, timeout: timeout)

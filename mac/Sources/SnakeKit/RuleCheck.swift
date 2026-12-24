@@ -189,7 +189,7 @@ extension RuleCheck {
                 out.completion = RuleCompletion(start: c - rawRest.utf16.count, end: c, items: items)
             } else if !typed.contains(":") {
                 var words = ["app:", "!app:"]
-                if mode == .intercept { words = ["drop:", "record:", "replace:", "remove:", "append:", "header:", "slow:", "fake:"] } else if mode != .apps { words += ["asn:", "cidr:", "drop:", "drop[", "route:", "route["] }
+                if mode == .intercept { words = ["drop:", "record:", "replace:", "remove:", "append:", "header:", "slow:", "fake:", "extension:"] } else if mode != .apps { words += ["asn:", "cidr:", "drop:", "drop[", "route:", "route[", "extension:"] }
                 let items = words.filter { $0.hasPrefix(typed) && $0 != typed }.map { RuleItem(text: $0, kind: "keyword") }
                 out.completion = RuleCompletion(start: c - raw.utf16.count, end: c, items: items)
             }

@@ -51,6 +51,15 @@ struct ProblemWatchTests {
         #expect(c.run(120, try status([1: "backup"])) == [.tell([.backup])])
     }
 
+    @Test func aPausedExtensionIsToldAtOnce() throws {
+        var c = Clock()
+        let more = #""extensions":[{"name":"a","allowed":true,"paused":"2026-12-24T10:00:00Z"},{"name":"b","allowed":false}],"#
+        #expect(c.run(30, try status(more: more)) == [.tell([.extension])])
+        #expect(c.run(120, try status()) == [.withdraw])
+        // It fails again a minute later: not told a second time.
+        #expect(c.run(60, try status(more: more)).contains(.tell([.extension])) == false)
+    }
+
     @Test func connectingAndOfflineAreNeitherGoodNorBad() throws {
         var c = Clock()
         let connecting = try status(state: "connecting")
