@@ -142,7 +142,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             XamlRoot = Root, Title = Tr.F($"Make \u201c{p.Name}\u201d your own?"),
             Content = Ui.Text(Tr.T("You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy.")),
-            PrimaryButtonText = Tr.T("Replace the router's here"), SecondaryButtonText = Tr.T("Keep both"), CloseButtonText = Tr.T("Cancel"),
+            PrimaryButtonText = Tr.T("Replace it"), SecondaryButtonText = Tr.T("Keep both"), CloseButtonText = Tr.T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         var answer = await Ui.InTurn(ask);

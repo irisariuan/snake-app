@@ -2757,7 +2757,6 @@
   "app:C:\\Program Files\\App\\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts. app:children[depth=1]: covers only those it starts itself, depth=2 also what those start, and so on.": "app:C:\\Program Files\\App\\app.exe 按完整路徑指定一個程式；app:name:curl 指定任意位置的檔名（可用萬用字元和 name:/正則/）；app:pid:1234 指定一個執行中的程序。!app: 排除一個程式；app:children: 還包括它啟動的程式。app:children[depth=1]: 只包括它自己啟動的程式，depth=2 還包括那些程式啟動的程式，依此類推。",
   "the programs it starts, down to a number of steps": "它啟動的程式，只到指定的層數",
   "Make “{0}” your own?": "將「{0}」變為你自己的策略？",
-  "Replace the router's here": "在此取代路由器的策略",
   "Keep both": "兩個都保留",
   "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy.": "你可以編輯和移動自己的策略，它不再隨路由器變更。如果用它取代路由器的策略，之後可以在路由器資料夾的設定中恢復那一個。如果兩個都保留，路由器的那一個會在此關閉。在路由器自己的網路上，仍由路由器決定，直到你在策略中更改這一點。",
   "Bring back": "恢復",
