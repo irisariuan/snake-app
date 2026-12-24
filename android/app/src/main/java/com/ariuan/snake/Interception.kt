@@ -259,6 +259,8 @@ data class Exchange(
     val answerHeaders: List<String> = emptyList(),
     val requestBody: String = "",
     val answerBody: String = "",
+    /** What to draw of the above; an older core does not say. */
+    val parsed: ParsedExchange? = null,
 ) {
     data class Match(val rule: String, val count: Int)
 
@@ -305,6 +307,7 @@ data class Exchange(
             answerHeaders = o.strings("resp_headers"),
             requestBody = o.optString("req_body"),
             answerBody = o.optString("resp_body"),
+            parsed = o.optJSONObject("parsed")?.let(ParsedExchange::from),
         )
     }
 }

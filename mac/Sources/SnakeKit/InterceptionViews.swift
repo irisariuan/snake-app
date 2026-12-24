@@ -187,6 +187,7 @@ public struct LiveTrafficView: View {
     @State private var state = LiveTrafficState()
     @State private var shown: Exchange?
     @State private var failure: String?
+    @State private var openedForTest = false
     @Environment(\.scenePhase) private var phase
 
     public init(helper: any HelperAPI, nothing: String?, sheet: @escaping (AnyView) -> AnyView = { $0 }) {
@@ -230,10 +231,22 @@ public struct LiveTrafficView: View {
             guard phase != .background else { return }
             while !Task.isCancelled {
                 await state.read(helper)
+                await openForTest()
                 try? await Task.sleep(for: .seconds(1))
             }
         }
         .sheet(item: $shown) { sheet(AnyView(ExchangeView(helper: helper, exchange: $0))) }
+    }
+
+    /// Opens a request (for pictures): SNAKE_TEST_EDIT or SNAKE_OPEN is
+    /// interception-request or interception-picture.
+    private func openForTest() async {
+        let env = ProcessInfo.processInfo.environment
+        guard !openedForTest, let what = env["SNAKE_TEST_EDIT"] ?? env["SNAKE_OPEN"],
+              let i = ["interception-request", "interception-picture"].firstIndex(of: what), state.live.events.count > i else { return }
+        openedForTest = true
+        _ = await state.keepContent(true, helper)
+        shown = state.live.events[i]
     }
 }
 
@@ -287,10 +300,7 @@ private struct ExchangeView: View {
                         }
                     }
                 }
-                text(tr("Request Headers"), exchange.requestHeaders.map(\.escapingControls).joined(separator: "\n"))
-                text(tr("Request Body"), exchange.requestBody ?? "")
-                text(tr("Answer Headers"), exchange.answerHeaders.map(\.escapingControls).joined(separator: "\n"))
-                text(tr("Answer Body"), exchange.answerBody ?? "")
+                ExchangeContents(exchange: exchange)
                 Complaint(problem.map { said($0) })
             }
             .navigationTitle(exchange.host.escapingControls)
@@ -310,17 +320,6 @@ private struct ExchangeView: View {
                 }
                 if !exchange.done { try? await Task.sleep(for: .seconds(1)) }
             } while !exchange.done && !Task.isCancelled
-        }
-    }
-
-    @ViewBuilder private func text(_ title: String, _ s: String) -> some View {
-        if !s.isEmpty {
-            Section(title) {
-                Text(verbatim: s)
-                    .font(.caption.monospaced())
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
         }
     }
 }

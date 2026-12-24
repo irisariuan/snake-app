@@ -69,7 +69,22 @@ import Testing
         l.add(more, after: 1)
         #expect(l.events.count == LiveTraffic.most && l.events.last?.id == 249)
         _ = try await demo.keepContent(true)
-        #expect(try await demo.exchange(1).answerHeaders.count == 1)
+        let news = try await demo.exchange(1), logo = try await demo.exchange(2)
+        #expect(news.answerHeaders.count == 2 && news.parsed?.query.map(\.name) == ["page", "lang"])
+        #expect(news.parsed?.requestHeaders[1].parts.map(\.value) == ["7f3a", "dark"])
+        #expect(news.parsed?.answerBody?.format == "JSON" && news.parsed?.answerBody?.blocks[0][1].kind == "key")
+        #expect(news.parsed?.answerBody?.raw == [news.answerBody ?? ""] && news.parsed?.requestBody == nil)
+        #expect(logo.parsed?.answerBody?.kind == "image" && logo.parsed?.answerBody?.raw.count == 1)
+        #if canImport(ImageIO)
+        let data = try #require(logo.parsed?.answerBody?.data)
+        let picture = try #require(SitePicture.open(data))
+        #expect(picture.width == 64 && picture.image.width == 64 && SitePicture.open(data.prefix(30)) == nil && SitePicture.open(Data()) == nil)
+        // It says that it is 65535 x 65535.
+        var huge = data
+        huge.replaceSubrange(16..<24, with: [0, 0, 255, 255, 0, 0, 255, 255])
+        #expect(SitePicture.open(huge) == nil)
+        #endif
+        #expect("a\n\n".withoutLastBreak == "a\n" && "a".withoutLastBreak == "a")
         #expect(try await demo.clearLive().events.isEmpty)
     }
 

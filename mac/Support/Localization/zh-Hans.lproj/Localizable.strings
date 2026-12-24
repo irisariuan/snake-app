@@ -430,6 +430,7 @@
 "Pair a Device" = "配对设备";
 "Pair a Device…" = "配对设备…";
 "Pair with Snakey Server…" = "与 Snakey 服务器配对…";
+"Parsed" = "已解析";
 "Part" = "部分";
 "Passthrough" = "直通";
 "Password" = "密码";
@@ -446,6 +447,7 @@
 "Pause Routing There" = "暂停那里的路由";
 "Pause Snake" = "暂停 Snake";
 "Pause Snake for ${length}" = "暂停 Snake ${length}";
+"Picture" = "图片";
 "Pin" = "指纹";
 "Policies" = "策略";
 "Policies in This Folder Are On" = "此文件夹中的策略已开启";
@@ -467,6 +469,7 @@
 "Protocol" = "协议";
 "Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it." = "在 /usr/local/bin 中放置指向 App 内 snake 命令的链接，这样就可以在“终端”中控制辅助程序：snake status、snake activity -f，其余请看 snake help。如果你把 App 放在别处，请先移动它：链接指向 App 内部。";
 "Quit Snake" = "退出 Snake";
+"Raw" = "原始";
 "Reading %@…" = "正在读取 %1$@…";
 "Reading %lld…" = "正在读取 %1$lld…";
 "Received" = "已接收";
@@ -544,6 +547,7 @@
 "Set by Each Policy" = "由各策略决定";
 "Set…" = "设置…";
 "Show" = "显示";
+"Show Contents" = "内容的显示方式";
 "Show DNS Lookups" = "显示 DNS 查询";
 "Show Details" = "显示详细信息";
 "Show Path…" = "显示路径…";
@@ -661,6 +665,7 @@
 "This helper is too old to work with a router. %lld" = "此辅助程序版本太旧，无法与路由器协作。%1$lld";
 "This list has %@ rules, too many to edit here." = "此列表有 %1$@ 条规则，太多，无法在这里编辑。";
 "This list has %lld rules, too many to edit here." = "此列表有 %1$lld 条规则，太多，无法在这里编辑。";
+"This picture cannot be shown." = "无法显示这张图片。";
 "This policy names no way that %@ can use, so its traffic is blocked. Choose a tunnel or another way." = "此策略没有指定%1$@可用的路径，因此其流量会被阻止。请选择一条隧道或其他路径。";
 "This policy names no way that %lld can use, so its traffic is blocked. Choose a tunnel or another way." = "此策略没有指定%1$lld可用的路径，因此其流量会被阻止。请选择一条隧道或其他路径。";
 "This router follows the Other Routers setting." = "此路由器遵循“其他路由器”设置。";

@@ -69,7 +69,7 @@ internal fun EditorOf(
 
             is Editing.OfContentRule -> key(e) { ContentRuleEditor(model, config, e.index, snackbar, onDone = back) }
 
-            Editing.OfLiveTraffic -> LiveTrafficPage(model, config, snackbar, onDone = back)
+            is Editing.OfLiveTraffic -> LiveTrafficPage(model, config, snackbar, e.request, onDone = back)
 
             Editing.OfSettings -> SettingsEditor(model, config, snackbar, onFolder = { open(Editing.OfFolder(it, true)) }, onDone = back)
 

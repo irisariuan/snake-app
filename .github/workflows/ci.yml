@@ -524,6 +524,18 @@ jobs:
             kill $pid
             wait $pid 2>/dev/null || true
           done
+          # A request of the live traffic with its contents: a text, a picture.
+          for sheet in interception-request interception-picture; do
+            SNAKE_DEMO=1 SNAKE_PAGE=interception SNAKE_TEST_EDIT=$sheet build/Snake.app/Contents/MacOS/Snake &
+            pid=$!
+            sleep 7
+            if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself with sheet $sheet"; exit 1; fi
+            osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+            sleep 1
+            screencapture -x shots/$sheet.png || true
+            kill $pid
+            wait $pid 2>/dev/null || true
+          done
           # The encrypted DNS sheet (all apps).
           SNAKE_DEMO=1 SNAKE_PAGE=allApps SNAKE_TEST_EDIT=dns build/Snake.app/Contents/MacOS/Snake &
           pid=$!
@@ -691,7 +703,7 @@ jobs:
           $crash = Join-Path $env:TEMP 'snake-crash.txt'
           $trace = Join-Path $env:TEMP 'snake-trace.txt'
           # A page, or a page with one of its dialogs open (SNAKE_OPEN).
-          $shots = 'overview', 'policies', 'tunnels', 'profiles', 'profiles=profile:2=profile-edit', 'lists', 'lists=list:Trackers=list-edit', 'diagnostics=lookup=diagnostics', 'interception', 'interception=rule=interception-rule', 'interception=sites=interception-sites', 'interception=live=interception-live', 'overview=paused=overview-paused', 'router', 'activity', 'settings', 'helper',
+          $shots = 'overview', 'policies', 'tunnels', 'profiles', 'profiles=profile:2=profile-edit', 'lists', 'lists=list:Trackers=list-edit', 'diagnostics=lookup=diagnostics', 'interception', 'interception=rule=interception-rule', 'interception=sites=interception-sites', 'interception=live=interception-live', 'interception=request=interception-request', 'interception=picture=interception-picture', 'overview=paused=overview-paused', 'router', 'activity', 'settings', 'helper',
             'policies=collapse=policies-collapsed', 'policies=policy:1:0=policy-rules', 'policies=policy:2:0:try=policy-rules-check', 'policies=policy:4:1=policy-away', 'policies=policy:5:0=policy-all-traffic', 'policies=policy:1:2=policy-routers',
             'policies=policy:2:3=policy-leak', 'policies=folder:Work=folder', 'policies=test=policies-test', 'policies=path:1=policies-path', 'policies=folder:Meetings=folder-nested', 'policies=drag=policies-drag',
             'router=router=router-sheet', 'router=copy=router-copy', 'router=follow=router-follow', 'router=follow-waiting=router-follow-waiting', 'router=follow-on=router-followed', 'policies=followed=policy-followed', 'policies=followed-list=policies-followed', 'policies=followed-own=policy-make-own', 'policies=followed:1=policy-followed-leak', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite', 'tunnels=paste=tunnel-paste', 'tunnels=pair=tunnel-pair', 'tunnels=pair-icons=tunnel-pair-icons', 'tunnels=tunnel:lab=tunnel-snakey', 'tunnels=tunnel:lab:protocols=tunnel-protocols', 'tunnels=added=snakey-added', 'tunnels=remove:home=tunnel-in-use',

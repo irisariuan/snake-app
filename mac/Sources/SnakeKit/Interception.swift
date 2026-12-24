@@ -299,9 +299,11 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     @NullAsEmpty public var answerHeaders: [String] = []
     public var requestBody: String?
     public var answerBody: String?
+    /// What to draw of the above; an older helper does not say.
+    public var parsed: ParsedExchange?
 
     enum CodingKeys: String, CodingKey {
-        case id, time, app, host, method, path, status, sent, received, ms, done, blocked, edited, matches, error
+        case id, time, app, host, method, path, status, sent, received, ms, done, blocked, edited, matches, error, parsed
         case hasContent = "has_content"
         case requestHeaders = "req_headers"
         case answerHeaders = "resp_headers"
@@ -388,7 +390,7 @@ extension HelperAPI {
     public func askAgain() async throws -> InterceptionStatus { try await ask("DELETE", "/passed") }
     /// Asking has the traffic looked at, for a few seconds.
     public func liveTraffic(after seq: UInt64) async throws -> LiveTraffic { try await ask("GET", "/live?after=\(seq)") }
-    public func exchange(_ id: UInt64) async throws -> Exchange { try await ask("GET", "/live/\(id)") }
+    public func exchange(_ id: UInt64) async throws -> Exchange { try await ask("GET", "/live/\(id)?parsed=1") }
     public func keepContent(_ on: Bool) async throws -> LiveTraffic { try await ask("PUT", "/live", JSONEncoder().encode(["content": on])) }
     public func clearLive() async throws -> LiveTraffic { try await ask("DELETE", "/live") }
 

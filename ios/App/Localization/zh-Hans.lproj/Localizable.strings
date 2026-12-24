@@ -400,6 +400,7 @@
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
 "Pair a Device" = "配对设备";
 "Pair with a Snakey Server" = "与 Snakey 服务器配对";
+"Parsed" = "已解析";
 "Part" = "部分";
 "Passthrough" = "直通";
 "Password" = "密码";
@@ -413,6 +414,7 @@
 "Pause Length" = "暂停时长";
 "Pause Snake" = "暂停 Snake";
 "Pause Snake for ${length}" = "暂停 Snake ${length}";
+"Picture" = "图片";
 "Pin" = "指纹";
 "Policies" = "策略";
 "Policies in This Folder Are On" = "此文件夹中的策略已开启";
@@ -428,6 +430,7 @@
 "Profiles" = "方案";
 "Program" = "程序";
 "Protocol" = "协议";
+"Raw" = "原始";
 "Reading %@…" = "正在读取 %1$@…";
 "Reading %lld…" = "正在读取 %1$lld…";
 "Received" = "已接收";
@@ -502,6 +505,7 @@
 "Settings" = "设置";
 "Share Log" = "共享日志";
 "Share the Profile" = "分享描述文件";
+"Show Contents" = "内容的显示方式";
 "Show DNS Lookups" = "显示 DNS 查询";
 "Show Path" = "显示路径";
 "Show QR Code" = "显示二维码";
@@ -623,6 +627,7 @@
 "This build has no app group, so the tunnel cannot read the configuration. It needs signing with the paid developer account." = "此构建没有 App 组，因此隧道无法读取配置。需要使用付费开发者账户签名。";
 "This list has %@ rules, too many to edit here." = "此列表有 %1$@ 条规则，太多，无法在这里编辑。";
 "This list has %lld rules, too many to edit here." = "此列表有 %1$lld 条规则，太多，无法在这里编辑。";
+"This picture cannot be shown." = "无法显示这张图片。";
 "This policy names no way that %@ can use, so its traffic is blocked. Choose a tunnel or another way." = "此策略没有指定%1$@可用的路径，因此其流量会被阻止。请选择一条隧道或其他路径。";
 "This policy names no way that %lld can use, so its traffic is blocked. Choose a tunnel or another way." = "此策略没有指定%1$lld可用的路径，因此其流量会被阻止。请选择一条隧道或其他路径。";
 "This router has no policies to copy." = "此路由器没有可拷贝的策略。";
