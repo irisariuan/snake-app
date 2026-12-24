@@ -162,6 +162,6 @@ public sealed class SettingsPage : LivePage
         ask.Toggled += (_, _) => MainWindow.AsksBeforeQuitting = ask.IsOn;
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("This app")), tray,
             Ui.Note(Tr.T("With the icon shown, closing the window leaves Snake in the notification area; click the icon to open it again. Without it, closing the window closes Snake. Routing goes on either way: the helper does it. Quit\u2026 asks whether to stop routing too.")),
-            ask, Ui.Note(Tr.T("Off, Quit stops routing at once, unless other devices use this computer as their server.")))));
+            ask, Ui.Note(Tr.T("Off, Quit stops routing at once, unless other devices use this computer as their Snake Server.")))));
     }
 }

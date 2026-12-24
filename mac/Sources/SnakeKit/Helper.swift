@@ -407,7 +407,7 @@ public struct HelperClient: HelperAPI {
         do {
             return try await call("GET", "/v1/server")
         } catch HelperError.refused(let why) where why.contains("404") {
-            throw HelperError.refused(tr("This helper is older and cannot serve other devices; update it on the Helper page."))
+            throw HelperError.refused(tr("This helper is older and cannot be a Snake Server; update it on the Helper page."))
         }
     }
 

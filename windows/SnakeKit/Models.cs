@@ -542,7 +542,7 @@ public sealed class HelperStatus
     public string ModeText => Home?.State switch
     {
         HomeStatus.Home => Tr.T("At ") + (string.IsNullOrEmpty(Home.Name) ? Tr.T("a saved router") : Home.Name),
-        HomeStatus.Found => Tr.T("A snake router is here, not saved yet"),
+        HomeStatus.Found => Tr.T("A Snake router is here, not saved yet"),
         HomeStatus.Away => Tr.T("Away from saved routers"),
         _ => Tr.T("Not looking for routers"),
     };

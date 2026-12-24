@@ -4,11 +4,11 @@ extension HelperStatus {
     /// The mode in words, with where the Mac is in connected mode.
     public var modeText: String {
         if stopped == true { return tr("Routing Stopped") }
-        guard mode == Mode.connected else { return tr("Isolated") }
+        guard mode == Mode.connected else { return tr("Alone") }
         switch home?.state {
-        case HomeStatus.home: return tr("Connected, at Home")
-        case HomeStatus.found: return tr("Connected, Router Not Chosen Yet")
-        default: return tr("Connected, Away from Home")
+        case HomeStatus.home: return tr("With My Router, at Home")
+        case HomeStatus.found: return tr("With My Router, Not Chosen Yet")
+        default: return tr("With My Router, Away from Home")
         }
     }
 }

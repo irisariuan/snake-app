@@ -114,7 +114,7 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
             .padding(bottom = 96.dp),
     ) {
         if (config.tunnels.isEmpty()) {
-            Note(tr("Tunnels are the own connections of {0}: WireGuard or OpenVPN from a .conf or .ovpn file, or snakey by pairing with a server (its icons) or from its invite. They are used when a policy names them. The home router never gives its tunnels to {1}.", model.here, model.here))
+            Note(tr("Tunnels are the own connections of {0}: WireGuard or OpenVPN from a .conf or .ovpn file, or Snakey by pairing with a server (its icons) or from its invite. They are used when a policy names them. The router never gives its tunnels to {1}.", model.here, model.here))
             return@Column
         }
         val thisVersion = if (model.there == null) tr("This version of the app") else tr("The version of Snake there")
@@ -123,7 +123,7 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
                 val st = status.tunnels.firstOrNull { it.id == t.id }
                 val state = when {
                     !t.enabled -> tr("Switched off")
-                    t.type == TYPE_SNAKEY && status.version.isNotEmpty() && !status.snakey -> tr("{0} cannot run snakey tunnels", thisVersion)
+                    t.type == TYPE_SNAKEY && status.version.isNotEmpty() && !status.snakey -> tr("{0} cannot run Snakey tunnels", thisVersion)
                     st == null || !status.running -> tr("Starts with Snake")
                     else -> st.stateText(t.id in restarting)
                 }
@@ -263,7 +263,7 @@ fun TunnelEditor(
                 .padding(bottom = 32.dp),
         ) {
             if (original == null && !pairBusy) {
-                Choice(listOf("file" to tr("From a file"), "pair" to tr("Pair with a snakey server"), "invite" to tr("From a snakey invite")), from) { from = it }
+                Choice(listOf("file" to tr("From a file"), "pair" to tr("Pair with a Snakey server"), "invite" to tr("From a Snakey invite")), from) { from = it }
                 Spacer(Modifier.height(8.dp))
             }
             if (from == "pair") {
@@ -291,7 +291,7 @@ fun TunnelEditor(
             if (snakey) {
                 val now = original!!.copy(conf = conf)
                 if (!status.snakey && status.version.isNotEmpty()) {
-                    Warning(tr("{0} cannot run snakey tunnels: the tunnel can be saved, but it will not connect.", if (model.there == null) tr("This version of the app") else tr("The version of Snake there")))
+                    Warning(tr("{0} cannot run Snakey tunnels: the tunnel can be saved, but it will not connect.", if (model.there == null) tr("This version of the app") else tr("The version of Snake there")))
                 }
                 now.snakeyDevice?.let { (_, pin) ->
                     SectionTitle(if (model.there == null) tr("This device") else tr("What {0} is known by", model.here))
@@ -299,7 +299,7 @@ fun TunnelEditor(
                     CopyRow(tr("Pin"), pin)
                     val mamba = now.snakeyMambaKey
                     if (mamba.isNotEmpty()) CopyRow(tr("Mamba key"), mamba)
-                    Note(tr("The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself."))
+                    Note(tr("The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself."))
                 }
                 val offered = now.snakeyProtocols
                 if (offered.isNotEmpty()) {
@@ -562,7 +562,7 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
     Spacer(Modifier.height(8.dp))
     FilledTonalButton(onClick = { pasteText(context)?.let { invite = it; model.inviteComplaint.value = null } }) { Text(tr("Paste")) }
     Note(tr("The line that starts with \"snakey-invite:\". The server's owner gets it from \"snakey device invite\" on the server."))
-    if (invite.isNotBlank() && line == null) Note(tr("This text holds no snakey invite."))
+    if (invite.isNotBlank() && line == null) Note(tr("This text holds no Snakey invite."))
 
     SectionTitle(tr("Names"))
     OutlinedTextField(

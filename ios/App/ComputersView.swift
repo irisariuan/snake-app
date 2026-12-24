@@ -234,11 +234,11 @@ private struct ComputerView: View {
                             }
                         }
                         NavigationLink(value: ComputerPlace.server(model.computer)) {
-                            Label("Server", systemImage: "server.rack")
+                            Label("Snake Server", systemImage: "server.rack")
                         }
                         LabeledContent("Version", value: s.version)
                     } footer: {
-                        Text(tr("Server: the devices that connect through \(model.here).")
+                        Text(tr("Snake Server: the devices that connect through \(model.here).")
                             + (model.pages.fullAccess || s.stopped == true ? "" : tr(" Update Snake there to change its policies and tunnels and see its activity from this \(deviceName).")))
                     }
                     if !model.pages.fullAccess && s.stopped != true {

@@ -509,7 +509,7 @@ internal fun SnakeyPairForm(
                 if (target != null && target.startsWith(prefix)) {
                     connect(target)
                 } else {
-                    complaint = if (toManage) tr("That QR code is not the code of a computer waiting under Computers.") else tr("That QR code is not a snakey server's pairing code.")
+                    complaint = if (toManage) tr("That QR code is not the code of a computer waiting under Computers.") else tr("That QR code is not a Snakey server's pairing code.")
                 }
             }
             .addOnFailureListener { complaint = tr("Could not scan: {0}", it.message ?: it) }
@@ -567,7 +567,7 @@ internal fun SnakeyPairForm(
                 if (toManage) {
                     tr("On the computer, first open Computers in Snake, switch on that other devices may manage it and choose Pair a Device. On Linux: \"snake control on\", then \"snake control pair\".")
                 } else {
-                    tr("On the server, start pairing first: \"Pair a device\" on the router's snakey server, or \"snakey device pair\" on a computer.")
+                    tr("On the server, start pairing first: \"Pair a device\" on the router's Snakey server, or \"snakey device pair\" on a computer.")
                 },
             )
 

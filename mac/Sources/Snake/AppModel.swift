@@ -17,7 +17,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .allApps: return tr("Default")
         case .tunnels: return tr("Tunnels")
         case .router: return tr("Routers")
-        case .server: return tr("Server")
+        case .server: return tr("Snake Server")
         case .computers: return tr("Computers")
         case .interception: return tr("HTTPS Interception")
         case .activity: return tr("Activity")

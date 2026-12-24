@@ -52,7 +52,7 @@ struct OverviewView: View {
             }
 
             if let s = model.status {
-                Section("Mode") {
+                Section("Snake Client") {
                     LabeledContent("This \(deviceName) Works", value: s.modeText)
                 }
                 Section("Tunnels") {

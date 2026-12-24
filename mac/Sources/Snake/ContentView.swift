@@ -144,7 +144,7 @@ struct OverviewPage: View {
                         }
                     }
                     Section("Routing") {
-                        LabeledContent("Mode", value: s.modeText)
+                        LabeledContent("Snake Client", value: s.modeText)
                         LabeledContent("Policies", value: tr("\(model.config.policiesOn(in: model.shownProfile)) on"))
                         LabeledContent("Interface", value: s.interface)
                         LabeledContent("Helper Version", value: s.version)

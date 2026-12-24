@@ -18,8 +18,8 @@ struct SettingsView: View {
         Form {
             Section {
                 Picker("This \(deviceName) Works", selection: mode) {
-                    Text("Alone (Isolated)").tag(Mode.isolated)
-                    Text("With My Router (Connected)").tag(Mode.connected)
+                    Text("Alone").tag(Mode.isolated)
+                    Text("With My Router").tag(Mode.connected)
                 }
                 .disabled(model.status == nil)
                 // Alone too, a policy may go through a saved router and a
@@ -32,7 +32,7 @@ struct SettingsView: View {
                     }
                 }
             } header: {
-                Text("Mode")
+                Text("Snake Client")
             } footer: {
                 Text("Alone: this \(deviceName) uses its own tunnels everywhere. With my router: at home the router carries the traffic and this \(deviceName) tells it which policy each connection follows; away from home it uses its own tunnels.")
             }
@@ -393,7 +393,7 @@ struct RouterDetail: View {
             if let names = model.status?.offered(by: RouterLink(key: key)) {
                 Section("Offered by the Router") {
                     if names.isEmpty {
-                        Text("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\".")
+                        Text("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\".")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(names, id: \.self) { Label($0, systemImage: "arrow.triangle.branch") }
@@ -473,10 +473,10 @@ struct RouterView: View {
                         set: { new in
                             var c = model.config
                             c.mode = new
-                            model.apply(c, what: tr("Changing the mode"))
+                            model.apply(c, what: tr("Changing how Snake works"))
                         })) {
-                        Text("Alone (Isolated)").tag(Mode.isolated)
-                        Text("With My Router (Connected)").tag(Mode.connected)
+                        Text("Alone").tag(Mode.isolated)
+                        Text("With My Router").tag(Mode.connected)
                     }
                 } footer: {
                     Text("Alone: \(model.here) uses its own tunnels everywhere. With my router: at home the router carries the traffic and \(model.here) tells it which policy each connection follows; elsewhere it uses its own tunnels.")
@@ -605,7 +605,7 @@ struct RouterView: View {
         if home.state != HomeStatus.away, home.state != HomeStatus.off {
             Section {
                 if home.policies.isEmpty {
-                    Text("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\".")
+                    Text("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\".")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(home.policies) { p in
@@ -661,14 +661,14 @@ struct RouterView: View {
             return tr("This router is saved: it carries the traffic here, unless a policy says otherwise in its Routers tab.")
         case HomeStatus.found:
             return saved
-                ? tr("This router is not one of the saved ones, so \(here) works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\") before you save it.")
-                : tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair.")
+                ? tr("This router is not one of the saved ones, so \(here) works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the Snake App on devices\") before you save it.")
+                : tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the Snake App on devices\"), then save this router. Nothing else is needed to pair.")
         default:
             if alone {
                 return tr("\(here.sentence) works alone. It still looks for saved routers, because a policy can use their policies and a profile can be linked to one.")
             }
             let why = home.error.map { " (\(said($0)))" } ?? ""
-            return tr("No home router on this network\(why). \(here.sentence) uses its own tunnels.")
+            return tr("No saved router on this network\(why). \(here.sentence) uses its own tunnels.")
         }
     }
 }

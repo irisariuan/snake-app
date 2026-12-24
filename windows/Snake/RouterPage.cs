@@ -56,7 +56,8 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
             var on = toggle.IsOn;
             await Report(await Model.Save(cfg => cfg.Mode = on ? Mode.Connected : Mode.Isolated));
         };
-        page.Children.Add(Ui.Card(Ui.Row(Ui.Label(Tr.T("Work with my snake routers"),
+        page.Children.Add(Ui.Heading(Tr.T("Snake Client")));
+        page.Children.Add(Ui.Card(Ui.Row(Ui.Label(Tr.T("Work with my Snake routers"),
             Tr.F($"On a saved router's network the router carries the traffic, and each policy says what it does there: use one of the router's policies, leave it to the router, or still use the own tunnels of {Model.Here}. The router never gives its tunnel keys to {Model.Here}.")), toggle)));
 
         var looks = c.WatchesRouters;
@@ -70,11 +71,11 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
             var (glyph, title) = home.State switch
             {
                 HomeStatus.Home => (Ui.Glyph.Completed, Tr.F($"At {(string.IsNullOrEmpty(home.Name) ? Tr.T("a saved router") : home.Name)}")),
-                HomeStatus.Found => (Ui.Glyph.Link, Tr.T("A snake router is on this network")),
+                HomeStatus.Found => (Ui.Glyph.Link, Tr.T("A Snake router is on this network")),
                 _ => (Ui.Glyph.Globe, Tr.T("Away from saved routers")),
             };
             var lines = Ui.Stack(2, Ui.Big(title));
-            if (home.Router is not null) lines.Children.Add(Ui.Note(Tr.F($"Router {home.Router}, snake {home.Version}")));
+            if (home.Router is not null) lines.Children.Add(Ui.Note(Tr.F($"Router {home.Router}, Snake {home.Version}")));
             if (home.Fingerprint is not null) lines.Children.Add(Ui.Note(Tr.F($"Key fingerprint: {home.Fingerprint}")));
             if (home.State == HomeStatus.Home)
                 lines.Children.Add(Ui.Note(home.Marking switch
@@ -88,7 +89,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
             var actions = Ui.Across(8, Ui.Button(Tr.T("Look again"), Ui.Glyph.Refresh, () => _ = Model.CheckHome()));
             if (home.State == HomeStatus.Found && home.Key is not null)
             {
-                ((StackPanel)card.Child).Children.Add(Ui.Note(Tr.T("Compare the fingerprint with the one the router's own page shows (policy editor, \"Offer to the snake app on devices\"). If they match, this is your router.")));
+                ((StackPanel)card.Child).Children.Add(Ui.Note(Tr.T("Compare the fingerprint with the one the router's own page shows (policy editor, \"Offer to the Snake App on devices\"). If they match, this is your router.")));
                 actions.Children.Insert(0, Ui.Button(Tr.T("Save this router…"), null, () => _ = EditRouter(home.Key, isNew: true), accent: true));
             }
             if (home.State == HomeStatus.Home && home.Key is not null)
@@ -117,7 +118,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         noResults = Ui.Note("");
         page.Children.Add(c.Routers.Count < 2 ? Ui.Heading(Tr.T("Saved routers")) : Ui.Row(Ui.Heading(Tr.T("Saved routers")), search));
         if (c.Routers.Count == 0)
-            page.Children.Add(Ui.Card(Ui.Text(Tr.T("No saved routers yet.")), Ui.Note(Tr.F($"Connect {Model.Here} to your snake router's network; the router then shows here and can be saved."))));
+            page.Children.Add(Ui.Card(Ui.Text(Tr.T("No saved routers yet.")), Ui.Note(Tr.F($"Connect {Model.Here} to your Snake router's network; the router then shows here and can be saved."))));
         foreach (var r in c.Routers)
         {
             var key = r.Key;
@@ -175,7 +176,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         foreach (var t in c.Tunnels) tunnel.Items.Add(t.Label);
         tunnel.SelectedIndex = c.Tunnels.FindIndex(t => t.Id == r.Tunnel) + 1;
         var form = Ui.Stack(12, name, group, tags, Ui.Note(Tr.T("With commas between them. The group and tags are labels: they change no routing.")), tunnel,
-            Ui.Note(Tr.F($"Policies that go \"via\" this router use this tunnel while {Model.Here} is somewhere else, for example a snakey or WireGuard server that runs on the router.")));
+            Ui.Note(Tr.F($"Policies that go \"via\" this router use this tunnel while {Model.Here} is somewhere else, for example a Snakey or WireGuard server that runs on the router.")));
         var problem = Editors.Problem();
         form.Children.Insert(0, problem);
         var readPlaces = new List<(int id, Func<Place?> read)>();
@@ -250,7 +251,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         }
         catch (Exception e)
         {
-            await Ui.Tell(Root, Tr.T("The router's policies could not be read"), Format.Sentence(e.Message) + Tr.T("\n\nThe router needs a snake version that lets devices copy its policies."));
+            await Ui.Tell(Root, Tr.T("The router's policies could not be read"), Format.Sentence(e.Message) + Tr.T("\n\nThe router needs a Snake version that lets devices copy its policies."));
             return;
         }
         if (copies.Enter > 0) copies = await EnterIcons(copies.Enter);

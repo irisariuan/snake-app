@@ -106,7 +106,7 @@ public static partial class Snakey
     public static string PassthroughNote => Tr.T("Passthrough: off by default. Mamba, Krait and Cobra then encrypt only the headers of traffic that is already encrypted (HTTPS, HTTP/3), which saves CPU. The tunnel no longer hides or checks those payloads: someone on the path sees the inner encrypted records and could change them without the tunnel noticing. It changes only what this computer sends.");
 
     /// Under the fast hop switch in the tunnel's editor.
-    public static string FastHopNote => Tr.T("Fast Hop: off by default. When the server passes your traffic on to further snakey servers, Snake connects straight to the furthest one that allows it and skips the servers between. That server then sees this device's own address, so use it only with servers you trust. Passes must be on for the next one at every server on the way.");
+    public static string FastHopNote => Tr.T("Fast Hop: off by default. When the server passes your traffic on to further Snakey servers, Snake connects straight to the furthest one that allows it and skips the servers between. That server then sees this device's own address, so use it only with servers you trust. Passes must be on for the next one at every server on the way.");
 
     /// Whether the Viper path paces with BBR; null without Viper settings.
     public static bool? SnakeyUsesBbr(this Tunnel t) =>

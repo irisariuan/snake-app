@@ -73,7 +73,7 @@ struct ComputerServerView: View {
                 .disabled(view.fileError != nil)
             } else if let why = model.serverProblem {
                 ContentUnavailableView {
-                    Label("Server Not Available", systemImage: "server.rack")
+                    Label("Snake Server Not Available", systemImage: "server.rack")
                 } description: {
                     Text(ServerView.sentence(why))
                 }
@@ -81,7 +81,7 @@ struct ComputerServerView: View {
                 ProgressView()
             }
         }
-        .navigationTitle("Server on \(model.computer.name)")
+        .navigationTitle("Snake Server on \(model.computer.name)")
         .navigationBarTitleDisplayMode(.inline)
         .polling {
             await model.refresh()
@@ -162,7 +162,7 @@ struct ComputerServerView: View {
     @ViewBuilder private func snakey(_ view: ServerView) -> some View {
         let c = model.serverConfig
         Section {
-            Toggle("Let Devices Connect to \(model.here)", isOn: flag(\.on, tr("the snakey server")))
+            Toggle("Let Devices Connect to \(model.here)", isOn: flag(\.on, tr("the Snakey server")))
             if c.on {
                 ServerState(on: c.on, statusOn: view.status.on, running: view.status.running, error: view.status.error)
                 LabeledContent("Address for Devices") {
@@ -193,7 +193,7 @@ struct ComputerServerView: View {
             Text("Snakey Server")
         } footer: {
             Text(c.on
-                ? "\(c.portsNote(here: model.here)) \(tr("The server runs while Snake routes there."))"
+                ? "\(c.portsNote(here: model.here)) \(tr("The Snake Server runs while Snake routes there."))"
                 : tr("Devices with Snake connect to \(model.here) from anywhere, and their connections go through its policies."))
         }
     }
@@ -298,13 +298,13 @@ struct ComputerServerView: View {
                 }
             }
             if on {
-                Button("Add a Client") { sheet = .client(vpn) }
+                Button("Add a Device") { sheet = .client(vpn) }
             }
         } header: {
             Text("\(vpn.name) Server")
         } footer: {
             Text(on
-                ? tr("Each client gets a profile of its own for its \(vpn.name) app. From outside your home, forward \(port) to \(model.here) on your router. Swipe a client to remove it.")
+                ? tr("Each device gets a profile of its own for its \(vpn.name) app. From outside your home, forward \(port) to \(model.here) on your router. Swipe a device to remove it.")
                 : tr("For devices that have \(vpn == .openVPN ? tr("an OpenVPN") : tr("a WireGuard")) app but not Snake."))
         }
     }

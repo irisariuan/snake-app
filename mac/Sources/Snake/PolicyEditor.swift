@@ -330,7 +330,7 @@ struct PlacePicker: View {
         guard offered(r, keeping: nil).isEmpty, !model.config.routers.isEmpty else { return nil }
         let seen = r.key.isEmpty ? model.config.routers.allSatisfy { known($0) != nil } : known(r) != nil
         return seen
-            ? tr("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\".")
+            ? tr("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\".")
             : tr("This router's policies show here once \(model.here) has been on its network with Snake on, or has reached it through the tunnel to it.")
     }
 

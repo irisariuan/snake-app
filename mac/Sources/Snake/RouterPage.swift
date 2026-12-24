@@ -17,17 +17,17 @@ struct RouterPage: View {
                 Form {
                     Section {
                         Picker("\(model.hereFirst) Works", selection: mode) {
-                            Text("Alone (Isolated)").tag(Mode.isolated)
-                            Text("With My Router (Connected)").tag(Mode.connected)
+                            Text("Alone").tag(Mode.isolated)
+                            Text("With My Router").tag(Mode.connected)
                         }
                     } header: {
-                        Text("Mode")
+                        Text("Snake Client")
                     } footer: {
                         Text("Alone: \(model.here) uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and \(model.here) tells it which policy each connection follows; elsewhere \(model.here) uses its own tunnels.")
                     }
                     if s.mode == Mode.connected, s.home == nil {
                         Section {
-                            Text("This helper is too old for connected mode. \(model.computer == nil ? tr("Reinstall it on the Helper page.") : tr("Update Snake there."))")
+                            Text("This helper is too old to work with a router. \(model.computer == nil ? tr("Reinstall it on the Helper page.") : tr("Update Snake there."))")
                                 .foregroundStyle(.secondary)
                         }
                     } else {
@@ -120,7 +120,7 @@ struct RouterPage: View {
         if home.state != HomeStatus.away, home.state != HomeStatus.off {
             Section {
                 if home.policies.isEmpty {
-                    Text("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\".")
+                    Text("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\".")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(home.policies) { p in
@@ -153,7 +153,7 @@ struct RouterPage: View {
         let shown = model.config.routers.filter { $0.matches(search) }
         if model.config.routers.isEmpty {
             Section("My Routers") {
-                Text("No router saved yet. On the network of a snake router, compare its fingerprint and choose Save This Router.")
+                Text("No router saved yet. On the network of a Snake router, compare its fingerprint and choose Save This Router.")
                     .foregroundStyle(.secondary)
             }
         } else if shown.isEmpty {
@@ -241,7 +241,7 @@ struct RouterPage: View {
             return tr("This router is saved: it carries the traffic here, unless a policy says otherwise in its Routers tab.")
         case HomeStatus.found:
             return (saved ? tr("This router is not saved, so \(here) works alone here. ") : "")
-                + tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair.")
+                + tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the Snake App on devices\"), then save this router. Nothing else is needed to pair.")
         default:
             if model.config.mode != Mode.connected {
                 return tr("\(hereFirst) works alone. It still looks for saved routers, because a policy can use their policies and a profile can be linked to one.")
@@ -305,7 +305,7 @@ struct RouterEditor: View {
                 } header: {
                     Text("Away from This Router")
                 } footer: {
-                    Text("A tunnel of \(model.here) that ends at this router, such as its snakey server. Policies set to \"Via \(RouterPage.title(router))\" send their traffic through it away from this router's network, so this router's own rules decide where it goes.")
+                    Text("A tunnel of \(model.here) that ends at this router, such as its Snakey server. Policies set to \"Via \(RouterPage.title(router))\" send their traffic through it away from this router's network, so this router's own rules decide where it goes.")
                 }
                 Section {
                     let mine = model.config.policies

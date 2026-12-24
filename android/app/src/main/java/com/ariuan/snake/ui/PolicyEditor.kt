@@ -721,7 +721,7 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
                 },
         )
         if (config.routers.isEmpty()) {
-            Note(tr("No router is saved yet. On a network with a snake router, save it on the {0}; then it shows in the picker above.", routersPage(model)))
+            Note(tr("No router is saved yet. On a network with a Snake router, save it on the {0}; then it shows in the picker above.", routersPage(model)))
         }
         return
     }

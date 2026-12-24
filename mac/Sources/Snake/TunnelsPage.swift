@@ -39,7 +39,7 @@ struct TunnelsPage: View {
                 ContentUnavailableView {
                     Label("No Tunnels", systemImage: "lock.shield")
                 } description: {
-                    Text("Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by entering the icons it shows. The keys stay on \(model.here).")
+                    Text("Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a Snakey server by entering the icons it shows. The keys stay on \(model.here).")
                 } actions: {
                     Button("Import File…") { importing = true }
                     Button("Paste Configuration…") { pasting = true }
@@ -249,7 +249,7 @@ struct TunnelRow: View {
             return tr("this helper was built without OpenVPN")
         }
         if tunnel.isSnakey && model.status?.snakey == false {
-            return tr("this helper cannot run snakey tunnels")
+            return tr("this helper cannot run Snakey tunnels")
         }
         if tunnel.missesSignIn { return tr("needs a user name and password") }
         if !tunnel.enabled { return tr("off") }
@@ -341,7 +341,7 @@ struct TunnelEditor: View {
                     } header: {
                         Text(model.computer == nil ? tr("This Device") : model.hereFirst)
                     } footer: {
-                        Text("The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself.")
+                        Text("The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself.")
                     }
                     let offered = tunnel.snakeyProtocols
                     if !offered.isEmpty {
@@ -551,7 +551,7 @@ struct PasteSheet: View {
 
     private func add() {
         guard Snakey.invite(in: text) == nil else {
-            complaint = tr("This is a snakey invite. Add it with Paste Snakey Invite in the Add Tunnel menu.")
+            complaint = tr("This is a Snakey invite. Add it with Paste Snakey Invite in the Add Tunnel menu.")
             return
         }
         guard TunnelProfile.looksRight(text) else {

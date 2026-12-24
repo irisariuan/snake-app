@@ -40,7 +40,7 @@ public static class PairingDialog
         var device = new TextBox { Header = toManage ? Tr.T("This computer's name on the other one") : Tr.F($"Name of {model.Here} on the server"), Text = model.DeviceName };
         var address = new TextBox { Header = Tr.T("Address"), PlaceholderText = toManage ? "192.168.1.20" : Tr.T("example.com or 203.0.113.7"), IsSpellCheckEnabled = false };
         var body = new StackPanel { Spacing = 12 };
-        var dialog = Editors.Dialog(root, toManage ? Tr.T("Add a computer") : Tr.T("Pair with a snakey server"), body);
+        var dialog = Editors.Dialog(root, toManage ? Tr.T("Add a computer") : Tr.T("Pair with a Snakey server"), body);
         dialog.CloseButtonText = Tr.T("Cancel");
 
         bool NamesOk() => (toManage || name.Text.Trim().Length > 0) && device.Text.Trim().Length > 0;
@@ -72,7 +72,7 @@ public static class PairingDialog
                     body.Children.Add(Ui.Button(Tr.T("Look again"), Ui.Glyph.Refresh, () => _ = Look()));
                     body.Children.Add(Ui.Note(toManage
                         ? Tr.T("On the other computer, first open Computers in Snake, switch on that other devices may manage it and choose Pair a device. On Linux: \u201csnake control on\u201d, then \u201csnake control pair\u201d.")
-                        : Tr.T("On the server, start pairing first: \u201cPair a device\u201d on the router's snakey server, or \u201csnakey device pair\u201d on a computer.")));
+                        : Tr.T("On the server, start pairing first: \u201cPair a device\u201d on the router's Snakey server, or \u201csnakey device pair\u201d on a computer.")));
                     body.Children.Add(Ui.Heading(Tr.T("Or enter its address")));
                     body.Children.Add(address);
                     body.Children.Add(Ui.Button(Tr.T("Connect"), null, () =>

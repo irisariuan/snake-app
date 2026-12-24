@@ -41,6 +41,9 @@ in `phrases.py`.
 
 | English | 简体中文 | 繁體中文 | 日本語 | 한국어 |
 |---|---|---|---|---|
+| Snake Client | Snake 客户端 | Snake 用戶端 | Snake クライアント | Snake 클라이언트 |
+| Snake Server | Snake 服务器 | Snake 伺服器 | Snake サーバー | Snake 서버 |
+| device (not "client") | 设备 | 裝置 | デバイス | 기기 |
 | policy | 策略 | 策略 | ポリシー | 정책 |
 | tunnel | 隧道 | 通道 | トンネル | 터널 |
 | kill switch | 断网保护 | 斷網保護 | キルスイッチ | 킬 스위치 |
@@ -52,6 +55,9 @@ in `phrases.py`.
 | pin | 指纹 | 指紋 | ピン | 핀 |
 | lookup | 查询 | 查詢 | 検索 | 조회 |
 | meeting point (Krait) | 会合点 | 會合點 | 待ち合わせポイント | 만남 지점 |
+
+What each name means, and which word not to use, is in
+[GLOSSARY.md](../GLOSSARY.md).
 
 Names stay as they are: Snake, Snakey, WireGuard, OpenVPN, Mamba, Krait,
 Cobra, Viper, Boa. So do the words people type in rules (`app:`, `route=false`).

@@ -1,3 +1,3 @@
 // Written by i18n/phrases.py.
-"NSCameraUsageDescription" = "与 snakey 服务器或电脑配对时，Snake 会扫描其显示的二维码。";
-"NSLocalNetworkUsageDescription" = "Snake 会在此网络中查找你家的路由器、等待配对的 snakey 服务器，以及你用它管理的电脑。";
+"NSCameraUsageDescription" = "与 Snakey 服务器或电脑配对时，Snake 会扫描其显示的二维码。";
+"NSLocalNetworkUsageDescription" = "Snake 会在此网络中查找你的路由器、等待配对的 Snakey 服务器，以及你用它管理的电脑。";

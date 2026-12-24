@@ -49,8 +49,8 @@ struct SnakeMenu: View {
         }
         Divider()
         Picker("This Mac Works", selection: mode) {
-            Text("Alone (Isolated)").tag(Mode.isolated)
-            Text("With My Router (Connected)").tag(Mode.connected)
+            Text("Alone").tag(Mode.isolated)
+            Text("With My Router").tag(Mode.connected)
         }
         .disabled(model.status == nil)
         Menu("Policies") {
@@ -364,11 +364,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         if let profile = client.profile {
             alert.messageText = tr("The \(client.vpn.name) Profile Is Not Saved")
-            alert.informativeText = tr("“\(profile.name)” was added, and its profile exists only here. Without it you would have to remove the client and add it again. Save it on the Server page\(holder.computer == nil ? "" : tr(" of \(holder.here)")) first.")
+            alert.informativeText = tr("“\(profile.name)” was added, and its profile exists only here. Without it you would have to remove the device and add it again. Save it on the Snake Server page\(holder.computer == nil ? "" : tr(" of \(holder.here)")) first.")
         } else {
             alert.messageText = client.vpn == .openVPN
-                ? tr("An OpenVPN Client Is Still Being Added") : tr("A WireGuard Client Is Still Being Added")
-            alert.informativeText = tr("Its profile comes in a moment and is given out only once. If you do not wait for it, you may have to remove the client and add it again.")
+                ? tr("An OpenVPN Device Is Still Being Added") : tr("A WireGuard Device Is Still Being Added")
+            alert.informativeText = tr("Its profile comes in a moment and is given out only once. If you do not wait for it, you may have to remove the device and add it again.")
         }
         alert.addButton(withTitle: tr("Go Back"))
         alert.addButton(withTitle: button)

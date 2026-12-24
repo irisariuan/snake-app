@@ -453,7 +453,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         which.SelectedIndex = homeAt >= 0 ? homeAt : 0;
         ShowRouter();
         var routersTab = Ui.Stack(12, which, places);
-        if (c.Routers.Count == 0) routersTab.Children.Add(Ui.Note(Tr.F($"No saved routers yet. Save your snake router on the Routers page while {Model.Here} is on its network.")));
+        if (c.Routers.Count == 0) routersTab.Children.Add(Ui.Note(Tr.F($"No saved routers yet. Save your Snake router on the Routers page while {Model.Here} is on its network.")));
 
         // Leak protection
         var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, p.Leak, inherited.leak, top: false);

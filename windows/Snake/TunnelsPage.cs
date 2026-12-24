@@ -26,11 +26,11 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     protected override void Build(StackPanel page)
     {
         page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Tunnels"))), Ui.Across(8,
-            Editing(Ui.Button(Tr.T("Pair with a snakey server…"), Ui.Glyph.Link, () => _ = Pair())),
+            Editing(Ui.Button(Tr.T("Pair with a Snakey server…"), Ui.Glyph.Link, () => _ = Pair())),
             Editing(Ui.Button(Tr.T("Paste a configuration…"), null, () => _ = Paste())),
             Editing(Ui.Button(Tr.T("Import profile…"), Ui.Glyph.OpenFile, () => _ = Import(), accent: true)))));
         if (HelperProblem(page)) return;
-        page.Children.Add(Ui.Note(Tr.F($"A tunnel is a VPN connection {Model.Here} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a snakey server by entering the icons it shows (its invite works too, under Other ways), then choose the tunnel in a policy.")));
+        page.Children.Add(Ui.Note(Tr.F($"A tunnel is a VPN connection {Model.Here} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a Snakey server by entering the icons it shows (its invite works too, under Other ways), then choose the tunnel in a policy.")));
         if (Model.Config.Tunnels.Any(t => t.Type == TunnelType.Snakey) && Model.Status is { Stopped: not true, Snakey: false })
             page.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("Snakey tunnels do not work with this helper"), Tr.T("They stay off. WireGuard tunnels work.")));
         if (Model.Config.Tunnels.Any(t => t.IsOpenVPN) && Model.Status?.OpenVPN == false)
@@ -142,7 +142,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         Editors.OnSave(dialog, problem, async () =>
         {
             if (name.Text.Trim().Length == 0) return Tr.T("Give the tunnel a name.");
-            if (text.Text.Contains("snakey-invite:")) return Tr.T("This is a snakey invite. Use \u201cPair with a snakey server\u201d, Other ways.");
+            if (text.Text.Contains("snakey-invite:")) return Tr.T("This is a Snakey invite. Use \u201cPair with a Snakey server\u201d, Other ways.");
             if (!TunnelProfile.LooksRight(text.Text)) return Tr.T("This is not the text of a WireGuard or OpenVPN file: it has neither an [Interface] section nor a remote line.");
             string? added = null;
             var said = await Model.Save(c => added = c.AddPasted(name.Text, text.Text).Id);
@@ -255,7 +255,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         };
         ScrollViewer.SetHorizontalScrollBarVisibility(conf, ScrollBarVisibility.Auto);
         ScrollViewer.SetVerticalScrollBarVisibility(conf, ScrollBarVisibility.Auto);
-        var kind = t.IsOpenVPN ? Tr.T("OpenVPN profile (.ovpn)") : t.Type == TunnelType.Snakey ? Tr.T("snakey profile") : Tr.T("WireGuard profile (.conf)");
+        var kind = t.IsOpenVPN ? Tr.T("OpenVPN profile (.ovpn)") : t.Type == TunnelType.Snakey ? Tr.T("Snakey profile") : Tr.T("WireGuard profile (.conf)");
         form.Children.Add(new Expander
         {
             Header = Tr.T("VPN profile"), IsExpanded = showProfile, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
@@ -305,8 +305,8 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         var device = new TextBox { Header = Tr.F($"Name of {Model.Here} on the server"), Text = Model.DeviceName };
         var problem = Editors.Problem();
         var form = Ui.Stack(12, problem, invite, name, device,
-            Ui.Note(Tr.T("The server's owner makes the invite on the server (snakey device invite, or the router's snake page).")));
-        var dialog = Editors.Dialog(Root, Tr.T("Add a snakey tunnel"), form);
+            Ui.Note(Tr.T("The server's owner makes the invite on the server (snakey device invite, or the router's Snake page).")));
+        var dialog = Editors.Dialog(Root, Tr.T("Add a Snakey tunnel"), form);
         dialog.PrimaryButtonText = Tr.T("Add");
         (SnakeyImport made, string device)? added = null;
         Editors.OnSave(dialog, problem, async () =>
@@ -331,7 +331,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         if (added is { } a) await Added(a.made, a.device);
     }
 
-    private static string TellOwner => Tr.T("The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run \u201csnakey device add\u201d and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself.");
+    private static string TellOwner => Tr.T("The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run \u201csnakey device add\u201d and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself.");
 
     /// After an invite: what the server's owner has to add, with copy buttons.
     private async Task Added(SnakeyImport made, string device)

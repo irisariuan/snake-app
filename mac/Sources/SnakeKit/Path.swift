@@ -94,6 +94,6 @@ public struct ShownPath: Identifiable, Equatable, Sendable {
 extension Tunnel {
     /// Under the switch in the tunnel's editor.
     public static var fastHopNote: String {
-        tr("Fast Hop: off by default. When the server passes your traffic on to further snakey servers, Snake connects straight to the furthest one that allows it and skips the servers between. That server then sees this device's own address, so use it only with servers you trust. Passes must be on for the next one at every server on the way.")
+        tr("Fast Hop: off by default. When the server passes your traffic on to further Snakey servers, Snake connects straight to the furthest one that allows it and skips the servers between. That server then sees this device's own address, so use it only with servers you trust. Passes must be on for the next one at every server on the way.")
     }
 }

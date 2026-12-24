@@ -238,7 +238,7 @@ public static class Editors
             var offered = known?.ToList() ?? [];
             if (offered.Count == 0)
                 nothing = known is not null
-                    ? Tr.T("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\".")
+                    ? Tr.T("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\".")
                     : Tr.F($"This router's policies show here once {here} has been on its network with Snake on, or has reached it through the tunnel to it.");
             if (now?.Action == Words.RouterPolicy && !string.IsNullOrEmpty(now.RouterPolicy)) offered.Add(now.RouterPolicy!);
             foreach (var name in offered.Distinct())

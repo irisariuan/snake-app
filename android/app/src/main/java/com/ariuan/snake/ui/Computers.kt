@@ -265,7 +265,7 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
                     GroupItem(index = i, count = count, title = page.title, onClick = { computers.open(ComputerPlace.Page(computer.id, page)) })
                 }
                 GroupItem(
-                    index = pages.size, count = count, title = tr("Server"), supporting = tr("The devices that connect through {0}", there.here),
+                    index = pages.size, count = count, title = tr("Snake Server"), supporting = tr("The devices that connect through {0}", there.here),
                     onClick = { computers.open(ComputerPlace.Server(computer.id)) },
                 )
                 if (all) {

@@ -365,7 +365,7 @@ private fun subtitle(tab: Tab, status: com.ariuan.snake.Status, config: com.ariu
         Tab.Policies -> config.shownProfile(status).let { shown -> tr("{0} of {1} on", config.policies.count { config.isOn(it, shown) }, config.policies.size) }
         Tab.Tunnels -> tr("{0} of {1} connected", status.tunnels.count { it.running }, config.tunnels.size)
         Tab.Activity -> tr("What went where")
-        Tab.Router -> if (config.mode == com.ariuan.snake.MODE_CONNECTED) tr("Working with a snake router") else tr("Working alone")
+        Tab.Router -> if (config.mode == com.ariuan.snake.MODE_CONNECTED) tr("Working with my router") else tr("Working alone")
     }
 }
 

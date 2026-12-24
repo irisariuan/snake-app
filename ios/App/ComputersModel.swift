@@ -214,7 +214,7 @@ final class ComputerModel {
     /// stays in `newClient` until the person is done with it: it exists
     /// nowhere else. Returns the complaint.
     func addVPNClient(_ vpn: ServerVPN, name: String, host: String, shown: SheetShown) async -> String? {
-        let time = BackgroundTime(for: "Add a client")
+        let time = BackgroundTime(for: "Add a device")
         defer { time.end() }
         newClient = NewClient(vpn: vpn, profile: nil)
         func isThere(_ c: ServerConfig?) -> Bool {
