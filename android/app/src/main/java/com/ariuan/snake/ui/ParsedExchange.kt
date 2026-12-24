@@ -201,7 +201,7 @@ private fun SitePicture(data: ByteArray) {
     val opened by produceState<Opened?>(null, data) { value = withContext(Dispatchers.Default) { openPicture(data) } }
     val o = opened ?: return
     if (o.bitmap == null) {
-        Note(tr("This picture cannot be shown."))
+        AboutPicture(tr("This picture cannot be shown."))
         return
     }
     Column {
@@ -212,8 +212,19 @@ private fun SitePicture(data: ByteArray) {
             alignment = Alignment.CenterStart,
             modifier = Modifier.heightIn(max = 360.dp),
         )
-        Note("${o.width} \u00d7 ${o.height} \u00b7 ${bytesText(data.size.toLong())}")
+        AboutPicture("${o.width} \u00d7 ${o.height} \u00b7 ${bytesText(data.size.toLong())}")
     }
+}
+
+/** In line with the picture, unlike a Note. */
+@Composable
+private fun AboutPicture(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp),
+    )
 }
 
 /** A small file can claim to be a huge picture, which takes that much memory to open. */
