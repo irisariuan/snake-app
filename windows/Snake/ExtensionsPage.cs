@@ -165,9 +165,12 @@ public sealed class ExtensionsPage : LivePage
         dialog.CloseButtonText = Tr.T("Not now");
         dialog.DefaultButton = ContentDialogButton.None;
         dialog.IsPrimaryButtonEnabled = false;
+        // Counts the readings: an answer about the code before is dropped.
+        var reading = 0;
 
         async Task Read()
         {
+            var mine = ++reading;
             // Allow counts for what is shown, so it waits until that is there.
             shown = null;
             dialog.IsPrimaryButtonEnabled = false;
@@ -178,6 +181,7 @@ public sealed class ExtensionsPage : LivePage
             try
             {
                 var s = await Model.Helper.ShownCodeAsync(name);
+                if (mine != reading) return;
                 body.Children.Clear();
                 body.Children.Add(Ui.Text(s.Changed ? Tr.T("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
                     : Tr.T("Read the code before you allow it. It runs on this device only, and Snake asks again when the code changes.")));
@@ -198,10 +202,13 @@ public sealed class ExtensionsPage : LivePage
                 code.View.Visibility = Visibility.Visible;
                 shown = s;
                 dialog.IsPrimaryButtonEnabled = true;
-                if ((await Model.Helper.CheckExtensionAsync(s.Code)).Error is { } e) bad = Ui.Info(InfoBarSeverity.Warning, "", Tr.F($"The code does not run yet. {e.Shown}"));
+                var check = await Model.Helper.CheckExtensionAsync(s.Code);
+                if (mine != reading) return;
+                if (check.Error is { } e) bad = Ui.Info(InfoBarSeverity.Warning, "", Tr.F($"The code does not run yet. {e.Shown}"));
             }
             catch (Exception e)
             {
+                if (mine != reading) return;
                 if (shown is null) body.Children.Clear();
                 bad = Ui.Info(InfoBarSeverity.Error, "", Format.Sentence(Model.Said(e)));
             }
@@ -363,6 +370,13 @@ public sealed class ExtensionsPage : LivePage
             if (on) tries.Open(code.Text, check?.Info?.Names ?? []);
         }
         tries.Back = () => Try(false);
+        dialog.Closing += (_, args) =>
+        {
+            // Escape and Cancel lead back to the code, which is not saved yet.
+            if (tries.View.Visibility != Visibility.Visible || args.Result != ContentDialogResult.None) return;
+            args.Cancel = true;
+            Try(false);
+        };
 
         async Task FromFile()
         {
@@ -512,7 +526,12 @@ internal sealed class TryPanel(AppModel model)
     private async void Show(ExtensionSample sample, Action list)
     {
         var mine = ++turn;
-        Begin(list);
+        // Back meanwhile: the answer is not shown any more.
+        Begin(() =>
+        {
+            turn++;
+            list();
+        });
         View.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(Tr.T("Asking the code…"))));
         UIElement[] parts;
         try { parts = Result(await model.Helper.TryExtensionAsync(code, sample), sample); }
@@ -579,12 +598,32 @@ internal sealed class CodeBox
         ScrollViewer.SetHorizontalScrollBarVisibility(edit, ScrollBarVisibility.Auto);
         ScrollViewer.SetVerticalScrollBarVisibility(edit, ScrollBarVisibility.Auto);
         AutomationProperties.SetName(edit, name);
+        // Plain text only: formatted text could be there and not be seen.
+        edit.AllowDrop = false;
+        edit.Paste += (_, args) =>
+        {
+            args.Handled = true;
+            _ = Paste();
+        };
         edit.TextChanged += (_, _) =>
         {
             if (applying || Now() == shown) return;
             shown = Now();
             Changed?.Invoke();
         };
+    }
+
+    private async Task Paste()
+    {
+        try
+        {
+            var from = Windows.ApplicationModel.DataTransfer.Clipboard.GetContent();
+            if (!from.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.Text)) return;
+            var at = edit.Document.Selection;
+            at.SetText(TextSetOptions.None, await from.GetTextAsync());
+            at.SetRange(at.EndPosition, at.EndPosition);
+        }
+        catch (Exception) { } // another program holds the clipboard: nothing is pasted
     }
 
     /// The text with \n between lines. One that nobody changed is as it was
@@ -601,7 +640,7 @@ internal sealed class CodeBox
         }
     }
 
-    private static string Lines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
+    private static string Lines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n').Replace('\v', '\n'); // \v: Shift+Enter
 
     private string Now()
     {

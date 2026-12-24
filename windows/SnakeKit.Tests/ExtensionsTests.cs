@@ -73,6 +73,7 @@ public class ExtensionsTests
         Assert.Null(Extensions.LineRange("a\nbc\n\nd", 3));
         Assert.Equal((6, 7), Extensions.LineRange("a\nbc\n\nd", 4));
         Assert.Null(Extensions.LineRange("a\nbc\n\nd", 5));
+        Assert.DoesNotContain('\r', ExtensionCode.Start + ExtensionCode.StartMessages);
     }
 
     [Fact]

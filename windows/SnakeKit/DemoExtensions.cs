@@ -3,21 +3,21 @@ namespace SnakeKit;
 /// Sample answers about extensions: nothing runs.
 public sealed partial class DemoHelper
 {
-    private const string WorkHours = """
+    private static readonly string WorkHours = """
         // Rule: extension:work-hours
         function connection(c) {
           return c.weekday > 0 && c.weekday < 6 && c.hour >= 9 && c.hour < 17;
         }
 
-        """;
-    private const string CleanUp = """
+        """.ReplaceLineEndings("\n");
+    private static readonly string CleanUp = """
         // MITM rule: extension:news.example;run:clean-up
         function request(r) {
           delete r.headers["x-tracking"];
           if (r.url.includes("/ads")) return "block";
         }
 
-        """;
+        """.ReplaceLineEndings("\n");
 
     private static List<ExtensionCode> SampleExtensions() => [new() { Name = "work-hours", Code = WorkHours }, new() { Name = "clean-up", Code = CleanUp }];
 

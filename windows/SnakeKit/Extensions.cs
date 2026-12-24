@@ -20,18 +20,18 @@ public sealed class ExtensionCode
     /// The most that the helper takes, in bytes.
     public const int Most = 256 << 10;
 
-    /// What a new one begins with.
-    public const string Start = """
+    /// What a new one begins with. (The source can have Windows line ends.)
+    public static readonly string Start = """
         // Rule: extension:NAME
         function connection(c) {
           // c.names, c.address, c.port, c.app, c.network, c.hour, c.weekday
           return c.names.some(n => n.endsWith("example.com"));
         }
 
-        """;
+        """.ReplaceLineEndings("\n");
 
     /// The same for a rule of a MITM tab.
-    public const string StartMessages = """
+    public static readonly string StartMessages = """
         // MITM rule: extension:example.com;run:NAME
         function request(r) {
           // r.url, r.method, r.headers, r.body
@@ -43,7 +43,7 @@ public sealed class ExtensionCode
           if (a.body !== null) a.body = a.body.replace("old", "new");
         }
 
-        """;
+        """.ReplaceLineEndings("\n");
 
     // As snake-core shared/match CheckExtensionName.
     private static bool Begins(Rune r) => Rune.IsLetter(r) || Rune.IsNumber(r);
