@@ -115,7 +115,7 @@ public sealed partial class DemoHelper : IHelperApi
     {
         // First: it can add a profile.
         Follows = Follows(),
-        Version = "demo", Features = ["country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "all_private", "path", "follow_router", "follow_own"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
+        Version = "demo", Features = ["country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "all_private", "path", "follow_router", "follow_own"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
         Paused = stopped || paused?.Until < DateTimeOffset.Now ? null : paused,
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {

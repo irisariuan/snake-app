@@ -78,6 +78,8 @@ public sealed class RuleItem
 public static class RulesText
 {
     public const string ModeApps = "apps", ModeSites = "sites";
+    /// The sites of HTTPS interception.
+    public const string ModeIntercept = "intercept";
 
     public static string Apps(Policy p) =>
         string.Join("\n", p.Apps.Select(AppLine).Concat(p.ExcludeApps.Select(a => "!app:" + a)));
@@ -197,6 +199,14 @@ public static class RulesText
         new() { Text = "*.", Detail = Tr.T("every name under a site") },
     ];
 
+    private static readonly RuleItem[] StartIntercept =
+    [
+        new() { Text = "drop:", Detail = Tr.T("block every request to a site, or what contains a text") },
+        new() { Text = "record:", Detail = Tr.T("mark a site's requests in the live traffic") },
+        new() { Text = "replace:", Detail = Tr.T("put another text in place of one") },
+        new() { Text = "remove:", Detail = Tr.T("take a text out") },
+    ];
+
     /// A small check for when the helper cannot be asked (sample data,
     /// or a helper from before the rules check): colours, the plain
     /// errors, and rule words. The helper's own check knows more.
@@ -215,7 +225,7 @@ public static class RulesText
             void Part(int from, int to, string kind) { if (to > from) ln.Parts.Add(new RulePart { Start = from, Len = to - from, Kind = kind }); }
             if (t.Length == 0) ln.Kind = "blank";
             else if (t.StartsWith('#')) { ln.Kind = "comment"; Part(lead, l.Length, RulePart.Comment); }
-            else if (mode != ModeApps && IsAppSite(t))
+            else if (mode != ModeIntercept && mode != ModeApps && IsAppSite(t))
             {
                 ln.Kind = "site";
                 var at = lead;
@@ -224,7 +234,7 @@ public static class RulesText
                 Part(at + 3, l.Length, RulePart.Domain);
                 if (l[at + 3] == '[' && OptionsEnd(l[(at + 3)..]) == 0) ln.Error ??= Tr.T("end the tag with ]: as in app[tag=web]:example.com");
             }
-            else if (lo.StartsWith("app:") || lo.StartsWith("!app:") || lo.StartsWith("app[") || lo.StartsWith("!app["))
+            else if (mode != ModeIntercept && (lo.StartsWith("app:") || lo.StartsWith("!app:") || lo.StartsWith("app[") || lo.StartsWith("!app[")))
             {
                 var at = lead;
                 ln.Kind = "app";
@@ -287,7 +297,8 @@ public static class RulesText
                 for (var j = at; j < l.Length; j++)
                     if (l[j] is '*' or '?') Part(j, j + 1, RulePart.Wildcard);
                     else Part(j, j + 1, RulePart.Domain);
-                if (t.Contains(' ') && !t.Contains(" #")) ln.Error = Tr.T("a site has no spaces");
+                // What stands behind a ; is a text there, with spaces.
+                if (t.Contains(' ') && !t.Contains(" #") && !(mode == ModeIntercept && t.Contains(';'))) ln.Error = Tr.T("a site has no spaces");
             }
             if (ln.Kind is not ("blank" or "comment"))
             {
@@ -319,6 +330,12 @@ public static class RulesText
         {
             foreach (var it in items)
                 if (it.Text.StartsWith(t, StringComparison.OrdinalIgnoreCase) && !it.Text.Equals(t, StringComparison.OrdinalIgnoreCase)) c.Items.Add(it);
+        }
+        if (mode == ModeIntercept)
+        {
+            c.Start = ls + lead;
+            Add(StartIntercept, typed);
+            return c;
         }
         if (lo.StartsWith("app:") || lo.StartsWith("!app:"))
         {

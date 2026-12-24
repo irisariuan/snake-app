@@ -159,7 +159,8 @@ fun RuleEditor(
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.None,
                     autoCorrectEnabled = false,
-                    keyboardType = KeyboardType.PasswordVisible,
+                    // A text to look for can be in any language.
+                    keyboardType = if (mode == com.ariuan.snake.RULES_INTERCEPT) KeyboardType.Text else KeyboardType.PasswordVisible,
                 ),
                 singleLine = false,
                 visualTransformation = transformation,

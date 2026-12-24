@@ -16,6 +16,12 @@ data class Interception(
     val on: Boolean = false,
     /** Names; each covers its subdomains, "*" is every site, "!name" is left alone whatever else is listed. */
     val domains: List<String> = emptyList(),
+    /**
+     * The whole list when it needs more than names: rules, as in a policy,
+     * and what is done with a site's traffic (shared/sitelist in the core).
+     * null: the core has none, or does not know the field.
+     */
+    val siteRules: List<String>? = null,
     /** Only sites whose name can be hidden (ECH). */
     val echOnly: Boolean = false,
     /** Refuse the connections of apps that do not accept the certificate, instead of leaving them alone. */
@@ -23,11 +29,28 @@ data class Interception(
     val rules: List<ContentRule> = emptyList(),
     val rest: Map<String, String> = emptyMap(),
 ) {
-    /** "3 sites", "Every site". */
+    /** The list as the editor shows it, a rule per line. */
+    val list: List<String> get() = domains + siteRules.orEmpty()
+
+    /**
+     * With the editor's text, as the core saves it: it keeps a list of plain names in
+     * domains, where older versions find it. An empty list is sent too:
+     * without the field the core keeps the one it has.
+     */
+    fun withList(text: String): Interception {
+        val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val names = lines.map { it.lowercase() }
+        return if (names.all { it == "*" || plainName.matches(it) }) copy(domains = names.distinct(), siteRules = emptyList())
+        else copy(domains = emptyList(), siteRules = lines)
+    }
+
+    /** "3 sites", "4 rules", "Every site". */
     val sitesText: String
         get() {
-            if ("*" in domains) return tr("Every site")
-            val n = domains.count { !it.startsWith("!") }
+            val lines = list.filter { !it.startsWith("#") }
+            if ("*" in lines || "**" in lines) return tr("Every site")
+            if (!siteRules.isNullOrEmpty()) return if (lines.size == 1) tr("1 rule") else tr("{0} rules", lines.size)
+            val n = lines.count { !it.startsWith("!") }
             return if (n == 1) tr("1 site") else tr("{0} sites", n)
         }
 
@@ -41,31 +64,26 @@ data class Interception(
         putRest(rest)
         if (on) put("on", true)
         if (domains.isNotEmpty()) put("domains", JSONArray(domains))
+        siteRules?.let { put("site_rules", JSONArray(it)) }
         if (echOnly) put("ech_only", true)
         if (blockRefused) put("block_refused", true)
         if (rules.isNotEmpty()) put("rules", JSONArray().also { a -> rules.forEach { a.put(it.toJson()) } })
     }
 
     companion object {
-        private val known = setOf("on", "domains", "ech_only", "block_refused", "rules")
+        /** A name as the core keeps it in domains; an address is refused as a rule. */
+        private val plainName = Regex("!?(?![0-9.]+\$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+")
+        private val known = setOf("on", "domains", "site_rules", "ech_only", "block_refused", "rules")
 
         fun from(o: JSONObject) = Interception(
             on = o.optBoolean("on"),
             domains = o.strings("domains"),
+            siteRules = if (o.has("site_rules") && !o.isNull("site_rules")) o.strings("site_rules") else null,
             echOnly = o.optBoolean("ech_only"),
             blockRefused = o.optBoolean("block_refused"),
             rules = o.objects("rules").map(ContentRule::from),
             rest = o.rest(known),
         )
-
-        /** The sites in a text, one per line, as the core keeps them. */
-        fun sites(text: String): List<String> = text.lines().mapNotNull { line ->
-            var name = line.trim().lowercase()
-            val not = name.startsWith("!")
-            name = name.removePrefix("!").trim().removePrefix("https://").removePrefix("http://")
-                .substringBefore('/').removePrefix("*.").removeSuffix(".")
-            if (name.isEmpty()) null else if (not) "!$name" else name
-        }.distinct()
     }
 }
 

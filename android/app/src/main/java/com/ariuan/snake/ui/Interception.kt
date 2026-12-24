@@ -68,6 +68,7 @@ import com.ariuan.snake.Interception
 import com.ariuan.snake.InterceptionStatus
 import com.ariuan.snake.LiveTraffic
 import com.ariuan.snake.RULES_APPS
+import com.ariuan.snake.RULES_INTERCEPT
 import com.ariuan.snake.RuleCheck
 import com.ariuan.snake.bytesText
 import com.ariuan.snake.controlsShown
@@ -206,7 +207,9 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
         state.authority?.let { a -> Certificate(model, a, state.installed, state.renewing) { renewing = true } }
 
         SectionTitle(tr("What is opened"))
-        Group { GroupItem(index = 0, count = 1, title = tr("Sites"), supporting = m.sitesText, onClick = { open(Editing.OfInterceptedSites) }) }
+        val knowsRules = knows(model, "mitm_rules")
+        Group { GroupItem(index = 0, count = 1, title = tr("Sites"), supporting = m.sitesText, onClick = if (knowsRules) ({ open(Editing.OfInterceptedSites) }) else null) }
+        if (!knowsRules) Note(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
         SwitchRow(tr("Only sites whose name can be hidden"), tr("Snake hides the site\u2019s name from the network (ECH) where the site can do that. Other sites are then left alone."), m.echOnly) { on -> change { it.copy(echOnly = on) } }
         SwitchRow(tr("Block apps that refuse the certificate"), tr("Off: their connections to the site go on unopened."), m.blockRefused) { on -> change { it.copy(blockRefused = on) } }
 
@@ -329,20 +332,26 @@ private fun TypedField(label: String, value: String, placeholder: String = "", l
     )
 }
 
-/** The sites that are intercepted, as a text. */
+/** The rules for which sites are opened, and what is done with their traffic. */
 @Composable
 internal fun InterceptedSitesEditor(model: AppModel, config: Config, snackbar: SnackbarHostState, onDone: () -> Unit) {
-    val base = rememberDraft(model.drafts, "intercepted.base") { config.intercepts.domains }
-    var text by rememberDraft(model.drafts, "intercepted") { config.intercepts.domains.joinToString("\n") }
+    val base = rememberDraft(model.drafts, "intercepted.base") { config.intercepts.list }
+    var text by rememberDraft(model.drafts, "intercepted") { config.intercepts.list.joinToString("\n") }
+    var check by remember { mutableStateOf<RuleCheck?>(null) }
+    var complaint by remember { mutableStateOf<String?>(null) }
     val save: () -> Unit = save@{
+        complaint = rulesProblem(tr("Sites"), RULES_INTERCEPT, text, check)
+        if (complaint != null) return@save
         val c = model.config.value
-        if (!model.unchanged(base, c.intercepts.domains)) return@save
-        model.save(c.intercepting(c.intercepts.copy(domains = Interception.sites(text))), edit = Editing.OfInterceptedSites)
+        if (!model.unchanged(base, c.intercepts.list)) return@save
+        model.save(c.intercepting(c.intercepts.withList(text)), edit = Editing.OfInterceptedSites)
         onDone()
     }
     EditorPage(tr("Sites"), snackbar, canSave = true, onSave = save, onBack = onDone) {
-        TypedField(tr("Sites"), text, "example.com", lines = 6) { text = it }
+        complaint?.let { WarningLine(it) }
+        RuleEditor(model = model, text = text, onChange = { text = it }, mode = RULES_INTERCEPT, label = tr("Sites"), placeholder = "example.com", onCheck = { check = it })
         Note(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
+        Note(tr("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, and remove: takes a text out. * behind a command is every site that other lines open."))
     }
 }
 

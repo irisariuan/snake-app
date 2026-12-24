@@ -21,11 +21,19 @@ object DemoRules {
         "asn:" to "a network by its number, such as asn:13335",
         "cidr:" to "an address range, such as cidr:203.0.113.0/24",
     )
+    private val commands = listOf(
+        "drop:" to "block every request to a site, or what contains a text",
+        "record:" to "mark a site's requests in the live traffic",
+        "replace:" to "put another text in place of one",
+        "remove:" to "take a text out",
+    )
+    private val command = Regex("^(drop|record|replace|remove)(\\[[^\\]]*])?:", RegexOption.IGNORE_CASE)
 
     fun check(body: String): String {
         val q = JSONObject(body)
         val text = q.optString("text")
         val cursor = if (q.isNull("cursor")) -1 else q.optInt("cursor", -1)
+        val intercept = q.optString("mode") == RULES_INTERCEPT
         val lines = JSONArray()
         var errors = 0
         text.split("\n").forEachIndexed { i, raw ->
@@ -40,7 +48,7 @@ object DemoRules {
             when {
                 t.isEmpty() -> o.put("kind", "blank")
                 t.startsWith("#") -> { o.put("kind", "comment"); part(lead, t.length, "comment") }
-                lo.startsWith("!app:") || lo.startsWith("app:") -> {
+                !intercept && (lo.startsWith("!app:") || lo.startsWith("app:")) -> {
                     val neg = if (t.startsWith("!")) 1 else 0
                     o.put("kind", if (neg == 1) "leftout" else "app")
                     part(lead, neg, "negate")
@@ -54,7 +62,7 @@ object DemoRules {
                         part(lead + neg + 4, rest.length, "name")
                     }
                 }
-                lo.startsWith("asn:") || lo.startsWith("cidr:") -> {
+                !intercept && (lo.startsWith("asn:") || lo.startsWith("cidr:")) -> {
                     val k = t.substringBefore(':').length + 1
                     o.put("kind", if (lo.startsWith("asn:")) "asn" else "address")
                     part(lead, k, "keyword")
@@ -63,12 +71,13 @@ object DemoRules {
                 else -> {
                     o.put("kind", "site")
                     val rule = t.substringBefore(" #").trimEnd()
-                    var at = 0
+                    var at = command.find(rule)?.takeIf { intercept }?.value?.length ?: 0
+                    if (at > 0) part(lead, at, "keyword")
                     if (rule.startsWith("**.")) { part(lead, 3, "wildcard"); at = 3 }
                     if (rule.startsWith("=")) { part(lead, 1, "operator"); at = 1 }
                     part(lead + at, rule.length - at, "domain")
                     if (rule.length < t.length) part(lead + rule.length, t.length - rule.length, "comment")
-                    if (rule.contains(' ')) {
+                    if (rule.contains(' ') && !(intercept && rule.contains(';'))) {
                         errors++
                         o.put("error", "invalid domain \"$rule\"")
                         o.put("mark", JSONObject().put("start", lead).put("len", rule.length).put("kind", ""))
@@ -85,7 +94,7 @@ object DemoRules {
             val start = cursor - trimmed.length
             val after = trimmed.lowercase().removePrefix("!")
             val items = JSONArray()
-            if (after.startsWith("app:")) {
+            if (!intercept && after.startsWith("app:")) {
                 val typed = after.removePrefix("app:")
                 appKinds.filter { it.first.startsWith(typed) && typed != it.first }.forEach {
                     items.put(JSONObject().put("text", it.first).put("detail", it.second).put("kind", "keyword"))
@@ -94,7 +103,7 @@ object DemoRules {
                     return out.put("completion", JSONObject().put("start", cursor - typed.length).put("end", cursor).put("items", items)).toString()
                 }
             } else if (trimmed.isNotEmpty() && !trimmed.contains(':')) {
-                lineWords.filter { it.first.startsWith(trimmed.lowercase()) && it.first != trimmed }.forEach {
+                (if (intercept) commands else lineWords).filter { it.first.startsWith(trimmed.lowercase()) && it.first != trimmed }.forEach {
                     items.put(JSONObject().put("text", it.first).put("detail", it.second).put("kind", "keyword"))
                 }
                 if (items.length() > 0) {

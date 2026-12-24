@@ -14,12 +14,16 @@ public struct Interception: Codable, Equatable, Sendable {
     /// Names; each covers its subdomains, "*" is every site, "!name" is
     /// left alone whatever else is listed.
     @NullAsEmpty public var domains: [String] = []
+    /// The whole list when it needs more than names: rules, as in a policy,
+    /// and what is done with a site's traffic (shared/sitelist in the core).
+    public var siteRules: [String]?
     public var echOnly: Bool?
     public var blockRefused: Bool?
     @NullAsEmpty public var rules: [ContentRule] = []
 
     enum CodingKeys: String, CodingKey {
         case on, domains, rules
+        case siteRules = "site_rules"
         case echOnly = "ech_only"
         case blockRefused = "block_refused"
     }
@@ -41,27 +45,30 @@ public struct Interception: Codable, Equatable, Sendable {
         set { blockRefused = newValue ? true : nil }
     }
 
-    /// The sites in a text, one per line, as the helper keeps them.
-    public static func sites(in text: String) -> [String] {
+    /// The list as the editor shows it, a rule per line.
+    public var list: [String] { domains + (siteRules ?? []) }
+
+    /// A name as the helper keeps it there; an address is refused as a rule.
+    private static let name = #"^!?(?![0-9.]+$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"#
+
+    /// Takes the editor's text, as the helper saves it: it keeps a list of plain names in
+    /// `domains`, where older versions find it.
+    public mutating func setList(_ text: String) {
+        let lines = Lines.split(text)
+        // Sent also when it is empty: without the field the helper keeps the list.
+        (domains, siteRules) = ([], lines)
+        let names = lines.map { $0.lowercased() }
+        guard names.allSatisfy({ $0 == "*" || $0.range(of: Self.name, options: .regularExpression) != nil }) else { return }
         var seen = Set<String>()
-        return Lines.split(text).compactMap { line in
-            var name = line.lowercased()
-            let not = name.hasPrefix("!")
-            if not { name = name.dropFirst().trimmingCharacters(in: .whitespaces) }
-            for scheme in ["https://", "http://"] where name.hasPrefix(scheme) { name.removeFirst(scheme.count) }
-            name = String(name.prefix { $0 != "/" })
-            if name.hasPrefix("*.") { name.removeFirst(2) }
-            if name.hasSuffix(".") { name.removeLast() }
-            guard !name.isEmpty else { return nil }
-            name = (not ? "!" : "") + name
-            return seen.insert(name).inserted ? name : nil
-        }
+        (domains, siteRules) = (names.filter { seen.insert($0).inserted }, [])
     }
 
-    /// "3 sites", "Every site".
+    /// "3 sites", "4 rules", "Every site".
     public var sitesText: String {
-        if domains.contains("*") { return tr("Every site") }
-        let n = domains.filter { !$0.hasPrefix("!") }.count
+        let lines = list.filter { !$0.hasPrefix("#") }
+        if lines.contains("*") || lines.contains("**") { return tr("Every site") }
+        if siteRules?.isEmpty == false { return lines.count == 1 ? tr("1 rule") : tr("\(lines.count) rules") }
+        let n = lines.filter { !$0.hasPrefix("!") }.count
         return n == 1 ? tr("1 site") : tr("\(n) sites")
     }
 

@@ -161,7 +161,7 @@ public enum PolicyRules {
                 line.kind = .blank
             } else if t.hasPrefix("#") {
                 line.kind = .comment
-            } else if isAppSite(t, mode: mode) {
+            } else if mode == .intercept || isAppSite(t, mode: mode) {
                 line.kind = .site
             } else if lower.hasPrefix("!app[") {
                 line.kind = .leftOut

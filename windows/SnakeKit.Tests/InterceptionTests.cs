@@ -25,10 +25,37 @@ public class InterceptionTests
     [Fact]
     public void SitesOfAText()
     {
-        Assert.Equal(["example.com", "*", "!bank.example.com", "a.example"],
-            Interception.Sites("  https://Example.com/shop\r\r*.example.com\r\n*\n! *.bank.example.com.\rhttp://a.example/\r"));
+        var m = new Interception { Domains = ["old.example"] };
+        m.SetList("  a.example \r\r# why\ndrop:b.example/ads\r\n");
+        Assert.Equal(["a.example", "# why", "drop:b.example/ads"], m.Entries);
+        Assert.Empty(m.Domains);
+        Assert.Equal("2 rules", m.SitesText);
+        // Plain names go where the helper saves them.
+        m.SetList("Example.com\r!b.example.com\rexample.com");
+        Assert.Equal(["example.com", "!b.example.com"], m.Domains);
+        Assert.Empty(m.SiteRules!);
+        Assert.True(new ClientConfig { Mitm = new Interception { Domains = m.Domains } }.Holds(new ClientConfig { Mitm = m }));
+        foreach (var refused in new[] { "1.2.3.4", "!1.2.3.4", new string('a', 64) + ".example" })
+        {
+            m.SetList("a.example\n" + refused); // the helper says why
+            Assert.Equal(["a.example", refused], m.SiteRules!);
+        }
+        // An empty list is sent: without the field the helper keeps the old one.
+        m.SetList("");
+        Assert.False(m.IsEmpty);
+        Assert.Contains("\"site_rules\":[]", Json.Write(m));
+        Assert.DoesNotContain("site_rules", Json.Write(new Interception()));
         Assert.Equal("1 site", new Interception { Domains = ["a.example", "!b.a.example"] }.SitesText);
         Assert.Equal("Every site", new Interception { Domains = ["*"] }.SitesText);
+    }
+
+    [Fact]
+    public void InterceptionRulesWithoutTheHelper()
+    {
+        var r = RulesText.Local("app:x\nreplace:a.example;text:old text;to:new\na b", RulesText.ModeIntercept, null);
+        Assert.Equal(["site", "site", "site"], r.Lines.Select(l => l.Kind));
+        Assert.Equal(1, r.Errors);
+        Assert.Equal(["drop:"], RulesText.Local("dr", RulesText.ModeIntercept, 2).Completion!.Items.Select(i => i.Text));
     }
 
     [Fact]
