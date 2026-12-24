@@ -843,6 +843,7 @@ apps that do not accept the certificate still reach the site: drop: in a policy 
 in must be upload or download, not "{0}"
 part must be url, headers or body, not "{0}"
 regex must be true or false, not "{0}"
+{0} must be true or false, not "{1}"
 more than {0} rules that do something with the traffic
 more than {0} rules with a pattern
 put another text in place of one
@@ -855,29 +856,26 @@ answer a site's requests yourself
 what is answered
 the status, such as 404
 what the body is, such as application/json
-a header of the answer
+a header of the answer, as in "X-Test: 1"
 only for this kind of request
 how long to wait first, such as 2s
 {path} and others stand for the request's own
 how the body is written
-with \n for a new line
 for pictures and other files
-behind the site goes ;text: and then ;body:, as in fake[status=404]:example.com/api;body:{"ok":false}
+behind the site goes ;text: and then ;body:, as in fake[status=404]:example.com/api;body:"not here"
 a fake response is for what the device asks: leave in= out
 status must be a number from 200 to 599
 delay must be a time such as 500ms or 2s, one minute at most
 method must be one such as GET or POST
-write a header as in header=X-Test: 1, or header="Set-Cookie: a=1; Path=/" with ; in it
-a value that begins with " ends with it
+write a header as in header="X-Test: 1"
 the Content-Type stands there twice
-as must be text, escaped or base64
+as must be text or base64
 the body is not base64
 an answer with this status has no body
-there is an unusual space at the end: leave it out
-the text to look for goes on one line, without spaces around it and without ;body: in it
+a regular expression goes on one line: \n stands for a new line
 write one site, with a path if you like, as in example.com/api
 apps that do not accept the certificate still get the site's own answer
-a redirect needs to say where to: add header=Location: https://example.org/
+a redirect needs to say where to: add header="Location: https://example.org/"
 the body is not valid JSON
 Snake sets the header {0} itself
 the body is sent as it is written: leave Content-Encoding out

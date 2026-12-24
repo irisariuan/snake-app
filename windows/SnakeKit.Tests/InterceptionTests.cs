@@ -127,6 +127,10 @@ public class InterceptionTests
         Assert.Single(l.Events);
         l.Add(new() { Events = [.. Enumerable.Range(1, 300).Select(n => E(n))], Seq = 300, Content = true }, 1);
         Assert.Equal((LiveTraffic.Most, 101), (l.Events.Count, l.Events[0].Id));
+        // Why contents are missing is only said where it holds.
+        Assert.Empty(new Exchange { Done = true, RequestHeaders = ["a: b"] }.Missing);
+        Assert.Single(new Exchange { Done = true, RequestHeaders = ["a: b"], Blocked = "upload" }.Missing);
+        Assert.Equal(2, new Exchange { Done = true, Blocked = "upload" }.Missing.Count);
         // Switched off: only what a rule was for stays.
         l.Events[5].Matches = [new() { Rule = "r", Count = 1 }];
         l.Switched(false);
@@ -227,5 +231,16 @@ public class InterceptionTests
         foreach (var bad in new[] { "61", "-1", "x" }) Assert.NotNull(f.Take("200", "", "", bad, ""));
         Assert.NotNull(f.Take("200", "", "no colon", "", ""));
         Assert.Empty(Json.Read<FakeResponse>("""{"site":"a","status":200,"headers":null}""").Headers);
+    }
+
+    [Fact]
+    public async Task TheSampleReadsItsFakeLines()
+    {
+        var demo = new DemoHelper();
+        var said = await demo.WriteFakeAsync(new() { Site = "a.example/x", Status = 404, Body = "<p>\"a\\n\"\n # b;c" });
+        Assert.Equal(@"fake[status=404]:a.example/x;body:""<p>\""a\\n\""\n # b;c""", said.Line);
+        var f = (await demo.ReadFakeAsync(said.Line!)).Fake!;
+        Assert.Equal(("a.example/x", 404, "<p>\"a\\n\"\n # b;c"), (f.Site, f.Status, f.Body));
+        Assert.Contains("fake", (await demo.StatusAsync()).Features!);
     }
 }

@@ -36,9 +36,28 @@ class DemoInterception {
                 val events = if (cleared || path.endsWith("after=$seq")) emptyList() else (if (seen) listOf(1, 2, 3) else listOf(1, 3)).map { exchange(it, false) }
                 JSONObject().put("events", JSONArray(events)).put("seq", seq).put("content", content)
             }
+            what == "/fake" -> fake(body)
             else -> exchange(what.substringAfterLast('/').toIntOrNull() ?: 1, content)
         }
         return ApiResult(200, out.toString())
+    }
+
+    // Only the site, status and body. The marks of JSON are among those that values of lines have.
+    private fun fake(body: JSONObject): JSONObject {
+        val said = JSONObject()
+        body.optJSONObject("fake")?.let(FakeResponse::from)?.let { f ->
+            return if (f.site.isEmpty()) {
+                said.put("error", "write one site, with a path if you like, as in example.com/api")
+            } else {
+                said.put("line", "fake" + (if (f.status == 200) "" else "[status=${f.status}]") + ":" + f.site + if (f.body.isEmpty()) "" else ";body:" + JSONObject.quote(f.body))
+            }
+        }
+        val m = Regex("""fake(?:\[status=(\d+)\])?:([^;]+)(?:;body:(".*"))?""").matchEntire(body.optString("line")) ?: return said
+        val (status, site, quoted) = m.destructured
+        return said.put(
+            "fake",
+            JSONObject().put("site", site).put("status", status.toIntOrNull() ?: 200).put("body", if (quoted.isEmpty()) "" else JSONArray("[$quoted]").getString(0)),
+        )
     }
 
     private fun exchange(id: Int, content: Boolean): JSONObject {
@@ -49,13 +68,14 @@ class DemoInterception {
             2 -> e.put("host", "news.example").put("method", "GET").put("path", "/logo.png").put("status", 200).put("received", 473)
             else -> matched("No tracking", 1).put("host", "example.com").put("method", "POST").put("path", "/track?id=7").put("blocked", "upload")
         }
-        if (content) JSONObject(if (id == 2) PICTURE else NEWS).let { more -> more.keys().forEach { e.put(it, more.get(it)) } }
+        if (content) JSONObject(listOf(NEWS, PICTURE, BLOCKED)[id.coerceIn(1, 3) - 1]).let { more -> more.keys().forEach { e.put(it, more.get(it)) } }
         return e
     }
 
     companion object {
         // Two answers as the core gives them.
         private const val NEWS = """{"req_headers":["accept: application/json","cookie: session=7f3a; theme=dark"],"resp_headers":["cache-control: private, max-age=60","content-type: application/json"],"resp_body":"{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}","parsed":{"query":[{"name":"page","value":"1"},{"name":"lang","value":"en"}],"req_headers":[{"name":"Accept","value":"application/json"},{"name":"Cookie","value":"session=7f3a; theme=dark","parts":[{"name":"session","value":"7f3a"},{"name":"theme","value":"dark"}]}],"resp_headers":[{"name":"Cache-Control","value":"private, max-age=60","parts":[{"name":"private"},{"name":"max-age","value":"60"}]},{"name":"Content-Type","value":"application/json"}],"resp_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"title\""},{"text":": "},{"kind":"string","text":"\"Hello\""},{"text":",\n  "},{"kind":"key","text":"\"ads\""},{"text":": "},{"kind":"word","text":"false"},{"text":",\n  "},{"kind":"key","text":"\"stories\""},{"text":": [\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"1"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"number","text":"4.5"},{"text":",\n      "},{"kind":"key","text":"\"by\""},{"text":": "},{"kind":"string","text":"\"Ada\"\n    "},{"text":"},\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"2"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"word","text":"null\n    "},{"text":"}\n  ]\n}"}]],"raw":["{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}"]}}}"""
+        private const val BLOCKED = """{"req_headers":["content-type: application/json"],"req_body":"{\"page\":\"front\",\"seconds\":42}","parsed":{"query":[{"name":"id","value":"7"}],"req_headers":[{"name":"Content-Type","value":"application/json"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"page\""},{"text":": "},{"kind":"string","text":"\"front\""},{"text":",\n  "},{"kind":"key","text":"\"seconds\""},{"text":": "},{"kind":"number","text":"42\n"},{"text":"}"}]],"raw":["{\"page\":\"front\",\"seconds\":42}"]}}}"""
         private const val PICTURE = """{"req_headers":["accept: image/*"],"resp_headers":["content-type: image/png"],"parsed":{"req_headers":[{"name":"Accept","value":"image/*"}],"resp_headers":[{"name":"Content-Type","value":"image/png"}],"resp_body":{"kind":"image","format":"PNG","data":"iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAAADFBMVEUAAAAufTKBx4T///+bL6pVAAAAAXRSTlMAQObYZgAAAXtJREFUeNp0lCFy60AMhpXM5IE8HNIbNKS8oMkRAvwHBBX7PuYlnrF/gxzBOY9RsIHV2ZVsx97pgszkm9W32pVk+WPtgMvq/5IAALDa8LoFWG7xDfOWAwAAQLaKGGM2mNZ5qRglk2KUAEvJi8IkrriydImDnLUDd5IszHrwCLI0AADAjYwxE8gn4Key0Z7x3I0rWh2C9eyn3qiqXQlcRtCoal/PIL+r6sAZsJ3Auzl14F1ZIJOjKzo2wZrJsTAFybavAygB8D6Q4SeAOqbVk2yURSafjGl1BspMvlggb5S14UxOtOjCAis5ddHPeNYQQNDFa4RsAhhoKcV8u0o+lJZ0BH0l/7VjO3C84o/s1V/CbvCUfetvZdan7MPTsPSX1adsG7XnNclDtlQrAOKtHyJstasxlktEaFX1aojI0eoOALhWIvJGEuMK4J9VGQCAbxHZzQrgIiKbfFJ4567bMm3cpLWT5k/GIx2gZMSSIUzHNBnkdNSTj8HL+h0AAS9v7U8slUAAAAAASUVORK5CYII=","raw":["00000000  89 50 4e 47 0d 0a 1a 0a  00 00 00 0d 49 48 44 52  |.PNG........IHDR|\n00000010  00 00 00 40 00 00 00 40  02 03 00 00 00 d7 07 99  |...@...@........|\n00000020  4d 00 00 00 0c 50 4c 54  45 00 00 00 2e 7d 32 81  |M....PLTE....}2.|\n00000030  c7 84 ff ff ff 9b 2f aa  55 00 00 00 01 74 52 4e  |....../.U....tRN|\n00000040  53 00 40 e6 d8 66 00 00  01 7b 49 44 41 54 78 da  |S.@..f...{IDATx.|\n00000050  74 94 21 72 eb 40 0c 86  95 cc e4 81 3c 1c d2 1b  |t.!r.@......<...|\n"]}}}"""
 
         const val SAMPLE = """{"on":true,"rules":[
