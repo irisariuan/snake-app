@@ -2762,7 +2762,7 @@
   "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy.": "你可以編輯和移動自己的策略，它不再隨路由器變更。如果用它取代路由器的策略，之後可以在路由器資料夾的設定中恢復那一個。如果兩個都保留，路由器的那一個會在此關閉。在路由器自己的網路上，仍由路由器決定，直到你在策略中更改這一點。",
   "Bring Back": "恢復",
   "Made Your Own": "已變為你自己的",
-  "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own.": "以下每個策略都由你自己的策略代替。恢復後，它會重新跟隨路由器，與你自己的策略並存。",
+  "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own.": "這些策略分別由你自己的策略代替。恢復後，它會重新跟隨路由器，與你自己的策略並存。",
   "Make It Your Own…": "變為我自己的…",
   "Follows this router": "跟隨此路由器",
   "“{0}” still follows the router. ": "「{0}」仍跟隨路由器。",
