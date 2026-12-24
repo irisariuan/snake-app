@@ -78,8 +78,11 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
     val requests = if (own) traffic.live.events else emptyList()
     val showsTraffic = own && (config.intercepts.on || requests.isNotEmpty())
     if (showsTraffic && routing) Polling(1000) { traffic.read() }
-    var saving by remember { mutableStateOf(false) }
-    SavesHAR(model, saving, 0, onDone = { saving = false }) { model.message.value = it }
+    var saving by remember { mutableStateOf<Long?>(null) } // 0: all requests
+    var saveProblem by remember(request?.id) { mutableStateOf<String?>(null) }
+    SavesHAR(model, saving, onDone = { saving = null }) { id, why ->
+        if (id != 0L && id == request?.id) saveProblem = why else model.message.value = why // that would show behind the request
+    }
     if (test in TRAFFIC_TESTS) {
         LaunchedEffect(Unit) {
             traffic.keepContent(true)
@@ -99,7 +102,10 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
         ExchangeDetails(model, e, traffic.on, on?.let { wentText(it, config) }, onConnection = {
             request = null
             shown = on
-        }) { request = null }
+        }, onSave = {
+            saveProblem = null
+            saving = e.id
+        }, saveProblem) { request = null }
     }
 
     val q = query.trim().lowercase()
@@ -129,7 +135,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
-        if (showsTraffic && rows.isEmpty()) LiveTrafficBar(traffic, routing, scope) { saving = true }
+        if (showsTraffic && rows.isEmpty()) LiveTrafficBar(traffic, routing, scope) { saving = 0L }
         when {
             rows.isNotEmpty() -> {
                 // The keys hold the rows in place while the person reads
@@ -148,7 +154,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
-                    if (showsTraffic) item(key = "live") { LiveTrafficBar(traffic, routing, scope) { saving = true } }
+                    if (showsTraffic) item(key = "live") { LiveTrafficBar(traffic, routing, scope) { saving = 0L } }
                     items(rows, key = { it.key }) {
                         when (it) {
                             is ActivityItem.Connection -> RecordRow(it.record, model, config) { shown = it.record }

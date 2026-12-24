@@ -76,8 +76,10 @@ public sealed partial class ActivityPage
         Redraw();
         string? why = null;
         var now = was;
+        holds++;
         try { now = (await Model.Helper.HoldAsync(list)).Hold; }
         catch (Exception e) { why = Model.Said(e); }
+        finally { holds--; }
         if (mine == turn)
         {
             turn++;

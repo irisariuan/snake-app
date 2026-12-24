@@ -570,6 +570,8 @@ extension HelperAPI {
     public func hold(_ sites: [String]) async throws -> LiveTraffic { try await ask("PUT", "/hold?quiet=1", JSONEncoder().encode(["sites": sites])) }
     public func letGo(_ id: UInt64, _ answer: HeldAnswer) async throws -> LiveTraffic { try await ask("POST", "/live/\(id)/go?quiet=1", JSONEncoder().encode(answer)) }
     public func curl(_ id: UInt64) async throws -> CurlCommand { try await ask("GET", "/live/\(id)/curl") }
+    /// What the helper says when it keeps none of the requests asked for.
+    private static var isGone: String { "this is no longer kept" }
     /// A HAR file of these requests (none: of all). Of many it is asked for
     /// in parts: the iPhone gives its VPN little memory.
     public func har(_ ids: [UInt64], logins: Bool) async throws -> Data {
@@ -581,7 +583,7 @@ extension HelperAPI {
                 // Meanwhile the oldest may no longer be kept.
                 do {
                     parts.append(try await har(Array(ids[i..<min(i + size, ids.count)]), logins: logins))
-                } catch HelperError.refused(let why) { gone = HelperError.refused(why) }
+                } catch HelperError.refused(Self.isGone) { gone = HelperError.refused(Self.isGone) }
             }
             if parts.isEmpty, let gone { throw gone }
             return try joinedHAR(parts)
@@ -767,6 +769,8 @@ public final class LiveTrafficState {
     @ObservationIgnored private var sending = false
     /// Counts what the person did: an answer asked for before is dropped.
     @ObservationIgnored private var turn = 0
+    /// Choices of `hold` on their way: what is read meanwhile may not have them yet.
+    @ObservationIgnored private var holds = 0
 
     public init() {}
 
@@ -777,7 +781,7 @@ public final class LiveTrafficState {
         let (mine, after) = (turn, live.seq)
         do {
             let new = try await helper.liveTraffic(after: after)
-            guard mine == turn, !Task.isCancelled else { return }
+            guard mine == turn, holds == 0, !Task.isCancelled else { return }
             if !new.events.isEmpty || new.seq != after || new.content != live.content || new.hold != live.hold { live.add(new, after: after) }
             if problem != nil { problem = nil }
         } catch {
@@ -834,6 +838,8 @@ public final class LiveTrafficState {
         turn += 1
         let mine = turn, was = live.hold
         live.hold = sites
+        holds += 1
+        defer { holds -= 1 }
         do {
             let new = try await helper.hold(sites)
             if mine == turn {

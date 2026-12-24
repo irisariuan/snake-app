@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -94,7 +95,6 @@ private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bod
  */
 internal class RequestUse(private val model: AppModel, val id: Long, private val scope: CoroutineScope, private val done: () -> Unit) {
     var editing by mutableStateOf<Pair<RequestDraft, Boolean>?>(null) // and whether it is a waiting one
-    var saving by mutableStateOf(false)
     var note by mutableStateOf<String?>(null)
     var problem by mutableStateOf<String?>(null)
     var answered by mutableStateOf(false) // the list does not show it yet
@@ -148,7 +148,7 @@ internal class RequestUse(private val model: AppModel, val id: Long, private val
 
 /** What can be done with one request. */
 @Composable
-internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean) {
+internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean, onSave: () -> Unit, saveProblem: String?) {
     val context = LocalContext.current
     val waits = e.isWaiting && !use.answered
     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
@@ -166,18 +166,18 @@ internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean) {
                 TextButton(onClick = { use.edit(held = false) }, enabled = kept) { Text(tr("Send Again\u2026")) }
             }
             TextButton(onClick = { use.copy(context) }, enabled = kept) { Text(tr("Copy as cURL")) }
-            TextButton(onClick = { use.saving = true }, enabled = kept) { Text(tr("Save as HAR\u2026")) }
+            TextButton(onClick = onSave, enabled = kept) { Text(tr("Save as HAR\u2026")) }
         }
         if (!kept) Hint(tr("Switch live traffic on to use this request."))
         use.problem?.let { WarningLine(it) }
+        saveProblem?.let { WarningLine(it) }
         use.note?.let { Hint(it) }
     }
 }
 
 /** What RequestActions opens. */
 @Composable
-internal fun RequestDialogs(model: AppModel, use: RequestUse) {
-    SavesHAR(model, use.saving, use.id, onDone = { use.saving = false }) { use.problem = it }
+internal fun RequestDialogs(use: RequestUse) {
     use.editing?.let { (draft, held) -> RequestEditor(draft, held, onClose = { use.editing = null }) { use.send(it, held) } }
 }
 
@@ -241,54 +241,59 @@ private fun Raw(label: String, value: String, lines: Int = 1, onChange: (String)
     )
 }
 
-/** While asking: what may be in a HAR file, and then where it goes. id 0: all requests. */
+/**
+ * Asks what may be in a HAR file of the request id (0: of all), and then where
+ * it goes. null: nothing is asked. It stays in the page also then: the page can
+ * be made again (rotation, dark theme) while the person looks for a place, and
+ * the answer comes only to what is there from the start.
+ */
 @Composable
-internal fun SavesHAR(model: AppModel, asking: Boolean, id: Long, onDone: () -> Unit, failed: (String) -> Unit) {
+internal fun SavesHAR(model: AppModel, id: Long?, onDone: () -> Unit, failed: (id: Long, String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // What was chosen, also when Android ends the app while the person looks
     // for a place. Not the file itself: it can hold passwords.
     var choice by rememberSaveable { mutableStateOf("") }
+    var chosen by rememberSaveable { mutableLongStateOf(0) } // the id
     // "application/octet-stream": Android then keeps the name's .har.
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val (of, how) = chosen to choice
         if (uri != null) scope.launch {
+            // The system has made the file. One that holds something was
+            // there before.
+            var fresh = false
             outcomeOf {
-                val text = model.mitm("GET", "/har$choice")
+                fresh = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize == 0L } }.getOrNull() == true }
+                val text = model.mitm("GET", "/har$how")
                 withContext(Dispatchers.IO) {
                     checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(text.toByteArray()) }
                 }
             }.onFailure {
-                // The system has made the file: it does not stay there empty.
-                // One that holds something was there before.
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        val empty = context.contentResolver.openFileDescriptor(uri, "r")?.use { f -> f.statSize == 0L } == true
-                        if (empty) DocumentsContract.deleteDocument(context.contentResolver, uri)
-                    }
-                }
-                failed(tr("The file was not saved: {0}", it.reason))
+                if (fresh) withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) } }
+                failed(of, tr("The file was not saved: {0}", it.reason))
             }
         }
     }
 
-    fun make(logins: Boolean) {
+    fun make(id: Long, logins: Boolean) {
         onDone()
+        chosen = id
         val parts = listOfNotNull(if (id == 0L) null else "id=$id", if (logins) "logins=1" else null)
         choice = if (parts.isEmpty()) "" else "?" + parts.joinToString("&")
         try {
             saver.launch("Snake.har")
         } catch (_: ActivityNotFoundException) {
-            failed(tr("This device has no app that picks files."))
+            failed(id, tr("This device has no app that picks files."))
         }
     }
-    if (asking) AlertDialog(
+    if (id != null) AlertDialog(
         onDismissRequest = onDone,
         title = { Text(tr("Save as a HAR file?")) },
         text = { Text(tr("Browsers and other tools can open the file. Without logins, Snake leaves out cookies, login headers and what looks like a login in addresses. Bodies stay as they are, and can hold passwords.")) },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
-                TextButton(onClick = { make(logins = false) }) { Text(tr("Save Without Logins")) }
-                TextButton(onClick = { make(logins = true) }) { Text(tr("Save With Cookies and Logins")) }
+                TextButton(onClick = { make(id, logins = false) }) { Text(tr("Save Without Logins")) }
+                TextButton(onClick = { make(id, logins = true) }) { Text(tr("Save With Cookies and Logins")) }
                 TextButton(onClick = onDone) { Text(tr("Cancel")) }
             }
         },

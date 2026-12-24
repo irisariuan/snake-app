@@ -62,6 +62,9 @@ internal class LiveState(private val model: AppModel) {
     /** Counts what the person did: an answer asked for before is dropped. */
     private var turn = 0
 
+    /** A choice of [hold] is on its way: what is read meanwhile may not have it yet. */
+    private var holds = 0
+
     /** The requests are looked at, and kept with their contents. */
     val on: Boolean get() = wanted ?: live.content
 
@@ -72,7 +75,7 @@ internal class LiveState(private val model: AppModel) {
         val after = live.seq
         outcomeOf { withContext(Dispatchers.Default) { LiveTraffic.parse(model.mitm("GET", "/live?quiet=1&after=$after")) } }
             .onSuccess {
-                if (mine == turn) {
+                if (mine == turn && holds == 0) {
                     live = live.adding(it, after)
                     problem = null
                 }
@@ -103,7 +106,12 @@ internal class LiveState(private val model: AppModel) {
         val mine = ++turn
         val was = live.hold
         live = live.copy(hold = sites)
-        val got = outcomeOf { LiveTraffic.parse(model.mitm("PUT", "/hold?quiet=1", JSONObject().put("sites", JSONArray(sites)))) }
+        holds++
+        val got = try {
+            outcomeOf { LiveTraffic.parse(model.mitm("PUT", "/hold?quiet=1", JSONObject().put("sites", JSONArray(sites)))) }
+        } finally {
+            holds--
+        }
         got.onFailure { model.message.value = it.reason }
         if (mine == turn) {
             turn++
@@ -181,10 +189,11 @@ private const val SHOW_RAW = "raw"
 /**
  * One request and its answer. connection is where the connection it came on
  * went, when that is still in the list, and onConnection opens it. kept:
- * contents are kept, so that the request can be used.
+ * contents are kept, so that the request can be used. onSave saves it as a
+ * HAR file, saveProblem is why it was not.
  */
 @Composable
-internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, connection: String?, onConnection: () -> Unit, onClose: () -> Unit) {
+internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, connection: String?, onConnection: () -> Unit, onSave: () -> Unit, saveProblem: String?, onClose: () -> Unit) {
     var e by remember(from.id) { mutableStateOf(from) }
     var problem by remember(from.id) { mutableStateOf<String?>(null) }
     var read by remember(from.id) { mutableStateOf(false) } // e is more than the list's
@@ -233,7 +242,7 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, con
                 LazyColumn(Modifier.fillMaxWidth()) {
                     problem?.let { item { WarningLine(it) } }
                     items(rows) { (title, value) -> NamedText(title) { Text(value, style = MaterialTheme.typography.bodyMedium) } }
-                    item { DisableSelection { RequestActions(e, use, kept) } }
+                    item { DisableSelection { RequestActions(e, use, kept, onSave, saveProblem) } }
                     if (read) items(e.missing) { Text(it, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     exchangeContents(e, dark, raw) {
                         raw = it
@@ -243,5 +252,5 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, con
             }
         },
     )
-    RequestDialogs(model, use)
+    RequestDialogs(use)
 }

@@ -29,6 +29,8 @@ extension PlainEditor: UIViewRepresentable {
         tv.smartQuotesType = .no
         tv.smartDashesType = .no
         tv.smartInsertDeleteType = .no
+        tv.inlinePredictionType = .no
+        tv.textColor = .label
         tv.accessibilityLabel = label
         tv.delegate = context.coordinator
         tv.text = text

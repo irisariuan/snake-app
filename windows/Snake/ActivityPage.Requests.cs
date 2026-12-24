@@ -17,6 +17,7 @@ public sealed partial class ActivityPage
     private bool sending;
     /// Counts what the person did: an answer asked for before is dropped.
     private int turn;
+    private int holds; // choices of Hold on their way: what is read meanwhile may not have them yet
     /// Counts how often the page came on or left the screen; odd: on it.
     private int turns;
 
@@ -78,7 +79,7 @@ public sealed partial class ActivityPage
         try
         {
             var more = await Model.Helper.LiveAsync(after);
-            if (mine != turn) return;
+            if (mine != turn || holds > 0) return;
             live.Add(more, after);
             trafficProblem = null;
         }
