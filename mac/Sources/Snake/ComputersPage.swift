@@ -238,7 +238,7 @@ private struct ComputerPage: View {
                     }
                     Section {
                         if let id = model.computer?.id {
-                            ForEach(Self.pages.filter { model.fullAccess || $0.page == .server }, id: \.page) { p in
+                            ForEach(Self.pages.filter { model.fullAccess || ($0.page == .server && !s.isRouter) }, id: \.page) { p in
                                 NavigationLink(value: ComputerPlace.page(id, p.page)) {
                                     Label(p.page.title, systemImage: p.page.symbol)
                                     Text(p.about)
@@ -247,7 +247,9 @@ private struct ComputerPage: View {
                         }
                         LabeledContent("Helper Version", value: s.version)
                     } footer: {
-                        if !model.fullAccess {
+                        if s.isRouter {
+                            Text(s.stopped == true ? tr("Snake is off on \(model.here).") : tr("This is a router. Everything else is set on its own page."))
+                        } else if !model.fullAccess {
                             Text("Update Snake there to change its policies and tunnels and see its activity from this Mac.")
                         }
                     }
@@ -257,9 +259,11 @@ private struct ComputerPage: View {
                             ForEach(s.tunnels) { t in
                                 TunnelStatusRow(status: t)
                                     .contextMenu {
-                                        Button("Restart") { model.restartTunnel(t.id) }
-                                        Button("Check Now") { model.checkTunnel(t.id) }.disabled(!t.running)
-                                        Button("Show Path…") { path = ShownPath(tunnel: t.id, name: t.label) }.disabled(!t.running)
+                                        if !s.isRouter {
+                                            Button("Restart") { model.restartTunnel(t.id) }
+                                            Button("Check Now") { model.checkTunnel(t.id) }.disabled(!t.running)
+                                            Button("Show Path…") { path = ShownPath(tunnel: t.id, name: t.label) }.disabled(!t.running)
+                                        }
                                     }
                             }
                         }
@@ -277,7 +281,7 @@ private struct ComputerPage: View {
                 if model.status?.paused != nil {
                     Button("Resume", systemImage: "play.circle") { model.resume() }
                         .help("Resume Routing There")
-                } else {
+                } else if model.status?.isRouter != true {
                     Menu("Pause", systemImage: "pause.circle") { PauseChoices().environment(model) }
                         .help("Pause Routing There")
                         .disabled(model.status == nil)

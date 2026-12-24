@@ -2920,6 +2920,8 @@
   "No app here can save a file.": "ファイルを保存できるアプリがありません。",
   "File": "ファイル",
   "Only the start is kept, and it cannot be shown. Save it to open it with another app.": "先頭だけを保持しており、表示できません。保存してほかのアプリで開いてください。",
+  "This is a router. Everything else is set on its own page.": "これはルーターです。ほかの設定はすべてルーター自身のページで行います。",
+  "Snake {0}": "Snake {0}",
   "Stopped": "停止済み",
   "You stopped this request, so there is no answer from the site.": "このリクエストを停止したため、サイトからの応答はありません。",
   "sent by you": "自分で送信",

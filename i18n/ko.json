@@ -2920,6 +2920,8 @@
   "No app here can save a file.": "파일을 저장할 수 있는 앱이 없습니다.",
   "File": "파일",
   "Only the start is kept, and it cannot be shown. Save it to open it with another app.": "앞부분만 보관되어 있으며 표시할 수 없습니다. 저장한 후 다른 앱으로 여십시오.",
+  "This is a router. Everything else is set on its own page.": "이것은 라우터입니다. 나머지는 모두 라우터의 자체 페이지에서 설정합니다.",
+  "Snake {0}": "Snake {0}",
   "Stopped": "중지됨",
   "You stopped this request, so there is no answer from the site.": "이 요청을 중지했으므로 사이트의 응답이 없습니다.",
   "sent by you": "직접 보냄",

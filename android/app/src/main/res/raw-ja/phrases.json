@@ -997,6 +997,7 @@
 "This device is on the list already.": "このデバイスはすでにリストにあります。",
 "This device's name": "このデバイスの名前",
 "This is a WireGuard configuration.": "これは WireGuard の設定です。",
+"This is a router. Everything else is set on its own page.": "これはルーターです。ほかの設定はすべてルーター自身のページで行います。",
 "This is not a text or picture that can be shown. Save it to open it with another app.": "表示できるテキストや画像ではありません。保存してほかのアプリで開いてください。",
 "This is read as an OpenVPN profile.": "OpenVPN プロファイルとして読み取ります。",
 "This is the demo build: it shows sample data and routes nothing.": "これはデモ版です。サンプルデータを表示し、ルーティングは行いません。",
