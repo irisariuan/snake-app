@@ -1000,6 +1000,7 @@
 "This is not a text or picture that can be shown. Save it to open it with another app.": "표시할 수 있는 텍스트나 이미지가 아닙니다. 저장한 후 다른 앱으로 여십시오.",
 "This is read as an OpenVPN profile.": "OpenVPN 프로필로 읽습니다.",
 "This is the demo build: it shows sample data and routes nothing.": "데모 빌드입니다. 샘플 데이터를 표시하며 아무것도 라우팅하지 않습니다.",
+"This is too long to edit here. Open it as a file.": "너무 길어 여기서 편집할 수 없습니다. 파일로 여십시오.",
 "This line cannot be read. Correct it in the box above.": "이 줄을 읽을 수 없습니다. 위 상자에서 고치십시오.",
 "This list has {0} rules, too many to edit here.": "이 목록에는 규칙이 {0}개 있어, 너무 많아 여기서 편집할 수 없습니다.",
 "This may not have been saved": "저장되지 않았을 수 있음",

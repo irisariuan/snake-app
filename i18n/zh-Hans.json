@@ -3061,7 +3061,8 @@
   "1 extension": "1 个扩展",
   "{0} extensions": "{0} 个扩展",
   "The code": "代码",
-  "Could not allow the extension “{0}”": "无法允许扩展“{0}”"
+  "Could not allow the extension “{0}”": "无法允许扩展“{0}”",
+  "This is too long to edit here. Open it as a file.": "内容过长，无法在此编辑。请将它作为文件打开。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

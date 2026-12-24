@@ -1000,6 +1000,7 @@
 "This is not a text or picture that can be shown. Save it to open it with another app.": "表示できるテキストや画像ではありません。保存してほかのアプリで開いてください。",
 "This is read as an OpenVPN profile.": "OpenVPN プロファイルとして読み取ります。",
 "This is the demo build: it shows sample data and routes nothing.": "これはデモ版です。サンプルデータを表示し、ルーティングは行いません。",
+"This is too long to edit here. Open it as a file.": "長すぎるため、ここでは編集できません。ファイルとして開いてください。",
 "This line cannot be read. Correct it in the box above.": "この行は読み取れません。上の欄で直してください。",
 "This list has {0} rules, too many to edit here.": "このリストには {0} 件のルールがあり、多すぎるためここでは編集できません。",
 "This may not have been saved": "保存されていない可能性があります",

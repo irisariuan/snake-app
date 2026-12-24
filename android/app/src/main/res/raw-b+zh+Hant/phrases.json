@@ -1000,6 +1000,7 @@
 "This is not a text or picture that can be shown. Save it to open it with another app.": "這不是可以顯示的文字或圖片。請儲存後用其他 App 開啟。",
 "This is read as an OpenVPN profile.": "將作為 OpenVPN 設定檔讀取。",
 "This is the demo build: it shows sample data and routes nothing.": "這是演示版：顯示範例資料，不路由任何流量。",
+"This is too long to edit here. Open it as a file.": "內容過長，無法在此編輯。請將它作為檔案打開。",
 "This line cannot be read. Correct it in the box above.": "無法讀取這一行。請在上面的框中更正。",
 "This list has {0} rules, too many to edit here.": "此列表有 {0} 條規則，太多，無法在這裡編輯。",
 "This may not have been saved": "此項可能未儲存",

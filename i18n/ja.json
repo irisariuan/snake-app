@@ -3061,7 +3061,8 @@
   "1 extension": "1 件の拡張機能",
   "{0} extensions": "{0} 件の拡張機能",
   "The code": "コード",
-  "Could not allow the extension “{0}”": "拡張機能「{0}」を許可できませんでした"
+  "Could not allow the extension “{0}”": "拡張機能「{0}」を許可できませんでした",
+  "This is too long to edit here. Open it as a file.": "長すぎるため、ここでは編集できません。ファイルとして開いてください。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

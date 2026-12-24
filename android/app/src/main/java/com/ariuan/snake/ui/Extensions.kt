@@ -394,6 +394,8 @@ private fun ExtensionLog(model: AppModel, name: String, onClose: () -> Unit) {
 private const val EDIT_MOST = 60_000
 private const val EDIT_MOST_LINES = 2_000
 
+private fun tooLongToEdit(code: String) = code.length > EDIT_MOST || code.count { it == '\n' } > EDIT_MOST_LINES
+
 /** Marks the line of an error. */
 private class BadLine(private val line: Int, private val color: Color) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
@@ -482,14 +484,17 @@ internal fun ExtensionEditor(model: AppModel, config: Config, name: String?, sna
                 draft.code,
             ) { draft = draft.copy(code = it) }
         }
-        if (remember(draft.code) { draft.code.length > EDIT_MOST || draft.code.count { it == '\n' } > EDIT_MOST_LINES }) {
+        if (remember(draft.code) { tooLongToEdit(draft.code) }) {
             Note(tr("The code is too long to edit here. Open a file to replace it."))
         } else {
             val error = checked?.errorLine ?: 0
             val mark = MaterialTheme.colorScheme.errorContainer
             OutlinedTextField(
                 value = draft.code,
-                onValueChange = { draft = draft.copy(code = it) },
+                onValueChange = {
+                    // The box would go away with what was typed.
+                    if (tooLongToEdit(it)) complaint = tr("This is too long to edit here. Open it as a file.") else draft = draft.copy(code = it)
+                },
                 label = { Text(tr("The code")) },
                 isError = error > 0,
                 minLines = 10,
