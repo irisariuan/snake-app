@@ -305,6 +305,7 @@ private fun Certificate(model: AppModel, a: Authority, installed: Boolean?, busy
         TextButton(onClick = onRenew, enabled = !busy) { Text(tr("New certificate\u2026")) }
     }
     Note(tr("Most Android apps accept only the certificates that come with Android, even when this one is installed. Snake leaves them alone, unless you have it block them. Some browsers accept it. Its key never leaves this phone. To stop trusting it, remove it among the user\u2019s trusted credentials in Android\u2019s settings."))
+    Note(tr("Firefox needs one more step. In its settings, open \u201cAbout Firefox\u201d, tap the logo five times and go back. Then open \u201cSecret Settings\u201d, turn on \u201cUse third party CA certificates\u201d and restart Firefox. If it is listed below as left alone, choose \u201cAsk again\u201d."))
 }
 
 private fun Instant.day(): String = atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))

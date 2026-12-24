@@ -92,7 +92,7 @@
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "すぐに反映されます。ほかのデバイスは、このトンネルを鍵、ユーザ名、パスワードと一緒に受け取れるようになり、このデバイスは iCloud に保存したトンネルを受け取ります。";
 "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "すぐに反映されます。ほかのデバイスは、このトンネルを鍵、ユーザ名、パスワードと一緒に受け取ります。オフにすると iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。";
 "Apps" = "アプリ";
-"Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox may keep its own list of certificates." = "macOS がこの証明書を信頼するまで、アプリは傍受されたサイトを拒否します。証明書の鍵がこの Mac の外に出ることはありません。傍受を使わなくなったら、信頼をやめてください。Firefox は独自の証明書リストを使うことがあります。";
+"Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox reads what macOS trusts only when it starts: quit it and open it again. If it still refuses, choose Ask Again." = "macOS がこの証明書を信頼するまで、アプリは傍受されたサイトを拒否します。証明書の鍵がこの Mac の外に出ることはありません。傍受を使わなくなったら、信頼をやめてください。Firefox は macOS が信頼する証明書を起動時にだけ読み込みます。いったん終了して開き直してください。それでも拒否される場合は「もう一度試す」を選んでください。";
 "Ask Again" = "もう一度試す";
 "Ask Before Quitting" = "終了前に確認";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "Firefox と iCloud プライベートリレーに通常の DNS を使わせる";

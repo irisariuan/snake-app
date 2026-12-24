@@ -109,7 +109,7 @@ public sealed class InterceptionPage : LivePage
         page.Children.Add(Ui.Heading(Tr.T("Certificate")));
         page.Children.Add(Ui.Card(
             Ui.Row(Ui.Lead(Ui.Icon(trusted == true ? Ui.Glyph.Completed : Ui.Glyph.Lock, 20), Ui.Label(state, $"{a.Info.Subject} \u00b7 {Tr.F($"valid until {a.Info.NotAfter.ToLocalTime().ToString("d")}")}")), Ui.Across(8, trust, renew)),
-            Ui.Note(Tr.T("Apps refuse intercepted sites until Windows trusts the certificate. Windows may ask you to confirm. It is trusted for your user account only, and its key never leaves this computer. Stop trusting it when you no longer use interception. Firefox may keep its own list of certificates."))));
+            Ui.Note(Tr.T("Apps refuse intercepted sites until Windows trusts the certificate. Windows may ask you to confirm. It is trusted for your user account only, and its key never leaves this computer. Stop trusting it when you no longer use interception. Firefox reads what Windows trusts only when it starts: close it and open it again. If it still refuses, choose \u201cAsk again\u201d."))));
     }
 
     private static Grid Switch(string title, string note, bool on, Action<bool> change, bool enabled = true)
@@ -186,6 +186,8 @@ public sealed class InterceptionPage : LivePage
         busy = false;
         Redraw();
         if (why is not null) await Ui.Tell(Root, on ? Tr.T("The certificate is not trusted") : Tr.T("The certificate is still trusted"), why);
+        // Apps that refused it before are left alone otherwise.
+        else if (on && trusted == true) await AskAgain();
     }
 
     private async Task Renew()

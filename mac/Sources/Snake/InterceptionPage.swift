@@ -123,7 +123,7 @@ struct InterceptionPage: View {
         } header: {
             Text("Certificate")
         } footer: {
-            Text("Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox may keep its own list of certificates.")
+            Text("Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox reads what macOS trusts only when it starts: quit it and open it again. If it still refuses, choose Ask Again.")
         }
     }
 
@@ -140,7 +140,13 @@ struct InterceptionPage: View {
         Task {
             let why = await a.trust()
             asking = false
-            if why == nil { state.trustChanged(to: true) } else if let why, !why.isEmpty { model.tell(tr("The certificate is not trusted: \(why)")) }
+            if let why {
+                if !why.isEmpty { model.tell(tr("The certificate is not trusted: \(why)")) }
+                return
+            }
+            state.trustChanged(to: true)
+            // Apps that refused it before are left alone otherwise.
+            if let why = await state.askAgain(model.helper) { model.tell(why) }
         }
     }
 

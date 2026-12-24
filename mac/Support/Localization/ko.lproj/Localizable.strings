@@ -92,7 +92,7 @@
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "바로 적용됩니다. 다른 기기가 이 터널을 키, 사용자 이름, 암호와 함께 받을 수 있고, 이 기기는 iCloud에 저장된 터널을 받습니다.";
 "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "바로 적용됩니다. 다른 기기가 이 터널을 키, 사용자 이름, 암호와 함께 받습니다. 끄면 iCloud에서 제거되고, 각 기기에 있는 터널은 그대로 유지됩니다.";
 "Apps" = "앱";
-"Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox may keep its own list of certificates." = "macOS가 이 인증서를 신뢰할 때까지 앱은 가로챈 사이트를 거부합니다. 인증서의 키는 이 Mac을 절대 벗어나지 않습니다. 가로채기를 더 이상 사용하지 않으면 신뢰를 중단하십시오. Firefox는 자체 인증서 목록을 사용할 수 있습니다.";
+"Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox reads what macOS trusts only when it starts: quit it and open it again. If it still refuses, choose Ask Again." = "macOS가 이 인증서를 신뢰할 때까지 앱은 가로챈 사이트를 거부합니다. 인증서의 키는 이 Mac을 절대 벗어나지 않습니다. 가로채기를 더 이상 사용하지 않으면 신뢰를 중단하십시오. Firefox는 macOS가 신뢰하는 인증서를 시작할 때만 읽습니다. 종료한 다음 다시 여십시오. 그래도 거부하면 “다시 시도”을(를) 선택하십시오.";
 "Ask Again" = "다시 시도";
 "Ask Before Quitting" = "종료하기 전에 묻기";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "Firefox와 iCloud 비공개 릴레이에 일반 DNS를 사용하도록 요청";
