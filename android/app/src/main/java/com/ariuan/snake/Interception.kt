@@ -303,6 +303,8 @@ data class Exchange(
     /** What a content rule blocked: "upload" or "download" ("": nothing). */
     val blocked: String = "",
     val edited: Boolean = false,
+    /** Snake answered it, not the site. */
+    val faked: Boolean = false,
     val matches: List<Match> = emptyList(),
     val error: String = "",
     val requestHeaders: List<String> = emptyList(),
@@ -352,6 +354,7 @@ data class Exchange(
         if (done) bytesText(received) else null,
         if (again) tr("sent by you") else null,
         if (held == "changed") tr("changed by you") else if (edited) tr("changed by a rule") else null,
+        if (faked) tr("a fake response") else null,
     ).joinToString(" \u00b7 ")
 
     companion object {
@@ -370,6 +373,7 @@ data class Exchange(
             done = o.optBoolean("done"),
             blocked = o.optString("blocked"),
             edited = o.optBoolean("edited"),
+            faked = o.optBoolean("faked"),
             matches = o.objects("matches").map { Match(it.optString("rule"), it.optInt("count")) },
             error = o.optString("error"),
             requestHeaders = o.strings("req_headers"),

@@ -59,6 +59,7 @@ class DemoInterception {
             what.endsWith("/curl") -> JSONObject().put("text", "curl --globoff --url 'https://news.example/api/front?page=1&lang=en' \\\n  -H 'accept: application/json'")
             what.endsWith("/request") -> if (what == "/live/4/request") JSONObject("""{"method":"POST","url":"https://example.com/cart","headers":["content-type: application/json","cookie: session=7f3a"],"body":"{\"item\":7,\"count\":1}","from":4}""")
             else JSONObject("""{"method":"GET","url":"https://news.example/api/front?page=1&lang=en","headers":["accept: application/json","cookie: session=7f3a; theme=dark"],"from":1}""")
+            what == "/fake" -> fake(body)
             else -> exchange(what.substringAfterLast('/').toIntOrNull() ?: 1, content)
         }
         return ApiResult(200, out.toString())
@@ -70,6 +71,24 @@ class DemoInterception {
         val ids = if (!seen) listOf(1, 3) else listOfNotNull(1, 2, 3, 4.takeIf { held.isNotEmpty() }, 5.takeIf { again })
         val events = if (cleared || path.endsWith("after=$seq")) emptyList() else ids.map { exchange(it, false) }
         return JSONObject().put("events", JSONArray(events)).put("seq", seq).put("content", content).put("hold", hold)
+    }
+
+    // Only the site, status and body. The marks of JSON are among those that values of lines have.
+    private fun fake(body: JSONObject): JSONObject {
+        val said = JSONObject()
+        body.optJSONObject("fake")?.let(FakeResponse::from)?.let { f ->
+            return if (f.site.isEmpty()) {
+                said.put("error", "write one site, with a path if you like, as in example.com/api")
+            } else {
+                said.put("line", "fake" + (if (f.status == 200) "" else "[status=${f.status}]") + ":" + f.site + if (f.body.isEmpty()) "" else ";body:" + JSONObject.quote(f.body))
+            }
+        }
+        val m = Regex("""fake(?:\[status=(\d+)\])?:([^;]+)(?:;body:(".*"))?""").matchEntire(body.optString("line")) ?: return said
+        val (status, site, quoted) = m.destructured
+        return said.put(
+            "fake",
+            JSONObject().put("site", site).put("status", status.toIntOrNull() ?: 200).put("body", if (quoted.isEmpty()) "" else JSONArray("[$quoted]").getString(0)),
+        )
     }
 
     private fun exchange(id: Int, content: Boolean): JSONObject {
