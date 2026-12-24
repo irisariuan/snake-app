@@ -50,6 +50,7 @@
 "Add" = "新增";
 "Add App…" = "新增 App…";
 "Add Content Rule…" = "加入內容規則…";
+"Add Fake Response…" = "新增偽造回應…";
 "Add Folder…" = "新增資料夾…";
 "Add Policy" = "新增策略";
 "Add Rule List" = "新增規則列表";
@@ -83,6 +84,7 @@
 "Answers %@ with \"no such name\"." = "對%1$@回應「沒有這個名稱」。";
 "Answers %lld with \"no such name\"." = "對%1$lld回應「沒有這個名稱」。";
 "Any Country" = "任何國家/地區";
+"Anywhere" = "任意位置";
 "App" = "App";
 "App Path" = "App 路徑";
 "App, PID, site, policy or DNS" = "App、PID、網站、策略或 DNS";
@@ -115,6 +117,7 @@
 "Blocked" = "已阻擋";
 "Blocked Connections Are" = "被阻擋的連線";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these." = "阻擋後，App 會退回普通 DNS，由 Snake 透過該名稱對應策略選擇的通道自行回應。「由各策略決定」會使用覆蓋該 App 的策略的防洩漏設定。在策略或資料夾中作出的選擇優先於這些設定。";
+"Body" = "本文";
 "Bring Back" = "恢復";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "將儲存在 iCloud 中的通道連同其金鑰、使用者名稱和密碼同步到此裝置。它們在 iCloud 中用只有你的裝置才擁有的金鑰（儲存在 iCloud 鑰匙圈中）鎖定。大多數伺服器只允許一個金鑰同時由一部裝置使用：兩部裝置同時使用同一通道時，可能會互相斷線。如果某部裝置已有自己的同名通道，則會保留自己的通道。";
 "Build Snake again from the newest code to get them." = "用最新的程式碼重新建置 Snake 即可取得這些更改。";
@@ -227,7 +230,9 @@
 "Existing Groups" = "現有群組";
 "Export…" = "匯出…";
 "Failed" = "失敗";
+"Fake Responses" = "偽造回應";
 "Fast Hop" = "快速直達";
+"Fill In Parts of the Request" = "填入請求中的內容";
 "Fill in what you know. One field is enough." = "填寫你知道的內容。填一項就夠了。";
 "Finding the path…" = "正在尋找路徑…";
 "Fingerprint" = "指紋";
@@ -244,6 +249,7 @@
 "For Devices Away from Home" = "供不在家的裝置使用";
 "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "適用於 drop: 規則和執行阻擋的策略。選擇不予回應時，連線會開啟但一直沒有回應，App 不會得知自己被阻擋，只會等待。規則也可以單獨指定：drop[type=pretend]:ads.example.com 或 drop[type=reject]:ads.example.com。";
 "For example the commands run in a terminal, or the tools an editor runs. To cover only some steps down, write the number yourself: app:children[depth=1]: is what the app starts itself, depth=2 also what those programs start." = "例如在終端機中執行的命令，或編輯器執行的工具。如果只想包括往下幾層，請自己寫上層數：app:children[depth=1]: 是 App 自己啟動的程式，depth=2 還包括那些程式啟動的程式。";
+"For pictures and other files that are not text." = "用於圖片和其他非文字檔案。";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "用於沒有自行設定的策略和資料夾。策略自己的設定優先於所在資料夾，資料夾的設定優先於這裡。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "用於沒有自行選擇通道的策略。開啟斷網保護後，這些通道都不可用時，相應流量會被阻擋。";
 "Forget" = "移除";
@@ -260,6 +266,7 @@
 "Group" = "群組";
 "HTTPS" = "HTTPS";
 "HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception." = "HTTPS 攔截已關閉，因此這些規則尚未生效。請在「HTTPS 攔截」中開啟它。";
+"Headers" = "標頭";
 "Helper" = "輔助程式";
 "Helper Not Running" = "輔助程式未執行";
 "Helper Version" = "輔助程式版本";
@@ -410,6 +417,7 @@
 "One app per line, as in a policy. Empty: every app." = "每行一個 App，寫法與策略中相同。留空：所有 App。";
 "One of the Router's Policies" = "路由器的某個策略";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "每行一個，也可帶路徑：example.com/shop。留空：所有被攔截的網站。規則不會把網站加入攔截範圍。";
+"One per line, as in X-Test: 1." = "每行一個，例如 X-Test: 1。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "僅限你在這裡配對的裝置，且僅限同一網路。它們幾乎可以做你在這裡能做的一切：檢視你的活動和通道金鑰，並更改所有設定。它們不能停止輔助程式，也不能選擇誰來管理這台 Mac。按住 Control 鍵點一下裝置即可移除。";
 "Only on This Device" = "僅在此裝置上";
@@ -609,6 +617,7 @@
 "Test" = "測試";
 "Test a Connection" = "測試連線";
 "Text to Look For" = "要尋找的文字";
+"The Body Is Base64" = "本文是 base64";
 "The Fastest" = "最快的通道";
 "The MITM tab of a policy says which sites are opened." = "策略的 MITM 分頁決定開啟哪些網站。";
 "The Router's Tunnels Here" = "路由器的通道在這裡對應";
@@ -696,7 +705,6 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$@」。按住 Control 鍵點一下裝置即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$lld」。按住 Control 鍵點一下裝置即可移除。";
 "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name, or the old site in the MITM tab with HTTPS interception on: then Snake gives its own." = "要連接到另一台伺服器而不是網站自己的伺服器，請寫 redirect:old.example.com;to:new.example.com。兩邊都可以寫位址。App 仍使用舊名稱，因此安全網站需要有該名稱的憑證；或者把舊網站寫入 MITM 分頁並開啟 HTTPS 攔截，這時由 Snake 提供自己的憑證。";
-"To show another site in the browser instead, write redirect[mode=browser]:old.example.com;to:new.example.com. Secure pages (https) need HTTPS interception to be on for the old site." = "要讓瀏覽器改為顯示另一個網站，請寫 redirect[mode=browser]:old.example.com;to:new.example.com。安全網頁（https）需要為舊網站開啟 HTTPS 攔截。";
 "Tokyo" = "東京";
 "Trackers" = "追蹤器";
 "Trust…" = "信任…";
@@ -754,11 +762,13 @@
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "通道持續中斷、流量因此直接連線或被阻擋，以及 Snake 自行停止時通知。通知中不會出現通道、網站或位址的名稱。";
 "When they change on the router, they change here too." = "它們在路由器上更改時，這裡也會隨之更改。";
 "Where Your Policies Say" = "依你的策略";
+"Which Requests" = "哪些請求";
 "Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device." = "它使用哪些通道在路由器上選擇。只要其中有一條不在此裝置上，這裡的斷網保護就始終開啟。";
 "While Serving" = "提供服務時";
 "Who Is Responsible" = "由誰負責";
 "WireGuard Server" = "WireGuard 伺服器";
 "With My Router" = "與我的路由器協作";
+"With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it." = "寫了路徑，就只針對該路徑之下的網址。方法如 GET、POST。寫了文字，就只針對包含該文字的請求。";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "顯示選單欄圖示時，關閉視窗會讓 Snake 從Dock消失並留在選單欄。不顯示時，關閉視窗會結束 Snake。結束 Snake 會停止路由，直到再次打開 Snake。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會被加入；輸錯會結束等待，並需要新的圖示。";

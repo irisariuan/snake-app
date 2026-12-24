@@ -80,6 +80,41 @@ it was revoked. With iCloud Private Relay, Snake does not see Safari's
 connections. Most Android apps accept only the authorities that come with
 Android, whatever the person installs.
 
+#### Fake responses
+
+A `fake:` line in a policy's MITM tab has Snake answer a request itself. The
+site gets nothing of it, and need not be reachable or exist. The tab has a
+form for it, too.
+
+```
+fake:example.com/api;body:'{"ok":true}'
+fake[status=404]:example.com/old
+fake[status=302;header="Location: https://example.org/"]:example.com/go
+fake[method=POST;delay=2s;type=text/html]:example.com;text:id=7;body:"<p>hi there</p>"
+```
+
+| Part | What it does | Without it |
+|---|---|---|
+| `SITE/path` | the site, and what is below the path | needed |
+| `;text:` | only requests that contain it (`part=`, `regex=` as for `drop:`) | every request |
+| `;body:` | the body | empty |
+| `status=` | 200 to 599 | 200 |
+| `type=` | the Content-Type | found out from the body |
+| `header=` | `"Name: value"`, as often as you like | `Cache-Control: no-store` |
+| `method=` | such as `GET`, `POST`, as often as you like | all |
+| `delay=` | waits first, one minute at most (`500ms`, `2s`) | at once |
+| `vars=true` | `{url}`, `{host}`, `{path}`, `{query}`, `{method}` become the request's own | sent as written |
+| `as=base64` | the body is base64: for pictures and other files | text |
+| `app=` | only for this app (not on iPhone, which does not tell) | every app |
+
+- A value with a space, a colon, a semicolon or a quotation mark goes in `""`
+  or `''`. A backslash takes away the meaning of the character behind it
+  (`\"`), and `\n`, `\r`, `\t` are a new line, a return and a tab.
+- `drop:` lines come first, then the first `fake:` line that fits.
+- It is for `https://` pages, needs HTTPS interception to be on, and an app
+  that does not accept Snake's certificate gets the site's own answer.
+- An app or helper older than this line does not load settings that have it.
+
 ### Working with a router
 
 The Routers page says how the Snake Client works: alone, or with your
@@ -148,27 +183,10 @@ settings that have it, so update Snake before you write one.
 - An app or helper older than this rule does not load settings that have it,
   so update Snake on all of them before you write one.
 
-`mode=` in brackets says what the rule does:
-
-| Rule | What happens | Address bar |
-|---|---|---|
-| `redirect:a.com;to:b.com` or `redirect[mode=connect]:…` | connects to b.com's server | stays a.com |
-| `redirect[mode=browser]:a.com;to:b.com` | tells the browser to open b.com, with the same path | becomes b.com |
-
-With `mode=browser` this device answers for a.com itself:
-
-- Nobody is asked where a.com is, and nothing is sent to it. It need not
-  exist any more.
-- `http://` pages work without anything else. `https://` pages need HTTPS interception to be
-  on, with a.com among its sites, because the browser wants a certificate for
-  a.com. Devices that use this computer as their server get only `http://`
-  pages sent on.
-- Pages on other ports than the usual ones (80 and 443), and everything else
-  that goes to a.com, are refused.
-- A rule leaves its own target alone, so `a.com;to:www.a.com` works. Two rules
-  that lead to each other go round until the browser gives up.
-- The computer's own resolver asks for all apps, so an app that the policy
-  leaves out may not reach a.com either.
+`redirect[mode=connect]:` is the same rule. `mode=browser`, which sent the
+browser to the other address, is gone: a rule that still has it is kept and
+blocks its site, and its warning says so. To answer for a site yourself, write
+a `fake:` line (HTTPS interception).
 
 ### Lookups of blocked sites
 
