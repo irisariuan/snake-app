@@ -513,6 +513,7 @@
 "The core could not be opened.": "無法打開核心。",
 "The device": "該裝置",
 "The extension “{0}” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “{1}”.": "擴充功能「{0}」在兩部裝置上同時被更改。現在使用 iCloud 中的版本，此裝置的版本已保留為「{1}」。",
+"The extensions of your devices together are too many or too large (64 extensions and 1 MB are the most). Remove some to sync again.": "你的各部裝置上的擴充功能加起來太多或太大（最多 64 個擴充功能，共 1 MB）。請移除一些，才能再次同步。",
 "The file is not text.": "該檔案不是文字。",
 "The file is too long: 256 KB are the most.": "檔案過長：最多 256 KB。",
 "The file was not saved: {0}": "檔案未儲存：{0}",

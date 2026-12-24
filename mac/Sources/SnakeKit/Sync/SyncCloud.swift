@@ -72,6 +72,7 @@ extension SyncError: LocalizedError {
         switch self {
         case .newerApp: tr("Another device has a newer version of Snake. Update Snake on this device to sync again.")
         case .unreadable: tr("Snake cannot read what is in iCloud, so nothing was changed on this device.")
+        case .extensionsTooLarge: tr("The extensions of your devices together are too many or too large (64 extensions and 1 MB are the most). Remove some to sync again.")
         }
     }
 }

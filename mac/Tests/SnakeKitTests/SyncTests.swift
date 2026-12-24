@@ -840,6 +840,40 @@ import Testing
         #expect(b.config.extensions == a.config.extensions)
     }
 
+    @Test func aLongNameWithManyVersions() throws {
+        let stem = String(repeating: "a", count: 62)
+        var (a, b, cloud) = try pair { d in
+            d.config.extensions = [ExtensionCode(name: stem, code: "1")] + (2...9).map { ExtensionCode(name: "\(stem)-\($0)", code: "") }
+        }
+        a.config.extensions[0].code = "a"
+        b.config.extensions[0].code = "b"
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.config.extensions.last == ExtensionCode(name: String(stem.dropLast()) + "-10", code: "b"))
+    }
+
+    @Test func tooManyExtensionsTogether() throws {
+        var (a, b, cloud) = try pair()
+        for i in 0..<3 {
+            a.config.extensions.append(ExtensionCode(name: "a\(i)", code: String(repeating: "a", count: 200 << 10)))
+            b.config.extensions.append(ExtensionCode(name: "b\(i)", code: String(repeating: "b", count: 200 << 10)))
+        }
+        try a.sync(&cloud)
+        #expect(throws: SyncError.extensionsTooLarge) { try b.round(cloud) }
+        b.config.extensions.removeLast()
+        try b.sync(&cloud)
+        #expect(b.config.extensions.count == 5)
+    }
+
+    /// The permission goes by the bytes of the code.
+    @Test func anotherWayToWriteTheSameLetter() throws {
+        var (a, b, cloud) = try pair { $0.config.extensions = [ExtensionCode(name: "Work", code: "e\u{301}")] }
+        a.config.extensions[0].code = "\u{e9}"
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.config.extensions[0].code.utf8.count == 2)
+    }
+
     /// The core refuses two names that differ only by case.
     @Test func extensionNamesAreOneInAnyCase() throws {
         var (a, b, cloud) = try pair()
@@ -848,6 +882,7 @@ import Testing
         try a.sync(&cloud)
         #expect(try b.sync(&cloud).isEmpty)
         #expect(b.config.extensions.map(\.name) == ["Work"])
+        #expect("İx".extensionKey == "ix" && "ÉΣ".extensionKey == "éσ")
         // Written another way later, with new code from the other device.
         b.config.extensions[0].name = "WORK"
         a.config.extensions[0].code = "new"

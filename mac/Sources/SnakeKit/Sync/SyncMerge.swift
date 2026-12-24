@@ -70,13 +70,13 @@ struct SyncMerge {
     /// a name the same way: the way that is new, or else iCloud's.
     private mutating func spellAlike() {
         func names(_ d: SyncDoc) -> [String: String] {
-            Dictionary(d.extensions.keys("name").map { ($0.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+            Dictionary(d.extensions.keys("name").map { ($0.extensionKey, $0) }, uniquingKeysWith: { a, _ in a })
         }
         let was = names(base), now = names(mine)
-        let use = now.merging(names(theirs)) { m, t in t == was[t.lowercased()] ? m : t }
+        let use = now.merging(names(theirs)) { m, t in t == was[t.extensionKey] ? m : t }
         func spell(_ d: inout SyncDoc) {
             for i in d.extensions.indices {
-                if let n = d.extensions[i].text("name"), let new = use[n.lowercased()] { d.extensions[i]["name"] = .string(new) }
+                if let n = d.extensions[i].text("name"), let new = use[n.extensionKey] { d.extensions[i]["name"] = .string(new) }
             }
         }
         spell(&base)
@@ -253,17 +253,21 @@ struct SyncMerge {
 
     private mutating func extensions() -> [SyncFields] {
         var copies: [SyncFields] = [], found: [SyncNotice] = []
-        var names = Set((mine.extensions + theirs.extensions).keys("name").map { $0.lowercased() })
+        var names = Set((mine.extensions + theirs.extensions).keys("name").map(\.extensionKey))
         let out = items(\.extensions, "name") { used, mine in
             var copy = mine
             // A name in rules has no spaces, and at most 64 bytes.
             let name = used.text("name") ?? ""
-            var stem = name, n = 2
-            while (stem + "-\(n)").utf8.count > 64 { stem.removeLast() }
-            while !names.insert((stem + "-\(n)").lowercased()).inserted { n += 1 }
-            copy["name"] = .string(stem + "-\(n)")
+            var other = "", n = 1
+            repeat {
+                n += 1
+                var stem = name
+                while (stem + "-\(n)").utf8.count > 64 { stem.removeLast() }
+                other = stem + "-\(n)"
+            } while !names.insert(other.extensionKey).inserted
+            copy["name"] = .string(other)
             copies.append(copy)
-            found.append(.extensionTwice(name: name, copy: stem + "-\(n)"))
+            found.append(.extensionTwice(name: name, copy: other))
         }
         notices += found
         return out + copies

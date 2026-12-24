@@ -15,8 +15,25 @@ public struct ExtensionCode: Codable, Equatable, Sendable {
         self.code = code
     }
 
-    /// The most that the core takes, in bytes.
+    /// The most that the core takes, in bytes: of one, and of all together.
     public static let most = 256 << 10
+    static let mostTogether = 1 << 20, mostOfThem = 64
+
+    /// By its bytes, as the permission for it goes by them: a string is also
+    /// the same as one that writes its é another way.
+    public static func == (a: ExtensionCode, b: ExtensionCode) -> Bool {
+        a.name == b.name && a.code.utf8.elementsEqual(b.code.utf8)
+    }
+}
+
+extension String {
+    /// What names of extensions are compared by (snake-core shared/match
+    /// ExtensionKey): each letter on its own, so İ is i without a dot more.
+    var extensionKey: String {
+        var out = ""
+        for u in unicodeScalars { out += u == "\u{130}" ? "i" : u.properties.lowercaseMapping }
+        return out
+    }
 }
 
 /// How an extension does, in the helper's status.
@@ -38,7 +55,7 @@ public struct ExtensionInfo: Codable, Equatable, Identifiable, Sendable {
     /// Why its last answer is missing.
     public var problem: String?
 
-    public var id: String { name.lowercased() }
+    public var id: String { name.extensionKey }
 }
 
 /// A line of code or of a message, with what changed. The core worded it so
@@ -328,11 +345,11 @@ extension ClientConfig {
         }
         guard it.name.utf8.count <= 64 else { return tr("The name is too long.") }
         guard it.code.utf8.count <= ExtensionCode.most else { return tr("The code is too long: 256 KB are the most.") }
-        let i = draft.old.flatMap { old in extensions.firstIndex { $0.name.lowercased() == old.lowercased() } }
-        if let other = extensions.firstIndex(where: { $0.name.lowercased() == it.name.lowercased() }), other != i {
+        let i = draft.old.flatMap { old in extensions.firstIndex { $0.name.extensionKey == old.extensionKey } }
+        if let other = extensions.firstIndex(where: { $0.name.extensionKey == it.name.extensionKey }), other != i {
             return tr("There is another extension with this name.")
         }
-        if let old = draft.old, i != nil, old.lowercased() != it.name.lowercased(), let p = policies(usingExtension: old).first {
+        if let old = draft.old, i != nil, old.extensionKey != it.name.extensionKey, let p = policies(usingExtension: old).first {
             return tr("The policy “\(p.name)” uses this extension by its name, so the name has to stay.")
         }
         if let i { extensions[i] = it } else { extensions.append(it) }
@@ -342,7 +359,7 @@ extension ClientConfig {
     /// Only what is saved of one extension, to see whether that changed.
     public func only(extension name: String) -> ClientConfig {
         var part = ClientConfig()
-        part.extensions = extensions.filter { $0.name.lowercased() == name.lowercased() }
+        part.extensions = extensions.filter { $0.name.extensionKey == name.extensionKey }
         return part
     }
 }
@@ -372,7 +389,7 @@ public final class ExtensionsState {
         }
     }
 
-    public func info(_ name: String) -> ExtensionInfo? { list.first { $0.id == name.lowercased() } }
+    public func info(_ name: String) -> ExtensionInfo? { list.first { $0.id == name.extensionKey } }
 
     /// Lets it run, or not any more (code nil). Shown at once; returns why it
     /// was refused, and it is then as before.
@@ -380,7 +397,7 @@ public final class ExtensionsState {
         let was = list
         turn += 1
         waiting += 1
-        if let i = list.firstIndex(where: { $0.id == name.lowercased() }) {
+        if let i = list.firstIndex(where: { $0.id == name.extensionKey }) {
             (list[i].allowed, list[i].before) = (code != nil, code == nil ? list[i].before : nil)
         }
         defer { waiting -= 1 }

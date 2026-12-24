@@ -95,6 +95,8 @@ public enum SyncError: Error, Equatable {
     /// Something in iCloud is not as this app writes it. Leaving out what it
     /// cannot read could send traffic past a policy, so it takes nothing.
     case unreadable
+    /// Those of all devices together are more than the core takes.
+    case extensionsTooLarge
 }
 
 /// What this device keeps between two rounds of the sync. It stays on the

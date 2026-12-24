@@ -74,6 +74,9 @@ extension SyncRound {
             if f["code"] == nil { f["code"] = .string("") }
             return try read(f, ExtensionCode.self)
         }
+        guard c.extensions.count <= ExtensionCode.mostOfThem, c.extensions.reduce(0, { $0 + $1.code.utf8.count }) <= ExtensionCode.mostTogether else {
+            throw SyncError.extensionsTooLarge
+        }
 
         // Policies keep their number here, and the places among those of a router.
         let before = Dictionary(c.policies.compactMap { p in p.uid.map { ($0, p) } }, uniquingKeysWith: { a, _ in a })

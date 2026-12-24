@@ -3063,7 +3063,8 @@
   "This is too long to edit here. Open it as a file.": "內容過長，無法在此編輯。請將它作為檔案打開。",
   "Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.": "讓策略、資料夾、規則清單、擴充功能和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。每部裝置在執行擴充功能之前都會先詢問。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。",
   "The policies, rule lists and extensions are too large for iCloud. Remove what you do not need, or use an address for a long list.": "策略、規則清單和擴充功能對 iCloud 來說太大。請移除不需要的內容，或為較長的清單改用網址。",
-  "The extension “{0}” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “{1}”.": "擴充功能「{0}」在兩部裝置上同時被更改。現在使用 iCloud 中的版本，此裝置的版本已保留為「{1}」。"
+  "The extension “{0}” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “{1}”.": "擴充功能「{0}」在兩部裝置上同時被更改。現在使用 iCloud 中的版本，此裝置的版本已保留為「{1}」。",
+  "The extensions of your devices together are too many or too large (64 extensions and 1 MB are the most). Remove some to sync again.": "你的各部裝置上的擴充功能加起來太多或太大（最多 64 個擴充功能，共 1 MB）。請移除一些，才能再次同步。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
