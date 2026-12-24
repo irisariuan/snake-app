@@ -530,6 +530,8 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** A refusal that no page can show any more. */
     fun followRefused(why: String) = tellLater(Problem(tr("Could not change what is followed"), why))
 
+    fun extensionRefused(name: String, why: String) = tellLater(Problem(tr("Could not allow the extension \u201c{0}\u201d", name), why))
+
     /** Makes a followed policy the person's own, instead of the router's or (keep) beside it. */
     fun makeOwn(p: Policy, keep: Boolean) =
         follow("/own", JSONObject().put("id", p.id).put("keep", keep), { it }, { it.makeOwn(p.id, keep) }) { why ->
@@ -918,6 +920,11 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** Asks DNS one question. */
     suspend fun lookup(q: LookupQuestion): LookupAnswer =
         LookupAnswer.parse(asked("POST", "/lookup", q.toJson(), tr("the running helper is older and cannot look up a name; update Snake there")))
+
+    /** The extensions of this phone. */
+    val extensions = ExtensionWork { method, path, body ->
+        asked(method, "/extensions$path", body, tr("The Snake that runs the policies is older and has no extensions. Update it first."))
+    }
 
     /** One call about HTTPS interception ("/live?after=3"); its answer's text. */
     suspend fun mitm(method: String, path: String = "", body: JSONObject? = null): String =

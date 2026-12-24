@@ -347,6 +347,8 @@ data class Exchange(
     /** The whole bodies, if more than the start is kept (AppModel.saveBody). */
     val wholeRequest: Whole? = null,
     val wholeAnswer: Whole? = null,
+    /** Its headers and bodies are kept. */
+    val hasContent: Boolean = false,
 ) {
     data class Match(val rule: String, val count: Int)
 
@@ -437,6 +439,7 @@ data class Exchange(
             messages = o.objects("messages").map(SocketMessage::from),
             wholeRequest = whole(o, "req_whole"),
             wholeAnswer = whole(o, "resp_whole"),
+            hasContent = o.optBoolean("has_content"),
         )
 
         private fun whole(o: JSONObject, name: String) = o.optJSONObject(name)?.let { Whole(it.optLong("size"), it.optBoolean("cut")) }

@@ -147,6 +147,9 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.screen == "diagnostics" -> Editing.OfDiagnostics
             open.screen == "interception" -> Editing.OfInterception
             open.screen == "interception-rule" -> Editing.OfContentRule(0)
+            open.screen == "extensions" -> Editing.OfExtensions
+            open.screen == "extension-allow" -> config.extensions.lastOrNull()?.let { Editing.OfExtensionYes(it.name) }
+            open.screen == "extension" || open.screen == "extension-try" -> config.extensions.firstOrNull()?.let { Editing.OfExtension(it.name) }
             open.screen == "lists" -> Editing.OfLists
             open.screen == "list" -> config.ruleLists.firstOrNull()?.let { Editing.OfList(it.name) }
             open.screen == "profile" -> config.profiles.firstOrNull()?.let { Editing.OfProfile(it.id) }
@@ -226,6 +229,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     when {
                         e is Editing.OfProfile -> Editing.OfProfiles
                         e is Editing.OfList -> Editing.OfLists
+                        e is Editing.OfExtension || e is Editing.OfExtensionYes -> Editing.OfExtensions
                         e is Editing.OfContentRule -> Editing.OfInterception
                         e is Editing.OfFolder && e.fromSettings -> Editing.OfSettings
                         else -> null
@@ -236,6 +240,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             startRouter = open?.router ?: "",
             // Demo pictures: rules with a mistake and a half-typed app.
             sampleRules = model.demo && open?.rules == true && e == Editing.OfPolicy(open.policy),
+            startTrying = model.demo && open?.screen == "extension-try",
         )
         return
     }
@@ -326,6 +331,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     model = model,
                     onProfiles = { edit(Editing.OfProfiles) },
                     onLists = { edit(Editing.OfLists) },
+                    onExtensions = { edit(Editing.OfExtensions) },
                     onEdit = { edit(Editing.OfPolicy(it)) },
                     onFolder = { edit(Editing.OfFolder(it, false)) },
                     startOrdering = open?.screen == "reorder",
@@ -412,6 +418,9 @@ private val EditingSaver = listSaver<Editing?, String>(
             is Editing.OfFollow -> listOf("follow", e.key)
             Editing.OfProfiles -> listOf("profiles")
             Editing.OfLists -> listOf("lists")
+            Editing.OfExtensions -> listOf("extensions")
+            is Editing.OfExtension -> listOfNotNull("extension", e.name)
+            is Editing.OfExtensionYes -> listOf("extension-allow", e.name)
             Editing.OfDiagnostics -> listOf("diagnostics")
             Editing.OfInterception -> listOf("interception")
             is Editing.OfContentRule -> listOfNotNull("interception-rule", e.index?.toString())
@@ -430,6 +439,9 @@ private val EditingSaver = listSaver<Editing?, String>(
             "follow" -> l.getOrNull(1)?.let { Editing.OfFollow(it) }
             "profiles" -> Editing.OfProfiles
             "lists" -> Editing.OfLists
+            "extensions" -> Editing.OfExtensions
+            "extension" -> Editing.OfExtension(l.getOrNull(1))
+            "extension-allow" -> l.getOrNull(1)?.let { Editing.OfExtensionYes(it) }
             "diagnostics" -> Editing.OfDiagnostics
             "interception" -> Editing.OfInterception
             "interception-rule" -> Editing.OfContentRule(l.getOrNull(1)?.toIntOrNull())
