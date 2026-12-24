@@ -42,6 +42,10 @@ public class InterceptionTests
         p.SetSites("");
         Assert.Null(p.MitmHeld);
         p.SetSites("a.example");
+        // What a yes also allows.
+        var led = new ClientConfig { RuleLists = [new() { Name = "L", Domains = ["Redirect [mode=connect]:a.example;to:b.example", "redirector.example"] }] };
+        Assert.Equal(["Redirect [mode=connect]:a.example;to:b.example"], led.Redirects(new Policy { Lists = ["L", "gone"] }));
+        Assert.Empty(led.Redirects(p));
         Assert.False(new Policy { Mitm = ["# why"] }.HasSites());
         Assert.False(new Policy { Lists = ["L"] }.TakesNothing());
         // They are this computer's, also of a router's policy.

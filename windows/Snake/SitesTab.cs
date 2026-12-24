@@ -41,6 +41,13 @@ internal sealed class SitesTab
             waits.Children.Add(use);
             View.Children.Add(waits);
         }
+        if (model.Config.Redirects(p) is { Count: > 0 } led)
+        {
+            View.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", Tr.T("This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.")));
+            // Short: another device may have written them.
+            View.Children.Add(Ui.Note(string.Join("\n", led.Take(20).Select(l => (l.Length > 200 ? l[..200] : l).ControlsShown()))));
+            if (led.Count > 20) View.Children.Add(Ui.Note(Tr.F($"and {led.Count - 20} more")));
+        }
         if (!known) View.Children.Add(Editors.Older(false));
         else if (!here) View.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {model.Computer!.Name} itself.")));
         else if (model.Config.Mitm?.On != true) View.Children.Add(Ui.Note(Tr.T("HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS interception.")));

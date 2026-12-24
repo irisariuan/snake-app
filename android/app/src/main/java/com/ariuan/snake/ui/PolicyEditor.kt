@@ -83,12 +83,14 @@ import com.ariuan.snake.Rule
 import com.ariuan.snake.RuleKind
 import com.ariuan.snake.Status
 import com.ariuan.snake.appRule
+import com.ariuan.snake.controlsShown
 import com.ariuan.snake.countries
 import com.ariuan.snake.countryName
 import com.ariuan.snake.keepingOwn
 import com.ariuan.snake.mayEdit
 import com.ariuan.snake.packageOfRule
 import com.ariuan.snake.followedRouter
+import com.ariuan.snake.redirects
 import com.ariuan.snake.sameOnRouter
 import com.ariuan.snake.savingOwn
 import com.ariuan.snake.Problem
@@ -300,14 +302,28 @@ fun PolicyEditor(
     }
 }
 
+/** The policy's redirect: rules, cut short: another device may have written them. */
+@Composable
+private fun Leads(led: List<String>) {
+    if (led.isEmpty()) return
+    WarningLine(tr("This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate."))
+    Note(led.take(20).joinToString("\n") { it.take(200).controlsShown() })
+    if (led.size > 20) Note(tr("and {0} more", led.size - 20))
+}
+
 /** What Snake opens of the connections the policy takes. Another computer takes this only from itself. */
 @Composable
 private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, onChange: (String) -> Unit, onCheck: (RuleCheck?) -> Unit, set: (Policy) -> Unit) {
     val known = knows(model, "policy_mitm")
     val locked = LocalLocked.current
+    // Rule lists can be long.
+    val led = remember(config, p.domains, p.lists) { config.redirects(p) }
     if (p.mitmHeld) {
         WarningLine(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."))
+        Leads(led)
         OutlinedButton(enabled = !locked, onClick = { set(p.copy(mitmHeld = false)) }) { Text(tr("Use these rules here")) }
+    } else {
+        Leads(led)
     }
     if (!known) {
         Note(olderText())
@@ -532,7 +548,7 @@ private fun RulesTab(
         if (knowsDrop) tr("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.") else olderText(),
     )
     Note(tr("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com."))
-    Note(tr("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name."))
+    Note(tr("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name, or the old site in the MITM tab with HTTPS interception on: then Snake gives its own."))
     Note(tr("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone."))
 
     if (addingFolder) {

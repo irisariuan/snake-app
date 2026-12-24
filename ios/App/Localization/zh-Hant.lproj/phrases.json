@@ -503,6 +503,7 @@
 "This helper is older and cannot restart itself; update it on the Helper page.": "此輔助程式版本較舊，無法重新啟動自身；請在「輔助程式」頁面更新。",
 "This line cannot be read. Correct it in the box above.": "無法讀取這一行。請在上面的框中更正。",
 "This may not have been saved. ": "此項可能未儲存。",
+"This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.": "此策略還會把網站指向別處。如果這裡的規則開啟了舊網站，Snake 會以它的名稱顯示另一個網站，並使用 Snake 自己的憑證。",
 "This policy names no traffic, so these rules count for the connections that no other policy takes.": "此策略沒有指定任何流量，因此這些規則對其他策略都不接管的連線有效。",
 "This profile asks for a user name and password.": "此設定檔要求使用者名稱和密碼。",
 "This router is not one of the saved ones, so {0} works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the Snake App on devices\") before you save it.": "此路由器不在已儲存之列，因此{0}在這裡單獨工作。儲存之前，請將指紋與路由器策略編輯器中「Offer to the Snake App on devices」下方的指紋核對。",

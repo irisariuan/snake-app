@@ -503,6 +503,7 @@
 "This helper is older and cannot restart itself; update it on the Helper page.": "このヘルパーは古く、自分を再起動できません。「ヘルパー」ページでアップデートしてください。",
 "This line cannot be read. Correct it in the box above.": "この行は読み取れません。上の欄で直してください。",
 "This may not have been saved. ": "保存されていない可能性があります。",
+"This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.": "このポリシーはサイトを別の場所にもつなぎます。ここのルールが元のサイトを開く場合、Snake は別のサイトを元のサイトの名前で、Snake 自身の証明書を使って表示します。",
 "This policy names no traffic, so these rules count for the connections that no other policy takes.": "このポリシーは対象の通信を指定していないため、これらのルールはほかのどのポリシーも扱わない接続に適用されます。",
 "This profile asks for a user name and password.": "このプロファイルではユーザー名とパスワードが必要です。",
 "This router is not one of the saved ones, so {0} works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the Snake App on devices\") before you save it.": "このルーターは保存済みではないため、{0}はここでは単独で動作します。保存する前に、ルーターのポリシーエディタの「Offer to the Snake App on devices」の下にあるフィンガープリントと比べてください。",
