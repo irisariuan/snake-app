@@ -301,7 +301,7 @@
 "Keep Snake On" = "Snake をオンのままにする";
 "Keep in iCloud" = "iCloud に残す";
 "Keep of Each Body" = "各本文の保持量";
-"Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
+"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、拡張機能、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。拡張機能を実行する前に、デバイスごとに確認があります。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
 "Kill Switch" = "キルスイッチ";
 "Kind" = "種類";

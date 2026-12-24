@@ -301,13 +301,20 @@ extension ClientConfig {
 
     /// The policies whose rules name an extension.
     public func policies(usingExtension name: String) -> [Policy] {
+        let asks = Self.asks(extension: name)
+        return policies.filter { asks($0.domains, $0.mitm) }
+    }
+
+    /// Whether the rules of a policy (its sites and its interception lines)
+    /// name an extension.
+    static func asks(extension name: String) -> (_ sites: [String], _ mitm: [String]) -> Bool {
         let n = NSRegularExpression.escapedPattern(for: name)
         guard let rule = try? NSRegularExpression(pattern: #"(?<![\w.-])extension(?:\[[^\]]*\])?:"# + n + #"(?![\w.-])"#, options: .caseInsensitive),
-              let run = try? NSRegularExpression(pattern: #";\s*run:\s*["']?"# + n + #"(?![\w.-])"#, options: .caseInsensitive) else { return [] }
+              let run = try? NSRegularExpression(pattern: #";\s*run:\s*["']?"# + n + #"(?![\w.-])"#, options: .caseInsensitive) else { return { _, _ in false } }
         func has(_ r: NSRegularExpression, _ lines: [String]) -> Bool {
             lines.contains { r.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }
         }
-        return policies.filter { has(rule, $0.domains) || has(run, $0.mitm) }
+        return { has(rule, $0) || has(run, $1) }
     }
 
     /// Saves an extension in place of the one it was. Returns why it cannot be.

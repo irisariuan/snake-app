@@ -59,7 +59,7 @@ extension CloudError: LocalizedError {
         case .restricted: tr("This device is not allowed to use iCloud.")
         case .changed: tr("Another device is changing the policies at the moment. Snake tries again soon.")
         case .erased: tr("Snake's data was deleted from iCloud, so the sync was switched off. The policies on this device stay.")
-        case .tooLarge: tr("The policies and rule lists are too large for iCloud. Remove what you do not need, or use an address for a long list.")
+        case .tooLarge: tr("The policies, rule lists and extensions are too large for iCloud. Remove what you do not need, or use an address for a long list.")
         case .full: tr("Your iCloud storage is full.")
         case .unreachable: tr("iCloud cannot be reached now. Snake tries again soon.")
         case .failed(let why): tr("iCloud answered with an error: \(why)")

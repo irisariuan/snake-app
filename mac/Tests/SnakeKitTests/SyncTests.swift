@@ -382,7 +382,7 @@ import Testing
         try a.sync(&cloud)
         #expect(cloud?.policies[0]["future"] == .string("x"))
         #expect(cloud?.policies[0]["leak"] == .object(["later": .bool(true), "block_quic": .bool(true)]))
-        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":5,"policies":7}"#.utf8)) }
+        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":6,"policies":7}"#.utf8)) }
     }
 
     @Test func whatItCannotReadStopsTheRound() throws {
@@ -401,6 +401,7 @@ import Testing
             { $0.policies[1]["uid"] = nil },
             { $0.profiles = [["uid": .string("x")]] },
             { $0.folders = [["name": .string("  ")]] },
+            { $0.extensions = [["code": .string("x")]] },
         ] {
             var odd = try #require(cloud)
             edit(&odd)
@@ -788,6 +789,84 @@ import Testing
         #expect(a["One"].folder == "F" && a.config.folders.map(\.name) == ["F"])
     }
 
+    // Extensions.
+
+    @Test func extensionsGoAlong() throws {
+        var (a, b, cloud) = try pair()
+        #expect(cloud?.format == 3)
+        // What an app without them wrote, and kept, reads as none.
+        let old = Data(#"{"format":3,"policies":[],"profiles":[],"folders":[],"lists":[],"global":{},"tunnels":{},"routers":{}}"#.utf8)
+        #expect(try SyncDoc.read(old).extensions.isEmpty)
+        var state = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(a.state)) as? [String: Any])
+        var local = try #require(state["local"] as? [String: Any])
+        #expect(local.removeValue(forKey: "extensions") != nil)
+        state["local"] = local
+        #expect(try JSONDecoder().decode(SyncState.self, from: JSONSerialization.data(withJSONObject: state)) == a.state)
+
+        a.config.extensions = [ExtensionCode(name: "Work", code: "a"), ExtensionCode(name: "empty", code: "")]
+        a["One"].domains = ["extension:work"]
+        try a.sync(&cloud)
+        #expect(cloud?.format == 5)
+        try b.sync(&cloud)
+        #expect(b.config.extensions == a.config.extensions && b["One"].domains == ["extension:work"])
+        b.config.extensions[0].code = "b"
+        b.config.extensions.remove(at: 1)
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.config.extensions == [ExtensionCode(name: "Work", code: "b")])
+        // Deleted though a rule names it: the person was told.
+        a.config.extensions = []
+        for _ in 0..<2 {
+            try a.sync(&cloud)
+            try b.sync(&cloud)
+        }
+        #expect(b.config.extensions.isEmpty && cloud?.format == 3)
+    }
+
+    @Test func anExtensionChangedOnTwoDevices() throws {
+        let long = String(repeating: "é", count: 32)
+        var (a, b, cloud) = try pair { $0.config.extensions = [ExtensionCode(name: "Work", code: "1"), ExtensionCode(name: long, code: "1")] }
+        for i in 0...1 {
+            a.config.extensions[i].code = "a"
+            b.config.extensions[i].code = "b"
+        }
+        b.config.extensions.append(ExtensionCode(name: "work-2", code: "other"))
+        try a.sync(&cloud)
+        let notes = try b.sync(&cloud), copy = String(repeating: "é", count: 31) + "-2"
+        #expect(Set(notes) == [.extensionTwice(name: "Work", copy: "Work-3"), .extensionTwice(name: long, copy: copy)])
+        try a.sync(&cloud)
+        #expect(Dictionary(uniqueKeysWithValues: a.config.extensions.map { ($0.name, $0.code) })
+            == ["Work": "a", "Work-3": "b", "work-2": "other", long: "a", copy: "b"])
+        #expect(b.config.extensions == a.config.extensions)
+    }
+
+    /// The core refuses two names that differ only by case.
+    @Test func extensionNamesAreOneInAnyCase() throws {
+        var (a, b, cloud) = try pair()
+        a.config.extensions = [ExtensionCode(name: "Work", code: "same")]
+        b.config.extensions = [ExtensionCode(name: "work", code: "same")]
+        try a.sync(&cloud)
+        #expect(try b.sync(&cloud).isEmpty)
+        #expect(b.config.extensions.map(\.name) == ["Work"])
+        // Written another way later, with new code from the other device.
+        b.config.extensions[0].name = "WORK"
+        a.config.extensions[0].code = "new"
+        try a.sync(&cloud)
+        #expect(try b.sync(&cloud).isEmpty)
+        try a.sync(&cloud)
+        #expect(a.config.extensions == [ExtensionCode(name: "WORK", code: "new")] && b.config.extensions == a.config.extensions)
+    }
+
+    @Test func anExtensionThatIsUsedElsewhereComesBack() throws {
+        var (a, b, cloud) = try pair { $0.config.extensions = [ExtensionCode(name: "Work", code: "x")] }
+        a.config.extensions = []
+        b["One"].mitm = ["extension:shop.example;run:work"]
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.config.extensions.map(\.name) == ["Work"] && b.config.extensions == a.config.extensions)
+    }
+
     /// Several devices change things at random and hear of each other late:
     /// they end the same, and nothing is lost that nobody deleted.
     /// One seed after another: it is all computing, and side by side they
@@ -810,7 +889,7 @@ import Testing
                 let d = devices[i].config
                 let n = d.policies.isEmpty ? 0 : Int.random(in: 0..<d.policies.count, using: &rng)
                 let tunnel = d.tunnels.randomElement(using: &rng)
-                let kind = d.policies.isEmpty ? 0 : Int.random(in: 0..<20, using: &rng)
+                let kind = d.policies.isEmpty ? 0 : Int.random(in: 0..<22, using: &rng)
                 switch kind {
                 case 0, 1:
                     made += 1
@@ -839,6 +918,14 @@ import Testing
                         devices[i].state.saved = (devices[i].state.saved ?? []).symmetricDifference([t.id])
                     }
                 case 18: if let u = d.policies[n].uid { devices[i].shares[u] = PolicyTunnels.allCases.randomElement(using: &rng)! }
+                case 20:
+                    let name = ["Work", "work", "Play"].randomElement(using: &rng)!, code = "\(Int.random(in: 0...2, using: &rng))"
+                    if let at = d.extensions.firstIndex(where: { $0.name.lowercased() == name.lowercased() }) {
+                        devices[i].config.extensions[at] = ExtensionCode(name: name, code: code)
+                    } else {
+                        devices[i].config.extensions.append(ExtensionCode(name: name, code: code))
+                    }
+                case 21: if !d.extensions.isEmpty { devices[i].config.extensions.removeFirst() }
                 default: if let t = tunnel, Int.random(in: 0..<4, using: &rng) == 0 { devices[i].config.removeTunnel(id: t.id) }
                 }
                 devices[i].config.groupFolders()
@@ -896,6 +983,7 @@ import Testing
     /// What the helper would refuse, and what must never go out directly.
     func check(_ c: ClientConfig, synced: Bool = true) throws {
         #expect(Set(c.policies.map(\.id)).count == c.policies.count)
+        #expect(Set(c.extensions.map { $0.name.lowercased() }).count == c.extensions.count)
         #expect(Set(c.policies.map(\.uid)).count == c.policies.count || c.policies.contains { $0.uid == nil })
         #expect(Set(c.profiles.map { $0.name.lowercased() }).count == c.profiles.count)
         let links = c.profiles.flatMap(\.routers)

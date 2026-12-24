@@ -68,6 +68,12 @@ extension SyncRound {
         folders += c.folders.filter { !names.contains($0.name) && brought.folders.contains($0.name) }
         c.ruleLists = try doc.lists.map { try read($0, RuleList.self) }.filter { !brought.lists.contains($0.name) }
             + c.ruleLists.filter { brought.lists.contains($0.name) }
+        c.extensions = try doc.extensions.map { f in
+            var f = f
+            // What is empty is left out there.
+            if f["code"] == nil { f["code"] = .string("") }
+            return try read(f, ExtensionCode.self)
+        }
 
         // Policies keep their number here, and the places among those of a router.
         let before = Dictionary(c.policies.compactMap { p in p.uid.map { ($0, p) } }, uniquingKeysWith: { a, _ in a })
