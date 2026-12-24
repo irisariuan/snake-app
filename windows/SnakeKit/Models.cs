@@ -694,6 +694,8 @@ public sealed class FlowRecord
     /// It went on this device's own session with the router policy's
     /// server, not through the router.
     [JsonPropertyName("straight")] public bool? Straight { get; set; }
+    /// What the requests in an opened connection name it by (Exchange.Conn).
+    [JsonPropertyName("conn")] public long? Conn { get; set; }
 
     /// A key for each record's row (records in the helper's order, oldest
     /// first), named by what the record is and never by its place: the

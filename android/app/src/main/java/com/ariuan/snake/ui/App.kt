@@ -147,9 +147,6 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.screen == "diagnostics" -> Editing.OfDiagnostics
             open.screen == "interception" -> Editing.OfInterception
             open.screen == "interception-rule" -> Editing.OfContentRule(0)
-            open.screen == "interception-live" -> Editing.OfLiveTraffic()
-            open.screen == "interception-request" -> Editing.OfLiveTraffic(1)
-            open.screen == "interception-picture" -> Editing.OfLiveTraffic(2)
             open.screen == "lists" -> Editing.OfLists
             open.screen == "list" -> config.ruleLists.firstOrNull()?.let { Editing.OfList(it.name) }
             open.screen == "profile" -> config.profiles.firstOrNull()?.let { Editing.OfProfile(it.id) }
@@ -229,7 +226,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     when {
                         e is Editing.OfProfile -> Editing.OfProfiles
                         e is Editing.OfList -> Editing.OfLists
-                        e is Editing.OfContentRule || e is Editing.OfLiveTraffic -> Editing.OfInterception
+                        e is Editing.OfContentRule -> Editing.OfInterception
                         e is Editing.OfFolder && e.fromSettings -> Editing.OfSettings
                         else -> null
                     },
@@ -352,7 +349,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                         }
                     }
                     val records by model.records.collectAsStateWithLifecycle()
-                    ActivityScreen(records = records, routing = routing, model = model)
+                    ActivityScreen(records = records, routing = routing, model = model, test = open?.screen.orEmpty())
                 }
                 Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model, onRouter = { edit(Editing.OfRouter(it)) }, onFollow = { edit(Editing.OfFollow(it)) }, onComputers = { edit(Editing.OfComputers) }, copyAtOnce = open?.screen == "copy")
             }
@@ -418,7 +415,6 @@ private val EditingSaver = listSaver<Editing?, String>(
             Editing.OfDiagnostics -> listOf("diagnostics")
             Editing.OfInterception -> listOf("interception")
             is Editing.OfContentRule -> listOfNotNull("interception-rule", e.index?.toString())
-            is Editing.OfLiveTraffic -> listOf("interception-live")
             is Editing.OfList -> listOfNotNull("list", e.name)
             Editing.OfComputers -> listOf("computers")
             is Editing.OfProfile -> listOfNotNull("profile", e.id?.toString())
@@ -437,7 +433,6 @@ private val EditingSaver = listSaver<Editing?, String>(
             "diagnostics" -> Editing.OfDiagnostics
             "interception" -> Editing.OfInterception
             "interception-rule" -> Editing.OfContentRule(l.getOrNull(1)?.toIntOrNull())
-            "interception-live" -> Editing.OfLiveTraffic()
             "list" -> Editing.OfList(l.getOrNull(1))
             "computers" -> Editing.OfComputers
             "profile" -> Editing.OfProfile(l.getOrNull(1)?.toIntOrNull())

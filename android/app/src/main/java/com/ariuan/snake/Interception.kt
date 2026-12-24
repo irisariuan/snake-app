@@ -233,7 +233,7 @@ data class ContentRule(
     }
 }
 
-private fun time(s: String): Instant? = try {
+internal fun time(s: String): Instant? = try {
     OffsetDateTime.parse(s).toInstant()
 } catch (e: DateTimeParseException) {
     null
@@ -307,6 +307,8 @@ data class Exchange(
     val answerBody: String = "",
     /** What to draw of the above; an older core does not say. */
     val parsed: ParsedExchange? = null,
+    /** The connection it came on (Record.conn). */
+    val conn: Long = 0,
 ) {
     data class Match(val rule: String, val count: Int)
 
@@ -354,7 +356,35 @@ data class Exchange(
             requestBody = o.optString("req_body"),
             answerBody = o.optString("resp_body"),
             parsed = o.optJSONObject("parsed")?.let(ParsedExchange::from),
+            conn = o.optLong("conn"),
         )
+    }
+}
+
+/** What the Activity list shows: a connection or lookup, or a request in a connection that Snake opened. */
+sealed interface ActivityItem {
+    val key: String
+
+    data class Connection(override val key: String, val record: Record) : ActivityItem
+
+    data class Request(val exchange: Exchange) : ActivityItem {
+        override val key get() = "request|${exchange.id}"
+    }
+
+    companion object {
+        /** One list, newest first. rows are the newest first already, requests the oldest first. */
+        fun list(rows: List<Connection>, requests: List<Exchange>): List<ActivityItem> {
+            if (requests.isEmpty()) return rows
+            val out = ArrayList<ActivityItem>(rows.size + requests.size)
+            var next = requests.lastIndex
+            for (row in rows) {
+                val at = time(row.record.time)
+                while (next >= 0 && at != null && requests[next].time?.isBefore(at) != true) out += Request(requests[next--])
+                out += row
+            }
+            while (next >= 0) out += Request(requests[next--])
+            return out
+        }
     }
 }
 
@@ -368,8 +398,11 @@ data class LiveTraffic(val events: List<Exchange> = emptyList(), val seq: Long =
         if (new.seq >= after) events.forEach { byId[it.id] = it }
         new.events.forEach { byId[it.id] = it }
         val all = if (byId.size > MOST) byId.values.sortedBy { it.id }.takeLast(MOST) else byId.values.toList()
-        return LiveTraffic(all, new.seq, new.content)
+        return LiveTraffic(all, new.seq).switched(new.content)
     }
+
+    /** Without the switch only what a content rule was for stays, as in the core. */
+    fun switched(on: Boolean): LiveTraffic = copy(events = if (on) events else events.filter { it.matches.isNotEmpty() }, content = on)
 
     companion object {
         /** The most the core keeps too. */
