@@ -44,6 +44,7 @@
 "Activity" = "활동";
 "Add" = "추가";
 "Add Content Rule…" = "콘텐츠 규칙 추가…";
+"Add Fake Response…" = "가짜 응답 추가…";
 "Add Policy" = "정책 추가";
 "Add Rule List" = "규칙 목록 추가";
 "Add Tunnel" = "터널 추가";
@@ -76,6 +77,7 @@
 "Answers %@ with \"no such name\"." = "%1$@에 “해당 이름 없음”으로 응답합니다.";
 "Answers %lld with \"no such name\"." = "%1$lld에 “해당 이름 없음”으로 응답합니다.";
 "Any Country" = "모든 국가";
+"Anywhere" = "어디든지";
 "App" = "앱";
 "App rules never match on %@." = "앱 규칙은 %1$@에서 일치하지 않습니다.";
 "App rules never match on %lld." = "앱 규칙은 %1$lld에서 일치하지 않습니다.";
@@ -107,6 +109,7 @@
 "Blocked" = "차단됨";
 "Blocked Connections Are" = "차단된 연결 처리";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches. A choice made in a policy or folder wins over these." = "차단하면 앱이 일반 DNS로 전환되고, Snake가 이름에 해당하는 정책이 선택한 터널을 통해 직접 응답합니다. “정책별 설정”은 일치하는 정책의 유출 방지 설정을 사용합니다. 정책이나 폴더에서 선택한 설정이 이 설정보다 우선합니다.";
+"Body" = "본문";
 "Bring Back" = "되돌리기";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "iCloud에 저장된 터널을 키, 사용자 이름, 암호와 함께 이 기기로 가져옵니다. iCloud에서는 iCloud 키체인에 있는, 내 기기에만 있는 키로 잠깁니다. 대부분의 서버는 키 하나를 한 번에 한 기기에서만 쓰게 하므로, 두 기기가 같은 터널을 동시에 쓰면 서로 연결이 끊길 수 있습니다. 같은 이름의 터널이 이미 있는 기기는 자기 터널을 유지합니다.";
 "Camera Not Allowed" = "카메라가 허용되지 않음";
@@ -212,7 +215,9 @@
 "Everything goes out directly, kill switches too." = "모든 트래픽이 직접 나가며 킬 스위치도 작동하지 않습니다.";
 "Export" = "내보내기";
 "Failed" = "실패";
+"Fake Responses" = "가짜 응답";
 "Fast Hop" = "빠른 홉";
+"Fill In Parts of the Request" = "요청의 내용 채워 넣기";
 "Fill in what you know. One field is enough." = "아는 내용을 입력하십시오. 하나만 입력해도 됩니다.";
 "Finding the path…" = "경로를 찾는 중…";
 "First Choice" = "첫 번째 선택";
@@ -226,6 +231,7 @@
 "For 5 Minutes" = "5분 동안";
 "For Devices Away from Home" = "집 밖의 기기용";
 "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "drop: 규칙과 차단하는 정책에 적용됩니다. 응답하지 않음을 선택하면 연결은 열리지만 아무 응답이 없어 앱은 차단된 사실을 모른 채 기다립니다. 규칙마다 따로 지정할 수도 있습니다: drop[type=pretend]:ads.example.com 또는 drop[type=reject]:ads.example.com.";
+"For pictures and other files that are not text." = "사진 등 텍스트가 아닌 파일에 씁니다.";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "자체 설정이 없는 정책과 폴더에 사용됩니다. 정책 자체 설정이 폴더 설정보다 우선하고, 폴더 설정이 여기 설정보다 우선합니다.";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "자체 터널을 선택하지 않은 정책에 사용됩니다. 킬 스위치를 켜면 이 터널이 모두 작동하지 않는 동안 해당 트래픽이 차단됩니다.";
 "Forget" = "지우기";
@@ -241,6 +247,7 @@
 "HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS 가로채기";
 "HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception." = "HTTPS 가로채기가 꺼져 있어 이 규칙은 아직 사용되지 않습니다. ‘HTTPS 가로채기’에서 켜세요.";
+"Headers" = "헤더";
 "Hidden" = "가려짐";
 "If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "Safari가 아닌 다른 브라우저가 열리면 대신 프로파일을 이메일로 자신에게 공유한 다음 Mail에서 여십시오.";
 "Import a File" = "파일 가져오기";
@@ -381,6 +388,7 @@
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$lld의 터널 중 하나. 이 라우터를 경유하도록 설정된 정책은 %2$@이(가) 밖에 있을 때 이 터널로 트래픽을 보내고, 거기서부터 라우터의 정책이 라우팅합니다.";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$lld의 터널 중 하나. 이 라우터를 경유하도록 설정된 정책은 %2$lld이(가) 밖에 있을 때 이 터널로 트래픽을 보내고, 거기서부터 라우터의 정책이 라우팅합니다.";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "한 줄에 하나씩, example.com/shop처럼 경로도 적을 수 있습니다. 비워 두면 가로채는 모든 사이트입니다. 규칙이 가로챌 사이트를 추가하지는 않습니다.";
+"One per line, as in X-Test: 1." = "한 줄에 하나씩 씁니다(예: X-Test: 1).";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
 "Only on This Device" = "이 기기에만 있음";
 "Open All Listed Sites" = "목록의 모든 사이트 열기";
@@ -578,6 +586,7 @@
 "Test" = "테스트";
 "Test a Connection" = "연결 테스트";
 "Text to Look For" = "찾을 텍스트";
+"The Body Is Base64" = "본문이 base64임";
 "The Fastest" = "가장 빠른 터널";
 "The MITM tab of a policy says which sites are opened." = "어떤 사이트를 열지는 정책의 MITM 탭에서 정합니다.";
 "The Router's Tunnels Here" = "여기에서의 라우터 터널";
@@ -655,8 +664,7 @@
 "Time" = "시간";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "기기 하나의 동작을 선택하려면 “device:%1$@”처럼 해당 이름을 정책의 앱에 추가하십시오. 기기를 쓸어넘겨 제거하십시오.";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "기기 하나의 동작을 선택하려면 “device:%1$lld”처럼 해당 이름을 정책의 앱에 추가하십시오. 기기를 쓸어넘겨 제거하십시오.";
-"To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name." = "사이트 자체의 서버 대신 다른 서버에 연결하려면 redirect:old.example.com;to:new.example.com이라고 쓰십시오. 어느 쪽에나 주소를 쓸 수 있습니다. 앱은 이전 이름을 계속 사용하므로 보안 사이트에는 그 이름의 인증서가 필요합니다.";
-"To show another site in the browser instead, write redirect[mode=browser]:old.example.com;to:new.example.com. Secure pages (https) need HTTPS interception to be on for the old site." = "브라우저에 대신 다른 사이트를 표시하려면 redirect[mode=browser]:old.example.com;to:new.example.com이라고 쓰십시오. 보안 페이지(https)에는 이전 사이트에 대해 HTTPS 가로채기가 켜져 있어야 합니다.";
+"To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name, or the old site in the MITM tab with HTTPS interception on: then Snake gives its own." = "사이트 자체의 서버 대신 다른 서버에 연결하려면 redirect:old.example.com;to:new.example.com이라고 쓰십시오. 어느 쪽에나 주소를 쓸 수 있습니다. 앱은 이전 이름을 계속 사용하므로 보안 사이트에는 그 이름의 인증서가 필요합니다. 또는 이전 사이트를 MITM 탭에 쓰고 HTTPS 가로채기를 켜면 Snake가 자체 인증서를 사용합니다.";
 "Try Again" = "다시 시도";
 "Tunnel" = "터널";
 "Tunnel Name" = "터널 이름";
@@ -706,12 +714,14 @@
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "터널이 계속 끊겨 있을 때, 그 때문에 트래픽이 직접 나가거나 차단될 때, Snake가 스스로 멈췄을 때 알립니다. 알림에는 터널, 사이트, 주소가 표시되지 않습니다.";
 "When they change on the router, they change here too." = "라우터에서 변경되면 여기에서도 변경됩니다.";
 "Where Your Policies Say" = "정책에 따라";
+"Which Requests" = "대상 요청";
 "Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device." = "사용할 터널은 라우터에서 선택합니다. 그중 하나라도 이 기기에 없으면 여기에서는 킬 스위치가 항상 켜져 있습니다.";
 "While Serving" = "서비스 제공 중";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake가 켜져 있는 동안에는 재시동, 네트워크 변경 또는 오류 후에 iOS가 자동으로 다시 시작합니다. 개요 탭에서 Snake를 끄면 여전히 꺼집니다.";
 "Who Is Responsible" = "담당 서버";
 "WireGuard Server" = "WireGuard 서버";
 "With My Router" = "내 라우터와 함께";
+"With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it." = "경로를 쓰면 그 아래 주소만 해당합니다. 메서드는 GET, POST 등입니다. 텍스트를 쓰면 그 텍스트가 들어 있는 요청만 해당합니다.";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "웹 주소가 있으면 ‘새로 고침’이 목록을 다시 다운로드해 아래 규칙을 바꿉니다.";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 추가됩니다. 틀리면 대기가 끝나고 새 아이콘이 필요합니다.";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "내 정책은 편집하고 옮길 수 있으며, 더 이상 라우터를 따라 바뀌지 않습니다. 라우터의 정책을 대체한 경우 라우터 폴더의 설정에서 되돌릴 수 있습니다. 둘 다 유지하면 라우터의 정책은 여기에서 꺼집니다. 라우터 자체 네트워크에서는 정책에서 바꾸기 전까지 계속 라우터가 결정합니다.";

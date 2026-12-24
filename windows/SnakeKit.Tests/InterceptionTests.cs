@@ -42,6 +42,10 @@ public class InterceptionTests
         p.SetSites("");
         Assert.Null(p.MitmHeld);
         p.SetSites("a.example");
+        // What a yes also allows.
+        var led = new ClientConfig { RuleLists = [new() { Name = "L", Domains = ["Redirect [mode=connect]:a.example;to:b.example", "redirector.example"] }] };
+        Assert.Equal(["Redirect [mode=connect]:a.example;to:b.example"], led.Redirects(new Policy { Lists = ["L", "gone"] }));
+        Assert.Empty(led.Redirects(p));
         Assert.False(new Policy { Mitm = ["# why"] }.HasSites());
         Assert.False(new Policy { Lists = ["L"] }.TakesNothing());
         // They are this computer's, also of a router's policy.
@@ -193,5 +197,53 @@ public class InterceptionTests
         using var leaf = new CertificateRequest("CN=snake-check.invalid", leafKey, HashAlgorithmName.SHA256).Create(root, DateTimeOffset.Now.AddHours(-1), DateTimeOffset.Now.AddHours(1), [1, 2, 3]);
         var a = Json.Read<Authority>(Json.Write(new { info = new { subject = "s" }, der = root.Export(X509ContentType.Cert), probe = leaf.Export(X509ContentType.Cert) }));
         Assert.False(a.IsTrusted());
+    }
+
+    [Fact]
+    public void LinesOfFakes()
+    {
+        const string text = "a.example\n fake:b.example;body:x \nFAKE[status=404]:c.example\n!fake.example\nfake.example\n\n";
+        var all = FakeLines.All(text);
+        Assert.Equal([new(1, "fake:b.example;body:x"), new(2, "FAKE[status=404]:c.example")], all);
+        Assert.Equal("new", FakeLines.Putting("new", all[1], text).Split('\n')[2]);
+        // The lines moved while the form was open, or the line is gone.
+        Assert.Equal("new\nz.example", FakeLines.Putting("new", all[1], "FAKE[status=404]:c.example\nz.example"));
+        Assert.Equal("z.example\nnew", FakeLines.Putting("new", all[0], "z.example\n\n"));
+        Assert.Equal("new", FakeLines.Putting("new", null, ""));
+    }
+
+    [Fact]
+    public void FormOfAFake()
+    {
+        const string text = """{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["name:curl"],"comment":"why"}""";
+        var f = Json.Read<FakeResponse>(text);
+        Assert.Equal(("1.5", "Location: https://b.example/", "app:name:curl"), (f.DelayText, f.HeadersText, f.AppsText));
+        Assert.Null(f.Take("302", "GET", f.HeadersText, f.DelayText, f.AppsText));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), JsonNode.Parse(Json.Write(f))));
+        f.Text = "";
+        f.TakeBody("a\r\nb\rc");
+        Assert.Null(f.Take(" 200 ", "get,  post", "X-A: 1\rX-B: 2", "0,25", ""));
+        Assert.Equal(["GET", "POST"], f.Methods);
+        Assert.True(f.Part is null && f.DelayMs == 250 && f.Body == "a\nb\nc" && f.Headers.Count == 2);
+        // A body that nobody changed keeps its new lines.
+        f.Body = "a\r\nb";
+        Assert.Equal("a\rb", f.BodyText);
+        f.TakeBody("a\rb");
+        Assert.Equal("a\r\nb", f.Body);
+        foreach (var bad in new[] { "", "0", "x" }) Assert.NotNull(f.Take(bad, "", "", "", ""));
+        foreach (var bad in new[] { "61", "-1", "x" }) Assert.NotNull(f.Take("200", "", "", bad, ""));
+        Assert.NotNull(f.Take("200", "", "no colon", "", ""));
+        Assert.Empty(Json.Read<FakeResponse>("""{"site":"a","status":200,"headers":null}""").Headers);
+    }
+
+    [Fact]
+    public async Task TheSampleReadsItsFakeLines()
+    {
+        var demo = new DemoHelper();
+        var said = await demo.WriteFakeAsync(new() { Site = "a.example/x", Status = 404, Body = "<p>\"a\\n\"\n # b;c" });
+        Assert.Equal(@"fake[status=404]:a.example/x;body:""<p>\""a\\n\""\n # b;c""", said.Line);
+        var f = (await demo.ReadFakeAsync(said.Line!)).Fake!;
+        Assert.Equal(("a.example/x", 404, "<p>\"a\\n\"\n # b;c"), (f.Site, f.Status, f.Body));
+        Assert.Contains("fake", (await demo.StatusAsync()).Features!);
     }
 }

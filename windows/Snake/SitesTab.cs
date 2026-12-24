@@ -9,6 +9,7 @@ internal sealed class SitesTab
 {
     private readonly Policy opened;
     private readonly RuleEditor? sites;
+    private readonly FakeForm? fakes;
     private readonly TextBlock about = Ui.Note("");
     private readonly Func<bool> takesNothing;
     /// The text of a box that was never on the screen is not read back.
@@ -40,14 +41,22 @@ internal sealed class SitesTab
             waits.Children.Add(use);
             View.Children.Add(waits);
         }
+        if (model.Config.Redirects(p) is { Count: > 0 } led)
+        {
+            View.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", Tr.T("This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.")));
+            // Short: another device may have written them.
+            View.Children.Add(Ui.Note(string.Join("\n", led.Take(20).Select(l => (l.Length > 200 ? l[..200] : l).ControlsShown()))));
+            if (led.Count > 20) View.Children.Add(Ui.Note(Tr.F($"and {led.Count - 20} more")));
+        }
         if (!known) View.Children.Add(Editors.Older(false));
         else if (!here) View.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {model.Computer!.Name} itself.")));
         else if (model.Config.Mitm?.On != true) View.Children.Add(Ui.Note(Tr.T("HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS interception.")));
         View.Children.Add(Ui.Heading(Tr.T("Sites to intercept")));
         View.Children.Add(sites?.View ?? Editors.RulesToRead(string.Join("\n", p.Mitm)));
+        if (sites is not null) View.Children.Add((fakes = new FakeForm(model, sites)).View);
         View.Children.Add(about);
         View.Children.Add(Ui.Note(Tr.T("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.")));
-        View.Children.Add(Ui.Note(Tr.T("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, and remove: takes a text out. * behind a command is every site that other lines open.")));
+        View.Children.Add(Ui.Note(Tr.T("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open.")));
         View.Children.Add(Ui.Note(Tr.T("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash.")));
     }
 
@@ -55,12 +64,15 @@ internal sealed class SitesTab
     public void Shown()
     {
         seen = true;
+        fakes?.List();
         about.Text = takesNothing()
             ? Tr.T("This policy names no traffic, so these rules count for the connections that no other policy takes.")
             : Tr.T("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself.");
     }
 
-    public async Task<string?> Problem() => sites is not null && seen ? await sites.Problem() : null;
+    public async Task<string?> Problem() =>
+        fakes?.Open == true ? Tr.T("Finish or cancel the fake response first (MITM).")
+        : sites is not null && seen ? await sites.Problem() : null;
 
     /// Puts what the tab says into the policy.
     public void Apply(Policy p)

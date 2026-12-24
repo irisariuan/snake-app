@@ -44,6 +44,7 @@
 "Activity" = "活動";
 "Add" = "新增";
 "Add Content Rule…" = "加入內容規則…";
+"Add Fake Response…" = "新增偽造回應…";
 "Add Policy" = "新增策略";
 "Add Rule List" = "新增規則列表";
 "Add Tunnel" = "新增通道";
@@ -76,6 +77,7 @@
 "Answers %@ with \"no such name\"." = "對%1$@回應「沒有這個名稱」。";
 "Answers %lld with \"no such name\"." = "對%1$lld回應「沒有這個名稱」。";
 "Any Country" = "任何國家/地區";
+"Anywhere" = "任意位置";
 "App" = "App";
 "App rules never match on %@." = "App 規則在%1$@上永遠不會符合。";
 "App rules never match on %lld." = "App 規則在%1$lld上永遠不會符合。";
@@ -107,6 +109,7 @@
 "Blocked" = "已阻擋";
 "Blocked Connections Are" = "被阻擋的連線";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches. A choice made in a policy or folder wins over these." = "阻擋後，App 會退回普通 DNS，由 Snake 透過該名稱對應策略選擇的通道自行回應。「由各策略決定」會使用符合策略的防洩漏設定。在策略或資料夾中作出的選擇優先於這些設定。";
+"Body" = "本文";
 "Bring Back" = "恢復";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "將儲存在 iCloud 中的通道連同其金鑰、使用者名稱和密碼同步到此裝置。它們在 iCloud 中用只有你的裝置才擁有的金鑰（儲存在 iCloud 鑰匙圈中）鎖定。大多數伺服器只允許一個金鑰同時由一部裝置使用：兩部裝置同時使用同一通道時，可能會互相斷線。如果某部裝置已有自己的同名通道，則會保留自己的通道。";
 "Camera Not Allowed" = "未允許使用相機";
@@ -212,7 +215,9 @@
 "Everything goes out directly, kill switches too." = "所有流量直接連線，斷網保護也不起作用。";
 "Export" = "匯出";
 "Failed" = "失敗";
+"Fake Responses" = "偽造回應";
 "Fast Hop" = "快速直達";
+"Fill In Parts of the Request" = "填入請求中的內容";
 "Fill in what you know. One field is enough." = "填寫你知道的內容。填一項就夠了。";
 "Finding the path…" = "正在尋找路徑…";
 "First Choice" = "首選";
@@ -226,6 +231,7 @@
 "For 5 Minutes" = "5 分鐘";
 "For Devices Away from Home" = "供不在家的裝置使用";
 "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "適用於 drop: 規則和執行阻擋的策略。選擇不予回應時，連線會開啟但一直沒有回應，App 不會得知自己被阻擋，只會等待。規則也可以單獨指定：drop[type=pretend]:ads.example.com 或 drop[type=reject]:ads.example.com。";
+"For pictures and other files that are not text." = "用於圖片和其他非文字檔案。";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "用於沒有自行設定的策略和資料夾。策略自己的設定優先於所在資料夾，資料夾的設定優先於這裡。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "用於沒有自行選擇通道的策略。開啟斷網保護後，這些通道都不可用時，相應流量會被阻擋。";
 "Forget" = "移除";
@@ -241,6 +247,7 @@
 "HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS 攔截";
 "HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception." = "HTTPS 攔截已關閉，因此這些規則尚未生效。請在「HTTPS 攔截」中開啟它。";
+"Headers" = "標頭";
 "Hidden" = "已隱藏";
 "If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "如果開啟的不是 Safari 而是其他瀏覽器，請改為透過電子郵件將描述檔分享給自己，然後在「郵件」中打開它。";
 "Import a File" = "匯入檔案";
@@ -381,6 +388,7 @@
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$lld上終點為此路由器（其 VPN 伺服器）的一個通道。設為經由此路由器的策略會在%2$@外出時透過它傳送流量，再由路由器自己的策略進行路由。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$lld上終點為此路由器（其 VPN 伺服器）的一個通道。設為經由此路由器的策略會在%2$lld外出時透過它傳送流量，再由路由器自己的策略進行路由。";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "每行一個，也可帶路徑：example.com/shop。留空：所有被攔截的網站。規則不會把網站加入攔截範圍。";
+"One per line, as in X-Test: 1." = "每行一個，例如 X-Test: 1。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
 "Only on This Device" = "僅在此裝置上";
 "Open All Listed Sites" = "開啟所有列出的網站";
@@ -578,6 +586,7 @@
 "Test" = "測試";
 "Test a Connection" = "測試連線";
 "Text to Look For" = "要尋找的文字";
+"The Body Is Base64" = "本文是 base64";
 "The Fastest" = "最快的通道";
 "The MITM tab of a policy says which sites are opened." = "策略的 MITM 分頁決定開啟哪些網站。";
 "The Router's Tunnels Here" = "路由器的通道在這裡對應";
@@ -655,8 +664,7 @@
 "Time" = "時間";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$@」。滑動裝置即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$lld」。滑動裝置即可移除。";
-"To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name." = "要連接到另一台伺服器而不是網站自己的伺服器，請寫 redirect:old.example.com;to:new.example.com。兩邊都可以寫位址。App 仍使用舊名稱，因此安全網站需要有該名稱的憑證。";
-"To show another site in the browser instead, write redirect[mode=browser]:old.example.com;to:new.example.com. Secure pages (https) need HTTPS interception to be on for the old site." = "要讓瀏覽器改為顯示另一個網站，請寫 redirect[mode=browser]:old.example.com;to:new.example.com。安全網頁（https）需要為舊網站開啟 HTTPS 攔截。";
+"To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name, or the old site in the MITM tab with HTTPS interception on: then Snake gives its own." = "要連接到另一台伺服器而不是網站自己的伺服器，請寫 redirect:old.example.com;to:new.example.com。兩邊都可以寫位址。App 仍使用舊名稱，因此安全網站需要有該名稱的憑證；或者把舊網站寫入 MITM 分頁並開啟 HTTPS 攔截，這時由 Snake 提供自己的憑證。";
 "Try Again" = "重試";
 "Tunnel" = "通道";
 "Tunnel Name" = "通道名稱";
@@ -706,12 +714,14 @@
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "通道持續中斷、流量因此直接連線或被阻擋，以及 Snake 自行停止時通知。通知中不會出現通道、網站或位址的名稱。";
 "When they change on the router, they change here too." = "它們在路由器上更改時，這裡也會隨之更改。";
 "Where Your Policies Say" = "依你的策略";
+"Which Requests" = "哪些請求";
 "Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device." = "它使用哪些通道在路由器上選擇。只要其中有一條不在此裝置上，這裡的斷網保護就始終開啟。";
 "While Serving" = "提供服務時";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake 開啟時，如果裝置重新啟動、網路變化或出現故障，iOS 會自動重新啟動它。仍可在「概覽」分頁中關閉 Snake。";
 "Who Is Responsible" = "由誰負責";
 "WireGuard Server" = "WireGuard 伺服器";
 "With My Router" = "與我的路由器協作";
+"With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it." = "寫了路徑，就只針對該路徑之下的網址。方法如 GET、POST。寫了文字，就只針對包含該文字的請求。";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會被加入；輸錯會結束等待，並需要新的圖示。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "你可以編輯和移動自己的策略，它不再隨路由器變更。如果用它取代路由器的策略，之後可以在路由器資料夾的設定中恢復那一個。如果兩個都保留，路由器的那一個會在此關閉。在路由器自己的網路上，仍由路由器決定，直到你在策略中更改這一點。";
