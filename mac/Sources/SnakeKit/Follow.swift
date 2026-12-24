@@ -217,10 +217,12 @@ extension ClientConfig {
     }
 
     /// Shows a followed policy as the person's own, as the helper will make
-    /// it: in the same place and profiles, beside the router's folder.
+    /// it: in the same profiles, next to the router's folder, with lists of
+    /// its own (snake-core daemon/followfit.go makeOwn).
     public mutating func makeOwn(_ id: Int, keep: Bool) {
         guard let i = policies.firstIndex(where: { $0.id == id }), policies[i].from != nil else { return }
         var p = policies[i]
+        let router = p.from?.router
         let holder = folders.first { $0.name == p.folder }
         p.from = nil
         p.uid = nil
@@ -232,13 +234,38 @@ extension ClientConfig {
             if off { profiles[k].policies.remove(at: at) } else { profiles[k].policies[at] = p.id }
         }
         if off { p.enabled = false }
+        let named = p.lists
+        p.lists = named.map { ownList($0) }
+        // Not between the router's: in front of them, or behind them when it
+        // was the last or takes all traffic.
+        let theirs = policies.indices.filter { policies[$0].from?.router == router }
+        let first = theirs.first ?? i, last = theirs.last ?? i
+        let to = (i > first && i == last) || p.allTraffic == true ? last + 1 : first
+        policies.insert(p, at: to)
+        let at = to <= i ? i + 1 : i
         if keep {
-            policies[i].enabled = false
-            policies.insert(p, at: i)
+            policies[at].enabled = false
         } else {
-            policies[i] = p
+            policies.remove(at: at)
+            let unused = Set(named.filter { name in ruleList(name)?.from != nil && policies(usingList: name).isEmpty })
+            ruleLists.removeAll { unused.contains($0.name) }
         }
         groupFolders()
+    }
+
+    private func ruleList(_ name: String) -> RuleList? { ruleLists.first { $0.name == name } }
+
+    /// The person's list that says the same as a router's: it does not
+    /// change with the router.
+    private mutating func ownList(_ name: String) -> String {
+        guard var own = ruleList(name), own.from != nil else { return name }
+        if let same = ruleLists.first(where: { $0.from == nil && $0.domains == own.domains && $0.asns == own.asns && $0.cidrs == own.cidrs }) { return same.name }
+        var n = 2
+        while ruleLists.contains(where: { $0.name.lowercased() == "\(name) \(n)".lowercased() }) { n += 1 }
+        own.name = "\(name) \(n)"
+        own.from = nil
+        ruleLists.append(own)
+        return own.name
     }
 
     /// The part of a followed policy that is its router's, for comparing.

@@ -337,8 +337,18 @@ public struct FollowSheet: View {
         })
     }
 
+    /// The folder of its policies here.
+    private var folder: Folder? { host.config.folders.first { $0.from?.router == router.key } }
+
     @ViewBuilder private var policies: some View {
         Section {
+            if let folder {
+                Toggle("Policies in This Folder Are On", isOn: Binding(get: { folder.off != true }, set: { on in
+                    host.change(tr("Saving the folder “\(folder.name)”")) { c in
+                        for i in c.folders.indices where c.folders[i].from?.router == router.key { c.folders[i].off = on ? nil : true }
+                    }
+                }))
+            }
             ForEach(host.config.policies(from: router.key)) { p in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: p.name)
@@ -363,6 +373,8 @@ public struct FollowSheet: View {
                     LabeledContent {
                         Button("Bring Back") {
                             let helper = host.helper, key = router.key
+                            // Read again after the answer, so it is back when refused.
+                            if let i = info?.follows.firstIndex(where: { $0.router == key }) { info?.follows[i].own.removeAll { $0.id == p.id } }
                             send({ _ in }) { try await helper.bringBack(router: key, p.id) }
                         }
                     } label: {
@@ -395,15 +407,18 @@ public struct FollowedNote: View {
     private let host: any FollowHost
     private let policy: Policy
     private let from: Origin
+    private let edited: Bool
     private let close: () -> Void
     @State private var notes: [String] = []
     @State private var making: Policy?
 
-    /// close: closes the editor, as the policy is the person's own now.
-    public init(host: any FollowHost, policy: Policy, from: Origin, close: @escaping () -> Void) {
+    /// edited: something was typed that is not saved. close: closes the
+    /// editor, as the policy is the person's own now.
+    public init(host: any FollowHost, policy: Policy, from: Origin, edited: Bool, close: @escaping () -> Void) {
         self.host = host
         self.policy = policy
         self.from = from
+        self.edited = edited
         self.close = close
     }
 
@@ -414,7 +429,9 @@ public struct FollowedNote: View {
             FollowNotes(notes)
             if host.canMakeOwn(policy) {
                 Button("Make It Your Own…") { making = host.config.policies.first { $0.id == policy.id } }
+                    .disabled(edited)
                     .makesOwn($making, host: host, done: close)
+                if edited { Text("Save or cancel your changes first.").font(.caption).foregroundStyle(.secondary) }
             }
         } footer: {
             Text(host.status?.mayEdit(policy) == true

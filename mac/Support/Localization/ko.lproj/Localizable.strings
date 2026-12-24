@@ -517,6 +517,7 @@
 "Sample data is shown. No helper is in use." = "샘플 데이터가 표시됩니다. 도우미를 사용하지 않습니다.";
 "Save" = "저장";
 "Save This Router…" = "이 라우터 저장…";
+"Save or cancel your changes first." = "먼저 변경 사항을 저장하거나 취소하세요.";
 "Saved As" = "저장된 이름";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake가 켜져 있는지, 일시 정지되었는지, 어떤 프로필이 실행 중인지 알려 줍니다. 같은 내용을 텍스트로 반환합니다.";
 "Section" = "섹션";

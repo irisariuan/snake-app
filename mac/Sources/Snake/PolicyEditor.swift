@@ -428,6 +428,11 @@ struct PolicyEditor: View {
     /// A router's policy (SnakeKit Follow.swift): where it goes is chosen
     /// there, and its rules and options are changed there too.
     private var tabs: [Tab] { policy.from == nil ? Tab.allCases : [.rules, .leak] }
+    /// Something of a router's policy was changed and not saved.
+    private var edited: Bool {
+        guard let was = opened?.policies.first(where: { $0.id == policy.id }) else { return false }
+        return policy != was || rules != PolicyRules.sitesText(of: was) || leak != oldLeak || inProfiles != opened?.profiles(using: policy.id)
+    }
     private var locked: Bool { policy.from != nil && model.status?.mayEdit(policy) != true }
 
     /// The policy as the level above leaves it: what unset fields come to.
@@ -516,7 +521,7 @@ struct PolicyEditor: View {
     // MARK: Rules: what the policy catches
 
     @ViewBuilder private var rulesTab: some View {
-        if let from = policy.from { FollowedNote(host: model, policy: policy, from: from) { dismiss() } }
+        if let from = policy.from { FollowedNote(host: model, policy: policy, from: from, edited: edited) { dismiss() } }
         Section {
             TextField("Name", text: $policy.name)
                 .disabled(locked)

@@ -475,6 +475,7 @@
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "1 つのプロファイルをどこでも使うか、「自動」で、今いる場所のルーターに関連付けたプロファイル（なければデフォルト）を使います。";
 "Save" = "保存";
 "Save This Router as One of Mine" = "このルーターを自分のルーターとして保存";
+"Save or cancel your changes first." = "先に変更を保存するかキャンセルしてください。";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake がオンか一時停止中か、どのプロファイルが実行中かを伝えます。同じ内容をテキストで返します。";
 "Scan the %@’s QR Code" = "%1$@の QR コードを読み取る";
 "Scan the %lld’s QR Code" = "%1$lldの QR コードを読み取る";

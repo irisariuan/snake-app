@@ -517,6 +517,7 @@
 "Sample data is shown. No helper is in use." = "當前顯示的是範例資料。未使用輔助程式。";
 "Save" = "儲存";
 "Save This Router…" = "儲存此路由器…";
+"Save or cancel your changes first." = "請先儲存或取消你的更改。";
 "Saved As" = "儲存名稱";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "告訴你 Snake 是開啟還是暫停，以及正在執行哪個方案。同時以文字形式返回。";
 "Section" = "部分";

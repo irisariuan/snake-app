@@ -517,6 +517,7 @@
 "Sample data is shown. No helper is in use." = "サンプルデータを表示しています。ヘルパーは使っていません。";
 "Save" = "保存";
 "Save This Router…" = "このルーターを保存…";
+"Save or cancel your changes first." = "先に変更を保存するかキャンセルしてください。";
 "Saved As" = "保存名";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake がオンか一時停止中か、どのプロファイルが実行中かを伝えます。同じ内容をテキストで返します。";
 "Section" = "セクション";

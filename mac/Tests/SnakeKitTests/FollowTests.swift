@@ -131,11 +131,11 @@ struct FollowTests {
         let mine = try #require(c.policies.first { $0.from == nil })
         let tree = PolicyTree(c), before = c
         #expect(tree.stays(.policy(theirs[0].id)) && !tree.stays(.policy(mine.id)) && !tree.stays(.folder(folder.name)))
-        #expect(!c.move(.policy(mine.id), into: folder.name, at: 0))
-        #expect(!c.move(.policy(theirs[0].id), into: nil, at: 0))
-        #expect(!c.move(.policy(theirs[1].id), into: folder.name, at: 0))
-        #expect(c.policies == before.policies)
-        #expect(c.move(.folder(folder.name), into: nil, at: 0) && c.policies.first?.id == theirs[0].id)
+        let moved = [c.move(.policy(mine.id), into: folder.name, at: 0), c.move(.policy(theirs[0].id), into: nil, at: 0),
+                     c.move(.policy(theirs[1].id), into: folder.name, at: 0)]
+        #expect(moved == [false, false, false] && c.policies == before.policies)
+        let whole = c.move(.folder(folder.name), into: nil, at: 0)
+        #expect(whole && c.policies.first?.id == theirs[0].id)
 
         // Dragged over it: between its rows there is no place, and after its
         // last row only the one behind the folder.
@@ -173,11 +173,28 @@ struct FollowTests {
             #expect(try await demo.config().policies(from: key).count == 2)
             #expect(try await demo.following().follows[0].own.isEmpty)
         }
-        // Out of a folder that is off, nothing comes on.
+        // Its place: in front of the router's, or behind them.
+        for (n, all) in [(0, false), (1, false), (0, true)] {
+            for keep in [false, true] {
+                var c = try await followed().config()
+                let ids = c.policies(from: key).map(\.id)
+                if let i = c.policies.firstIndex(where: { $0.id == ids[n] }), all { c.policies[i].allTraffic = true }
+                let new = keep ? c.nextPolicyID : ids[n]
+                c.makeOwn(ids[n], keep: keep)
+                let rest = keep ? ids : ids.filter { $0 != ids[n] }
+                let shown = c.policies.map(\.id).filter { $0 == new || rest.contains($0) }
+                #expect(shown == (n == 1 || all ? rest + [new] : [new] + rest))
+            }
+        }
+        // Out of a folder that is off, nothing comes on. The router's list
+        // is copied.
         var c = try await followed().config()
         let p = c.policies(from: key)[0], profile = c.profiles.first { $0.from != nil }!
         for i in c.folders.indices where c.folders[i].from != nil { c.folders[i].off = true }
         c.makeOwn(p.id, keep: false)
+        let own = c.policies.first { $0.id == p.id }!
+        #expect(!own.lists.isEmpty && own.lists.allSatisfy { name in c.ruleLists.contains { $0.name == name && $0.from == nil } })
+        #expect(c.ruleLists.allSatisfy { $0.from == nil })
         #expect(!c.isOn(p.id, in: profile.id) && c.policies.first { $0.id == p.id }?.enabled == false)
     }
 

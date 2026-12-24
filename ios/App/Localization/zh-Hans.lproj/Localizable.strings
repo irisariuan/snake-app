@@ -475,6 +475,7 @@
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "在所有网络运行某一个方案，或选择“自动”：运行与当前路由器关联的方案，否则运行默认方案。";
 "Save" = "保存";
 "Save This Router as One of Mine" = "将此路由器保存为我的路由器";
+"Save or cancel your changes first." = "请先存储或取消你的更改。";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "告诉你 Snake 是开启还是暂停，以及正在运行哪个方案。同时以文本形式返回。";
 "Scan the %@’s QR Code" = "扫描%1$@的二维码";
 "Scan the %lld’s QR Code" = "扫描%1$lld的二维码";
