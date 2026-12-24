@@ -118,6 +118,9 @@ public sealed class RuleEditor
         _ = Check();
     }
 
+    /// Nothing can be typed. Not IsReadOnly: that also refuses the colours.
+    public bool Locked { set => edit.IsEnabled = !value; }
+
     /// Puts another text in the box (from a form for one of its lines).
     public void SetText(string text)
     {

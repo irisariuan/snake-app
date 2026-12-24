@@ -23,6 +23,8 @@ data class FakeResponse(
     val binary: Boolean = false,
     val vars: Boolean = false,
     val delayMs: Long = 0,
+    /** What stands behind # in the line. */
+    val comment: String = "",
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("site", site)
@@ -40,6 +42,7 @@ data class FakeResponse(
         if (binary) put("binary", true)
         if (vars) put("vars", true)
         if (delayMs != 0L) put("delay_ms", delayMs)
+        if (comment.isNotEmpty()) put("comment", comment)
     }
 
     companion object {
@@ -57,6 +60,7 @@ data class FakeResponse(
             binary = o.optBoolean("binary"),
             vars = o.optBoolean("vars"),
             delayMs = o.optLong("delay_ms"),
+            comment = o.optString("comment"),
         )
     }
 }

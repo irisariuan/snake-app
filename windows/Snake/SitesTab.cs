@@ -57,6 +57,7 @@ internal sealed class SitesTab
     public void Shown()
     {
         seen = true;
+        fakes?.List();
         about.Text = takesNothing()
             ? Tr.T("This policy names no traffic, so these rules count for the connections that no other policy takes.")
             : Tr.T("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself.");

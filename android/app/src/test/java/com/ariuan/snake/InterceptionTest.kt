@@ -161,7 +161,7 @@ class InterceptionTest {
     @Test
     fun formOfAFake() {
         val fake = FakeResponse.from(
-            JSONObject("""{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["com.example.app"]}"""),
+            JSONObject("""{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["com.example.app"],"comment":"why"}"""),
         )
         val form = FakeForm.of(fake)
         assertTrue(form.delay == "1.5" && form.headers == "Location: https://b.example/" && form.apps == "app:com.example.app")

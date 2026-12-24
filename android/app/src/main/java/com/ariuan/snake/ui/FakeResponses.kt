@@ -45,7 +45,7 @@ internal fun FakeResponses(model: AppModel, text: String, locked: Boolean, onCha
     SectionTitle(tr("Fake responses"))
     fakeLines(text).forEach { e ->
         Text(
-            e.line.controlsShown(),
+            e.line.take(200).controlsShown(), // the start of it: a body can be long
             style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
