@@ -26,11 +26,15 @@ struct RuleEditor: View {
     var apps: String?
     let label: String
     let placeholder: String
+    /// Only to look at. Not .disabled(true) around it: SwiftUI then sends
+    /// the wheel and the clicks past the text view, so a long list of
+    /// rules could not be scrolled or copied from.
+    var locked = false
     @State private var check = RuleCheck()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            RuleTextViewRepresentable(text: $text, check: $check, mode: mode, apps: apps, label: label, placeholder: placeholder,
+            RuleTextViewRepresentable(text: $text, check: $check, mode: mode, apps: apps, label: label, placeholder: placeholder, locked: locked,
                                       helper: model.helper, filesHere: model.computer == nil)
                 .frame(minHeight: 140)
             RuleProblems(check: check)
@@ -91,6 +95,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
     let apps: String?
     let label: String
     let placeholder: String
+    let locked: Bool
     let helper: any HelperAPI
     /// The rules are for this Mac, so its files are offered.
     let filesHere: Bool
@@ -113,6 +118,8 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
         scroll.documentView = tv
+        tv.isEditable = !locked
+        tv.isSelectable = true
         tv.isRichText = false
         tv.importsGraphics = false
         tv.allowsUndo = true
@@ -177,6 +184,11 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         let tagsMayDiffer = context.coordinator.parent.apps != apps
         context.coordinator.parent = self
         guard let tv = context.coordinator.view else { return }
+        if tv.isEditable == locked {
+            tv.isEditable = !locked
+            tv.isSelectable = true
+            if locked { tv.suggestions.hide() }
+        }
         if tv.string != text {
             // Changed from outside (Add App…, the children toggle).
             tv.string = text
@@ -227,7 +239,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
                 guard let result = try? await helper.checkRules(text, mode: mode, apps: apps, cursor: cursor) else { return }
                 guard !Task.isCancelled, let self, let tv = self.view, tv.string == text else { return }
                 self.apply(result, to: tv)
-                if let cursor, tv.selectedRange() == NSRange(location: cursor, length: 0) {
+                if let cursor, tv.isEditable, tv.selectedRange() == NSRange(location: cursor, length: 0) {
                     self.offer(result.completion, in: tv, cursor: cursor, asked: asked)
                 } else {
                     tv.suggestions.hide()
@@ -354,6 +366,7 @@ final class RuleTextView: NSTextView {
     var ask: (() -> Void)?
 
     override func complete(_ sender: Any?) {
+        guard isEditable else { return }
         if suggestions.isShown { suggestions.hide() } else { ask?() }
     }
 

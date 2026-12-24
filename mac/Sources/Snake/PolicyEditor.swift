@@ -562,7 +562,7 @@ struct PolicyEditor: View {
         }
         .disabled(policy.from != nil)
         if policy.from == nil { appSections }
-        if !hidesRules { siteSections.disabled(locked) }
+        if !hidesRules { siteSections }
         Section {
             Picker(selection: $policy.pretends) {
                 Text("Refused at Once").tag(false)
@@ -589,7 +589,7 @@ struct PolicyEditor: View {
     @ViewBuilder private var siteSections: some View {
         let parsed = lines
         Section {
-            RuleEditor(text: $rules, mode: .sites, apps: apps, label: tr("Rules"), placeholder: "example.com")
+            RuleEditor(text: $rules, mode: .sites, apps: apps, label: tr("Rules"), placeholder: "example.com", locked: locked)
             Text(PolicyRules.summary(parsed))
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -618,6 +618,7 @@ struct PolicyEditor: View {
             } footer: {
                 Text("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists.")
             }
+            .disabled(locked)
         }
     }
 
