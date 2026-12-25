@@ -8,6 +8,8 @@ struct PoliciesView: View {
     /// The router whose policies a folder holds.
     @State private var following: RouterLink?
     @State private var making: Policy?
+    /// Policies to delete, while the question about them shows.
+    @State private var deleting: [Policy] = []
     @State private var testing = false
     @State private var copying = false
     @State private var path: ShownPath?
@@ -91,13 +93,18 @@ struct PoliciesView: View {
                                                                   set: { setClosed(name, !$0) })) {
                                             if let router { following = router } else { settings = SettingsTarget(folder: name) }
                                         }
-                                        .deleteDisabled(true)
                                     case .policy(let id):
                                         if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
                                             let policy = model.config.policies[i]
                                             PolicyRow(number: i + 1, policy: policy) { editing = Draft(policy: policy, isNew: false) }
-                                                // The router's: it would come back.
-                                                .deleteDisabled(policy.from != nil)
+                                                // Not onDelete: its row is gone before the question is
+                                                // answered. No destructive role for the same reason.
+                                                .swipeActions(allowsFullSwipe: false) {
+                                                    // The router's: it would come back.
+                                                    if policy.from == nil {
+                                                        Button("Delete", systemImage: "trash") { deleting = [policy] }.tint(.red)
+                                                    }
+                                                }
                                         }
                                     }
                                 }
@@ -106,16 +113,6 @@ struct PoliciesView: View {
                                 .padding(.leading, CGFloat(s.depth) * 20)
                                 .moveDisabled(tree.stays(s.row))
                                 .contextMenu { moveMenu(s.row, stays: tree.stays(s.row)) }
-                            }
-                            .onDelete { offsets in
-                                var c = model.config
-                                let ids = offsets.compactMap { i -> Int? in
-                                    if case .policy(let id) = rows[i] { return id }
-                                    return nil
-                                }
-                                let names = c.policies.filter { ids.contains($0.id) }.map(\.name)
-                                c.policies.removeAll { ids.contains($0.id) }
-                                model.apply(c, what: names.count == 1 ? tr("Deleting “\(names[0])”") : tr("Deleting \(names.count) policies"))
                             }
                             .onMove { from, to in
                                 guard let f = from.first else { return }
@@ -168,6 +165,13 @@ struct PoliciesView: View {
         }
         .sheet(item: $following) { FollowSheet(host: model, router: $0).holdsNotices() }
         .makesOwn($making, host: model)
+        .confirmationDialog(deleting.count == 1 ? tr("Delete the policy “\(deleting[0].name)”?") : tr("Delete \(deleting.count) policies?"),
+                            isPresented: Binding(get: { !deleting.isEmpty }, set: { if !$0 { deleting = [] } }),
+                            titleVisibility: .visible, presenting: deleting) { gone in
+            Button("Delete", role: .destructive) { delete(gone) }
+        } message: { _ in
+            Text("Its connections then follow the next policy that matches, or go out directly.")
+        }
         .sheet(isPresented: $testing) { TestSheet() }
         .sheet(item: $path) { model.pathSheet($0) }
         .sheet(isPresented: $copying) { CopySheet() }
@@ -225,6 +229,12 @@ struct PoliciesView: View {
         editing = Draft(policy: model.config.newPolicy(intercepts: model.computer == nil && model.status?.knows("mitm_auto") == true), isNew: true)
     }
 
+    private func delete(_ gone: [Policy]) {
+        var c = model.config
+        c.policies.removeAll { p in gone.contains { $0.id == p.id } }
+        model.apply(c, what: gone.count == 1 ? tr("Deleting “\(gone[0].name)”") : tr("Deleting \(gone.count) policies"))
+    }
+
     /// "Move To" in a row's menu: to the end of a folder, or of the
     /// list. The drag in Edit mode cannot pick that place when it is
     /// also "after the folder" (iOS reports only the gap).
@@ -244,6 +254,9 @@ struct PoliciesView: View {
                     Button(name) { moveToEnd(row, of: name) }
                 }
             }
+        }
+        if case .policy(let id) = row, let policy = model.config.policies.first(where: { $0.id == id }), policy.from == nil {
+            Button("Delete…", systemImage: "trash", role: .destructive) { deleting = [policy] }
         }
     }
 

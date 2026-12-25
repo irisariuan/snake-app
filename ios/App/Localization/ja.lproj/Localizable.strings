@@ -201,6 +201,8 @@
 "Delete everything in this storage?" = "このストレージの内容をすべて削除しますか？";
 "Delete the extension “%@”?" = "拡張機能「%1$@」を削除しますか？";
 "Delete the extension “%lld”?" = "拡張機能「%1$lld」を削除しますか？";
+"Delete the policy “%@”?" = "ポリシー「%1$@」を削除しますか？";
+"Delete the policy “%lld”?" = "ポリシー「%1$lld」を削除しますか？";
 "Delete the profile “%@”?" = "プロファイル「%1$@」を削除しますか？";
 "Delete the profile “%lld”?" = "プロファイル「%1$lld」を削除しますか？";
 "Delete the rule list “%@”?" = "ルールリスト「%1$@」を削除しますか？";
@@ -213,6 +215,8 @@
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %lld to sleep." = "スリープ中のコンピュータにはデバイスから接続できません。ディスプレイは通常どおりオフになり、ふたを閉じると%1$lldはスリープすることがあります。";
 "Diagnostics" = "診断";
 "Directly" = "直接";
+"Discard Changes" = "変更を破棄";
+"Discard the changes?" = "変更を破棄しますか？";
 "Do Not Allow Any More" = "許可を取り消す";
 "Do These Match the %@’s Icons?" = "これらは%1$@のアイコンと一致しますか？";
 "Do These Match the %lld’s Icons?" = "これらは%1$lldのアイコンと一致しますか？";
@@ -313,6 +317,7 @@
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$lldに接続できなくなります。";
 "It is no longer in the list." = "もうリストにありません。";
 "Its Policies" = "ルーターのポリシー";
+"Its connections then follow the next policy that matches, or go out directly." = "その接続は、次に一致するポリシーに従うか、直接通信します。";
 "Its policies stay on the %@." = "ポリシーは%1$@に残ります。";
 "Its policies stay on the %lld." = "ポリシーは%1$lldに残ります。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "そのプロファイルは完全に使えなくなります。再び接続を許可するには、もう一度追加して新しいプロファイルを渡してください。";
@@ -321,6 +326,7 @@
 "Keep %@ Awake" = "%1$@をスリープさせない";
 "Keep %lld Awake" = "%1$lldをスリープさせない";
 "Keep Both" = "両方を残す";
+"Keep Editing" = "編集を続ける";
 "Keep Its Policies as My Own" = "ポリシーを自分のものとして残す";
 "Keep Mine" = "今のまま使う";
 "Keep Only on This Device" = "このデバイスにのみ残す";
@@ -847,6 +853,7 @@
 "What is in it stays, one level up." = "中身は 1 つ上の階層に残ります。";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "代わりに、このデバイスにある内容が iCloud に入ります。ほかのデバイスは、次に同期するときにそれぞれの内容を加えます。";
 "What to Pause" = "一時停止する対象";
+"What you changed here is not saved yet." = "ここで変更した内容はまだ保存されていません。";
 "When It Is Found" = "見つかったとき";
 "When No Profile Runs" = "プロファイルが動いていないとき";
 "When That Router Cannot Be Reached" = "そのルーターに接続できないとき";

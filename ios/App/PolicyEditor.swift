@@ -37,6 +37,17 @@ struct PolicyEditor: View {
     @State private var tab: Tab
     /// The router shown on the Routers tab ("": all the others).
     @State private var router = ""
+    @State private var leaving = false
+    @State private var deleting = false
+    /// Lines the helper would refuse, of the boxes.
+    @State private var wrongRule: WrongRule?
+    @State private var wrongApp: WrongRule?
+    @State private var wrongSite: WrongRule?
+    /// What the editor opened with. After a refused save that is not saved
+    /// either.
+    private let first: Policy
+    private let refused: Bool
+    @State private var firstProfiles: Set<Int> = []
     @State private var saving = false
     @State private var complaint: String?
     /// Tunnels added here to a policy that shares its whole list.
@@ -59,6 +70,8 @@ struct PolicyEditor: View {
 
     init(policy: Policy, isNew: Bool, tab: Tab = .rules, inProfiles: Set<Int>? = nil, refused: Bool = false) {
         self.isNew = isNew
+        first = policy
+        self.refused = refused
         _sites = State(initialValue: policy.sitesText)
         typedProfiles = inProfiles
         _tab = State(initialValue: tab)
@@ -97,6 +110,26 @@ struct PolicyEditor: View {
         return policy != was || rules != PolicyRules.text(of: was) || leak != oldLeak || dnsDraft.shown(leak).missing != nil || sites != was.sitesText
             || inProfiles != opened?.profiles(using: policy.id)
     }
+    /// Something was changed and not saved: closing asks first.
+    private var changed: Bool {
+        refused || policy != first || rules != PolicyRules.text(of: first) || (hidesRules && apps != PolicyRules.splitApps(rules).apps) || sites != first.sitesText || leak != oldLeak
+            || dnsDraft.shown(leak).missing != nil || (profilesRead && inProfiles != firstProfiles)
+    }
+
+    private func leave() {
+        if changed { leaving = true } else { dismiss() }
+    }
+
+    /// Of the box that shows the app lines alone.
+    private var wrongShownApp: String? { hidesRules ? wrongApp?.complaint(about: apps) : nil }
+
+    /// A line that the helper would refuse stops the save here, where it can
+    /// be put right. A router's unchanged rules are not this editor's matter.
+    private func complaintAboutRules(_ kept: Bool) -> (text: String, tab: Tab)? {
+        if !kept, let text = wrongShownApp ?? wrongRule?.complaint(about: allRules) { return (text, .rules) }
+        return wrongSite?.complaint(about: sites).map { ($0, .mitm) }
+    }
+
     private var locked: Bool { policy.from != nil && model.status?.mayEdit(policy) != true }
 
     /// The policy as the level above leaves it: what unset fields come to.
@@ -119,15 +152,14 @@ struct PolicyEditor: View {
                 case .leak: leakTab
                 case .mitm: mitmTab
                 }
-                if let complaint {
-                    Section("Could Not Save") {
-                        Label(complaint.sentence, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.red)
-                    }
-                }
                 if !isNew, policy.from == nil, tab == .rules {
                     Section {
-                        Button("Delete Policy", role: .destructive) { remove() }
+                        Button("Delete Policy", role: .destructive) { deleting = true }
+                            .confirmationDialog("Delete the policy “\(first.name)”?", isPresented: $deleting, titleVisibility: .visible) {
+                                Button("Delete", role: .destructive) { remove() }
+                            } message: {
+                                Text("Its connections then follow the next policy that matches, or go out directly.")
+                            }
                     }
                 }
             }
@@ -147,15 +179,24 @@ struct PolicyEditor: View {
                 } else {
                     inProfiles = c.profiles(using: policy.id)
                 }
+                firstProfiles = inProfiles
             }
             // Below the title bar, which is too narrow for five parts: their
             // names were cut off there.
             .safeAreaInset(edge: .top, spacing: 0) {
-                Picker("Part", selection: $tab) {
-                    ForEach(tabs, id: \.self) { Text($0.title).tag($0) }
+                VStack(alignment: .leading, spacing: 8) {
+                    Picker("Part", selection: $tab) {
+                        ForEach(tabs, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    // Why it was not saved: here, as the end of the form is out of sight.
+                    if let complaint {
+                        Label(complaint.sentence, systemImage: "exclamationmark.triangle")
+                            .font(.callout)
+                            .foregroundStyle(.red)
+                    }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
                 .padding(.horizontal)
                 .padding(.vertical, 8)
                 .background(.bar)
@@ -164,7 +205,7 @@ struct PolicyEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) { dismiss() }
+                    Button(role: .close) { leave() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm) { save() }
@@ -172,6 +213,7 @@ struct PolicyEditor: View {
                 }
             }
         }
+        .asksToDiscard(changed, asking: $leaving) { dismiss() }
         .holdsNotices()
         .asksToSave($asking, sync: model.sync) { save(saving: $0) }
     }
@@ -256,7 +298,7 @@ struct PolicyEditor: View {
     @ViewBuilder private var ruleSections: some View {
         let parsed = lines
         Section {
-            RuleEditor(text: $rules, mode: .any, label: tr("Rules"), placeholder: "example.com")
+            RuleEditor(text: $rules, mode: .any, label: tr("Rules"), placeholder: "example.com", wrong: $wrongRule)
             Text(PolicyRules.summary(parsed))
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -291,7 +333,7 @@ struct PolicyEditor: View {
     /// The app lines alone: with Route All Traffic they say whose traffic.
     @ViewBuilder private var appsSection: some View {
         Section {
-            RuleEditor(text: $apps, mode: .any, label: tr("Apps"), placeholder: "app:/Applications/Safari.app")
+            RuleEditor(text: $apps, mode: .any, label: tr("Apps"), placeholder: "app:/Applications/Safari.app", wrong: $wrongApp)
         } header: {
             Text("Apps")
         } footer: {
@@ -456,7 +498,7 @@ struct PolicyEditor: View {
     private var mitmTab: some View {
         let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return PolicySitesTab(host: model, policy: $policy, sites: $sites, takesNothing: !named, elsewhere: model.computer != nil, draft: { typed }) {
-            RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com")
+            RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com", wrong: $wrongSite)
             if sites.range(of: #"(?m)^\s*\w+\s*\[([^\]]*;)?\s*app\s*="#, options: [.regularExpression, .caseInsensitive]) != nil {
                 Text(verbatim: "app=: " + tr("iOS does not tell Snake which app a connection is from."))
                     .font(.caption).foregroundStyle(.secondary)
@@ -490,6 +532,7 @@ struct PolicyEditor: View {
     /// - Parameter saving: the answer about tunnels added here: those to save
     ///   in iCloud. nil: not asked yet.
     private func save(saving: Set<String>? = nil) {
+        complaint = nil
         var p = policy
         p.name = p.name.trimmingCharacters(in: .whitespaces)
         let parsed = lines
@@ -498,6 +541,13 @@ struct PolicyEditor: View {
             complaint = PolicyRules.problems(parsed).first
             hideRules(false)
             tab = .rules
+            return
+        }
+        if let wrong = complaintAboutRules(p.from != nil && rules == PolicyRules.text(of: policy)) {
+            complaint = wrong.text
+            // Its line is in a box that does not show now.
+            if wrong.tab == .rules, wrongShownApp == nil { hideRules(false) }
+            tab = wrong.tab
             return
         }
         if let missing = dnsDraft.shown(leak).missing {

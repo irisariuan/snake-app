@@ -201,6 +201,8 @@
 "Delete everything in this storage?" = "要刪除此儲存空間中的所有內容嗎？";
 "Delete the extension “%@”?" = "要刪除擴充功能「%1$@」嗎？";
 "Delete the extension “%lld”?" = "要刪除擴充功能「%1$lld」嗎？";
+"Delete the policy “%@”?" = "要刪除策略「%1$@」嗎？";
+"Delete the policy “%lld”?" = "要刪除策略「%1$lld」嗎？";
 "Delete the profile “%@”?" = "要刪除方案「%1$@」嗎？";
 "Delete the profile “%lld”?" = "要刪除方案「%1$lld」嗎？";
 "Delete the rule list “%@”?" = "要刪除規則列表「%1$@」嗎？";
@@ -213,6 +215,8 @@
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %lld to sleep." = "裝置無法連線正在睡眠的電腦。顯示器仍會關閉，合上蓋子仍可能讓%1$lld進入睡眠。";
 "Diagnostics" = "診斷";
 "Directly" = "直接連線";
+"Discard Changes" = "捨棄變更";
+"Discard the changes?" = "要捨棄變更嗎？";
 "Do Not Allow Any More" = "不再允許";
 "Do These Match the %@’s Icons?" = "這些與%1$@的圖示一致嗎？";
 "Do These Match the %lld’s Icons?" = "這些與%1$lld的圖示一致嗎？";
@@ -313,6 +317,7 @@
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$lld。";
 "It is no longer in the list." = "它已不在列表中。";
 "Its Policies" = "它的策略";
+"Its connections then follow the next policy that matches, or go out directly." = "之後其連線遵循下一個符合的策略，或直接發出。";
 "Its policies stay on the %@." = "其中的策略仍保留在%1$@中。";
 "Its policies stay on the %lld." = "其中的策略仍保留在%1$lld中。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "它的設定檔將永久失效。要讓它重新接入，請再次新增並給它新的設定檔。";
@@ -321,6 +326,7 @@
 "Keep %@ Awake" = "保持%1$@喚醒";
 "Keep %lld Awake" = "保持%1$lld喚醒";
 "Keep Both" = "兩個都保留";
+"Keep Editing" = "繼續編輯";
 "Keep Its Policies as My Own" = "保留其策略作為我自己的";
 "Keep Mine" = "保留我的版本";
 "Keep Only on This Device" = "僅保留在此裝置上";
@@ -847,6 +853,7 @@
 "What is in it stays, one level up." = "其中的內容會保留，並上移一級。";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "此裝置上的內容會存入 iCloud 來代替它。你的其他裝置會在下次同步時加入各自的內容。";
 "What to Pause" = "暫停的內容";
+"What you changed here is not saved yet." = "您在此處所做的變更尚未儲存。";
 "When It Is Found" = "找到時";
 "When No Profile Runs" = "沒有方案執行時";
 "When That Router Cannot Be Reached" = "無法連線該路由器時";

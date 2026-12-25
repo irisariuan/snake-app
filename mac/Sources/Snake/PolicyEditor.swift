@@ -383,6 +383,16 @@ struct PolicyEditor: View {
     @State private var choosingApp = false
     @State private var choosingProcess = false
     @State private var choosingFolder = false
+    @State private var leaving = false
+    /// Lines the helper would refuse, of the boxes.
+    @State private var wrongRule: WrongRule?
+    @State private var wrongApp: WrongRule?
+    @State private var wrongSite: WrongRule?
+    /// What the editor opened with. After a refused save that is not saved
+    /// either.
+    private let first: Policy
+    private let refused: Bool
+    @State private var firstProfiles: Set<Int> = []
     @State private var saving = false
     @State private var complaint: String?
     /// Tunnels added here to a policy that shares its whole list.
@@ -403,6 +413,8 @@ struct PolicyEditor: View {
     init(policy: Policy, isNew: Bool, tab: Tab = .rules, refused: Bool = false) {
         _showsRules = State(initialValue: refused)
         self.isNew = isNew
+        first = policy
+        self.refused = refused
         _sites = State(initialValue: policy.sitesText)
         _policy = State(initialValue: policy)
         _apps = State(initialValue: PolicyRules.appsText(of: policy))
@@ -440,6 +452,23 @@ struct PolicyEditor: View {
         return policy != was || rules != PolicyRules.sitesText(of: was) || leak != oldLeak || dnsDraft.shown(leak).missing != nil || sites != was.sitesText
             || inProfiles != opened?.profiles(using: policy.id)
     }
+    /// Something was changed and not saved: closing asks first.
+    private var changed: Bool {
+        refused || policy != first || rules != PolicyRules.sitesText(of: first) || apps != PolicyRules.appsText(of: first) || sites != first.sitesText || leak != oldLeak
+            || dnsDraft.shown(leak).missing != nil || (profilesRead && inProfiles != firstProfiles)
+    }
+
+    private func leave() {
+        if changed { leaving = true } else { dismiss() }
+    }
+
+    /// A line that the helper would refuse stops the save here, where it can
+    /// be put right. A router's unchanged rules are not this editor's matter.
+    private func complaintAboutRules(_ kept: Bool) -> (text: String, tab: Tab)? {
+        if !kept, let text = wrongApp?.complaint(about: apps) ?? wrongRule?.complaint(about: rules) { return (text, .rules) }
+        return wrongSite?.complaint(about: sites).map { ($0, .mitm) }
+    }
+
     private var locked: Bool { policy.from != nil && model.status?.mayEdit(policy) != true }
 
     /// The policy as the level above leaves it: what unset fields come to.
@@ -489,7 +518,7 @@ struct PolicyEditor: View {
             .navigationTitle(isNew ? tr("New Policy") : tr("Edit Policy"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") { leave() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
@@ -498,6 +527,7 @@ struct PolicyEditor: View {
             }
         }
         .frame(minWidth: 660, minHeight: 640)
+        .asksToDiscard(changed, asking: $leaving) { dismiss() }
         .asksToSave($asking, sync: model.sync) { save(saving: $0) }
         .onAppear {
             ruleCounts = model.config.ruleCounts
@@ -513,6 +543,7 @@ struct PolicyEditor: View {
             } else {
                 inProfiles = c.profiles(using: policy.id)
             }
+            firstProfiles = inProfiles
         }
         .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle, .unixExecutable]) { result in
             if case .success(let url) = result {
@@ -604,7 +635,7 @@ struct PolicyEditor: View {
     @ViewBuilder private var siteSections: some View {
         let parsed = lines
         Section {
-            RuleEditor(text: $rules, mode: .sites, apps: apps, label: tr("Rules"), placeholder: "example.com", locked: locked)
+            RuleEditor(text: $rules, mode: .sites, apps: apps, label: tr("Rules"), placeholder: "example.com", locked: locked, wrong: $wrongRule)
             Text(PolicyRules.summary(parsed))
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -650,7 +681,7 @@ struct PolicyEditor: View {
     @ViewBuilder private var appSections: some View {
         let parsed = appLines
         Section {
-            RuleEditor(text: $apps, mode: .apps, label: tr("Apps"), placeholder: "app:/Applications/Safari.app")
+            RuleEditor(text: $apps, mode: .apps, label: tr("Apps"), placeholder: "app:/Applications/Safari.app", wrong: $wrongApp)
             HStack {
                 Text(PolicyRules.summary(parsed))
                     .font(.caption)
@@ -806,7 +837,7 @@ struct PolicyEditor: View {
     private var mitmTab: some View {
         let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return PolicySitesTab(host: model, policy: $policy, sites: $sites, takesNothing: !named, elsewhere: model.computer != nil, draft: { typed }) {
-            RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com")
+            RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com", wrong: $wrongSite)
         } apps: { apps in
             Section {
                 RuleEditor(text: apps, mode: .apps, label: tr("Apps"), placeholder: "app:/Applications/Safari.app")
@@ -842,6 +873,7 @@ struct PolicyEditor: View {
     /// - Parameter saving: the answer about tunnels added here: those to save
     ///   in iCloud. nil: not asked yet.
     private func save(saving: Set<String>? = nil) {
+        complaint = nil
         var p = policy
         p.name = p.name.trimmingCharacters(in: .whitespaces)
         if let problem = PolicyRules.problems(appLines).first {
@@ -853,6 +885,12 @@ struct PolicyEditor: View {
             complaint = tr("Rules, ") + problem
             showsRules = true
             tab = .rules
+            return
+        }
+        if let wrong = complaintAboutRules(p.from != nil && rules == PolicyRules.sitesText(of: policy)) {
+            complaint = wrong.text
+            if wrong.tab == .rules { showsRules = true }
+            tab = wrong.tab
             return
         }
         // Unchanged, a router's rules stay as they are written there.

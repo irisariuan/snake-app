@@ -21,6 +21,7 @@ import SwiftUI
 struct RuleEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.closeEditor) private var closeEditor
     @Binding var text: String
     let mode: RuleCheck.Mode
     /// The Apps box's text, for the Sites box: its lines use the tags.
@@ -31,12 +32,14 @@ struct RuleEditor: View {
     /// the wheel and the clicks past the text view, so a long list of
     /// rules could not be scrolled or copied from.
     var locked = false
+    /// The first line the helper would refuse, for the page around it.
+    var wrong: Binding<WrongRule?>?
     @State private var check = RuleCheck()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            RuleTextViewRepresentable(text: $text, check: $check, mode: mode, apps: apps, label: label, placeholder: placeholder, locked: locked,
-                                      helper: model.helper, filesHere: model.computer == nil, leave: { dismiss() })
+            RuleTextViewRepresentable(text: $text, check: $check, wrong: wrong, mode: mode, apps: apps, label: label, placeholder: placeholder, locked: locked,
+                                      helper: model.helper, filesHere: model.computer == nil, leave: { if let closeEditor { closeEditor() } else { dismiss() } })
                 .frame(minHeight: 140)
             RuleProblems(check: check)
         }
@@ -92,6 +95,7 @@ enum RuleColors {
 struct RuleTextViewRepresentable: NSViewRepresentable {
     @Binding var text: String
     @Binding var check: RuleCheck
+    let wrong: Binding<WrongRule?>?
     let mode: RuleCheck.Mode
     let apps: String?
     let label: String
@@ -256,6 +260,9 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
 
         private func apply(_ result: RuleCheck, to tv: RuleTextView) {
             parent.check = result
+            // Here, not when `check` changes: two texts can have the same one.
+            let refused = WrongRule(result, in: tv.string)
+            if let wrong = parent.wrong, wrong.wrappedValue != refused { wrong.wrappedValue = refused }
             guard let storage = tv.textStorage else { return }
             let ns = tv.string as NSString
             var starts: [Int] = []

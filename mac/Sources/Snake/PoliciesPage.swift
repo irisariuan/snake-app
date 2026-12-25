@@ -11,6 +11,8 @@ struct PoliciesPage: View {
     /// The router whose policies a folder holds.
     @State private var following: RouterLink?
     @State private var making: Policy?
+    /// The policy to delete, while the question about it shows.
+    @State private var deleting: Policy?
     @State private var copying = false
     @State private var path: ShownPath?
     @State private var newFolder = false
@@ -71,6 +73,18 @@ struct PoliciesPage: View {
         .sheet(item: $editingFolder) { draft in SettingsEditor(folder: draft.name, draft: draft.typed) }
         .sheet(item: $following) { FollowSheet(host: model, router: $0) }
         .makesOwn($making, host: model)
+        .confirmationDialog("Delete the policy “\(deleting?.name ?? "")”?",
+                            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                            presenting: deleting) { gone in
+            Button("Delete", role: .destructive) {
+                var c = model.config
+                c.policies.removeAll { $0.id == gone.id }
+                c.groupFolders()
+                model.apply(c)
+            }
+        } message: { _ in
+            Text("Its connections then follow the next policy that matches, or go out directly.")
+        }
         .sheet(isPresented: $copying) { CopySheet() }
         .alert("New Folder", isPresented: $newFolder) {
             TextField("Name", text: $folderName)
@@ -151,6 +165,7 @@ struct PoliciesPage: View {
                     apply: { model.apply($0) },
                     editPolicy: { editing = Draft(policy: $0, isNew: false) },
                     showPath: { path = ShownPath($0) },
+                    deletePolicy: { deleting = $0 },
                     editFolder: { name in
                         if let router = model.config.followedRouter(of: name) { following = router } else { editingFolder = FolderDraft(name: name) }
                     },

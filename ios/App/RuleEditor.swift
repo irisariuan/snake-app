@@ -26,10 +26,12 @@ struct RuleEditor: View {
     let mode: RuleCheck.Mode
     let label: String
     let placeholder: String
+    /// The first line the helper would refuse, for the page around it.
+    var wrong: Binding<WrongRule?>?
     @State private var check = RuleCheck()
 
     var body: some View {
-        RuleTextViewRepresentable(text: $text, check: $check, mode: mode, label: label, placeholder: placeholder,
+        RuleTextViewRepresentable(text: $text, check: $check, wrong: wrong, mode: mode, label: label, placeholder: placeholder,
                                   matchesApps: model.computer != nil || mode == .intercept, helper: model.helper)
             .frame(minHeight: 140)
         RuleProblems(check: check, text: text, matchesApps: model.computer != nil || mode == .intercept)
@@ -125,6 +127,7 @@ enum RuleColors {
 struct RuleTextViewRepresentable: UIViewRepresentable {
     @Binding var text: String
     @Binding var check: RuleCheck
+    let wrong: Binding<WrongRule?>?
     let mode: RuleCheck.Mode
     let label: String
     let placeholder: String
@@ -257,6 +260,9 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
 
         private func apply(_ result: RuleCheck, to tv: RuleTextView) {
             parent.check = result
+            // Here, not when `check` changes: two texts can have the same one.
+            let refused = WrongRule(result, in: tv.text)
+            if let wrong = parent.wrong, wrong.wrappedValue != refused { wrong.wrappedValue = refused }
             let storage = tv.textStorage
             let ns = tv.text as NSString
             // Line starts in UTF-16 units, split on "\n" only, as the core
