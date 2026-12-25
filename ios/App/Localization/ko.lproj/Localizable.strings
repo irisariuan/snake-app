@@ -180,8 +180,7 @@
 "Copy" = "복사";
 "Copy Device Code" = "기기 코드 복사";
 "Copy Invite" = "초대 복사";
-"Copy Rule for %@" = "%1$@의 규칙 복사";
-"Copy Rule for %lld" = "%1$lld의 규칙 복사";
+"Copy Rule" = "규칙 복사";
 "Copy as cURL" = "cURL로 복사";
 "Copy from a Router" = "라우터에서 복사";
 "Could Not Add" = "추가할 수 없음";
@@ -395,6 +394,7 @@
 "New Folder…" = "새로운 폴더…";
 "New List" = "새 목록";
 "New MITM Rule List…" = "새 MITM 규칙 목록…";
+"New Policy…" = "새로운 정책…";
 "New Profile" = "새로운 프로필";
 "New Rule…" = "새 규칙…";
 "Newest first. Choose a message to see all of it." = "최신순입니다. 메시지를 선택하면 전체 내용을 볼 수 있습니다.";
@@ -490,7 +490,6 @@
 "Password" = "암호";
 "Paste a Configuration" = "구성 붙여넣기";
 "Paste a Snakey Invite" = "Snakey 초대 붙여넣기";
-"Paste a copied rule into a policy’s rules." = "복사한 규칙을 정책의 규칙에 붙여넣으십시오.";
 "Path" = "경로";
 "Path of the app’s program on %@" = "%1$@에 있는 앱 프로그램의 경로";
 "Path of the app’s program on %lld" = "%1$lld에 있는 앱 프로그램의 경로";
@@ -732,6 +731,7 @@
 "The policies keep the order of the %@: the first that matches a connection decides." = "정책은 %1$@의 순서를 유지합니다. 연결과 처음으로 일치하는 정책이 결정합니다.";
 "The policies keep the order of the %lld: the first that matches a connection decides." = "정책은 %1$lld의 순서를 유지합니다. 연결과 처음으로 일치하는 정책이 결정합니다.";
 "The policies stay as they were last, and get no more changes from the router." = "정책은 마지막 상태로 유지되며 라우터의 변경 사항을 더 이상 받지 않습니다.";
+"The policy opens with the rule added. Nothing changes until you save it." = "규칙이 추가된 상태로 정책이 열립니다. 저장하기 전에는 아무것도 바뀌지 않습니다.";
 "The policy “%@” asks it. Its rule then gets no answer." = "정책 ‘%1$@’이(가) 이 확장 기능에 묻습니다. 삭제하면 그 규칙은 답을 받지 못합니다.";
 "The policy “%lld” asks it. Its rule then gets no answer." = "정책 ‘%1$lld’이(가) 이 확장 기능에 묻습니다. 삭제하면 그 규칙은 답을 받지 못합니다.";
 "The port and UDP or TCP are written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "포트와 UDP 또는 TCP 여부는 각 기기의 프로필에 기록됩니다. 여기를 변경하면 이전에 전달한 프로필이 작동하지 않습니다. 해당 기기를 제거하고 다시 추가하십시오. 기기가 없을 때만 네트워크를 변경할 수 있습니다.";

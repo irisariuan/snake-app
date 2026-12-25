@@ -939,7 +939,7 @@ struct Notice: Identifiable {
 
 /// What an editor held when its save was refused.
 enum EditDraft {
-    case policy(Policy, isNew: Bool, inProfiles: Set<Int>? = nil)
+    case policy(Policy, isNew: Bool, inProfiles: Set<Int>? = nil, before: Int? = nil)
     /// A folder's settings, under the folder's name before the edit.
     case folder(String, Folder)
     case tunnel(Tunnel)

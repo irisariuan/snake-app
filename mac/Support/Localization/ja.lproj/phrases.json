@@ -62,6 +62,7 @@
 "Add a Profile…": "プロファイルを追加…",
 "Add a WireGuard Device": "WireGuard デバイスを追加",
 "Add an OpenVPN Device": "OpenVPN デバイスを追加",
+"Add {0} to…": "{0}を追加…",
 "Add, change and remove its tunnels": "トンネルの追加、変更、削除",
 "Added Lines": "追加される行",
 "Adding the paired tunnel": "ペアリングしたトンネルの追加",

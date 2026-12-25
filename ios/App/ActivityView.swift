@@ -304,6 +304,8 @@ private struct RecordForm<Requests: View>: View {
     let record: FlowRecord
     let went: String
     @ViewBuilder let requests: Requests
+    /// A policy opened with the rule added.
+    @State private var using: RuleUse?
 
     var body: some View {
         Form {
@@ -345,15 +347,14 @@ private struct RecordForm<Requests: View>: View {
             }
             if !record.rules.isEmpty {
                 Section {
-                    ForEach(record.rules) { rule in
-                        Button("Copy Rule for \(rule.subject)", systemImage: "doc.on.doc") {
-                            UIPasteboard.general.string = rule.text
-                        }
-                    }
+                    UseInPolicy(record: record, config: model.config, profile: model.shownProfile,
+                                intercepts: model.computer == nil && model.status?.knows("mitm_auto") == true) {
+                        UIPasteboard.general.string = $0
+                    } open: { using = $0 }
                 } header: {
                     Text("Use in a Policy")
                 } footer: {
-                    Text("Paste a copied rule into a policy’s rules.")
+                    Text("The policy opens with the rule added. Nothing changes until you save it.")
                 }
             }
             if model.computer == nil {
@@ -372,6 +373,7 @@ private struct RecordForm<Requests: View>: View {
         }
         .textSelection(.enabled)
         .navigationTitle(record.isLookup ? tr("Lookup") : tr("Connection"))
+        .sheet(item: $using) { PolicyEditor(policy: $0.policy, isNew: $0.isNew, before: $0.before, refused: true) }
         .navigationBarTitleDisplayMode(.inline)
     }
 }

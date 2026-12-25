@@ -59,6 +59,7 @@
 "Add a Profile": "프로필 추가",
 "Add a WireGuard Device": "WireGuard 기기 추가",
 "Add an OpenVPN Device": "OpenVPN 기기 추가",
+"Add {0} to…": "{0} 추가할 정책…",
 "Added Lines": "추가되는 줄",
 "Adding the folder “{0}”": "폴더 “{0}” 추가",
 "Adding “{0}”": "“{0}” 추가",

@@ -180,8 +180,7 @@
 "Copy" = "拷貝";
 "Copy Device Code" = "拷貝裝置代碼";
 "Copy Invite" = "拷貝邀請";
-"Copy Rule for %@" = "拷貝%1$@的規則";
-"Copy Rule for %lld" = "拷貝%1$lld的規則";
+"Copy Rule" = "拷貝規則";
 "Copy as cURL" = "拷貝為 cURL";
 "Copy from a Router" = "從路由器拷貝";
 "Could Not Add" = "無法新增";
@@ -395,6 +394,7 @@
 "New Folder…" = "新建資料夾…";
 "New List" = "新建列表";
 "New MITM Rule List…" = "新建 MITM 規則列表…";
+"New Policy…" = "新建策略…";
 "New Profile" = "新建方案";
 "New Rule…" = "新規則…";
 "Newest first. Choose a message to see all of it." = "最新的在最前面。選擇一則訊息可查看其全部內容。";
@@ -490,7 +490,6 @@
 "Password" = "密碼";
 "Paste a Configuration" = "貼上設定";
 "Paste a Snakey Invite" = "貼上 Snakey 邀請";
-"Paste a copied rule into a policy’s rules." = "將拷貝的規則貼上到某個策略的規則裡。";
 "Path" = "路徑";
 "Path of the app’s program on %@" = "%1$@上該 App 程式的路徑";
 "Path of the app’s program on %lld" = "%1$lld上該 App 程式的路徑";
@@ -732,6 +731,7 @@
 "The policies keep the order of the %@: the first that matches a connection decides." = "策略保持%1$@中的順序：第一個符合連線的策略說了算。";
 "The policies keep the order of the %lld: the first that matches a connection decides." = "策略保持%1$lld中的順序：第一個符合連線的策略說了算。";
 "The policies stay as they were last, and get no more changes from the router." = "策略保持最後的狀態，不再接收路由器的更改。";
+"The policy opens with the rule added. Nothing changes until you save it." = "策略會打開，其中已加入規則。儲存前不會有任何改變。";
 "The policy “%@” asks it. Its rule then gets no answer." = "策略「%1$@」會詢問它。刪除後，該策略的規則將得不到回答。";
 "The policy “%lld” asks it. Its rule then gets no answer." = "策略「%1$lld」會詢問它。刪除後，該策略的規則將得不到回答。";
 "The port and UDP or TCP are written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "連接埠以及 UDP 或 TCP 會寫入每個裝置的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些裝置並重新加入。只有在沒有裝置時才能更改網路。";

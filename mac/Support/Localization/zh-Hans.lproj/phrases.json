@@ -62,6 +62,7 @@
 "Add a Profile…": "添加方案…",
 "Add a WireGuard Device": "添加 WireGuard 设备",
 "Add an OpenVPN Device": "添加 OpenVPN 设备",
+"Add {0} to…": "将{0}添加到…",
 "Add, change and remove its tunnels": "添加、更改和移除它的隧道",
 "Added Lines": "新增的行",
 "Adding the paired tunnel": "添加已配对的隧道",
