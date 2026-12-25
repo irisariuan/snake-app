@@ -30,8 +30,9 @@ object DemoRules {
         "header:" to "set, add or delete a header",
         "slow:" to "delay a site or slow it down",
         "fake:" to "answer a site's requests yourself",
+        "rewrite:" to "ask the site for another path",
     )
-    private val command = Regex("^(drop|record|replace|remove|append|header|slow|fake)(\\[[^\\]]*])?:", RegexOption.IGNORE_CASE)
+    private val command = Regex("^(drop|record|replace|remove|append|header|slow|fake|rewrite)(\\[[^\\]]*])?:", RegexOption.IGNORE_CASE)
 
     fun check(body: String): String {
         val q = JSONObject(body)

@@ -365,6 +365,9 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     if (known && knows(model, "mitm_where")) {
         Note(tr("The brackets also limit a line to some requests: param=\"id=1\" to those with this in the address, reqheader=\"X-Test: 1\" to those with this header, and respheader=\"Content-Type: text/html*\" to answers with this header. * is any text."))
     }
+    if (known && knows(model, "mitm_rewrite")) {
+        Note(tr("rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address."))
+    }
     Note(tr("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash."))
 }
 
