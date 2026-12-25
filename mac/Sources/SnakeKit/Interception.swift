@@ -593,10 +593,11 @@ public struct HoldWhat: SettingsWord {
     public static let both = HoldWhat(rawValue: "both")
     public static let allCases = [requests, answers, both]
 
+    /// Beside the others, on a third of an iPhone's width: longer ones are cut off.
     var title: String {
         switch self {
         case .answers: tr("Answers")
-        case .both: tr("Requests and Answers")
+        case .both: tr("Both")
         default: tr("Requests")
         }
     }
