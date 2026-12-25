@@ -7,12 +7,14 @@ import java.net.URLDecoder
 /** /v1/extensions of the demo core: nothing runs, the answers are samples. */
 internal class DemoExtensions {
     /** What was allowed: the second sample has changed since. */
-    private val allowed = hashMapOf("work-hours" to WORK_HOURS, "clean-up" to CLEAN_UP.replace("  if (r.url.includes(\"/ads\")) return \"block\";\n", ""))
+    private val allowed = hashMapOf("work-hours" to WORK_HOURS, "block-list" to BLOCK_LIST, "clean-up" to CLEAN_UP.replace("  if (r.url.includes(\"/ads\")) return \"block\";\n", ""))
+    private var open = setOf("storage", "download list")
+    private var stored = STORED
     private var cleared = false
 
     @Synchronized
     fun call(method: String, path: String, body: JSONObject, saved: List<ExtensionCode>): ApiResult {
-        val parts = path.split('/').filter { it.isNotEmpty() }
+        val parts = path.substringBefore('?').split('/').filter { it.isNotEmpty() }
         val what = parts.lastOrNull().orEmpty()
         val name = URLDecoder.decode(parts.firstOrNull().orEmpty(), "UTF-8").lowercase()
         val code = body.optString("code")
@@ -20,10 +22,19 @@ internal class DemoExtensions {
         when ("$method $what") {
             "POST check" -> return ok(JSONObject().put("info", JSONObject().put("functions", JSONArray(listOf("connection", "request", "answer").filter { "function $it(" in code }))))
             "POST try" -> return ok(trial(body.optJSONObject("record")))
-            "GET lines" -> return ok(JSONObject().put("code", asked?.code.orEmpty()).put("lines", lines(asked?.code.orEmpty(), allowed[name])))
+            "GET lines" -> return ok(JSONObject().put("code", asked?.code.orEmpty()).put("lines", lines(asked?.code.orEmpty(), allowed[name])).also {
+                if (name == "block-list") it.put("wishes", wishes()).put("knows", JSONArray(listOf(ExtensionMark("sites", name).toJson()))).put("say", JSONArray(listOf("the sites you visit")))
+            })
+            "GET storage" -> return ApiResult(200, if (name == "block-list") stored else "[]")
+            "DELETE storage" -> {
+                val area = path.substringAfter("area=")
+                stored = JSONArray(JSONObject("{\"l\":$stored}").objects("l").map { if (it.optString("area") == area) JSONObject().put("area", area).put("name", it.optString("name")) else it }).toString()
+                return ApiResult(200, stored)
+            }
             "POST allow" -> {
                 if (asked?.code != code) return ApiResult(409, JSONObject().put("error", "the code of the extension changed meanwhile: look at it again").toString())
                 allowed[name] = code
+                if (name == "block-list") open = body.strings("open").toSet()
             }
             "DELETE allow" -> allowed.remove(name)
             "GET log" -> return ApiResult(200, if (cleared || name != "work-hours") "[]" else """[{"time":"2026-12-12T09:40:08Z","text":"It is 10 o\u2019clock."}]""")
@@ -31,9 +42,14 @@ internal class DemoExtensions {
         }
         return ApiResult(200, JSONArray(saved.map { x ->
             val was = allowed[x.name.lowercase()]
-            JSONObject().put("name", x.name).put("allowed", was == x.code).put("code", x.code).also { if (was != null && was != x.code) it.put("before", was) }
+            JSONObject().put("name", x.name).put("allowed", was == x.code).put("code", x.code).also {
+                if (was != null && was != x.code) it.put("before", was)
+                if (x.name == "block-list") it.put("wishes", wishes())
+            }
         }).toString())
     }
+
+    private fun wishes() = JSONArray(WISHES.map { (door, kind, text) -> JSONObject().put("door", door).put("kind", kind).put("text", text).put("open", door in open) })
 
     private fun ok(o: JSONObject) = ApiResult(200, o.toString())
 
@@ -80,6 +96,30 @@ internal class DemoExtensions {
             }
 
         """.trimIndent()
-        val SAMPLES: String = JSONArray(listOf(ExtensionCode("work-hours", WORK_HOURS), ExtensionCode("clean-up", CLEAN_UP)).map { it.toJson() }).toString()
+        private val BLOCK_LIST = """
+            // Rule: extension:block-list
+            // @storage
+            // @shared seen
+            // @download list https://lists.example/block.txt every 6h
+            // @network api.example.com
+            // @network !private.example.com
+            function downloaded(d) { storage.set("list", d.body); }
+            function connection(c) {
+              return c.names.some(n => (storage.get("list") ?? "").split("\n").includes(n));
+            }
+
+        """.trimIndent()
+
+        /** What it asks for: door, kind and text. */
+        private val WISHES = listOf(
+            Triple("storage", "storage", "Keep its own values on this device"),
+            Triple("shared seen", "shared", "Read and write the shared storage “seen” on this device"),
+            Triple("download list", "download", "Have Snake fetch https://lists.example/block.txt every 6 hours"),
+            Triple("network api.example.com", "network", "Send anything it knows to api.example.com and everything below it"),
+            Triple("network !private.example.com", "except", "Never to private.example.com and everything below it"),
+        )
+        private const val STORED = """[{"area":"own","size":2300,"count":2,"values":[{"name":"list","value":"ads.example\ntracker.example","cut":true},{"name":"read","value":"2026-12-24"}]},
+            {"area":"shared","name":"seen","size":40,"count":1,"values":[{"name":"last","value":"news.example"}],"holds":["the sites you visit"]}]"""
+        val SAMPLES: String = JSONArray(listOf(ExtensionCode("work-hours", WORK_HOURS), ExtensionCode("clean-up", CLEAN_UP), ExtensionCode("block-list", BLOCK_LIST)).map { it.toJson() }).toString()
     }
 }

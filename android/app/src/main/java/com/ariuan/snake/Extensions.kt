@@ -1,5 +1,6 @@
 package com.ariuan.snake
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.text.Normalizer
 import java.time.Instant
@@ -106,11 +107,67 @@ data class ExtensionInfo(
     val changed: Boolean = false,
     /** Why its last answer is missing. */
     val problem: String = "",
+    /** What it asks for beyond its answers. */
+    val wishes: List<ExtensionWish> = emptyList(),
+    /** It could know more than the person was told: it reaches no site and changes no page until it is allowed again. */
+    val closed: Boolean = false,
 ) {
+    val hasSwitches: Boolean get() = wishes.any { it.hasSwitch }
+    val hasStorage: Boolean get() = wishes.any { it.kind == "storage" || it.kind == "shared" }
+
     companion object {
-        fun from(o: JSONObject) = ExtensionInfo(o.optString("name"), o.optBoolean("allowed"), o.has("paused") && !o.isNull("paused"), o.optString("code"), o.has("before") && !o.isNull("before"), o.optString("problem"))
+        fun from(o: JSONObject) = ExtensionInfo(o.optString("name"), o.optBoolean("allowed"), o.has("paused") && !o.isNull("paused"), o.optString("code"), o.has("before") && !o.isNull("before"), o.optString("problem"),
+            o.objects("wishes").map(ExtensionWish::from), o.optBoolean("closed"))
 
         fun list(text: String): List<ExtensionInfo> = JSONObject("{\"l\":$text}").objects("l").map(::from)
+    }
+}
+
+/** Something that the code asks for at its top. door: what its switch is called for the core; text: in the core's words. */
+data class ExtensionWish(val door: String, val kind: String, val text: String, val open: Boolean = false) {
+    /** Not a site that the network leaves out: that counts in any case. */
+    val hasSwitch: Boolean get() = kind != "except"
+
+    companion object {
+        fun from(o: JSONObject) = ExtensionWish(o.optString("door"), o.optString("kind"), o.optString("text"), o.optBoolean("open"))
+    }
+}
+
+/** Something that an extension can know. The app hands it back as it came. */
+data class ExtensionMark(val what: String, val from: String) {
+    fun toJson(): JSONObject = JSONObject().put("what", what).put("from", from)
+}
+
+/** What the person allows beside the code: the doors that are open, and what they were told that it could know. */
+data class ExtensionGrant(val open: List<String> = emptyList(), val told: List<ExtensionMark> = emptyList())
+
+/** What is stored under one name, for the person to look at. name: of a shared one. */
+data class ExtensionStorage(
+    val area: String,
+    val name: String = "",
+    val size: Int = 0,
+    val count: Int = 0,
+    /** The first ones, long ones cut. */
+    val values: List<Value> = emptyList(),
+    /** What may be in it of what extensions were told, in the core's words. */
+    val holds: List<String> = emptyList(),
+) {
+    data class Value(val name: String, val value: String, val cut: Boolean = false)
+
+    fun emptied() = ExtensionStorage(area, name)
+
+    val title: String get() = if (name.isEmpty()) tr("Its own storage") else tr("Shared storage \u201c{0}\u201d", name.controlsShown())
+
+    val detail: String
+        get() = if (count == 0) tr("Nothing in it") else (if (count == 1) tr("1 value") else tr("{0} values", count)) + " · ${(size + 1023) / 1024} KB"
+
+    companion object {
+        fun list(text: String): List<ExtensionStorage> = JSONObject("{\"l\":$text}").objects("l").map { o ->
+            ExtensionStorage(
+                o.optString("area"), o.optString("name"), o.optInt("size"), o.optInt("count"),
+                o.objects("values").map { Value(it.optString("name"), it.optString("value"), it.optBoolean("cut")) }, o.strings("holds"),
+            )
+        }
     }
 }
 
@@ -140,12 +197,39 @@ data class ShownLine(val kind: String = "", val number: Int = 0, val text: Strin
 }
 
 /** The code for the person who may allow it. code is what to allow. */
-data class ShownCode(val code: String, val lines: List<ShownLine>) {
+data class ShownCode(
+    val code: String,
+    val lines: List<ShownLine>,
+    val wishes: List<ExtensionWish> = emptyList(),
+    /**
+     * What it could come to know with all of them on, for the grant, and in
+     * words. Only of one that could pass it on: to the sites of its network,
+     * or, with pages, to those whose pages it changes.
+     */
+    val knows: List<ExtensionMark> = emptyList(),
+    val say: List<String> = emptyList(),
+    val pages: Boolean = false,
+) {
+    val hasSwitches: Boolean get() = wishes.any { it.hasSwitch }
+
+    /** The words above say. */
+    val warning: String
+        get() = when {
+            wishes.none { it.kind == "network" } -> tr("With all of it on, it could know this, and send it to the sites whose pages it changes:")
+            pages -> tr("With all of it on, it could know this, and send it to the sites named above or to those whose pages it changes:")
+            else -> tr("With all of it on, it could know this, and send it to the sites named above:")
+        }
+
     val changed: Boolean = lines.any { it.kind.isNotEmpty() }
     val odd: Boolean = lines.any { it.odd }
 
     companion object {
-        fun parse(text: String): ShownCode = JSONObject(text).let { o -> ShownCode(o.optString("code"), o.objects("lines").map(ShownLine::from)) }
+        fun parse(text: String): ShownCode = JSONObject(text).let { o ->
+            ShownCode(
+                o.optString("code"), o.objects("lines").map(ShownLine::from), o.objects("wishes").map(ExtensionWish::from),
+                o.objects("knows").map { ExtensionMark(it.optString("what"), it.optString("from")) }, o.strings("say"), o.optBoolean("pages"),
+            )
+        }
     }
 }
 
@@ -320,14 +404,21 @@ class ExtensionWork(private val call: suspend (method: String, path: String, bod
     suspend fun code(name: String): ShownCode = parsed(ShownCode::parse) { call("GET", place(name) + "/lines", null) }
 
     /** Lets it run with this code, or not any more (null). Shown at once; answers why it was refused, and it is then as before. */
-    suspend fun allow(name: String, code: String?): String? {
+    suspend fun allow(name: String, code: String?, grant: ExtensionGrant = ExtensionGrant()): String? {
         val was = list.value
         turn++
         waiting++
-        list.value = was.map { if (ExtensionCode.key(it.name) == ExtensionCode.key(name)) it.copy(allowed = code != null, changed = code == null && it.changed) else it }
+        list.value = was.map { x ->
+            when {
+                ExtensionCode.key(x.name) != ExtensionCode.key(name) -> x
+                code == null -> x.copy(allowed = false, closed = false)
+                else -> x.copy(allowed = true, changed = false, closed = false, wishes = x.wishes.map { it.copy(open = it.door in grant.open) })
+            }
+        }
+        val body = JSONObject().put("code", code).put("open", JSONArray(grant.open)).put("told", JSONArray(grant.told.map { it.toJson() }))
         val got = try {
             outcomeOf {
-                parsed(ExtensionInfo::list) { if (code != null) call("POST", place(name) + "/allow", JSONObject().put("code", code)) else call("DELETE", place(name) + "/allow", null) }
+                parsed(ExtensionInfo::list) { if (code != null) call("POST", place(name) + "/allow", body) else call("DELETE", place(name) + "/allow", null) }
             }
         } finally {
             waiting--
@@ -336,6 +427,12 @@ class ExtensionWork(private val call: suspend (method: String, path: String, bod
         if (waiting == 0) list.value = got.getOrDefault(was)
         return got.exceptionOrNull()?.reason
     }
+
+    suspend fun storage(name: String): List<ExtensionStorage> = parsed(ExtensionStorage::list) { call("GET", place(name) + "/storage", null) }
+
+    /** Deletes all that is in one of them. */
+    suspend fun empty(name: String, area: String): List<ExtensionStorage> =
+        parsed(ExtensionStorage::list) { call("DELETE", place(name) + "/storage?area=" + pathPart(area), null) }
 
     suspend fun log(name: String): List<ExtensionLogLine> = parsed(ExtensionLogLine::list) { call("GET", place(name) + "/log", null) }
 

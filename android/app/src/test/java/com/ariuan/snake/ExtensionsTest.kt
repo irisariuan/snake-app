@@ -134,4 +134,45 @@ class ExtensionsTest {
         val s = Status.parse(JSONObject().put("version", "1").put("extensions", JSONArray().put(JSONObject().put("name", "a").put("allowed", true).put("paused", "2026-12-24T10:00:00Z"))).toString())
         assertTrue(s.extensionPaused && "extension" in s.summary(routing = true).text)
     }
+
+    @Test
+    fun `switches what it asks for and empties storages`() = runBlocking {
+        val calls = ArrayList<String>()
+        val open = """[{"name":"a","allowed":true,"code":"x","closed":true,"wishes":[{"door":"storage","kind":"storage","text":"t"},{"door":"network b.c","kind":"network","text":"u"},{"door":"network !d.b.c","kind":"except","text":"v"}]}]"""
+        val work = ExtensionWork { method, path, body ->
+            calls += "$method $path ${body ?: ""}"
+            when {
+                path.contains("/storage") -> """[{"area":"own","size":1025,"count":2,"values":[{"name":"n","value":"v","cut":true}],"holds":["h"]},{"area":"shared ads","name":"ads","size":0,"count":0,"values":[]}]"""
+                method == "POST" -> throw Exception("no")
+                else -> open
+            }
+        }
+        work.read()
+        val info = work.list.value[0]
+        assertTrue(info.closed && info.hasSwitches && info.hasStorage && info.wishes.count { it.hasSwitch } == 2)
+        val change = async { work.allow("a", "x", ExtensionGrant(listOf("storage"), listOf(ExtensionMark("sites", "a")))) }
+        assertEquals("No.", change.await())
+        assertEquals(listOf(info), work.list.value)
+        val sent = JSONObject(calls.last().substringAfter("/allow "))
+        assertEquals(listOf("storage"), sent.strings("open"))
+        assertEquals("sites", sent.objects("told")[0].getString("what"))
+
+        val all = work.storage("a")
+        assertEquals(listOf("Its own storage", "Shared storage \u201cads\u201d"), all.map { it.title })
+        assertEquals(listOf("2 values \u00b7 2 KB", "Nothing in it"), all.map { it.detail })
+        assertTrue(all[0].values[0].cut && all[0].holds == listOf("h") && all[0].emptied().values.isEmpty())
+        work.empty("a", "shared ads")
+        assertEquals("DELETE /a/storage?area=shared%20ads", calls.last().trim())
+    }
+
+    @Test
+    fun `says what could go out`() {
+        fun code(wish: String, pages: Boolean) =
+            ShownCode.parse("""{"code":"x","lines":[],"wishes":[{"door":"d","kind":"$wish","text":"t"}],"knows":[{"what":"contents","from":"b"}],"say":["s"],"pages":$pages}""")
+        assertTrue(code("network", false).warning.endsWith("the sites named above:"))
+        assertTrue(code("network", true).warning.contains("or to those whose pages"))
+        assertTrue(code("from", true).warning.contains("whose pages it changes"))
+        assertEquals(ExtensionMark("contents", "b"), code("from", true).knows[0])
+        assertFalse(ShownCode.parse("""{"code":"x","lines":null}""").hasSwitches)
+    }
 }

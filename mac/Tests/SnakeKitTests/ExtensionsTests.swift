@@ -104,7 +104,7 @@ import Testing
     @Test @MainActor func allowsAtOnceAndTakesItBack() async throws {
         let demo = DemoHelper(), state = ExtensionsState()
         await state.read(demo)
-        #expect(state.list.map(\.allowed) == [true, false] && state.list[1].before != nil)
+        #expect(state.list.map(\.allowed) == [true, false, true] && state.list[1].before != nil)
         let shown = try await demo.shownCode("clean-up")
         #expect(shown.changed && shown.lines.filter { $0.kind != nil }.count == 1)
         // Code that is not the saved one is refused.
@@ -114,5 +114,32 @@ import Testing
         #expect(ok == nil && state.info("clean-up")?.allowed == true && state.info("clean-up")?.before == nil)
         let stopped = await state.allow("work-hours", code: nil, demo)
         #expect(stopped == nil && state.info("work-hours")?.allowed == false)
+    }
+
+    @Test @MainActor func switchesWhatItAsksFor() async throws {
+        let demo = DemoHelper(), state = ExtensionsState()
+        await state.read(demo)
+        #expect(state.info("block-list")?.hasStorage == true && state.info("work-hours")?.hasStorage == false)
+        let shown = try await demo.shownCode("block-list")
+        #expect(shown.hasSwitches && shown.wishes.filter { !$0.hasSwitch }.count == 1 && shown.warning.contains("named above:"))
+        var grant = ExtensionGrant()
+        (grant.open, grant.told) = (["storage"], shown.knows)
+        let ok = await state.allow("block-list", code: shown.code, grant: grant, demo)
+        #expect(ok == nil && state.info("block-list")?.wishes.filter { $0.open == true }.map(\.door) == ["storage"])
+
+        let all = try await demo.extensionStorage("block-list")
+        #expect(all.map(\.title) == ["Its own storage", "Shared storage “seen”"] && all[0].detail == "2 values · 3 KB" && all[1].detail == "1 value · 1 KB")
+        let now = try await demo.emptyExtensionStorage("block-list", area: "own")
+        #expect(now[0].detail == "Nothing in it" && now[1] == all[1])
+    }
+
+    @Test func readsWhatTheHelperSays() throws {
+        let i = try GoTime.decoder().decode([ExtensionInfo].self, from: Data(#"""
+            [{"name":"a","allowed":true,"code":"","closed":true,"wishes":[{"door":"network a.example","kind":"network","sites":"a.example","text":"Send anything it knows to a.example only"}]},
+             {"name":"b","allowed":true,"code":""}]
+            """#.utf8))
+        #expect(i[0].closed == true && i[0].wishes[0].open == nil && i[1].wishes.isEmpty)
+        let c = try GoTime.decoder().decode(ShownCode.self, from: Data(#"{"code":"","lines":[],"wishes":[{"door":"to b","kind":"to","text":"x"}],"knows":[{"what":"contents","from":"a"}],"say":["x"],"pages":true}"#.utf8))
+        #expect(c.knows == [ExtensionMark(what: "contents", from: "a")] && c.warning.contains("whose pages it changes"))
     }
 }
