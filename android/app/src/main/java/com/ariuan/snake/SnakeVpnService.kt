@@ -130,14 +130,15 @@ class SnakeVpnService : VpnService() {
         // Between onAvailable and onLinkPropertiesChanged, and whenever it
         // changes: nothing large is downloaded where data costs. The core
         // hears that before it moves to the network, and that data is free
-        // only afterwards. Android
+        // only afterwards. Mobile data
+        // counts in any case, as the apps say so; for the rest, Android's
         // docs: "to query whether a network costs money to the user, do not
         // look at the transport, but instead look at the absence or presence
         // of NET_CAPABILITY_NOT_METERED".
         // https://developer.android.com/reference/android/net/NetworkCapabilities
         override fun onCapabilitiesChanged(n: Network, c: NetworkCapabilities) {
             synchronized(networksLock) { if (n != network) return }
-            metered = !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            metered = !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) || c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
             if (metered || !moved) tellMetered()
         }
 
