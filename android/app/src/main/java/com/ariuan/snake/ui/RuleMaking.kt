@@ -247,7 +247,10 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
                 SectionTitle(tr("Answer"))
                 val from = made.fake?.let(::answered)
                 from?.let { f -> Note(listOf(f.status.toString(), f.type).filter { it.isNotEmpty() }.joinToString(" \u00b7 ").controlsShown()) }
-                OutlinedButton(enabled = from != null, onClick = { editing = from?.let { FakeForm.of(it) } }) { Text(tr("Edit the answer\u2026")) }
+                OutlinedButton(enabled = from != null, onClick = {
+                    model.drafts.remove("fake.first") // of one that a rotation closed
+                    editing = from?.let { FakeForm.of(it) }
+                }) { Text(tr("Edit the answer\u2026")) }
             }
 
             SectionTitle(tr("Save in"))

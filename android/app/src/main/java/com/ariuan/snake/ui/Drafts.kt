@@ -74,11 +74,12 @@ fun <T> rememberDraft(drafts: Drafts, name: String, init: () -> T): MutableState
 /**
  * What Back does in an editor: leave, after a question when something was
  * typed since it opened and is not saved. name is the editor's in drafts;
- * typed gives the values that its Save would use.
+ * typed gives the values that its Save would use; first the ones to compare
+ * with, when it opens with something typed already.
  */
 @Composable
-internal fun leaving(drafts: Drafts, name: String, typed: () -> List<Any?>, leave: () -> Unit): () -> Unit {
-    val first = rememberDraft(drafts, "$name.first") { typed() }
+internal fun leaving(drafts: Drafts, name: String, typed: () -> List<Any?>, leave: () -> Unit, first: List<Any?>? = null): () -> Unit {
+    val before = rememberDraft(drafts, "$name.first") { first ?: typed() }
     var asking by rememberSaveable { mutableStateOf(false) }
     if (asking) {
         AlertDialog(
@@ -94,7 +95,7 @@ internal fun leaving(drafts: Drafts, name: String, typed: () -> List<Any?>, leav
             dismissButton = { TextButton(onClick = { asking = false }) { Text(tr("Keep Editing")) } },
         )
     }
-    return { if (typed() == first.value) leave() else asking = true }
+    return { if (typed() == before.value) leave() else asking = true }
 }
 
 /** A set of strings (package names, choices) for rememberSaveable. */
