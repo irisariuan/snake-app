@@ -25,6 +25,7 @@ struct SettingsView: View {
                     Text("Alone").tag(Mode.isolated)
                     Text("With My Router").tag(Mode.connected)
                 }
+                .roomForLargeText()
                 .disabled(model.status == nil)
                 // Alone too, a policy may go through a saved router and a
                 // profile may be linked to one.
@@ -478,6 +479,7 @@ struct RouterView: View {
                         Text("Alone").tag(Mode.isolated)
                         Text("With My Router").tag(Mode.connected)
                     }
+                    .roomForLargeText()
                 } footer: {
                     Text("Alone: \(model.here) uses its own tunnels everywhere. With my router: at home the router carries the traffic and \(model.here) tells it which policy each connection follows; elsewhere it uses its own tunnels.")
                 }
@@ -702,4 +704,18 @@ final class BackgroundTime {
         UIApplication.shared.endBackgroundTask(id)
         id = .invalid
     }
+}
+
+/// With the largest text sizes a picker's choices get a row each: beside
+/// its name the chosen one was cut off.
+private struct RoomForLargeText: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var size
+
+    func body(content: Content) -> some View {
+        if size.isAccessibilitySize { content.pickerStyle(.inline) } else { content }
+    }
+}
+
+extension View {
+    fileprivate func roomForLargeText() -> some View { modifier(RoomForLargeText()) }
 }

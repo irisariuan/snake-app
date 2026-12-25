@@ -245,7 +245,7 @@ struct TunnelRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            Toggle("On", isOn: Binding(
+            Toggle(tunnel.label, isOn: Binding(
                 get: { tunnel.enabled },
                 set: { on in
                     var c = model.config
