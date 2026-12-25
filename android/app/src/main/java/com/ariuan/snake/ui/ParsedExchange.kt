@@ -248,7 +248,7 @@ private fun LazyListScope.note(body: ParsedExchange.Body, whole: Exchange.Whole?
         all && body.kind == ParsedExchange.LEFT_OUT -> tr("This is not a text or picture that can be shown. Save it to open it with another app.")
         whole != null && body.kind == ParsedExchange.LEFT_OUT -> tr("Only the start is kept, and it cannot be shown. Save it to open it with another app.")
         all && body.cut -> tr("Only the start is shown. Save it to see all of it.")
-        body.kind == ParsedExchange.LEFT_OUT -> tr("Not kept. Snake keeps only texts, and a few pictures that are not too large.")
+        body.kind == ParsedExchange.LEFT_OUT -> tr("Not kept. Snake keeps only texts, Protobuf, and a few pictures that are not too large.")
         body.cut -> tr("Only the start is kept.")
         else -> return
     }

@@ -172,7 +172,7 @@ public struct ExtensionTrial: Codable, Equatable, Sendable {
     public var bodyNote: String? {
         switch bodyState {
         case "cut": tr("Only the start of the body was kept, so it was tried with that.")
-        case "missing": tr("The body was not kept, so it was tried without one.")
+        case "missing": tr("The body is not text, or was not kept, so it was tried without one.")
         case "other": tr("The body is not text. An extension does not get it.")
         case "long": tr("The body is too long. An extension does not get it.")
         default: nil
