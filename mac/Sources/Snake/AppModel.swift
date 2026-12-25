@@ -124,6 +124,8 @@ final class AppModel {
 
     let helper: any HelperAPI
     let demo: Bool
+    /// Looks for new versions of MITM rule lists.
+    @ObservationIgnored let mitmChecks = MITMListChecks()
 
     /// The policies through iCloud. nil: this build cannot, or this is
     /// another computer's model.
@@ -201,7 +203,7 @@ final class AppModel {
             settings: .init(
                 ready: { [weak self] in
                     guard let s = self?.status else { return .notYet }
-                    return s.knows("missing") && s.knows("policy_mitm") && s.knows("extensions") && s.knows("policy_content") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+                    return s.knows("missing") && s.knows("policy_mitm") && s.knows("extensions") && s.knows("policy_content") && s.knows("mitm_lists") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
                 },
                 read: { [saves] in try await saves.settled() },
                 change: { [weak self, saves] in
@@ -249,6 +251,7 @@ final class AppModel {
             // Not over the failure of a newer round.
             if statusLine.isNewestReading(mark) { problem = nil }
             leaveGlance()
+            if !demo { mitmChecks.lookIfDue(self) }
         } catch {
             if !demo, case HelperError.notRunning = error { ProblemNotifier.shared?.look(at: nil) }
             // A reading that failed is as old as one that came back: it
@@ -1130,11 +1133,12 @@ enum EditDraft {
     case profile(Profile, isNew: Bool)
     case server(ServerSettings)
     case list(RuleListDraft)
+    case mitmList(MITMListDraft)
     case `extension`(ExtensionDraft)
 
     var page: Page {
         switch self {
-        case .list: return .lists
+        case .list, .mitmList: return .lists
         case .extension: return .extensions
         case .policy, .settings: return .policies
         case .tunnel: return .tunnels
@@ -1159,6 +1163,9 @@ extension AppModel: FollowHost {
         var c = config
         edit(&c)
         apply(c, what: what)
+    }
+    func save(_ new: ClientConfig, mitmList draft: MITMListDraft, base: ClientConfig?) {
+        apply(new, what: tr("Saving the rule list “\(draft.list.name)”"), draft: .mitmList(draft), base: base)
     }
     func followRefused(_ why: String) { tell(why) }
 }

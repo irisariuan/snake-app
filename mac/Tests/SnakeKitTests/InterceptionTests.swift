@@ -26,7 +26,7 @@ import Testing
         c.intercepts.domains = []
         c.intercepts.rules = []
         #expect(c.mitm == nil)
-        #expect(try !String(decoding: JSONEncoder().encode(c), as: UTF8.self).contains("mitm"))
+        #expect(try !String(decoding: JSONEncoder().encode(c), as: UTF8.self).contains("\"mitm\":"))
     }
 
     @Test func keptBodies() throws {

@@ -32,6 +32,7 @@
 "A lookup of a name a policy covers goes through that policy's tunnel. %lldLookups no policy takes go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "정책이 적용되는 이름의 조회는 해당 정책의 터널을 통과합니다. %1$lld저장된 라우터가 트래픽을 처리하는 경우를 제외하고 어떤 정책에도 해당하지 않는 조회가 여기에서 선택한 경로로 나갑니다. 해당 터널이 응답할 수 없으면 직접 나갑니다.";
 "A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %@ to it; swipe to forget it." = "이 라우터 중 하나가 있는 네트워크는 집으로 취급됩니다. 라우터를 열어 이름을 지정하고 %1$@에서 가는 터널을 선택하십시오. 쓸어넘기면 지웁니다.";
 "A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %lld to it; swipe to forget it." = "이 라우터 중 하나가 있는 네트워크는 집으로 취급됩니다. 라우터를 열어 이름을 지정하고 %1$lld에서 가는 터널을 선택하십시오. 쓸어넘기면 지웁니다.";
+"A new version waits for your yes on the Rule Lists page." = "새 버전이 규칙 목록 페이지에서 허용을 기다리고 있습니다.";
 "A policy sends chosen sites or addresses through your tunnels, via one of your routers, directly, or blocks them. Everything else goes out directly." = "정책은 선택한 사이트나 주소를 내 터널로, 내 라우터를 경유하여, 또는 직접 보내거나 차단합니다. 나머지는 모두 직접 나갑니다.";
 "A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the Default page." = "정책 자체 설정이 폴더보다, 안쪽 폴더가 바깥 폴더보다, 폴더가 “기본값” 페이지보다 우선합니다.";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "라우터는 하나의 프로필에만 연결됩니다. 여기에 연결하면 다른 프로필과의 연결이 해제됩니다.";
@@ -53,6 +54,7 @@
 "Add a Device" = "기기 추가";
 "Add a Device by Code" = "코드로 기기 추가";
 "Add a List from the Web" = "웹에서 목록 추가";
+"Add a MITM Rule List from the Web…" = "웹에서 MITM 규칙 목록 추가…";
 "Add from the Web" = "웹에서 추가";
 "Address" = "주소";
 "Address for Devices" = "기기용 주소";
@@ -298,6 +300,7 @@
 "Keep %lld Awake" = "%1$lld 잠자기 방지";
 "Keep Both" = "둘 다 유지";
 "Keep Its Policies as My Own" = "정책을 내 것으로 유지";
+"Keep Mine" = "지금 버전 유지";
 "Keep Only on This Device" = "이 기기에만 유지";
 "Keep Snake On" = "Snake를 켜진 상태로 유지";
 "Keep in iCloud" = "iCloud에 유지";
@@ -332,6 +335,7 @@
 "Look up a name in DNS, and read what Snake did lately." = "DNS에서 이름을 조회하고 Snake가 최근에 한 일을 봅니다.";
 "Looking on this network…" = "이 네트워크에서 찾는 중…";
 "MITM" = "MITM";
+"MITM Rule Lists" = "MITM 규칙 목록";
 "Made Your Own" = "내 것으로 만든 정책";
 "Make It Your Own…" = "내 것으로 만들기…";
 "Make a New Certificate" = "새 인증서 만들기";
@@ -365,6 +369,7 @@
 "New Folder" = "새로운 폴더";
 "New Folder…" = "새로운 폴더…";
 "New List" = "새 목록";
+"New MITM Rule List…" = "새 MITM 규칙 목록…";
 "New Profile" = "새로운 프로필";
 "New requests to these sites wait until you send, change or stop them." = "이 사이트로 가는 새 요청은 보내거나 변경하거나 중지할 때까지 기다립니다.";
 "Newest first. Choose a message to see all of it." = "최신순입니다. 메시지를 선택하면 전체 내용을 볼 수 있습니다.";
@@ -422,7 +427,9 @@
 "One per line, as Name: value. Snake adds the site and the length of the body." = "한 줄에 하나씩 Name: value 형식으로 씁니다. 사이트와 본문 길이는 Snake가 추가합니다.";
 "One per line, as in X-Test: 1." = "한 줄에 하나씩 씁니다(예: X-Test: 1).";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
+"One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "정책의 MITM 탭과 마찬가지로 한 줄에 규칙 하나입니다. !name은 이 목록을 쓰는 모든 정책에서 그 사이트를 건드리지 않게 합니다. 웹에서 가져온 목록은 저장하기 전에 읽어 보십시오. 그 규칙이 Snake가 어느 사이트의 암호화된 트래픽을 읽고 바꿀 수 있는지를 정합니다.";
 "Only on This Device" = "이 기기에만 있음";
+"Only the order of the rules is different." = "규칙의 순서만 다릅니다.";
 "Open All Listed Sites" = "목록의 모든 사이트 열기";
 "Open Settings…" = "설정 열기…";
 "Open Sites That Apps Hide (Experimental)" = "앱이 숨기는 사이트 열기(실험적)";
@@ -512,6 +519,7 @@
 "Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "정책이 실행 중인 프로필에서 켜져 있고, Snake가 켜져 있으며 일시 정지되지 않았는지를 반환합니다. 켜져 있다고 연결된 것은 아닙니다. 터널이 끊겨 있을 수 있습니다.";
 "Returns whether a tunnel is connected now." = "터널이 지금 연결되어 있는지를 반환합니다.";
 "Reverse DNS Name" = "역방향 DNS 이름";
+"Review…" = "검토…";
 "Room at the Meeting Point" = "만남 지점의 방";
 "Route All Traffic" = "모든 트래픽 라우팅";
 "Router" = "라우터";
@@ -527,6 +535,7 @@
 "Rule Lists" = "규칙 목록";
 "Rules" = "규칙";
 "Rules Not Applied" = "적용되지 않은 규칙";
+"Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so." = "여러 정책이 함께 쓸 수 있는 MITM 탭용 규칙입니다. 사용할 목록은 해당 탭에서 고르십시오. 웹 주소가 있는 목록은 이 앱이 열려 있는 동안 하루에 한 번쯤 확인합니다. 새 버전은 허용하기 전까지 사용되지 않습니다.";
 "Running" = "실행 중";
 "Running Now" = "지금 실행 중";
 "Runs on These Routers' Networks" = "이 라우터의 네트워크에서 실행";
@@ -567,6 +576,7 @@
 "Show Path" = "경로 보기";
 "Show QR Code" = "QR 코드 보기";
 "Show the Connection" = "연결 보기";
+"Show the Rules" = "규칙 보기";
 "Sign-In" = "로그인";
 "Since Snake Was Switched On" = "Snake를 켠 이후";
 "Site" = "사이트";
@@ -601,6 +611,7 @@
 "Snake makes a new key for %lld. The key stays there; the %@ gets only its public part, once the icons are right." = "Snake가 %1$lld의 새 키를 만듭니다. 키는 그곳에 남습니다. 아이콘이 맞으면 %2$@에는 공개 부분만 전달됩니다.";
 "Snake makes a new key for %lld. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake가 %1$lld의 새 키를 만듭니다. 키는 그곳에 남습니다. 아이콘이 맞으면 %2$lld에는 공개 부분만 전달됩니다.";
 "Snake makes a new key for %lld. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake가 %1$lld의 새 키를 만듭니다. 키는 그곳에 남습니다. 서버 소유자는 기기 코드만 받으며, 다음 단계에 표시됩니다.";
+"Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "선택하기 전까지 Snake는 지금 있는 버전을 사용합니다. 이 규칙은 Snake가 어느 사이트의 암호화된 트래픽을 읽고 바꿀 수 있는지를 정합니다.";
 "Snakey Invite" = "Snakey 초대";
 "Snakey Protocols" = "Snakey 프로토콜";
 "Snakey Server" = "Snakey 서버";
@@ -642,6 +653,7 @@
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "정책을 실행하는 Snake가 오래되었습니다. 이 항목을 켜도 사설 네트워크는 터널 밖에 있고 저장된 규칙도 계속 적용됩니다. 바꾸려면 업데이트하십시오.";
 "The Top One" = "맨 위 터널";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 파일, 또는 AdBlock·hosts·dnsmasq 형식 차단 목록의 주소입니다.";
+"The address of a text with one MITM rule per line. You see the rules before they are saved." = "한 줄에 MITM 규칙이 하나씩 있는 텍스트의 주소입니다. 저장하기 전에 규칙을 볼 수 있습니다.";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "해당 네트워크에서의 기기 주소이며, 기기의 네트워크 설정에 표시됩니다. 이후 규칙과 활동 페이지에서 이 이름을 사용합니다.";
 "The answer has more than this." = "응답에는 이보다 더 많은 내용이 있습니다.";
 "The code" = "코드";
@@ -747,6 +759,7 @@
 "Upgrade Connections to ECH" = "연결을 ECH로 업그레이드";
 "Use First" = "먼저 사용할 터널";
 "Use My Tunnels Below" = "아래의 내 터널 사용";
+"Use New Version" = "새 버전 사용";
 "Use Now" = "지금 사용";
 "Use These Rules Here" = "여기서 이 규칙 사용";
 "Use in a Policy" = "정책에서 사용";
@@ -782,6 +795,7 @@
 "With My Router" = "내 라우터와 함께";
 "With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it." = "경로를 쓰면 그 아래 주소만 해당합니다. 메서드는 GET, POST 등입니다. 텍스트를 쓰면 그 텍스트가 들어 있는 요청만 해당합니다.";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "웹 주소가 있으면 ‘새로 고침’이 목록을 다시 다운로드해 아래 규칙을 바꿉니다.";
+"With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "웹 주소가 있으면 Snake가 하루에 한 번쯤 새 버전을 확인합니다. 새 버전은 허용하기 전까지 사용되지 않습니다.";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 추가됩니다. 틀리면 대기가 끝나고 새 아이콘이 필요합니다.";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "내 정책은 편집하고 옮길 수 있으며, 더 이상 라우터를 따라 바뀌지 않습니다. 라우터의 정책을 대체한 경우 라우터 폴더의 설정에서 되돌릴 수 있습니다. 둘 다 유지하면 라우터의 정책은 여기에서 꺼집니다. 라우터 자체 네트워크에서는 정책에서 바꾸기 전까지 계속 라우터가 결정합니다.";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "이 정책들 대신 내 정책이 사용됩니다. 되돌리면 내 정책과 별도로 다시 라우터를 따릅니다.";

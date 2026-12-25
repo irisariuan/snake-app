@@ -19,6 +19,12 @@ public protocol FollowHost: AnyObject {
                 _ call: @escaping @Sendable () async throws -> HelperStatus) async -> String?
     /// Changes the settings; what: for the alert when it is refused.
     func change(_ what: String, _ edit: (inout ClientConfig) -> Void)
+    /// Saves a MITM rule list from its editor, which opens again with the
+    /// draft when that is refused. base: the settings it was made from.
+    func save(_ new: ClientConfig, mitmList draft: MITMListDraft, base: ClientConfig?)
+    /// The settings an editor starts from, and what changed of them since.
+    func editorBase() -> ClientConfig
+    func changedElsewhere(_ base: inout ClientConfig?, _ part: (ClientConfig) -> ClientConfig) -> String?
     func pickProfile(_ id: Int?)
     /// A refusal that no sheet can show any more.
     func followRefused(_ why: String)

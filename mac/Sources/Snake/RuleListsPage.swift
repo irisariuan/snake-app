@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 struct RuleListsPage: View {
     @Environment(AppModel.self) private var model
     @State private var editing: RuleListDraft?
+    @State private var editingMITM: MITMListDraft?
     @State private var importing = false
     @State private var asking = false
     @State private var address = ""
@@ -27,6 +28,7 @@ struct RuleListsPage: View {
     var body: some View {
         page
         .sheet(item: $editing) { RuleListEditor(draft: $0) }
+        .sheet(item: $editingMITM) { MITMListSheet(draft: $0) }
         .onChange(of: busy) {
             // Once what was open has gone: a sheet does not open over it.
             Task {
@@ -61,8 +63,11 @@ struct RuleListsPage: View {
         }
         .onChange(of: model.reopen, initial: true) {
             // "Edit Again" after a refused save.
-            guard case .list(let draft)? = model.reopen?.draft else { return }
-            editing = draft
+            switch model.reopen?.draft {
+            case .list(let draft)?: editing = draft
+            case .mitmList(let draft)?: editingMITM = draft
+            default: return
+            }
             model.reopen = nil
         }
         .onChange(of: model.config.ruleLists.count, initial: true) {
@@ -78,17 +83,13 @@ struct RuleListsPage: View {
         Group {
             if model.status == nil {
                 HelperMissing()
-            } else if model.config.ruleLists.isEmpty, reading.isEmpty {
-                ContentUnavailableView {
-                    Label("No Rule Lists", systemImage: Page.lists.symbol)
-                } description: {
-                    Text("A rule list is a set of sites and addresses that several policies can use, such as a block list from the web.")
-                } actions: {
-                    Button("New List") { editing = RuleListDraft(list: RuleList(name: "")) }
-                }
             } else {
                 Form {
                     Section {
+                        if model.config.ruleLists.isEmpty, reading.isEmpty {
+                            Text("No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web.")
+                                .foregroundStyle(.secondary)
+                        }
                         ForEach(model.config.ruleLists, id: \.name) { row($0) }
                         ForEach(reading.keys.sorted(), id: \.self) { n in
                             HStack {
@@ -101,6 +102,7 @@ struct RuleListsPage: View {
                     } footer: {
                         Text("Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies.")
                     }
+                    MITMListsSection(host: model, checks: model.mitmChecks, elsewhere: model.computer != nil, editing: $editingMITM)
                 }
                 .formStyle(.grouped)
             }
@@ -177,7 +179,7 @@ struct RuleListsPage: View {
     }
 
     /// Something is open that a list that was read must not take away.
-    private var busy: Bool { editing != nil || asking || importing || exporting != nil || deleting != nil }
+    private var busy: Bool { editing != nil || editingMITM != nil || asking || importing || exporting != nil || deleting != nil }
 
     private func showNext() {
         guard !busy, !next.isEmpty else { return }
@@ -257,6 +259,19 @@ struct RuleListsPage: View {
                 model.alert = tr("The list was not saved: \(error.localizedDescription)")
             }
         }
+    }
+}
+
+/// The editor of a MITM rule list.
+struct MITMListSheet: View {
+    @Environment(AppModel.self) private var model
+    let draft: MITMListDraft
+
+    var body: some View {
+        MITMListEditor(host: model, draft: draft) { rules in
+            RuleEditor(text: rules, mode: .intercept, label: tr("Rules"), placeholder: "example.com")
+        }
+        .frame(minWidth: 560, minHeight: 520)
     }
 }
 

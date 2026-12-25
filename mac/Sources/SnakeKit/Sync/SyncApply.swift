@@ -68,6 +68,15 @@ extension SyncRound {
         folders += c.folders.filter { !names.contains($0.name) && brought.folders.contains($0.name) }
         c.ruleLists = try doc.lists.map { try read($0, RuleList.self) }.filter { !brought.lists.contains($0.name) }
             + c.ruleLists.filter { brought.lists.contains($0.name) }
+        c.mitmLists = try doc.mitmLists.map { f in
+            var l = try read(f.without(["waiting", "skipped"]), MITMList.self)
+            // Another device may have said yes to what waits here.
+            if let was = config.mitmLists.first(where: { $0.name == l.name && $0.source == l.source }) {
+                l.skipped = was.skipped
+                if let waiting = was.waiting { l.offer(waiting) }
+            }
+            return l
+        }
         c.extensions = try doc.extensions.map { f in
             var f = f
             // What is empty is left out there.
@@ -91,9 +100,10 @@ extension SyncRound {
             var p = try read(f, Policy.self)
             // What it opens here now changes only when the person says so.
             let old = f.text("uid").flatMap { before[$0] }
-            if p.hasMITM, old.map({ $0.mitmHeld == true || p.opensMore(than: $0) }) ?? true { p.mitmHeld = true }
+            let all = c.withListLines(p)
+            if p.hasMITM, old.map({ $0.mitmHeld == true || all.opensMore(than: config.withListLines($0)) }) ?? true { p.mitmHeld = true }
             // Nor where a redirect: rule leads a site that it opens.
-            if !p.mitm.isEmpty, !Set(c.redirects(of: p)).isSubset(of: old.map { config.redirects(of: $0) } ?? []) { p.mitmHeld = true }
+            if !all.mitm.isEmpty, !Set(c.redirects(of: p)).isSubset(of: old.map { config.redirects(of: $0) } ?? []) { p.mitmHeld = true }
             if id == next { next += 1 }
             return p
         }[...]

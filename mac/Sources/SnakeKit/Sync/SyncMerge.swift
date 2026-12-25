@@ -58,7 +58,7 @@ struct SyncMerge {
         self.mine = mine
         self.theirs = theirs
         self.newID = newID
-        for list in [\SyncDoc.folders, \SyncDoc.lists] {
+        for list in [\SyncDoc.folders, \SyncDoc.lists, \SyncDoc.mitmLists] {
             let here = self.mine.renamed(list, since: self.base), there = self.theirs.renamed(list, since: self.base)
             for (old, new) in here where there[old] == nil && self.theirs.rename(list, old, new) { _ = self.base.rename(list, old, new) }
             for (old, new) in there where here[old] == nil && self.mine.rename(list, old, new) { _ = self.base.rename(list, old, new) }
@@ -119,7 +119,8 @@ struct SyncMerge {
         d.tunnels = mine.tunnels.merging(theirs.tunnels) { _, t in t }
         d.routers = mine.routers.merging(theirs.routers) { _, t in t }
         d.policies = policies()
-        d.lists = lists()
+        d.lists = lists(\.lists)
+        d.mitmLists = lists(\.mitmLists)
         d.extensions = extensions()
         d.folders = folders()
         let g = item(base.global, mine.global, theirs.global)
@@ -236,10 +237,10 @@ struct SyncMerge {
         return out
     }
 
-    private mutating func lists() -> [SyncFields] {
+    private mutating func lists(_ list: KeyPath<SyncDoc, [SyncFields]>) -> [SyncFields] {
         var copies: [SyncFields] = [], found: [SyncNotice] = []
-        var names = Set(mine.lists.keys("name") + theirs.lists.keys("name"))
-        let out = items(\.lists, "name") { used, mine in
+        var names = Set(mine[keyPath: list].keys("name") + theirs[keyPath: list].keys("name"))
+        let out = items(list, "name") { used, mine in
             var copy = mine
             let name = used.text("name") ?? ""
             let other = Self.free(tr("\(name) (other version)"), in: &names)
@@ -346,6 +347,7 @@ struct SyncMerge {
         for p in d.policies {
             add(p.text("folder"), \.folders)
             for l in p.texts("lists") { add(l, \.lists) }
+            for l in p.texts("mitm_lists") { add(l, \.mitmLists) }
         }
         // An extension can be deleted while rules name it, so it comes back
         // only when no rule did where it was deleted.
@@ -465,10 +467,13 @@ extension SyncDoc {
         return Set(policies.filter { $0["enabled"] == .bool(true) }.keys("uid"))
     }
 
+    /// The policies' field with the names of `list`.
+    private func field(_ list: WritableKeyPath<SyncDoc, [SyncFields]>) -> String { list == \.mitmLists ? "mitm_lists" : "lists" }
+
     /// The names in `list` (folders or rule lists) that policies use.
     private func uses(_ list: WritableKeyPath<SyncDoc, [SyncFields]>) -> [String: [String]] {
         Dictionary(policies.compactMap { p in
-            p.text("uid").map { ($0, list == \.folders ? [p.text("folder")].compactMap { $0 } : p.texts("lists")) }
+            p.text("uid").map { ($0, list == \.folders ? [p.text("folder")].compactMap { $0 } : p.texts(field(list))) }
         }, uniquingKeysWith: { a, _ in a })
     }
 
@@ -502,7 +507,8 @@ extension SyncDoc {
             if list == \.folders {
                 if policies[i].text("folder") == old { policies[i]["folder"] = .string(new) }
             } else {
-                policies[i].set("lists", policies[i].texts("lists").map { $0 == old ? new : $0 })
+                let f = field(list)
+                policies[i].set(f, policies[i].texts(f).map { $0 == old ? new : $0 })
             }
         }
         if list == \.folders {

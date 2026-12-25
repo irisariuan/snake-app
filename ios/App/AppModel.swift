@@ -111,6 +111,8 @@ final class AppModel {
     let helper: any HelperAPI
     let vpn: VPNController
     let demo: Bool
+    /// Looks for new versions of MITM rule lists.
+    @ObservationIgnored let mitmChecks = MITMListChecks()
 
     /// The policies through iCloud. nil: this build cannot, or this is
     /// another computer's model.
@@ -333,6 +335,7 @@ final class AppModel {
             // Not over the failure of a newer round.
             if statusLine.isNewestReading(mark) { problem = nil }
             if !demo, vpn.status == .connected { alerts.askWhenItHelps(config) }
+            if !demo { mitmChecks.lookIfDue(self) }
         } catch {
             // A reading that failed is as old as one that came back: it
             // does not take a newer action's result off the screen. The
@@ -944,11 +947,12 @@ enum EditDraft {
     /// The server settings of a computer this device manages.
     case server(ComputerModel, ServerSettings)
     case list(RuleListDraft)
+    case mitmList(MITMListDraft)
     case `extension`(ExtensionDraft)
 
     @MainActor var tab: AppTab {
         switch self {
-        case .policy, .folder, .profile, .list, .extension: return .policies
+        case .policy, .folder, .profile, .list, .mitmList, .extension: return .policies
         case .tunnel: return .tunnels
         case .server, .router: return .settings
         }
@@ -976,6 +980,9 @@ extension AppModel: FollowHost {
         var c = config
         edit(&c)
         apply(c, what: what)
+    }
+    func save(_ new: ClientConfig, mitmList draft: MITMListDraft, base: ClientConfig?) {
+        apply(new, what: tr("Saving the rule list “\(draft.list.name)”"), draft: .mitmList(draft), base: base)
     }
     func followRefused(_ why: String) { say(tr("Could Not Change What Is Followed"), why.sentence) }
 }
