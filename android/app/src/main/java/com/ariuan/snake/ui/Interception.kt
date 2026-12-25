@@ -59,6 +59,8 @@ import com.ariuan.snake.outcomeOf
 import com.ariuan.snake.reason
 import com.ariuan.snake.sentence
 import com.ariuan.snake.tr
+import com.ariuan.snake.shownListName
+import com.ariuan.snake.updatesWaiting
 import com.ariuan.snake.waitingForYes
 import com.ariuan.snake.withContent
 import java.security.KeyStore

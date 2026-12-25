@@ -64,6 +64,7 @@ import com.ariuan.snake.Snake
 import com.ariuan.snake.SnakeVpnService
 import com.ariuan.snake.profile
 import com.ariuan.snake.shownProfile
+import com.ariuan.snake.updatesWaiting
 import com.ariuan.snake.tr
 import com.ariuan.snake.mark
 import kotlinx.coroutines.delay
