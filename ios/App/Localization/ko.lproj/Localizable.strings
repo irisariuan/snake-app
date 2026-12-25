@@ -38,6 +38,7 @@
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "라우터는 하나의 프로필에만 연결됩니다. 여기에 연결하면 다른 프로필과의 연결이 해제됩니다.";
 "A router not saved on %@" = "%1$@에 저장되지 않은 라우터";
 "A router not saved on %lld" = "%1$lld에 저장되지 않은 라우터";
+"A rule cannot name this address exactly, so it is also for others that begin the same." = "규칙으로 이 주소를 정확히 나타낼 수 없어서, 시작이 같은 다른 주소에도 적용됩니다.";
 "A tunnel connects when a policy that is switched on uses it and Snake is on." = "Snake가 켜져 있고 켜진 정책이 사용하면 터널이 연결됩니다.";
 "A tunnel not on %@" = "%1$@에 없는 터널";
 "A tunnel not on %lld" = "%1$lld에 없는 터널";
@@ -73,11 +74,13 @@
 "Alone: this %@ uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %lld tells it which policy each connection follows; away from home it uses its own tunnels." = "단독: 이 %1$@이(가) 어디서나 자체 터널을 사용합니다. 내 라우터와 함께: 집에서는 라우터가 트래픽을 처리하고 이 %2$lld이(가) 각 연결이 따를 정책을 알려 줍니다. 밖에서는 자체 터널을 사용합니다.";
 "Alone: this %lld uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %@ tells it which policy each connection follows; away from home it uses its own tunnels." = "단독: 이 %1$lld이(가) 어디서나 자체 터널을 사용합니다. 내 라우터와 함께: 집에서는 라우터가 트래픽을 처리하고 이 %2$@이(가) 각 연결이 따를 정책을 알려 줍니다. 밖에서는 자체 터널을 사용합니다.";
 "Alone: this %lld uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %lld tells it which policy each connection follows; away from home it uses its own tunnels." = "단독: 이 %1$lld이(가) 어디서나 자체 터널을 사용합니다. 내 라우터와 함께: 집에서는 라우터가 트래픽을 처리하고 이 %2$lld이(가) 각 연결이 따를 정책을 알려 줍니다. 밖에서는 자체 터널을 사용합니다.";
+"Also for the addresses below it, and whatever stands after the ? in it." = "그 아래의 주소에도 적용되며, 주소의 ? 뒤는 무엇이든 상관없습니다.";
 "An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site." = "확장 기능은 JavaScript로 직접 작성하는 작은 스크립트입니다. 규칙은 정책이 연결을 맡을지 확장 기능에 묻거나, 사이트의 요청과 응답을 바꾸게 할 수 있습니다.";
 "Another %@ tunnel is already called “%@”. Choose another name." = "“%2$@”(이)라는 다른 %1$@ 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "“%2$lld”(이)라는 다른 %1$@ 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %lld tunnel is already called “%@”. Choose another name." = "“%2$@”(이)라는 다른 %1$lld 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %lld tunnel is already called “%lld”. Choose another name." = "“%2$lld”(이)라는 다른 %1$lld 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
+"Another policy, or none, took the connection of this request. A rule counts only for the connections that its policy takes." = "이 요청의 연결은 다른 정책이 맡았거나 어떤 정책도 맡지 않았습니다. 규칙은 해당 정책이 맡는 연결에만 적용됩니다.";
 "Answer" = "응답";
 "Answered In" = "응답 시간";
 "Answers %@ with \"no such name\"." = "%1$@에 “해당 이름 없음”으로 응답합니다.";
@@ -87,6 +90,7 @@
 "App" = "앱";
 "App rules never match on %@." = "앱 규칙은 %1$@에서 일치하지 않습니다.";
 "App rules never match on %lld." = "앱 규칙은 %1$lld에서 일치하지 않습니다.";
+"Applies To" = "적용 대상";
 "Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device that it covers." = "바로 적용됩니다. 여기서는 기기마다 터널을 따로 선택하고, 정책의 나머지는 동기화됩니다. 다른 옵션을 선택하면 다른 기기가 이 기기의 터널 중 해당 옵션에 포함되는 것을 이어받습니다.";
 "Applies at once. Your devices have the same list of tunnels here. One that you remove from this policy is removed on every device. A device that lacks a tunnel shows it under “Tunnels Not on This Device”." = "바로 적용됩니다. 여기서는 모든 기기가 같은 터널 목록을 사용합니다. 이 정책에서 제거한 터널은 모든 기기에서 제거됩니다. 터널이 없는 기기에서는 ‘이 기기에 없는 터널’에 표시됩니다.";
 "Applies at once. Your devices use the same tunnels here, of those saved in iCloud. A tunnel that is only on one device stays there, and the others do not see it. When you choose All Tunnels, your other devices take over the list of this device." = "바로 적용됩니다. iCloud에 저장된 터널에 한해 모든 기기가 여기서 같은 터널을 사용합니다. 한 기기에만 있는 터널은 그 기기에 남고 다른 기기에는 보이지 않습니다. ‘모든 터널’을 선택하면 다른 기기가 이 기기의 목록을 이어받습니다.";
@@ -128,6 +132,7 @@
 "Certificate" = "인증서";
 "Certificate Name" = "인증서 이름";
 "Certificate for HTTPS Interception" = "HTTPS 가로채기 인증서";
+"Change" = "변경";
 "Change Answer" = "응답 변경";
 "Change and Pass On…" = "변경하여 전달…";
 "Change and Send…" = "변경하여 보내기…";
@@ -139,6 +144,7 @@
 "Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies and folders; a folder moves with all in it. Dropped among a folder's rows, a row goes into that folder. To put one at the end of a folder, touch and hold it and choose Move To." = "위에서부터 확인하며, 연결과 처음으로 일치하는 정책이 결정합니다. “편집”을 탭하여 정책과 폴더를 이동하십시오. 폴더는 안에 있는 모든 항목과 함께 이동합니다. 폴더의 행 사이에 놓으면 해당 폴더로 들어갑니다. 폴더의 맨 끝에 넣으려면 길게 터치하고 “이동”을 선택하십시오.";
 "Checking the code…" = "코드 확인 중…";
 "Choose Profile" = "프로필 선택";
+"Choose a Policy" = "정책 선택";
 "Choose a Tunnel" = "터널 선택";
 "Choose a router to give it its own answer. Routers without one follow All Other Routers." = "라우터를 선택하여 따로 설정하십시오. 따로 설정하지 않은 라우터는 “기타 모든 라우터”를 따릅니다.";
 "Choose one of these in a policy on the %@. The traffic of that policy then follows it at home." = "%1$@의 정책에서 이 중 하나를 선택하십시오. 그러면 집에서 해당 정책의 트래픽이 이를 따릅니다.";
@@ -218,6 +224,7 @@
 "Edit" = "편집";
 "Edit Again" = "다시 편집";
 "Edit Computer" = "컴퓨터 편집";
+"Edit the Answer…" = "응답 편집…";
 "Edit…" = "편집…";
 "Empty" = "비우기";
 "Empty…" = "비우기…";
@@ -316,7 +323,7 @@
 "Keep Snake On" = "Snake를 켜진 상태로 유지";
 "Keep in iCloud" = "iCloud에 유지";
 "Keep of Each Body" = "각 본문 보관량";
-"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "정책, 폴더, 규칙 목록, 확장 기능, 프로필을 Mac, iPhone, iPad에서 똑같이 유지하며 어떤 정책이 켜져 있는지도 포함됩니다. 확장 기능을 실행하기 전에 기기마다 먼저 묻습니다. 어떤 프로필을 쓸지는 기기마다 정합니다. 저장한 라우터는 이 기기에 남습니다. 앱에 대한 규칙은 Mac에서만 작동합니다.";
+"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "정책, 폴더, 규칙 목록, 확장 기능, 프로필을 Mac, iPhone, iPad에서 똑같이 유지하며 어떤 정책이 켜져 있는지도 포함됩니다. 확장 기능을 실행하기 전에 기기마다 먼저 묻습니다. 확장 기능이 iCloud에 저장한 내용도 허용한 기기에서 함께 동기화됩니다. 어떤 프로필을 쓸지는 기기마다 정합니다. 저장한 라우터는 이 기기에 남습니다. 앱에 대한 규칙은 Mac에서만 작동합니다.";
 "Key Fingerprint" = "키 지문";
 "Kill Switch" = "킬 스위치";
 "Kind" = "종류";
@@ -369,6 +376,7 @@
 "Name" = "이름";
 "Name Lookups" = "이름 조회";
 "Name a Device" = "기기 이름 지정";
+"Name a field in a field with a dot, as in user.name." = "필드 안의 필드는 user.name처럼 점으로 구분하십시오.";
 "Name lookups that leave directly go to the resolvers of the network this %@ is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "직접 나가는 이름 조회는 이 %1$@이(가) 있는 네트워크의 리졸버로 갑니다. 이 항목은 네트워크가 바뀐 직후처럼 iOS가 리졸버를 알려 주지 않을 때만 사용됩니다.";
 "Name lookups that leave directly go to the resolvers of the network this %lld is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "직접 나가는 이름 조회는 이 %1$lld이(가) 있는 네트워크의 리졸버로 갑니다. 이 항목은 네트워크가 바뀐 직후처럼 iOS가 리졸버를 알려 주지 않을 때만 사용됩니다.";
 "Name of This Device" = "이 기기의 이름";
@@ -382,6 +390,7 @@
 "New List" = "새 목록";
 "New MITM Rule List…" = "새 MITM 규칙 목록…";
 "New Profile" = "새로운 프로필";
+"New Rule…" = "새 규칙…";
 "Newest first. Choose a message to see all of it." = "최신순입니다. 메시지를 선택하면 전체 내용을 볼 수 있습니다.";
 "No %@ is waiting on this network." = "이 네트워크에 대기 중인 %1$@이(가) 없습니다.";
 "No %lld is waiting on this network." = "이 네트워크에 대기 중인 %1$lld이(가) 없습니다.";
@@ -442,6 +451,7 @@
 "Only on This Device" = "이 기기에만 있음";
 "Only the first %@ are shown." = "처음 %1$@개만 표시됩니다.";
 "Only the first %lld are shown." = "처음 %1$lld개만 표시됩니다.";
+"Only the start of the body is known, so more of it may have changed." = "본문의 앞부분만 알 수 있으므로 더 많은 부분이 변경되었을 수 있습니다.";
 "Open All Listed Sites" = "목록의 모든 사이트 열기";
 "Open Settings…" = "설정 열기…";
 "Open Sites That Apps Hide (Experimental)" = "앱이 숨기는 사이트 열기(실험적)";
@@ -522,6 +532,7 @@
 "Remove “%lld”?" = "“%1$lld”을(를) 제거하시겠습니까?";
 "Replace With" = "바꿀 내용";
 "Replace the Router's Here" = "여기에서 라우터의 정책 대체";
+"Replace what extensions stored in iCloud?" = "확장 기능이 iCloud에 저장한 내용을 바꾸시겠습니까?";
 "Request" = "요청";
 "Requests" = "요청";
 "Resolvers" = "리졸버";
@@ -556,6 +567,7 @@
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "하나의 프로필을 어디서나 실행하거나, 자동으로 현재 라우터에 연결된 프로필을, 없으면 기본 프로필을 실행합니다.";
 "Save" = "저장";
 "Save Body…" = "본문 저장…";
+"Save In" = "저장 위치";
 "Save This Router as One of Mine" = "이 라우터를 내 라우터로 저장";
 "Save With Cookies and Logins" = "쿠키와 로그인 정보를 포함하여 저장";
 "Save Without Logins" = "로그인 정보 없이 저장";
@@ -569,6 +581,7 @@
 "Scan the %@’s QR Code" = "%1$@의 QR 코드 스캔";
 "Scan the %lld’s QR Code" = "%1$lld의 QR 코드 스캔";
 "Scan the QR Code" = "QR 코드 스캔";
+"See what these rules would have done with a request that you already have in Activity. Nothing is sent." = "활동에 이미 있는 요청에 이 규칙들이 어떻게 적용되는지 확인합니다. 아무것도 전송되지 않습니다.";
 "Send" = "보내기";
 "Send Again…" = "다시 보내기…";
 "Send As It Is" = "그대로 보내기";
@@ -610,6 +623,7 @@
 "Snake Server on %@" = "%1$@의 Snake 서버";
 "Snake Server on %lld" = "%1$lld의 Snake 서버";
 "Snake Version" = "Snake 버전";
+"Snake answers in place of the site. You begin with the site’s own answer, if it was kept." = "사이트 대신 Snake가 응답합니다. 사이트의 원래 응답이 보관되어 있으면 그것부터 편집을 시작합니다.";
 "Snake did not stay off." = "Snake가 꺼진 상태로 유지되지 않았습니다.";
 "Snake did not stay on." = "Snake가 켜진 상태로 유지되지 않았습니다.";
 "Snake follows your policies again." = "Snake가 다시 정책을 따릅니다.";
@@ -634,8 +648,11 @@
 "Snakey Traffic" = "Snakey 트래픽";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "일부 앱은 자기 사이트의 인증서만 받아들이므로 그 연결은 열 수 없습니다. Snake는 잠시 후 다시 시도합니다.";
 "Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes." = "일부 브라우저는 연결하는 사이트를 숨기며(ECH), Snake는 그런 연결을 그대로 둡니다. 켜면 이 경우에도 정책의 MITM 탭에 있는 사이트를 열고, 사이트 이름은 Snake가 네트워크로부터 숨깁니다. Snake는 다른 사이트의 내용을 들여다보지 않으며 그 이름도 계속 숨겨집니다. 가끔 사이트를 몇 분 동안 불러오지 못할 수 있습니다.";
+"Something in what the app sends or the site answers becomes something else." = "앱이 보내는 내용이나 사이트의 응답 중 일부를 다른 것으로 바꿉니다.";
 "Spare Resolvers" = "예비 리졸버";
 "Start Again" = "다시 시작";
+"Start Over" = "새로 시작";
+"Start Over in iCloud…" = "iCloud에서 새로 시작…";
 "State" = "상태";
 "Status" = "상태";
 "Staying On" = "켜진 상태 유지";
@@ -651,6 +668,7 @@
 "Switch Profile" = "프로필 전환";
 "Switch Snake Profile" = "Snake 프로필 전환";
 "Switch Snake to ${profile}" = "Snake를 ${profile}(으)로 전환";
+"Switch live traffic on to use this request." = "이 요청을 사용하려면 실시간 트래픽을 켜십시오.";
 "Switches Snake's VPN off. Nothing is routed or blocked until it is on again." = "Snake의 VPN을 끕니다. 다시 켤 때까지 아무것도 라우팅되거나 차단되지 않습니다.";
 "Switches Snake's VPN on, so this device's traffic follows your policies." = "Snake의 VPN을 켜서 이 기기의 트래픽이 정책을 따르게 합니다.";
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "지금 실행 중인 프로필에서 정책을 켜거나 끕니다. 정책이 꺼져 있는 동안 해당 트래픽은 터널 없이 직접 나갈 수 있습니다. 켜져 있는지를 반환합니다.";
@@ -658,20 +676,27 @@
 "Sync Policies with iCloud" = "iCloud로 정책 동기화";
 "Sync Tunnels Saved in iCloud" = "iCloud에 저장된 터널 동기화";
 "Tags" = "태그";
+"Take It Out" = "제거하기";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "설정 > VPN에서 Snake를 제거합니다. 정책과 터널은 앱에 남습니다.";
 "Tap a profile to choose its policies and routers. A policy can be in several profiles." = "프로필을 탭하여 정책과 라우터를 선택하십시오. 하나의 정책이 여러 프로필에 속할 수 있습니다.";
 "Test" = "테스트";
 "Test a Connection" = "연결 테스트";
+"Test on a Request…" = "요청으로 테스트…";
 "Text to Look For" = "찾을 텍스트";
 "The Body Is Base64" = "본문이 base64임";
 "The Router's Tunnels Here" = "여기에서의 라우터 터널";
+"The Rule" = "규칙";
+"The Snake that runs the policies is older and cannot make rules from requests. Update it first." = "정책을 실행하는 Snake가 오래되어 요청으로 규칙을 만들 수 없습니다. 먼저 업데이트하십시오.";
+"The Snake that runs the policies is older and cannot test rules. Update it first." = "정책을 실행하는 Snake가 오래되어 규칙을 테스트할 수 없습니다. 먼저 업데이트하십시오.";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "정책을 실행하는 Snake가 오래되어 이 설정을 저장하지 않습니다. 먼저 업데이트하십시오.";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "정책을 실행하는 Snake가 오래되었습니다. 이 항목을 켜도 사설 네트워크는 터널 밖에 있고 저장된 규칙도 계속 적용됩니다. 바꾸려면 업데이트하십시오.";
 "The Top One" = "맨 위 터널";
+"The Whole Site" = "사이트 전체";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 파일, 또는 AdBlock·hosts·dnsmasq 형식 차단 목록의 주소입니다.";
 "The address of a text with one MITM rule per line. You see the rules before they are saved." = "한 줄에 MITM 규칙이 하나씩 있는 텍스트의 주소입니다. 저장하기 전에 규칙을 볼 수 있습니다.";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "해당 네트워크에서의 기기 주소이며, 기기의 네트워크 설정에 표시됩니다. 이후 규칙과 활동 페이지에서 이 이름을 사용합니다.";
 "The answer has more than this." = "응답에는 이보다 더 많은 내용이 있습니다.";
+"The app gets an answer from Snake that says so, and the site gets nothing." = "앱은 Snake로부터 차단되었다는 응답을 받고, 사이트는 아무것도 받지 않습니다.";
 "The app gets what is written here, not what the site sent." = "앱은 사이트가 보낸 내용이 아니라 여기에 쓴 내용을 받습니다.";
 "The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most." = "본문은 그대로 전달됩니다. 길거나 아직 전송 중이거나 일반 텍스트가 아니어서 변경할 수 없습니다. 이런 응답은 최대 2분 동안 기다립니다.";
 "The code" = "코드";
@@ -712,10 +737,12 @@
 "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly." = "라우터의 터널 키는 복사되지 않습니다. 대신 여기에 있는 같은 이름의 터널을 사용하며, 없으면 트래픽은 라우터를 거치거나 차단되고 직접 나가지 않습니다.";
 "The rule lists chosen below count too. Read them on the Rule Lists page." = "아래에서 선택한 규칙 목록도 적용됩니다. 내용은 ‘규칙 목록’ 페이지에서 확인하십시오.";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "목록의 규칙은 이 정책에 직접 적은 것과 똑같이 적용됩니다. 목록 자체는 ‘규칙 목록’에서 바꾸십시오.";
+"The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "이 정책의 규칙은 MITM 탭에서 허용해야 사용되며, 이 규칙도 마찬가지입니다.";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "서버는 소유자가 허용한 기기만 받아들이므로 이 기기 코드를 소유자에게 전달하십시오. snakey 프로그램을 쓰는 서버에서는 소유자가 “snakey device add”를 실행하고, 요청하면 코드를 붙여넣습니다. Snake 라우터나 Snake가 있는 컴퓨터에서는 소유자가 코드로 이 기기를 추가합니다. 그때까지 이 터널은 자동으로 계속 시도합니다.";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "연결이 차례로 거치는 서버입니다. 빠른 홉을 사용하면 Snake가 연결할 수 있는 마지막 서버에 직접 연결하고 그 앞의 서버는 건너뜁니다.";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트.";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "가져온 그대로의 터널 구성입니다. 이 터널의 키가 들어 있습니다. 저장할 때 코어가 확인합니다.";
+"There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "테스트할 요청이 없습니다. 활동에서 실시간 트래픽을 켜고 사이트의 페이지를 여십시오.";
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "이 정책의 트래픽이 터널을 통과하는 동안 적용되며, 라우터의 유출 방지와 같습니다. 상속: 폴더 설정을, 없으면 “기본값” 페이지를 따릅니다.";
 "These rules can be changed only on %@ itself." = "이 규칙은 %1$@ 자체에서만 변경할 수 있습니다.";
 "These rules can be changed only on %lld itself." = "이 규칙은 %1$lld 자체에서만 변경할 수 있습니다.";
@@ -730,7 +757,9 @@
 "This %lld Works" = "이 %1$lld의 작동 방식";
 "This %lld can no longer manage it, until you pair again. It also stays on that computer’s list of devices: remove it there too." = "다시 페어링할 때까지 이 %1$lld에서 더 이상 관리할 수 없습니다. 해당 컴퓨터의 기기 목록에도 남아 있으니 거기에서도 제거하십시오.";
 "This %lld cannot scan codes (it needs an A12 chip or later and a camera)." = "이 %1$lld에서는 코드를 스캔할 수 없습니다(A12 이상의 칩과 카메라 필요).";
+"This Address" = "이 주소";
 "This build has no app group, so the tunnel cannot read the configuration. It needs signing with the paid developer account." = "이 빌드에는 앱 그룹이 없어 터널이 구성을 읽을 수 없습니다. 유료 개발자 계정으로 서명해야 합니다.";
+"This is worked out here from what was kept. Nothing is sent." = "보관된 내용을 바탕으로 이 기기에서 확인한 결과입니다. 아무것도 전송되지 않습니다.";
 "This list has %@ rules, too many to edit here." = "이 목록에는 규칙이 %1$@개 있어, 너무 많아 여기서 편집할 수 없습니다.";
 "This list has %lld rules, too many to edit here." = "이 목록에는 규칙이 %1$lld개 있어, 너무 많아 여기서 편집할 수 없습니다.";
 "This picture cannot be shown." = "이 이미지는 표시할 수 없습니다.";
@@ -798,9 +827,11 @@
 "Web Address (Optional)" = "웹 주소(선택 사항)";
 "Went" = "경로";
 "What Happens" = "어떻게 되나요";
+"What It Does" = "동작";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %@." = "정책이나 폴더에서 달리 지정하지 않으면 모든 정책이 따르는 설정과 %1$@ 전체의 암호화된 DNS.";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %lld." = "정책이나 폴더에서 달리 지정하지 않으면 모든 정책이 따르는 설정과 %1$lld 전체의 암호화된 DNS.";
 "What is in it stays, one level up." = "안에 있는 항목은 한 단계 위에 남습니다.";
+"What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "대신 이 기기에 있는 내용이 iCloud에 들어갑니다. 다른 기기는 다음에 동기화할 때 각자의 내용을 추가합니다.";
 "What to Pause" = "일시 정지할 항목";
 "When It Is Found" = "찾았을 때";
 "When No Profile Runs" = "실행 중인 프로필이 없을 때";

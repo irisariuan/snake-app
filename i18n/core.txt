@@ -1066,6 +1066,12 @@ the name of an extension
 what happens when the extension gives no answer
 an extension of yours
 line {0}: {1}
+choose what the rule does
+write what to put there, or choose to remove it
+write the text to look for
+write the name of the header
+the address of this request cannot be read
+these are too many rules
 respheader= is about the answer: a request goes out before the site answers
 write a parameter as in param="id=1", or only its name
 one parameter each, as in drop[param="id=1";param="lang=en"]:example.com, and * for an & in a value
@@ -1087,10 +1093,10 @@ the new path, such as /v2
 
 # snake-core extensions: storage, network and messages
 Keep its own values on this device
-Keep its own values in your iCloud, for all your Apple devices
+Keep its own values in your iCloud, for all your Apple devices, while the sync with iCloud is on
 Keep its own values. It asks for iCloud, but here they stay on this device
 Read and write the shared storage “{0}” on this device
-Read and write the shared storage “{0}” in your iCloud, for all your Apple devices
+Read and write the shared storage “{0}” in your iCloud, for all your Apple devices, while the sync with iCloud is on
 Read and write the shared storage “{0}”. It asks for iCloud, but here it stays on this device
 Have Snake fetch {0} every hour
 Have Snake fetch {0} every {1} hours
@@ -1180,3 +1186,6 @@ it does not keep up
 a message or an answer is lost: {0}
 the notes of an extension have at most 64 KB
 write it as in network.send({ url: "https://example.com/" })
+another device has a newer version of Snake: update Snake on this device
+what extensions stored in iCloud cannot be read
+there is no iCloud on this device

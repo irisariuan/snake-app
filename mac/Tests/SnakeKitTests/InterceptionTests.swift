@@ -414,3 +414,48 @@ import Testing
         #expect(c.waitingForYes == ["Sites", "Rules"])
     }
 }
+
+@Suite struct RuleMakingTests {
+    @Test func aRuleIsMadeAndTried() async throws {
+        let demo = DemoHelper()
+        var form = RuleForm()
+        #expect(try await demo.makeRule(1, form).line == "drop:news.example/api/front")
+        form.kind = .change
+        #expect(try await demo.makeRule(1, form).error != nil)
+        (form.whole, form.method, form.find, form.to) = (true, "GET", "ads", "no ads")
+        let line = try #require(try await demo.makeRule(1, form).line)
+        #expect(line == #"replace[in=download;method=GET]:news.example;text:ads;to:"no ads""#)
+        var p = Policy(id: 1, name: "A")
+        p.mitm = ["news.example"]
+        p.add(rule: line)
+        let t = try await demo.tryRules(on: 1, lines: p.mitm, content: [ContentRule(pattern: "x")])
+        #expect(t.lines.map(\.state) == ["opens", "matched"] && t.content.count == 1 && t.changes.first?.title == "Answer Body")
+        #expect(t.outcome == "This would change:" && t.notes.isEmpty)
+        #expect(try await demo.tryRules(on: 1, lines: ["drop:news.example"], content: []).outcome == "The request would be blocked.")
+        _ = try await demo.keepContent(true)
+        #expect(try await demo.exchange(1).parsed?.changes.first?.lines.contains { $0.kind == "new" } == true)
+    }
+
+    /// The names of the helper (sitelist.Make).
+    @Test func theFormAsTheHelperReadsIt() throws {
+        var f = RuleForm()
+        (f.kind, f.what, f.direction) = (.change, .field, .upload)
+        let said = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(f)) as? [String: Any])
+        #expect(said["do"] as? String == "change" && said["what"] as? String == "field" && said["in"] as? String == "upload" && said["whole"] as? Bool == false)
+    }
+
+    /// The first fake: line that fits answers; and waiting rules go on waiting.
+    @Test func whereALineGoes() {
+        var p = Policy(id: 1, name: "A")
+        (p.mitm, p.mitmHeld) = (["example.com", "fake:example.com/a;body:1"], true)
+        p.add(rule: "fake[status=404]:example.com/a/b")
+        p.add(rule: "drop:example.com")
+        #expect(p.mitm == ["fake[status=404]:example.com/a/b", "example.com", "fake:example.com/a;body:1", "drop:example.com"] && p.mitmHeld == true)
+    }
+
+    @Test func whatATrialSays() throws {
+        let t = try JSONDecoder().decode(RuleTrial.self, from: Data(#"{"lines":[{"state":"untried"},{"state":"wrong","error":"x"},{"state":"new word"}],"opened":true,"no_answer":true,"request":"cut","long":true}"#.utf8))
+        #expect(t.outcome == "Nothing would change." && t.notes.count == 4 && t.lines[1].words == "x" && t.lines[2].counts)
+        #expect(try JSONDecoder().decode(RuleTrial.self, from: Data(#"{"lines":[],"opened":false}"#.utf8)).outcome.hasPrefix("Snake would not open"))
+    }
+}
