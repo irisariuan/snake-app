@@ -68,6 +68,31 @@ extension SyncRound {
         folders += c.folders.filter { !names.contains($0.name) && brought.folders.contains($0.name) }
         c.ruleLists = try doc.lists.map { try read($0, RuleList.self) }.filter { !brought.lists.contains($0.name) }
             + c.ruleLists.filter { brought.lists.contains($0.name) }
+        let renamed = Self.renamed(config.mitmLists, in: doc)
+        c.mitmLists = try doc.mitmLists.map { f in
+            var l = try read(f.without(["waiting", "skipped"]), MITMList.self)
+            // Another device may have said yes to what waits here.
+            let old = renamed.first { $0.value == l.name }?.key ?? l.name
+            if let was = config.mitmLists.first(where: { $0.name == old && $0.source == l.source }) {
+                l.skipped = was.skipped
+                if let waiting = was.waiting { l.offer(waiting) }
+            }
+            return l
+        }
+        // A followed policy is on this device alone, but its MITM tab can use
+        // the lists: iCloud says nothing about it.
+        for i in c.policies.indices where brought.policies.contains(c.policies[i].id) && !c.policies[i].mitmLists.isEmpty {
+            let old = c.policies[i]
+            for (k, name) in old.mitmLists.enumerated() {
+                if let new = renamed[name] {
+                    c.policies[i].mitmLists[k] = new
+                } else if !c.mitmLists.contains(where: { $0.name == name }), let gone = config.mitmLists.first(where: { $0.name == name }) {
+                    // Deleted elsewhere, but in use here: it stays.
+                    c.mitmLists.append(gone)
+                }
+            }
+            if c.withListLines(c.policies[i]).opensMore(than: config.withListLines(old)) { c.policies[i].mitmHeld = true }
+        }
         c.extensions = try doc.extensions.map { f in
             var f = f
             // What is empty is left out there.
@@ -91,9 +116,10 @@ extension SyncRound {
             var p = try read(f, Policy.self)
             // What it opens here now changes only when the person says so.
             let old = f.text("uid").flatMap { before[$0] }
-            if p.hasMITM, old.map({ $0.mitmHeld == true || p.opensMore(than: $0) }) ?? true { p.mitmHeld = true }
+            let all = c.withListLines(p)
+            if p.hasMITM, old.map({ $0.mitmHeld == true || all.opensMore(than: config.withListLines($0)) }) ?? true { p.mitmHeld = true }
             // Nor where a redirect: rule leads a site that it opens.
-            if !p.mitm.isEmpty, !Set(c.redirects(of: p)).isSubset(of: old.map { config.redirects(of: $0) } ?? []) { p.mitmHeld = true }
+            if !all.mitm.isEmpty, !Set(c.redirects(of: p)).isSubset(of: old.map { config.redirects(of: $0) } ?? []) { p.mitmHeld = true }
             if id == next { next += 1 }
             return p
         }[...]
@@ -198,5 +224,22 @@ extension ClientConfig {
         guard uses.tunnels.isEmpty, (uses.missing ?? []).isEmpty else { return false }
         return old.awayAction == p.awayAction && old.via == p.via && old.viaFallback == p.viaFallback
             && old.atRouters == p.atRouters && old.otherRouters == p.otherRouters
+    }
+}
+
+extension SyncRound {
+    /// The MITM rule lists of this device that have another name in the
+    /// document: their name is gone, and one that is new here has their
+    /// address, or the same lines.
+    static func renamed(_ lists: [MITMList], in doc: SyncDoc) -> [String: String] {
+        let names = Set(doc.mitmLists.keys("name"))
+        var new = doc.mitmLists.filter { f in !lists.contains { $0.name == f.text("name") } }
+        var out: [String: String] = [:]
+        for l in lists where !names.contains(l.name) {
+            let i = l.source.flatMap { s in new.firstIndex { $0.text("source") == s } }
+                ?? new.firstIndex { l.source == nil && $0.text("source") == nil && !l.lines.isEmpty && $0.texts("lines") == l.lines }
+            if let i { out[l.name] = new.remove(at: i).text("name") }
+        }
+        return out
     }
 }

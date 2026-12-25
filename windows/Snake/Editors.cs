@@ -281,11 +281,18 @@ public static class Editors
     }
 
     /// Rules that can only be looked at here.
-    public static TextBox RulesToRead(string rules) => new()
+    public static TextBox RulesToRead(string rules)
     {
-        Text = rules, IsReadOnly = true, AcceptsReturn = true, IsSpellCheckEnabled = false, MaxHeight = 260, HorizontalAlignment = HorizontalAlignment.Stretch,
-        FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"), FontSize = 13,
-    };
+        var box = new TextBox
+        {
+            // Wrapped: nothing of a long line is out of sight.
+            IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, IsSpellCheckEnabled = false, MaxHeight = 260, HorizontalAlignment = HorizontalAlignment.Stretch,
+            FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"), FontSize = 13,
+        };
+        // After AcceptsReturn: a box for one line cuts the text at its first line.
+        box.Text = rules;
+        return box;
+    }
 
     /// Controls that show what is set and cannot change it: a control in a
     /// disabled one is disabled too.
