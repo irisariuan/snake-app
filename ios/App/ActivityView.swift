@@ -267,7 +267,9 @@ private struct DetailSheet<Content: View>: View {
 
     /// large: there is much to see, and more comes.
     init(large: Bool = false, @ViewBuilder content: () -> Content) {
-        _size = State(initialValue: large ? .large : .medium)
+        // The automatic picture of a new rule needs the row that opens it.
+        let pictured = ProcessInfo.processInfo.environment["SNAKE_TEST_NEW_RULE"] == "1"
+        _size = State(initialValue: large || pictured ? .large : .medium)
         self.content = content()
     }
 

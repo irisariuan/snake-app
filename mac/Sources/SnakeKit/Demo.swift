@@ -85,6 +85,8 @@ public actor DemoHelper: HelperAPI {
         video.asns = [64496]
         c.ruleLists = [ads, video]
         c.policies[1].lists = ["Video Sites"]
+        c.mitmLists = DemoHelper.sampleMITMLists
+        c.policies[1].mitmLists = [c.mitmLists[0].name]
         // SNAKE_TEST_FOLDERS=1: a folder in a folder and an empty one, for
         // trying drags: 1, Work[2, Clients[5]], 3, Later[], 4.
         if ProcessInfo.processInfo.environment["SNAKE_TEST_FOLDERS"] == "1" {
@@ -368,7 +370,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","policy_mitm","mitm_move","mitm_ech","open_ech","fake","mitm_edit","mitm_where","mitm_rewrite","mitm_again","mitm_answers","keep_bodies","all_private","missing","follow_router","follow_own","extensions","policy_content","mitm_try"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","policy_mitm","mitm_move","mitm_ech","open_ech","fake","mitm_edit","mitm_where","mitm_rewrite","mitm_again","mitm_answers","keep_bodies","all_private","missing","follow_router","follow_own","extensions","policy_content","mitm_lists","mitm_try"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))

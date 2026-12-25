@@ -119,6 +119,82 @@ import Testing
         #expect(b["Uno"].mitm == ["* # all"] && b["Uno"].mitmHeld == true)
     }
 
+    /// The lists of MITM rules come along too. What waits, or was turned
+    /// down, stays here, and other lines of a list hold back its policies.
+    @Test func mitmListsWait() throws {
+        var (a, b, cloud) = try pair()
+        func step() throws { try a.sync(&cloud); try b.sync(&cloud) }
+        #expect(try SyncDoc.read(#require(cloud).data()).format < 7)
+        var list = MITMList(name: "Ads", lines: ["ads.example"])
+        list.source = "https://lists.example/ads"
+        list.waiting = MITMUpdate(lines: ["new.example"], mark: "2")
+        list.skipped = "1"
+        a.config.mitmLists = [list]
+        a["One"].mitmLists = ["Ads"]
+        try step()
+        #expect(b.config.mitmLists.first?.lines == ["ads.example"] && b.config.mitmLists[0].waiting == nil && b.config.mitmLists[0].skipped == nil)
+        #expect(a.config.mitmLists == [list])
+        #expect(b["One"].mitmLists == ["Ads"] && b["One"].mitmHeld == true && b["Two"].mitmHeld == nil && a["One"].mitmHeld == nil)
+        #expect(try SyncDoc.read(#require(cloud).data()).format == 7)
+        // A yes there is none here; the new name comes along and is no change.
+        b["One"].mitmHeld = nil
+        let why = a.config.saveMITMList({ var l = list; l.name = "Ads 2"; return l }(), replacing: "Ads")
+        #expect(why == nil)
+        try step()
+        #expect(b["One"].mitmLists == ["Ads 2"] && b["One"].mitmHeld == nil && b.config.mitmLists.map(\.name) == ["Ads 2"])
+        // The same version waits on both; the one that says yes first ends it.
+        b.config.mitmLists[0].waiting = list.waiting
+        let said = a.config.answerMITMList("Ads 2", mark: "2", yes: true)
+        #expect(said)
+        try step()
+        #expect(b.config.mitmLists[0].lines == ["new.example"] && b.config.mitmLists[0].waiting == nil && b["One"].mitmHeld == true)
+        // Deleted on one side while the other begins to use it: it stays.
+        b["One"].mitmHeld = nil
+        a["One"].mitmLists = []
+        try step()
+        #expect(b["One"].mitmLists.isEmpty && b["One"].mitmHeld == nil)
+        let gone = a.config.removeMITMList("Ads 2")
+        #expect(gone)
+        b["Two"].mitmLists = ["Ads 2"]
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.config.mitmLists.map(\.name) == ["Ads 2"] && a["Two"].mitmLists == ["Ads 2"] && a["Two"].mitmHeld == true)
+    }
+
+    /// A policy followed from a router is on one device alone, and can use the
+    /// lists there: new lines hold it back, and it follows names.
+    @Test func mitmListsOfFollowedPolicies() throws {
+        for change in ["lines", "name", "delete"] {
+            var (a, b, cloud) = try pair()
+            var list = MITMList(name: "Ads", lines: ["ads.example"])
+            list.source = "https://lists.example/ads"
+            a.config.mitmLists = [list]
+            try a.sync(&cloud)
+            try b.sync(&cloud)
+            var p = Policy(id: 90, name: "Router's")
+            p.from = Origin(router: "key", name: "Router's")
+            p.mitmLists = ["Ads"]
+            b.config.policies.append(p)
+            b.config.mitmLists[0].skipped = "1"
+            func followed() -> Policy? { b.config.policies.first { $0.from != nil } }
+            try b.sync(&cloud)
+            switch change {
+            case "lines": a.config.mitmLists[0].lines = ["*"]
+            case "name": a.config.mitmLists[0].name = "Ads 2"
+            default: a.config.mitmLists = []
+            }
+            for _ in 0..<3 {
+                try a.sync(&cloud)
+                try b.sync(&cloud)
+            }
+            #expect(followed()?.mitmHeld == (change == "lines" ? true : nil), "\(change)")
+            #expect(followed()?.mitmLists == b.config.mitmLists.map(\.name), "\(change)")
+            #expect(b.config.mitmLists.map(\.name) == [change == "name" ? "Ads 2" : "Ads"] && b.config.mitmLists[0].skipped == "1", "\(change)")
+            let more = try (a.round(cloud).uploads, b.round(cloud).uploads)
+            #expect(more == (false, false), "\(change)")
+        }
+    }
+
     /// So do its content rules, also without a line.
     @Test func contentRulesWait() throws {
         var (a, b, cloud) = try pair()
@@ -412,7 +488,7 @@ import Testing
         try a.sync(&cloud)
         #expect(cloud?.policies[0]["future"] == .string("x"))
         #expect(cloud?.policies[0]["leak"] == .object(["later": .bool(true), "block_quic": .bool(true)]))
-        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":7,"policies":7}"#.utf8)) }
+        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":8,"policies":7}"#.utf8)) }
     }
 
     @Test func whatItCannotReadStopsTheRound() throws {

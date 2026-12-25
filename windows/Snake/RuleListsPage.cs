@@ -9,7 +9,7 @@ namespace Snake;
 
 /// The rule lists: sets of site rules that several policies can use, typed
 /// here, read from a file or downloaded from the web.
-public sealed class RuleListsPage : LivePage
+public sealed partial class RuleListsPage : LivePage
 {
     private readonly MainWindow window;
     private RuleListWork Work => Model.Lists;
@@ -41,6 +41,7 @@ public sealed class RuleListsPage : LivePage
             while (onScreen && Work.Done.TryDequeue(out var read))
             {
                 if (read.Problem is { } p) await Ui.Tell(Root, p.Title, p.Text);
+                else if (read.Mitm is { } m) await EditMitm(m, null, read.Note);
                 else await Edit(read.List, null, read.Note);
             }
         }
@@ -56,7 +57,7 @@ public sealed class RuleListsPage : LivePage
 
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Work.Reading, Work.Refreshing, Work.Said,
+        mitm = MitmKey(), Model.Problem, Work.Reading, Work.Refreshing, Work.Said,
         l = Model.Config.RuleLists.Select(l => new { l.Name, l.Source, n = l.Count(), from = l.From?.Router }).ToList(), r = Model.Config.Routers.Select(r => r.Shown).ToList(),
         p = Model.Config.Policies.Where(p => p.Lists.Count > 0).Select(p => new { p.Name, p.Lists }).ToList(),
     });
@@ -66,6 +67,7 @@ public sealed class RuleListsPage : LivePage
     {
         if (what[0] == "list" && what.Length > 1 && Model.Config.FindList(what[1]) is { } l) _ = l.From is null ? Edit(l, l.Name) : Show(l);
         if (what[0] == "web") _ = FromWeb();
+        if (what[0] == "update" && Model.Config.MitmLists.Find(x => x.Waiting is not null) is { } u) _ = Review(u);
     }
 
     protected override void Build(StackPanel page)
@@ -96,6 +98,7 @@ public sealed class RuleListsPage : LivePage
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.List, 20), Ui.Label(l.Name, Details(l, users),
                 more: Work.Refreshing.Contains(l.Name) ? Tr.T("Refreshing…") : Work.Said.GetValueOrDefault(l.Name))), buttons)));
         }
+        BuildMitm(page);
         foreach (var what in Work.Reading)
             page.Children.Add(Ui.Card(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(Tr.F($"Reading {what}…")))));
     }
@@ -129,28 +132,35 @@ public sealed class RuleListsPage : LivePage
 
     private async Task FromWeb()
     {
-        var address = new TextBox { Header = Tr.T("Web address"), PlaceholderText = "https://example.com/list.txt", IsSpellCheckEnabled = false };
-        var problem = Editors.Problem();
-        problem.Title = "";
-        var dialog = Editors.Dialog(Root, Tr.T("Add a list from the web"), Ui.Stack(12, problem, address,
-            Ui.Note(Tr.T("The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format."))), 460);
-        dialog.PrimaryButtonText = Tr.T("Download");
-        Editors.OnSave(dialog, problem, () => Task.FromResult<Saved>(RuleListDownload.Address(address.Text) is null ? Tr.T("The web address must start with https://.") : null));
-        if (await Ui.InTurn(dialog) != ContentDialogResult.Primary || RuleListDownload.Address(address.Text) is not { } url) return;
+        if (await AskAddress(Tr.T("The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format.")) is not { } url) return;
         await Read(url.Host, RuleListDownload.NameOf(url), url.ToString(), () => RuleListDownload.From(url));
     }
 
+    /// Asks for a list's web address; null: not given.
+    private static async Task<Uri?> AskAddress(string about)
+    {
+        var address = new TextBox { Header = Tr.T("Web address"), PlaceholderText = "https://example.com/list.txt", IsSpellCheckEnabled = false };
+        var problem = Editors.Problem();
+        problem.Title = "";
+        var dialog = Editors.Dialog(Root, Tr.T("Add a list from the web"), Ui.Stack(12, problem, address, Ui.Note(about)), 460);
+        dialog.PrimaryButtonText = Tr.T("Download");
+        Editors.OnSave(dialog, problem, () => Task.FromResult<Saved>(RuleListDownload.Address(address.Text) is null ? Tr.T("The web address must start with https://.") : null));
+        return await Ui.InTurn(dialog) == ContentDialogResult.Primary ? RuleListDownload.Address(address.Text) : null;
+    }
+
     /// Reads a new list, for the editor.
-    private async Task Read(string what, string name, string? source, Func<Task<string>> text)
+    private Task Read(string what, string name, string? source, Func<Task<string>> text) => Read(what, async () =>
+    {
+        var got = await Model.Helper.ReadListAsync(await text());
+        return new(got.ToList(name, source), got.Note);
+    });
+
+    private async Task Read(string what, Func<Task<RuleListWork.Read>> read)
     {
         RuleListWork.Read done;
         Work.Reading.Add(what);
         Model.Redraw();
-        try
-        {
-            var got = await Model.Helper.ReadListAsync(await text());
-            done = new(got.ToList(name, source), got.Note);
-        }
+        try { done = await read(); }
         catch (Exception e)
         {
             done = new(new RuleList(), null, (Tr.F($"Could not read \u201c{what}\u201d"), Model.Said(e)));

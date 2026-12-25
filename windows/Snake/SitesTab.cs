@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using SnakeKit;
 
@@ -16,6 +17,7 @@ internal sealed class SitesTab
     /// The text of a box that was never on the screen is not read back.
     private bool seen;
     private bool held;
+    private readonly List<string> lists;
 
     public StackPanel View { get; }
 
@@ -29,6 +31,7 @@ internal sealed class SitesTab
         // Another computer takes this only from itself.
         var here = model.Computer is null;
         if (known && here) sites = new RuleEditor(model.Helper, RulesText.ModeIntercept, Tr.T("Sites to intercept"), string.Join("\n", p.Mitm), "example.com");
+        lists = [.. p.MitmLists];
         View = Ui.Stack(12);
         if (held)
         {
@@ -39,6 +42,7 @@ internal sealed class SitesTab
                 waits.Visibility = Visibility.Collapsed;
             });
             use.IsEnabled = here;
+            if (lists.Count > 0) waits.Children.Add(Ui.Note(Tr.T("The rule lists chosen below count too. Read them on the Rule Lists page.")));
             waits.Children.Add(use);
             View.Children.Add(waits);
         }
@@ -53,13 +57,16 @@ internal sealed class SitesTab
         else if (!here) View.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {model.Computer!.Name} itself.")));
         else if (model.Config.Mitm?.On != true) View.Children.Add(Ui.Note(Tr.T("HTTPS interception is off, so these rules are not used yet. Switch it on in Default.")));
         View.Children.Add(Ui.Heading(Tr.T("Sites to intercept")));
-        View.Children.Add(sites?.View ?? Editors.RulesToRead(string.Join("\n", p.Mitm)));
+        var toRead = sites is null ? Editors.RulesToRead(string.Join("\n", p.Mitm)) : null;
+        if (toRead is not null) AutomationProperties.SetName(toRead, Tr.T("Sites to intercept"));
+        View.Children.Add(sites?.View ?? toRead!);
         if (sites is not null) View.Children.Add((fakes = new FakeForm(model, sites)).View);
         content = new ContentForm(model, p, here);
         View.Children.Add(content.View);
+        AddLists(model, here);
         // Kept requests are this computer's own.
         if (sites is not null)
-            View.Children.Add(new RuleTester(model, model.Status?.Knows(RuleMaking.Feature) ?? true, () => [.. sites.Text().Split('\n')], () => Json.Read<List<ContentRule>>(Json.Write(content.Rules))).View);
+            View.Children.Add(new RuleTester(model, model.Status?.Knows(RuleMaking.Feature) ?? true, () => [.. sites.Text().Split('\n'), .. model.Config.MitmListLines(lists)], () => Json.Read<List<ContentRule>>(Json.Write(content.Rules))).View);
         View.Children.Add(about);
         View.Children.Add(Ui.Note(Tr.T("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.")));
         View.Children.Add(Ui.Note(Tr.T("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open.")));
@@ -67,6 +74,26 @@ internal sealed class SitesTab
         if (known && (model.Status?.Knows("mitm_where") ?? true)) View.Children.Add(Ui.Note(Tr.T("The brackets also limit a line to some requests: param=\"id=1\" to those with this in the address, reqheader=\"X-Test: 1\" to those with this header, and respheader=\"Content-Type: text/html*\" to answers with this header. * is any text.")));
         if (known && (model.Status?.Knows("mitm_rewrite") ?? true)) View.Children.Add(Ui.Note(Tr.T("rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address.")));
         View.Children.Add(Ui.Note(Tr.T("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash.")));
+    }
+
+    /// The MITM rule lists to choose from; one that is gone still shows, to be switched off.
+    private void AddLists(AppModel model, bool here)
+    {
+        var known = model.Status?.Knows("mitm_lists") ?? true;
+        View.Children.Add(Ui.Heading(Tr.T("MITM rule lists")));
+        List<string> names = [.. model.Config.MitmLists.Select(l => l.Name).Union(lists)];
+        foreach (var name in names)
+        {
+            var list = model.Config.FindMitmList(name);
+            var box = new CheckBox { IsChecked = lists.Contains(name), IsEnabled = known && here, Content = Ui.Label(MitmLists.Shown(name),
+                list is null ? Tr.T("No longer saved") : list.Waiting is not null ? Tr.T("A new version waits for your yes on the Rule Lists page.") : list.Count == 1 ? Tr.T("1 rule") : Tr.F($"{list.Count} rules")) };
+            AutomationProperties.SetName(box, MitmLists.Shown(name));
+            box.Checked += (_, _) => { if (!lists.Contains(name)) lists.Add(name); };
+            box.Unchecked += (_, _) => lists.Remove(name);
+            View.Children.Add(box);
+        }
+        View.Children.Add(!known ? Editors.Older(false)
+            : Ui.Note(names.Count == 0 ? Tr.T("Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.") : Tr.T("Their rules count here like the ones above. Edit them on the Rule Lists page.")));
     }
 
     /// For screenshots: the form of the first content rule.
@@ -90,7 +117,7 @@ internal sealed class SitesTab
     /// Puts what the tab says into the policy.
     public void Apply(Policy p)
     {
-        (p.Mitm, p.Content, p.MitmHeld) = ([.. opened.Mitm], Json.Read<List<ContentRule>>(Json.Write(content.Rules)), held ? true : null);
+        (p.Mitm, p.Content, p.MitmLists, p.MitmHeld) = ([.. opened.Mitm], Json.Read<List<ContentRule>>(Json.Write(content.Rules)), [.. lists], held ? true : null);
         if (sites is not null && seen) p.SetSites(sites.Text());
         if (!p.HasMitm()) p.MitmHeld = null;
     }

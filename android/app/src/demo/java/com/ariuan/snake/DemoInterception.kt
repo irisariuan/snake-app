@@ -78,7 +78,7 @@ class DemoInterception {
             what.endsWith("/body") -> JSONObject().put("data", "c2FtcGxl").put("size", 6)
             what == "/fake" -> fake(body)
             what == "/rule" -> rule(body.optLong("id"), body.getJSONObject("make"))
-            what == "/try" -> trial(body.getJSONArray("lines"), body.optJSONArray("content") ?: JSONArray())
+            what == "/try" -> trial(body.optLong("id"), body.getJSONArray("lines"), body.optJSONArray("content") ?: JSONArray())
             else -> exchange(what.substringAfterLast('/').toIntOrNull() ?: 1, content)
         }
         return ApiResult(200, out.toString())
@@ -129,12 +129,22 @@ class DemoInterception {
         }
     }
 
-    // The first line with a command changes the sample answer, always the same way.
-    private fun trial(lines: JSONArray, content: JSONArray): JSONObject {
+    // Whether a line is for the sample request, by its site and path alone.
+    private fun fits(line: String, id: Long): Boolean {
+        val bare = line.trim().removePrefix("!")
+        val from = bare.indexOf("]:").let { if (it >= 0) it + 2 else bare.indexOf(':') + 1 }
+        val rule = bare.substring(from).substringBefore(';')
+        val site = rule.substringBefore('/')
+        val (host, path) = if (id == 5L) "example.com" to "cart" else "news.example" to "api/front"
+        return site.isNotEmpty() && (site == "*" || host == site || host.endsWith(".$site")) && path.startsWith(rule.substringAfter('/', ""))
+    }
+
+    // The first line with a command for it changes the sample answer, always the same way.
+    private fun trial(id: Long, lines: JSONArray, content: JSONArray): JSONObject {
         val all = (0 until lines.length()).map { lines.getString(it) }
         val commands = all.map { l -> l.takeWhile { it != ':' && it != '[' } }
-        val first = commands.indexOfFirst { it in listOf("drop", "fake", "replace", "remove", "header") }
-        val states = all.mapIndexed { i, l -> if (i == first) "matched" else if (l.isBlank()) "blank" else if (':' in l) "other" else "opens" }
+        val first = all.indices.indexOfFirst { commands[it] in listOf("drop", "fake", "replace", "remove", "header") && fits(all[it], id) }
+        val states = all.mapIndexed { i, l -> if (i == first) "matched" else if (l.isBlank()) "blank" else if (!fits(l, id)) "other" else if (l.startsWith("!")) "leaves" else if (':' in l) "unreached" else "opens" }
         val out = JSONObject().put("opened", all.any { it.isNotBlank() })
             .put("lines", JSONArray(states.map { JSONObject().put("state", it) }))
             .put("content", JSONArray(List(content.length()) { JSONObject().put("state", "none") }))

@@ -315,10 +315,11 @@ struct NewRuleEditor: View {
                 trial = nil
                 return
             }
-            let lines = Policy.adding(line, to: policy?.mitm ?? [])
+            let own = Policy.adding(line, to: policy?.mitm ?? [])
+            let lines = own + host.config.listLines(policy?.mitmLists ?? [])
             let t = try await host.helper.tryRules(on: exchange.id, lines: lines, content: policy?.content ?? [])
             try Task.checkCancellation()
-            tried = (lines, lines.first == line ? 0 : lines.count - 1)
+            tried = (lines, own.first == line ? 0 : own.count - 1)
             trial = t
         } catch {
             guard !Task.isCancelled else { return }
@@ -341,8 +342,9 @@ struct NewRuleEditor: View {
 /// Tries all rules of a policy, as they stand in its MITM tab, on a request.
 struct TryRulesButton: View {
     let host: any FollowHost
-    /// The tab's text and content rules, saved or not.
+    /// The tab's text, lists and content rules, saved or not.
     let text: String
+    let lists: [String]
     let content: [ContentRule]
     @State private var open = false
 
@@ -352,7 +354,7 @@ struct TryRulesButton: View {
         Section {
             Button("Test on a Request…") { open = true }
                 .disabled(!known)
-                .sheet(isPresented: $open) { RuleTester(helper: host.helper, lines: Lines.split(text), content: content) }
+                .sheet(isPresented: $open) { RuleTester(helper: host.helper, lines: Lines.split(text) + host.config.listLines(lists), content: content) }
         } footer: {
             if known { Text("See what these rules would have done with a request that you already have in Activity. Nothing is sent.") }
             else { Text("The Snake that runs the policies is older and cannot test rules. Update it first.") }

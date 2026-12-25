@@ -19,6 +19,13 @@ extension DemoHelper {
         return [ads, track]
     }
 
+    static var sampleMITMLists: [MITMList] {
+        var ads = MITMList(name: "No Ads in Pages", lines: ["# Made by example.org", "drop:news.example/ads", "remove:video.example;text:promoted", "!bank.example.com"])
+        ads.source = "https://lists.example.org/pages.txt"
+        ads.waiting = MITMUpdate(lines: ["# Made by example.org", "drop:news.example/ads", "drop:shop.example/track", "!bank.example.com"], mark: "sample")
+        return [ads, MITMList(name: "Test Servers", lines: ["test.example", "header:test.example;set:\"X-Test: 1\""])]
+    }
+
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
         if method == "POST", path == "/v1/mitm/ca" { sampleAuthority += 1 }
         let info = """
@@ -49,6 +56,9 @@ extension DemoHelper {
             cfg.intercepts.moved()
             revision += 1
             return try JSONEncoder().encode(said)
+        case ("POST", "/v1/mitm/lists/read"):
+            let text = body.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }?["text"] ?? ""
+            return try JSONEncoder().encode(MITMListImport(list: MITMList(name: "", lines: Lines.split(text)), mark: "\(text.hashValue)"))
         case ("POST", "/v1/mitm/fake"):
             // Only the site, status and body.
             var said = FakeLine()
@@ -138,6 +148,7 @@ extension DemoHelper {
     }
 
     struct TrialQuestion: Decodable {
+        var id: UInt64
         var lines: [String]
         var content: [ContentRule]
     }
@@ -165,11 +176,24 @@ extension DemoHelper {
         return made
     }
 
+    /// Whether a line is for the address, by its site and path alone.
+    private static func fits(_ line: String, _ url: URL?) -> Bool {
+        let bare = line.hasPrefix("!") ? String(line.dropFirst()) : line
+        let from = bare.range(of: "]:")?.upperBound ?? bare.firstIndex(of: ":").map(bare.index(after:)) ?? bare.startIndex
+        let parts = bare[from...].prefix { $0 != ";" }.split(separator: "/", maxSplits: 1)
+        guard let site = parts.first, let url, let host = url.host() else { return false }
+        return (site == "*" || host == site || host.hasSuffix("." + site)) && (parts.count == 1 || url.path().hasPrefix("/" + parts[1]))
+    }
+
     /// Every line with a command changes the sample answer the same way.
     static func sampleTrial(_ q: TrialQuestion) -> String {
         let commands = q.lines.map { $0.prefix { $0 != ":" && $0 != "[" } }
-        let first = commands.firstIndex { ["drop", "fake", "replace", "remove", "header"].contains($0) }
-        let lines = q.lines.indices.map { i in "{\"state\":\"\(i == first ? "matched\",\"count\":1}" : q.lines[i].contains(":") ? "other\"}" : "opens\"}")" }
+        let url = URL(string: sampleDraft(q.id).url)
+        let first = q.lines.indices.first { ["drop", "fake", "replace", "remove", "header"].contains(commands[$0]) && fits(q.lines[$0], url) }
+        let lines = q.lines.indices.map { i in
+            let state = !fits(q.lines[i], url) ? "other" : q.lines[i].hasPrefix("!") ? "leaves" : q.lines[i].contains(":") ? "unreached" : "opens"
+            return i == first ? "{\"state\":\"matched\",\"count\":1}" : "{\"state\":\"\(state)\"}"
+        }
         let content = q.content.map { _ in "{\"state\":\"none\"}" }
         let end = first.map { commands[$0] == "drop" ? ",\"blocked\":\"upload\"" : (commands[$0] == "fake" ? ",\"faked\":true" : "") + ",\"changes\":" + sampleChanged } ?? ""
         return "{\"opened\":\(!q.lines.isEmpty),\"lines\":[\(lines.joined(separator: ","))],\"content\":[\(content.joined(separator: ","))]\(end)}"
@@ -197,6 +221,7 @@ extension DemoHelper {
     private func quoted(_ s: String) -> String { (try? JSONEncoder().encode(s)).map { String(decoding: $0, as: UTF8.self) } ?? "" }
 
     private func sampleExchange(_ id: Int, _ now: String, content: Bool) -> String {
+        // The list says that contents are kept, without them.
         let more = content ? "," + [Self.sampleNews, Self.samplePicture, Self.sampleBlocked, Self.sampleTalk(now), Self.sampleWaiting, Self.sampleNews, Self.sampleOffer][max(1, min(id, 7)) - 1] : ""
         let what = [
             #""host":"news.example","method":"GET","path":"/api/front?page=1&lang=en","status":200,"received":95,"edited":true,"matches":[{"rule":"No Ads","action":"replace","count":2}]"#,
@@ -208,7 +233,7 @@ extension DemoHelper {
             #""host":"example.com","method":"GET","path":"/offer","status":200,"received":21,"held_answer":"\#(sampleHeldAnswer ?? "waiting")"\#(sampleHeldAnswer == "stopped" ? ",\"blocked\":\"download\"" : "")"#,
         ][max(1, min(id, 7)) - 1]
         return """
-            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":\(id != 4 && (id != 5 || sampleHeld != "waiting") && (id != 7 || sampleHeldAnswer != "waiting")),"has_content":\(content)\(more)}
+            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":\(id != 4 && (id != 5 || sampleHeld != "waiting") && (id != 7 || sampleHeldAnswer != "waiting")),"has_content":\(content || sampleSeen)\(more)}
             """
     }
 

@@ -32,6 +32,7 @@
 "A helper update is ready" = "ヘルパーのアップデートがあります";
 "A lookup follows the policy of the app that asked and the name it asked for%@. Lookups no policy takes, and those the system makes for itself, go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "DNS 検索は、問い合わせたアプリと名前に対応するポリシーに従います%1$@。保存したルーターが通信を運んでいる場合を除き、どのポリシーにも該当しない検索とシステム自身の検索は、ここで選んだ経路を通ります。そのトンネルが応答できない場合は、直接問い合わせます。";
 "A lookup follows the policy of the app that asked and the name it asked for%lld. Lookups no policy takes, and those the system makes for itself, go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "DNS 検索は、問い合わせたアプリと名前に対応するポリシーに従います%1$lld。保存したルーターが通信を運んでいる場合を除き、どのポリシーにも該当しない検索とシステム自身の検索は、ここで選んだ経路を通ります。そのトンネルが応答できない場合は、直接問い合わせます。";
+"A new version waits for your yes on the Rule Lists page." = "新しいバージョンがあります。「ルールリスト」ページで許可するまで使われません。";
 "A policy sends chosen apps, sites or addresses through a tunnel, directly, or blocks them. Everything else goes out directly." = "ポリシーは、選んだアプリ、サイト、アドレスをトンネル経由または直接で通信させるか、ブロックします。それ以外はすべて直接通信します。";
 "A policy's own setting wins over its folder's, and a folder's over the Default page." = "ポリシー自身の設定はフォルダの設定より優先され、フォルダの設定は「デフォルト」ページより優先されます。";
 "A router is in one group, for sorting the list. Groups do not change where traffic goes." = "ルーターは 1 つのグループに入り、リストの整理に使われます。グループは通信の行き先を変えません。";
@@ -39,7 +40,6 @@
 "A router not saved on %@" = "%1$@に保存されていないルーター";
 "A router not saved on %lld" = "%1$lldに保存されていないルーター";
 "A rule cannot name this address exactly, so it is also for others that begin the same." = "ルールではこのアドレスを正確に表せないため、同じ始まりの他のアドレスも対象になります。";
-"A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "ルールリストは、複数のポリシーで使えるサイトとアドレスの集まりです。たとえば、ウェブで公開されているブロックリストなどです。";
 "A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device." = "オンになっているポリシーが使うと、トンネルは接続します。トンネルをダブルクリックすると、名前の変更、プロファイルの編集、ユーザー名とパスワードの設定、snakey デバイスのピンの確認ができます。";
 "A tunnel not on %@" = "%1$@にないトンネル";
 "A tunnel not on %lld" = "%1$lldにないトンネル";
@@ -62,6 +62,7 @@
 "Add a Device by Code" = "コードでデバイスを追加";
 "Add a Device…" = "デバイスを追加…";
 "Add a List from the Web" = "ウェブからリストを追加";
+"Add a MITM Rule List from the Web…" = "ウェブから MITM ルールリストを追加…";
 "Add from the Web…" = "ウェブから追加…";
 "Address" = "アドレス";
 "Address for Devices" = "デバイス用のアドレス";
@@ -330,6 +331,7 @@
 "Keep %lld Awake" = "%1$lldをスリープさせない";
 "Keep Both" = "両方を残す";
 "Keep Its Policies as My Own" = "ポリシーを自分のものとして残す";
+"Keep Mine" = "今のまま使う";
 "Keep Only on This Device" = "このデバイスにのみ残す";
 "Keep in iCloud" = "iCloud に残す";
 "Keep of Each Body" = "各本文の保持量";
@@ -365,6 +367,7 @@
 "Look at the Code…" = "コードを見る…";
 "Look for a Newer Snake Every Day" = "新しい Snake を毎日確認";
 "MITM" = "MITM";
+"MITM Rule Lists" = "MITM ルールリスト";
 "Made Your Own" = "自分のものにしたポリシー";
 "Make It Your Own…" = "自分のものにする…";
 "Make a New Certificate" = "新しい証明書を作成";
@@ -400,8 +403,8 @@
 "New Certificate…" = "新しい証明書…";
 "New Extension…" = "新規拡張機能…";
 "New Folder" = "新規フォルダ";
-"New List" = "新規リスト";
 "New List…" = "新規リスト…";
+"New MITM Rule List…" = "新規 MITM ルールリスト…";
 "New Profile" = "新規プロファイル";
 "New Rule…" = "新規ルール…";
 "New connections from %@ appear here." = "%1$@からの新しい接続がここに表示されます。";
@@ -409,7 +412,6 @@
 "Newest first. Choose a message to see all of it." = "新しい順です。メッセージを選ぶと全体が表示されます。";
 "No Connections Yet" = "接続はまだありません";
 "No Policies" = "ポリシーなし";
-"No Rule Lists" = "ルールリストなし";
 "No Tunnels" = "トンネルなし";
 "No computer yet." = "コンピュータはまだありません。";
 "No connections yet. Open a site, then come back." = "まだ接続がありません。サイトを開いてから戻ってください。";
@@ -420,6 +422,7 @@
 "No profiles yet: every policy runs. Add a profile to run only some policies, for example one set at home and another away." = "プロファイルはまだありません。すべてのポリシーが動作します。プロファイルを追加すると、一部のポリシーだけを動かせます。たとえば、自宅用と外出用に分けられます。";
 "No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "保持されているリクエストがありません。「アクティビティ」ページでライブトラフィックをオンにし、傍受されるサイトを開いてから戻ってください。";
 "No router saved yet. On the network of a Snake router, compare its fingerprint and choose Save This Router." = "保存したルーターはまだありません。Snake ルーターのネットワークで、フィンガープリントを比べて「このルーターを保存」を選んでください。";
+"No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "ルールリストはまだありません。ルールリストは、複数のポリシーで使えるサイトとアドレスの集まりです。たとえば、ウェブで公開されているブロックリストなどです。";
 "No saved router matches “%@”." = "「%1$@」に一致する保存済みルーターはありません。";
 "No saved router matches “%lld”." = "「%1$lld」に一致する保存済みルーターはありません。";
 "No saved routers. Save one on the Routers page to switch profiles by network." = "保存したルーターはありません。「ルーター」ページでルーターを保存すると、ネットワークごとにプロファイルを切り替えられます。";
@@ -459,6 +462,7 @@
 "One per line, as Name: value. Snake adds the site and the length of the body." = "1 行に 1 つ、Name: value の形で書きます。サイトと本文の長さは Snake が追加します。";
 "One per line, as in X-Test: 1." = "1 行に 1 つ（例：X-Test: 1）。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "ポリシーと同じく、1 行に 1 ルールです。example.com はサイトとそのサブドメイン、asn:13335 はネットワーク、cidr:203.0.113.0/24 またはアドレスだけならアドレス範囲、# はコメントです。";
+"One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "ポリシーの「MITM」タブと同じく、1 行に 1 ルールです。!name と書くと、このリストを使うすべてのポリシーで、そのサイトには手を触れません。ウェブのリストは、保存する前に読んでください。そのルールで、どのサイトの暗号化された通信を Snake が読み取り、変更できるかが決まります。";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "ここでペアリングしたデバイスだけが、同じネットワーク上でのみ管理できます。ここでできることのほとんどができます。アクティビティやトンネルの鍵を見たり、すべての設定を変更したりできます。ヘルパーを停止したり、この Mac を管理できる相手を選んだりすることはできません。デバイスを Control キーを押しながらクリックすると削除できます。";
 "Only on This Device" = "このデバイスにのみあるもの";
 "Only the start of the body is known, so more of it may have changed." = "本文は先頭しか分からないため、ほかにも変更されている可能性があります。";
@@ -566,6 +570,7 @@
 "Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "ポリシーが実行中のプロファイルでオンで、Snake がオンかつ一時停止中でないかどうかを返します。オンでも接続中とは限りません。トンネルが切れていることがあります。";
 "Returns whether a tunnel is connected now." = "トンネルが今接続されているかどうかを返します。";
 "Reverse DNS Name" = "逆引き DNS の名前";
+"Review…" = "確認…";
 "Room at the Meeting Point" = "待ち合わせポイントのルーム";
 "Route All Traffic" = "すべての通信をルーティング";
 "Router" = "ルーター";
@@ -577,6 +582,7 @@
 "Rule Lists" = "ルールリスト";
 "Rules" = "ルール";
 "Rules Not Applied" = "適用されていないルール";
+"Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so." = "複数のポリシーで使える、「MITM」タブ用のルールです。使うリストはそのタブで選びます。ウェブアドレスのあるリストは、このアプリを開いている間、1 日に 1 回ほど確認されます。新しいバージョンは、許可するまで使われません。";
 "Running" = "実行中";
 "Running Apps" = "実行中のアプリ";
 "Running Now" = "実行中";
@@ -617,6 +623,8 @@
 "Set by Each Policy" = "各ポリシーで設定";
 "Set…" = "設定…";
 "Show" = "表示";
+"Show All (%@)" = "すべて表示（%1$@）";
+"Show All (%lld)" = "すべて表示（%1$lld）";
 "Show Contents" = "内容の表示方法";
 "Show DNS Lookups" = "DNS 検索を表示";
 "Show Details" = "詳細を表示";
@@ -626,6 +634,7 @@
 "Show QR Code" = "QR コードを表示";
 "Show Snake in the Menu Bar" = "メニューバーに Snake を表示";
 "Show the Connection" = "接続を表示";
+"Show the Rules" = "ルールを表示";
 "Sign-In" = "サインイン";
 "Site" = "サイト";
 "Sites" = "サイト";
@@ -648,6 +657,7 @@
 "Snake is on." = "Snake はオンです。";
 "Snake routes traffic with a small helper that runs in the background. %@" = "Snake は、バックグラウンドで動く小さなヘルパーで通信をルーティングします。%1$@";
 "Snake routes traffic with a small helper that runs in the background. %lld" = "Snake は、バックグラウンドで動く小さなヘルパーで通信をルーティングします。%1$lld";
+"Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "選ぶまで、Snake は今のバージョンを使います。これらのルールで、どのサイトの暗号化された通信を Snake が読み取り、変更できるかが決まります。";
 "Snake: %@" = "Snake：%1$@";
 "Snake: %lld" = "Snake：%1$lld";
 "Snakey Invite" = "Snakey の招待";
@@ -694,6 +704,7 @@
 "The Top One" = "一番上のもの";
 "The Whole Site" = "サイト全体";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
+"The address of a text with one MITM rule per line. You see the rules before they are saved." = "1 行に 1 つ MITM ルールを書いたテキストのアドレスです。保存する前にルールを確認できます。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "このネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";
 "The answer has more than this." = "回答にはこれ以外の内容もあります。";
 "The app gets an answer from Snake that says so, and the site gets nothing." = "アプリには Snake からそのことを伝える応答が返り、サイトには何も届きません。";
@@ -725,6 +736,7 @@
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "デバイスが%1$lldに接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合や、外からは Krait だけで接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$@のアドレスを使います。";
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "デバイスが%1$lldに接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合や、外からは Krait だけで接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$lldのアドレスを使います。";
 "The one there is stops working at once. macOS has to trust the new one before sites open again." = "現在の証明書はすぐに使えなくなります。サイトを再び開くには、macOS が新しい証明書を信頼する必要があります。";
+"The order of the rules is different, or how often one is there: see the whole new version below." = "ルールの順序か、同じルールの数が違います。下の新しいバージョン全体を確認してください。";
 "The policies keep the order of the Policies page: the first that matches a connection decides." = "ポリシーの順番は「ポリシー」ページと同じです。接続に最初に一致したものが使われます。";
 "The policies stay as they were last, and get no more changes from the router." = "ポリシーは最後の状態のまま残り、ルーターからの変更は届きません。";
 "The policy “%@” asks it. Its rule then gets no answer." = "ポリシー「%1$@」がこれに尋ねています。削除すると、そのルールは答えを得られなくなります。";
@@ -741,6 +753,7 @@
 "The router's owner sees this name and allows the device on the router's Snake page, under Policies. The device must be on the router's network, or have a tunnel to the router." = "ルーターの所有者にはこの名前が表示され、ルーターの Snake ページの「ポリシー」でこのデバイスを許可します。デバイスは、ルーターのネットワークにあるか、ルーターへのトンネルを持っている必要があります。";
 "The router's policies become a profile here. You choose when it runs." = "ルーターのポリシーが、ここでは 1 つのプロファイルになります。いつ使うかは自分で選べます。";
 "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly." = "ルーターのトンネルの鍵はコピーされません。代わりに、ここにある同じ名前のトンネルを使います。ない場合、通信はルーターを経由するかブロックされ、直接出ていくことはありません。";
+"The rule lists chosen below count too. Read them on the Rule Lists page." = "下で選んだルールリストも有効になります。内容は「ルールリスト」ページで確認してください。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "リストのルールは、このポリシーに書かれているのと同じように働きます。リスト自体は「ルールリスト」で変更します。";
 "The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "このポリシーのルールは「MITM」タブで許可するまで使われません。このルールも同じです。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "サーバーは、所有者が許可したデバイスだけを受け入れます。このデバイスコードを所有者に渡してください。snakey プログラムのサーバーでは、所有者が「snakey device add」を実行し、求められたらコードをペーストします。Snake ルーターや Snake の入ったコンピュータでは、所有者がコードでデバイスを追加します。それまで、トンネルは自動的に再試行を続けます。";
@@ -824,6 +837,7 @@
 "Upgrade Connections to ECH" = "接続を ECH にアップグレード";
 "Use First" = "最初に使うトンネル";
 "Use My Tunnels Below" = "下の「自分のトンネル」を使う";
+"Use New Version" = "新しいバージョンを使う";
 "Use Now" = "今すぐ使う";
 "Use These Rules Here" = "ここでこのルールを使う";
 "Use an invite line instead" = "代わりに招待を使う";
@@ -841,6 +855,7 @@
 "Via a Router Not Saved Here" = "ここに保存されていないルーター経由";
 "Waiting for a device…" = "デバイスを待っています…";
 "Web Address" = "ウェブアドレス";
+"Web Address (Optional)" = "ウェブアドレス（任意）";
 "Went" = "経路";
 "What Happens" = "どうなるか";
 "What It Does" = "動作";
@@ -860,6 +875,7 @@
 "With My Router" = "自分のルーターと連携";
 "With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it." = "パスを付けると、その下のアドレスだけが対象です。メソッドは GET、POST など。テキストを入れると、それを含むリクエストだけが対象です。";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "ウェブアドレスがあると、「更新」でリストをもう一度ダウンロードし、下のルールを置き換えます。";
+"With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "ウェブアドレスがあると、Snake は 1 日に 1 回ほど新しいバージョンを確認します。許可するまで使われません。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "メニューバー項目を表示している場合、ウインドウを閉じると Snake は Dock から消え、メニューバーに残ります。表示していない場合、ウインドウを閉じると Snake は終了します。Snake を終了すると、再び開くまでルーティングが停止します。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
 "Works For" = "代理元";

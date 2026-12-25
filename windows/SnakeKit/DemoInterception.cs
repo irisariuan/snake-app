@@ -82,16 +82,26 @@ public sealed partial class DemoHelper
         });
     }
 
-    // The first line with a command changes the sample answer, always the same way.
+    // Whether a line is for the sample request, by its site and path alone.
+    private static bool Fits(string line, long id)
+    {
+        var bare = line.Trim().TrimStart('!');
+        var from = bare.IndexOf("]:") is >= 0 and var end ? end + 2 : bare.IndexOf(':') + 1;
+        var parts = bare[from..].Split(';')[0].Split('/', 2);
+        var (host, path) = id == 5 ? ("example.com", "cart") : ("news.example", "api/front");
+        return (parts[0] == "*" || host == parts[0] || host.EndsWith("." + parts[0]) && parts[0].Length > 0) && (parts.Length == 1 || path.StartsWith(parts[1]));
+    }
+
+    // The first line with a command for it changes the sample answer, always the same way.
     public Task<RuleTrial> TryRulesAsync(long id, List<string> lines, List<ContentRule> content, CancellationToken ct = default)
     {
         var commands = lines.ConvertAll(l => l.Split(':', '[')[0]);
-        var first = commands.FindIndex(c => c is "drop" or "fake" or "replace" or "remove" or "header");
+        var first = lines.FindIndex(l => l.Split(':', '[')[0] is "drop" or "fake" or "replace" or "remove" or "header" && Fits(l, id));
         var done = first < 0 ? "" : commands[first];
         return Task.FromResult(new RuleTrial
         {
             Opened = lines.Exists(l => l.Trim().Length > 0),
-            Lines = [.. lines.Select((l, i) => new RuleTrial.Line { State = i == first ? "matched" : l.Trim().Length == 0 ? "blank" : l.Contains(':') ? "other" : "opens" })],
+            Lines = [.. lines.Select((l, i) => new RuleTrial.Line { State = i == first ? "matched" : l.Trim().Length == 0 ? "blank" : !Fits(l, id) ? "other" : l.StartsWith('!') ? "leaves" : l.Contains(':') ? "unreached" : "opens" })],
             Content = content.ConvertAll(_ => new RuleTrial.Line { State = "none" }),
             Blocked = done == "drop" ? ContentRule.Upload : null, Faked = done == "fake",
             Changes = done is "" or "drop" ? [] : Json.Read<List<MessageChange>>(SampleChanged),

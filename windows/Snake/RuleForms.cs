@@ -247,7 +247,9 @@ internal sealed class NewRuleDialog
                 if (rule.Line is { Length: > 0 } made)
                 {
                     var lines = RuleMaking.Adding(made, Into?.Mitm ?? []);
-                    tried = (await model.Helper.TryRulesAsync(exchange.Id, lines, Into?.Content ?? []), lines, lines[0] == made ? 0 : lines.Count - 1);
+                    var at = lines[0] == made ? 0 : lines.Count - 1;
+                    lines.AddRange(model.Config.MitmListLines(Into?.MitmLists ?? []));
+                    tried = (await model.Helper.TryRulesAsync(exchange.Id, lines, Into?.Content ?? []), lines, at);
                 }
             }
         }
