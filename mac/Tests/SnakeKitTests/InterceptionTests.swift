@@ -369,11 +369,11 @@ import Testing
     /// The Policies page names the policies whose rules wait for a yes.
     @Test func waitingForYes() {
         var c = ClientConfig()
-        var p = Policy(id: 1, name: "Sites", kind: "direct")
+        var p = Policy(id: 1, name: "Sites")
         p.mitm = ["a.example"]
         p.mitmHeld = true
-        var q = Policy(id: 2, name: "Rules", kind: "direct")
-        q.content = [ContentRule(id: 1, pattern: "x")]
+        var q = Policy(id: 2, name: "Rules")
+        q.content = [ContentRule(pattern: "x")]
         q.mitmHeld = true
         var only = p, used = p
         (only.name, only.mitm) = ("Only a note", ["# why"])
