@@ -564,7 +564,7 @@ public sealed class RequestDraft
     {
         null or "" => null,
         "cut" => Tr.T("Only the start of the body was kept. What you send is what is written here."),
-        "missing" => Tr.T("The body was not kept. What you send is what is written here."),
+        "missing" => Tr.T("The body is not text, or was not kept. What you send is what is written here."),
         "other" => Tr.T("The body is not plain text, so some of it may not be as it was."),
         _ => Tr.T("The body goes as it is. It cannot be changed because it is long, compressed or not plain text."),
     };
