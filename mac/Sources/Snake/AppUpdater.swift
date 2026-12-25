@@ -18,26 +18,39 @@ final class AppUpdater {
         return AppUpdater(mine: mine, team: team)
     }()
 
-    enum State: Equatable {
-        case idle
+    enum Work: Equatable {
         case looking
         case downloading(AppRelease.Number)
-        case ready(AppRelease.Number)
+    }
+
+    /// A new app that waits, checked, in a folder of its own.
+    private struct Ready {
+        let number: AppRelease.Number
+        let folder: URL
+        /// The person had it looked for, rather than the daily look.
+        let asked: Bool
     }
 
     let mine: AppRelease.Number
     private let team: String
-    private(set) var state = State.idle
+    private(set) var work: Work?
     private(set) var checked: Date?
     private(set) var problem: String?
-    /// The new app, checked, in a folder of its own.
-    private var ready: (number: AppRelease.Number, folder: URL)?
+    /// The newest version GitHub had, whether or not it could be fetched.
+    private(set) var newest: AppRelease.Number?
+    private var ready: Ready?
+    /// A version that cannot be used here, which trying again does not
+    /// change: it is not downloaded every hour.
+    private(set) var refused: (number: AppRelease.Number, at: Date)?
     private var loop: Task<Void, Never>?
+    private var tidied = false
     private static let checkedKey = "updateChecked"
+    private static let newestKey = "updateNewest"
 
     private init(mine: AppRelease.Number, team: String) {
         (self.mine, self.team) = (mine, team)
         checked = UserDefaults.standard.object(forKey: Self.checkedKey) as? Date
+        newest = AppRelease.Number(UserDefaults.standard.string(forKey: Self.newestKey))
     }
 
     func start() {
@@ -46,34 +59,57 @@ final class AppUpdater {
             while !Task.isCancelled {
                 // Not at once: routing starts first after a login.
                 try? await Task.sleep(for: .seconds(60))
-                // One that failed is tried again in an hour.
-                if UpdateNotice.isOn, AppUpdate.due(self?.checked) { await self?.look(asked: false) }
+                await self?.lookIfDue()
                 try? await Task.sleep(for: .seconds(3600))
             }
         }
     }
 
-    var busy: Bool {
-        switch state {
-        case .looking, .downloading: true
-        case .idle, .ready: false
-        }
+    private func lookIfDue() async {
+        guard UpdateNotice.isOn else { return }
+        // One that is known but not here yet: the download failed, or it
+        // could not be put in place when Snake quit.
+        let missing = isBehind && ready == nil && refused == nil
+        if missing || AppUpdate.due(checked) { await look(asked: false) }
     }
 
-    /// asked: the person did, and hears why it failed.
+    var isBehind: Bool { newest.map { $0 > mine } ?? false }
+
+    /// The version that is installed when Snake restarts or quits. With the
+    /// updates switched off (on: false) only one the person asked for.
+    func offered(on: Bool) -> AppRelease.Number? {
+        guard let ready, on || ready.asked else { return nil }
+        return ready.number
+    }
+
+    /// asked: the person did, and hears of every failure.
     func look(asked: Bool = true) async {
-        guard !busy else { return }
-        state = .looking
-        defer { state = ready.map { .ready($0.number) } ?? .idle }
+        guard work == nil else { return }
+        work = .looking
+        defer { work = nil }
+        if !tidied {
+            tidied = true
+            await Task.detached { Self.tidy() }.value
+        }
         do {
-            if let new = try await AppRelease.newest(), new.number > (ready?.number ?? mine) {
-                state = .downloading(new.number)
-                let folder = try await Self.fetch(new, team: team, for: Bundle.main.bundleURL)
-                if let old = ready?.folder { try? FileManager.default.removeItem(at: old) }
-                ready = (new.number, folder)
-            }
-            (checked, problem) = (Date(), nil)
+            let found = try await AppRelease.newest()
+            (checked, newest) = (Date(), found?.number)
             UserDefaults.standard.set(checked, forKey: Self.checkedKey)
+            UserDefaults.standard.set(newest?.description, forKey: Self.newestKey)
+            guard let found, found.number > (ready?.number ?? mine) else {
+                (problem, refused) = (nil, nil)
+                return
+            }
+            if !asked, let refused, refused.number == found.number, !AppUpdate.due(refused.at) { return }
+            work = .downloading(found.number)
+            let folder = try await Self.fetch(found, team: team, for: Bundle.main.bundleURL)
+            let old = ready?.folder
+            ready = Ready(number: found.number, folder: folder, asked: asked)
+            (problem, refused) = (nil, nil)
+            if let old { try? FileManager.default.removeItem(at: old) }
+        } catch let error as Problem {
+            problem = error.localizedDescription
+            if case .downloading(let number) = work { refused = (number, Date()) }
         } catch {
             if asked { problem = error.localizedDescription }
         }
@@ -82,26 +118,50 @@ final class AppUpdater {
     /// Puts the new app in this one's place; returns what went wrong. Only
     /// right before this copy ends: it runs on with the old code.
     func install() -> String? {
-        guard let new = ready else { return nil }
+        guard offered(on: UpdateNotice.isOn) != nil, let new = ready else { return nil }
         ready = nil
-        state = .idle
         defer { try? FileManager.default.removeItem(at: new.folder) }
+        let app = new.folder.appending(path: "Snake.app")
         do {
-            _ = try FileManager.default.replaceItemAt(Bundle.main.bundleURL, withItemAt: new.folder.appending(path: "Snake.app"),
-                                                      options: .usingNewMetadataOnly)
+            // It may have waited for weeks, where other programs can write.
+            try Self.check(app, new.number, team)
+            _ = try FileManager.default.replaceItemAt(Bundle.main.bundleURL, withItemAt: app, options: .usingNewMetadataOnly)
             return nil
         } catch {
             return tr("The update could not be installed: \(error.localizedDescription)")
         }
     }
 
+    /// The app ends: nothing of a download that still runs is left behind.
+    func abandon() {
+        if work != nil { Self.tidy() }
+    }
+
     private struct Problem: LocalizedError {
         let errorDescription: String?
     }
 
+    /// Where updates are kept. Not in a temporary folder: macOS empties
+    /// those, and an update can wait for long.
+    private nonisolated static let place = URL.applicationSupportDirectory.appending(path: "Snake/Updates")
+
+    /// Removes what earlier downloads left, with a disk image still open.
+    private nonisolated static func tidy() {
+        let files = FileManager.default
+        for folder in (try? files.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? [] {
+            let disk = folder.appending(path: "disk")
+            if files.fileExists(atPath: disk.path(percentEncoded: false)) { detach(disk) }
+            try? files.removeItem(at: folder)
+        }
+    }
+
+    private nonisolated static func detach(_ disk: URL) {
+        let path = disk.path(percentEncoded: false)
+        if !run("/usr/bin/hdiutil", ["detach", "-quiet", path]) { _ = run("/usr/bin/hdiutil", ["detach", "-quiet", "-force", path]) }
+    }
+
     /// Downloads the version and checks it. The folder it returns holds
-    /// Snake.app and is on the same disk as the app, so that installing it
-    /// is only a change of names.
+    /// Snake.app.
     private nonisolated static func fetch(_ release: AppRelease, team: String, for app: URL) async throws -> URL {
         let files = FileManager.default
         // macOS runs an app that was not moved out of the disk image or the
@@ -110,7 +170,8 @@ final class AppUpdater {
               files.isWritableFile(atPath: app.path(percentEncoded: false)) else {
             throw Problem(errorDescription: tr("Snake cannot replace itself here. Move it to the Applications folder, then check again."))
         }
-        let folder = try files.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: app, create: true)
+        let folder = place.appending(path: UUID().uuidString)
+        try files.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         do {
             let session = URLSession(configuration: .ephemeral)
             defer { session.finishTasksAndInvalidate() }
@@ -128,24 +189,40 @@ final class AppUpdater {
 
     private nonisolated static func unpack(_ image: URL, _ number: AppRelease.Number, _ team: String, in folder: URL) throws {
         let files = FileManager.default
-        let unsigned = Problem(errorDescription: tr("The update is not signed by the developer of this app, so it was not installed."))
-        let unreadable = Problem(errorDescription: tr("The update could not be opened."))
         // Before macOS opens it.
         guard signed(image, by: team, identifier: nil) else { throw unsigned }
         let disk = folder.appending(path: "disk")
         try files.createDirectory(at: disk, withIntermediateDirectories: false)
-        let paths = [disk, image].map { $0.path(percentEncoded: false) }
-        guard run("/usr/bin/hdiutil", ["attach", "-quiet", "-nobrowse", "-readonly", "-mountpoint", paths[0], paths[1]]) else { throw unreadable }
+        guard run("/usr/bin/hdiutil", ["attach", "-quiet", "-nobrowse", "-readonly", "-mountpoint",
+                                       disk.path(percentEncoded: false), image.path(percentEncoded: false)]) else { throw unreadable }
         let new = folder.appending(path: "Snake.app")
         let copied = run("/usr/bin/ditto", [disk.appending(path: "Snake.app").path(percentEncoded: false), new.path(percentEncoded: false)])
-        if !run("/usr/bin/hdiutil", ["detach", "-quiet", paths[0]]) { _ = run("/usr/bin/hdiutil", ["detach", "-quiet", "-force", paths[0]]) }
+        detach(disk)
         guard copied else { throw unreadable }
         // The copy is what gets installed, so the copy is what is checked.
-        guard signed(new, by: team, identifier: "com.ariuan.snake") else { throw unsigned }
-        guard let info = NSDictionary(contentsOf: new.appending(path: "Contents/Info.plist")),
-              AppRelease.Number(info["CFBundleVersion"] as? String) == number else { throw unreadable }
+        try check(new, number, team)
         try? files.removeItem(at: image)
         try? files.removeItem(at: disk)
+    }
+
+    private nonisolated static var unsigned: Problem {
+        Problem(errorDescription: tr("The update is not signed by the developer of this app, so it was not installed."))
+    }
+
+    private nonisolated static var unreadable: Problem { Problem(errorDescription: tr("The update could not be opened.")) }
+
+    /// Throws unless the app is whole, from the team, of this version and
+    /// for this macOS.
+    private nonisolated static func check(_ app: URL, _ number: AppRelease.Number, _ team: String) throws {
+        guard signed(app, by: team, identifier: "com.ariuan.snake") else { throw unsigned }
+        guard let info = NSDictionary(contentsOf: app.appending(path: "Contents/Info.plist")),
+              AppRelease.Number(info["CFBundleVersion"] as? String) == number,
+              let needs = info["LSMinimumSystemVersion"] as? String else { throw unreadable }
+        let parts = needs.split(separator: ".").map { Int($0) ?? 0 } + [0, 0, 0]
+        guard ProcessInfo.processInfo.isOperatingSystemAtLeast(
+            OperatingSystemVersion(majorVersion: parts[0], minorVersion: parts[1], patchVersion: parts[2])) else {
+            throw Problem(errorDescription: tr("Snake \(number.description) needs macOS \(needs) or later."))
+        }
     }
 
     private nonisolated static func run(_ tool: String, _ arguments: [String]) -> Bool {

@@ -3272,7 +3272,9 @@
   "Snake cannot replace itself here. Move it to the Applications folder, then check again.": "Snake 无法在当前位置替换自身。请将它移到“应用程序”文件夹，然后重新检查。",
   "The update is not signed by the developer of this app, so it was not installed.": "该更新没有此 App 开发者的签名，因此未安装。",
   "The update could not be opened.": "无法打开更新。",
-  "Downloading Snake {0}…": "正在下载 Snake {0}…"
+  "Downloading Snake {0}…": "正在下载 Snake {0}…",
+  "Snake {0} needs macOS {1} or later.": "Snake {0} 需要 macOS {1} 或更高版本。",
+  "Snake {0} is available.": "Snake {0} 已可用。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

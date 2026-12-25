@@ -63,8 +63,7 @@ struct UpdateSection: View {
 
     var body: some View {
         if let updater = AppUpdater.shared {
-            // Also with the switch off: the person asked for this one.
-            if case .ready(let number) = updater.state {
+            if let number = updater.offered(on: looks) {
                 Section {
                     LabeledContent {
                         Button("Restart and Update") { AppDelegate.restart() }
@@ -73,6 +72,8 @@ struct UpdateSection: View {
                               systemImage: "arrow.down.circle")
                     }
                 }
+            } else if looks, updater.refused != nil, let problem = updater.problem {
+                Section("Updates") { Label(problem, systemImage: "exclamationmark.triangle") }
             }
         } else if looks, let found = notice.found, found.changes > 0 {
             Section {
@@ -135,11 +136,11 @@ private struct UpdaterSettings: View {
         Section {
             Toggle("Update Snake Automatically", isOn: $looks)
             LabeledContent {
-                if case .ready = updater.state {
+                if updater.offered(on: looks) != nil {
                     Button("Restart and Update") { AppDelegate.restart() }
                 } else {
-                    Button(updater.busy ? tr("Checking…") : tr("Check Now")) { Task { await updater.look() } }
-                        .disabled(updater.busy)
+                    Button(updater.work == nil ? tr("Check Now") : tr("Checking…")) { Task { await updater.look() } }
+                        .disabled(updater.work != nil)
                 }
             } label: {
                 Text(words)
@@ -156,12 +157,13 @@ private struct UpdaterSettings: View {
     }
 
     private var words: String {
-        switch updater.state {
-        case .downloading(let number): tr("Downloading Snake \(number.description)…")
-        case .ready(let number): tr("Snake \(number.description) is ready. It is installed when Snake restarts or quits.")
-        case .idle, .looking:
-            updater.problem ?? (updater.checked == nil ? tr("Not checked yet.") : tr("This app is up to date."))
+        if case .downloading(let number) = updater.work { return tr("Downloading Snake \(number.description)…") }
+        if let number = updater.offered(on: looks) {
+            return tr("Snake \(number.description) is ready. It is installed when Snake restarts or quits.")
         }
+        if let problem = updater.problem { return problem }
+        if updater.isBehind, let newest = updater.newest { return tr("Snake \(newest.description) is available.") }
+        return updater.checked == nil ? tr("Not checked yet.") : tr("This app is up to date.")
     }
 }
 

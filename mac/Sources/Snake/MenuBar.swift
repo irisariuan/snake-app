@@ -332,9 +332,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// A downloaded update waits for the app to end. If it cannot be put in
-    /// place, the next start downloads it again.
+    /// place, the next start says so and downloads it again.
     func applicationWillTerminate(_ notification: Notification) {
-        _ = AppUpdater.shared?.install()
+        guard let updater = AppUpdater.shared else { return }
+        // After a restart the new copy runs already: its files stay.
+        if !AppDelegate.restartQuits, let words = updater.install() {
+            UserDefaults.standard.set(words, forKey: AppDelegate.restartNoteKey)
+        }
+        updater.abandon()
     }
 
     enum QuitAnswer { case quit, close, cancel }

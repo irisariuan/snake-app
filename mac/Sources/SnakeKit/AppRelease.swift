@@ -36,7 +36,7 @@ public struct AppRelease: Equatable, Sendable {
     }
 
     static var question: URLRequest {
-        var r = URLRequest(url: URL(string: "https://api.github.com/repos/\(AppUpdate.repository)/releases?per_page=30")!,
+        var r = URLRequest(url: URL(string: "https://api.github.com/repos/\(AppUpdate.repository)/releases?per_page=100")!,
                            cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         r.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         return r
