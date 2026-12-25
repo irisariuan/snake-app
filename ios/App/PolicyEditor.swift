@@ -213,6 +213,7 @@ struct PolicyEditor: View {
                 }
             }
         }
+        .environment(\.levelAbove, model.config.levelAbove(policyIn: policy.folder))
         .asksToDiscard(changed, asking: $leaving) { dismiss() }
         .holdsNotices()
         .asksToSave($asking, sync: model.sync) { save(saving: $0) }
@@ -516,7 +517,7 @@ struct PolicyEditor: View {
         } header: {
             Text("Leak Protection")
         } footer: {
-            Text("These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says.")
+            Text("These apply while this policy's traffic goes through a tunnel, like the router's leak protection.")
         }
     }
 
@@ -697,6 +698,7 @@ struct SettingsEditor: View {
                     }
                 }
             }
+            .environment(\.levelAbove, model.config.levelAbove(folderIn: parent))
             .navigationBarTitleDisplayMode(.inline)
             .navigationTitle(folder.map { tr("Folder \($0)") } ?? tr("Default"))
             .toolbar {

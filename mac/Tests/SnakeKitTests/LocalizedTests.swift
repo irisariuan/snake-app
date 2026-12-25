@@ -38,6 +38,20 @@ struct LocalizedTests {
         #expect(book().said("no answer") == "no answer")
     }
 
+    /// Several reasons, each by itself, however many.
+    @Test func listsOfReasons() {
+        let b = book(core: [
+            "{0} is not connected": "{0} 未连接",
+            "{0} is still connecting": "{0} 仍在连接",
+            "{0}; {1}": "{0}；{1}",
+            "{0} leads to {1} (by {2})": "{0} 通往 {1}（由 {2}）",
+            "no tunnel ({0})": "没有隧道（{0}）",
+        ])
+        #expect(b.said("no tunnel (a is not connected; b is still connecting; c is not connected)") == "没有隧道（a 未连接；b 仍在连接；c 未连接）")
+        #expect(b.said("a leads to b (by x; y); c is not connected") == "a 通往 b（由 x; y）；c 未连接")
+        #expect(b.said("a is not connected; something new") == "a 未连接；something new")
+    }
+
     @Test func matching() {
         #expect(Phrasebook.match("a to b", ["", " to ", ""]) == ["a", "b"])
         #expect(Phrasebook.match(" to b", ["", " to ", ""]) == nil)

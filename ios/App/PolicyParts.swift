@@ -36,6 +36,7 @@ enum Tri: Hashable {
 
 /// A picker for a setting that can be inherited, saying what it inherits.
 struct TriPicker: View {
+    @Environment(\.levelAbove) private var above
     let title: String
     var detail: String? = nil
     @Binding var value: Bool?
@@ -45,7 +46,7 @@ struct TriPicker: View {
     var body: some View {
         Picker(selection: Binding(get: { Tri(value) }, set: { value = $0.value })) {
             if let inherited {
-                Text("Inherit (\(inherited ? tr("On") : tr("Off")))").tag(Tri.inherit)
+                Text(asAbove(above, inherited ? tr("On") : tr("Off"))).tag(Tri.inherit)
             } else {
                 Text("Default (Off)").tag(Tri.inherit)
             }
@@ -60,6 +61,7 @@ struct TriPicker: View {
 
 /// An ordered list of tunnels: tried from the top.
 struct TunnelListEditor: View {
+    @Environment(\.levelAbove) private var above
     @Environment(AppModel.self) private var model
     @Binding var tunnels: [String]
     /// What it names and the device lacks.
@@ -76,7 +78,7 @@ struct TunnelListEditor: View {
                 .foregroundStyle(.secondary)
         }
         if tunnels.isEmpty && !names.isEmpty && !(missing ?? []).contains(where: { $0.kind == Missing.tunnel }) {
-            LabeledContent("Inherited", value: names.joined(separator: tr(", then ")))
+            LabeledContent(above, value: names.joined(separator: tr(", then ")))
                 .foregroundStyle(.secondary)
         }
         MissingRows($missing, here: model.here, chosen: !tunnels.isEmpty)
@@ -129,6 +131,7 @@ struct TunnelListEditor: View {
 
 /// Leak protection switches, each of which may be inherited.
 struct LeakEditor: View {
+    @Environment(\.levelAbove) private var level
     @Binding var leak: Leak
     /// What the level above gives (nil: nothing is above).
     let inherited: Leak?
@@ -187,7 +190,7 @@ struct LeakEditor: View {
     var body: some View {
         LabeledContent("DNS Server") {
             TextField("DNS Server", text: part(\.server),
-                      prompt: Text(inherited.flatMap { $0.dnsServer == nil ? nil : tr("Inherit (\(DNSChoice($0).text))") } ?? tr("The tunnel's own")))
+                      prompt: Text(inherited.flatMap { $0.dnsServer == nil ? nil : asAbove(level, DNSChoice($0).text) } ?? tr("The tunnel's own")))
                 .multilineTextAlignment(.trailing)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -214,7 +217,7 @@ struct LeakEditor: View {
                   value: $leak.webRTC, inherited: inherited.map { $0.webRTC ?? false })
             .disabled(!knowsCalls)
         Picker("IPv6", selection: Binding(get: { leak.ipv6 ?? "" }, set: { leak.ipv6 = $0.isEmpty ? nil : $0 })) {
-            Text(inherited.map { tr("Inherit (\($0.ipv6 == "block" ? tr("Block") : tr("Through the Tunnel")))") } ?? tr("Default (Through the Tunnel)")).tag("")
+            Text(inherited.map { asAbove(level, $0.ipv6 == "block" ? tr("Block") : tr("Through the Tunnel")) } ?? tr("Default (Through the Tunnel)")).tag("")
             Text("Through the Tunnel").tag("tunnel")
             Text("Block").tag("block")
         }

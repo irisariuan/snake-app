@@ -319,9 +319,6 @@
 "In the profile “%@”" = "在方案“%1$@”中";
 "In the profile “%lld”" = "在方案“%1$lld”中";
 "Include Programs These Apps Start" = "包含这些 App 启动的程序";
-"Inherit (%@)" = "继承（%1$@）";
-"Inherit (%lld)" = "继承（%1$lld）";
-"Inherited" = "继承";
 "Install" = "安装";
 "Intercept HTTPS" = "拦截 HTTPS";
 "Intercept Sites That Need It" = "拦截需要拦截的网站";
@@ -796,7 +793,7 @@
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$@上。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$lld上。";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "没有可用于测试的请求。请在“活动”中打开实时流量，然后打开该网站的一个页面。";
-"These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says." = "流量通过隧道时，这些设置保护此策略的 App（策略未指定则为所有 App），就像路由器的防泄漏保护策略中的设备一样。继承：遵循文件夹设置，否则遵循“默认”页面。";
+"These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices." = "流量通过隧道时，这些设置保护此策略的 App（策略未指定则为所有 App），就像路由器的防泄漏保护策略中的设备一样。";
 "These rules can be changed only on %@ itself." = "这些规则只能在%1$@本机上更改。";
 "These rules can be changed only on %lld itself." = "这些规则只能在%1$lld本机上更改。";
 "They Differ" = "不一致";

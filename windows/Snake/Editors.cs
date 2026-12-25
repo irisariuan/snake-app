@@ -23,6 +23,13 @@ public static class Editors
 
     public static Button Remove(Action click) => Small(Ui.Glyph.Delete, Tr.T("Remove"), click);
 
+    /// Where a setting that a policy leaves alone comes from. Both, as the
+    /// folder can be changed in the same dialog.
+    public static string LevelAbove => Tr.T("As the folder or the Default page");
+
+    /// "As the Default page (on)"
+    public static string AsAbove(string level, string now) => Tr.F($"{level} ({now})");
+
     /// A setting that can be left to the level above: "as above" (with
     /// what that is now), on, or off.
     public static (ComboBox box, Func<bool?> read) Tri(string header, bool? value, string above, string? on = null, string? off = null)
@@ -145,19 +152,21 @@ public static class Editors
     private static string OnOff(bool? b) => b == true ? Tr.T("on") : Tr.T("off");
 
     /// Leak protection. above is what counts when a field is left
-    /// alone (null at the top level, where "left alone" means off).
-    public static (StackPanel view, Func<(Leak leak, string? problem)> read) LeakEditor(ClientConfig config, HelperStatus? status, Leak? own, Leak? above, bool top)
+    /// alone (null at the top level, where "left alone" means off), and
+    /// level the words for where it comes from (null at the top level).
+    public static (StackPanel view, Func<(Leak leak, string? problem)> read) LeakEditor(ClientConfig config, HelperStatus? status, Leak? own, Leak? above, string? level)
     {
+        var top = level is null;
         own ??= new Leak();
         // A value that a device-wide "for all" wins over shows as left
         // alone, which is what it does; one picked here wins.
         var shown = top ? own : config.Chosen(own);
         var now = top ? default : config.DeviceDns(above ?? new Leak());
-        string As(string now) => top ? Tr.T("Allow (default)") : Tr.F($"As above (now: {now})");
+        string As(string now) => top ? Tr.T("Allow (default)") : AsAbove(level!, now);
 
         var dns = new ComboBox { Header = Tr.T("Name lookups (DNS) through the tunnel ask"), HorizontalAlignment = HorizontalAlignment.Stretch };
         var aboveDns = DnsChoice.Of(above ?? new Leak()).Text;
-        dns.Items.Add(top ? Tr.T("The server the tunnel announces (default)") : Tr.F($"As above (now: {aboveDns})"));
+        dns.Items.Add(top ? Tr.T("The server the tunnel announces (default)") : As(aboveDns));
         if (!top) dns.Items.Add(Tr.T("The server the tunnel announces"));
         dns.Items.Add(Tr.T("This server:"));
         var server = new TextBox { PlaceholderText = "1.1.1.1", IsSpellCheckEnabled = false };
@@ -211,7 +220,7 @@ public static class Editors
         var callsNote = knowsCalls ? Ui.Note(Tr.T("WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.")) : Older(false);
         var v6 = new ComboBox { Header = "IPv6", HorizontalAlignment = HorizontalAlignment.Stretch };
         var aboveV6 = above?.Ipv6 == Words.Ipv6Block ? Tr.T("refused") : Tr.T("through the tunnel where it can carry it");
-        v6.Items.Add(top ? Tr.T("Through the tunnel where it can carry it (default)") : Tr.F($"As above (now: {aboveV6})"));
+        v6.Items.Add(top ? Tr.T("Through the tunnel where it can carry it (default)") : As(aboveV6));
         if (!top) v6.Items.Add(Tr.T("Through the tunnel where it can carry it"));
         v6.Items.Add(Tr.T("Refuse every IPv6 connection"));
         v6.SelectedIndex = own.Ipv6 == Words.Ipv6Block ? v6.Items.Count - 1 : own.Ipv6 == Words.Ipv6Tunnel && !top ? 1 : 0;
@@ -337,7 +346,7 @@ public static class Editors
         var set = new Leak().Over(own);
         set.Extra = own?.Extra;
         if (set.DnsServer == Words.DnsAnnounced) set.DnsServer = null;
-        var (view, read) = LeakEditor(config, status, set, null, top: true);
+        var (view, read) = LeakEditor(config, status, set, null, null);
         return (view, () =>
         {
             var (l, problem) = read();

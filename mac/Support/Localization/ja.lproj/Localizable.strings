@@ -319,9 +319,6 @@
 "In the profile “%@”" = "プロファイル「%1$@」内";
 "In the profile “%lld”" = "プロファイル「%1$lld」内";
 "Include Programs These Apps Start" = "これらのアプリが起動するプログラムを含める";
-"Inherit (%@)" = "継承（%1$@）";
-"Inherit (%lld)" = "継承（%1$lld）";
-"Inherited" = "継承";
 "Install" = "インストール";
 "Intercept HTTPS" = "HTTPS を傍受";
 "Intercept Sites That Need It" = "必要なサイトを傍受";
@@ -796,7 +793,7 @@
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$@に残ります。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$lldに残ります。";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "テストに使えるリクエストがありません。「アクティビティ」でライブトラフィックをオンにして、サイトのページを開いてください。";
-"These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says." = "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。継承：フォルダの設定、なければ「デフォルト」ページに従います。";
+"These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices." = "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。";
 "These rules can be changed only on %@ itself." = "これらのルールは%1$@本体でのみ変更できます。";
 "These rules can be changed only on %lld itself." = "これらのルールは%1$lld本体でのみ変更できます。";
 "They Differ" = "違う";

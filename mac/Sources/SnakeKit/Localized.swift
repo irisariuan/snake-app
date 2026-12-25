@@ -122,6 +122,7 @@ public final class Phrasebook: @unchecked Sendable {
     private func translated(_ text: String, depth: Int) -> String {
         if let whole = core[text] { return whole }
         guard depth < 4 else { return text }
+        if let list = list(text, depth: depth) { return list }
         for p in patterns {
             if let values = Self.match(text, p.parts) {
                 let words = values.enumerated().map { i, value in
@@ -135,6 +136,33 @@ public final class Phrasebook: @unchecked Sendable {
             }
         }
         return text
+    }
+
+    /// "a is not connected; b is still connecting": every reason by itself.
+    /// nil when one of them is not the helper's, or there is only one.
+    private func list(_ text: String, depth: Int) -> String? {
+        let reasons = Self.reasons(text)
+        guard reasons.count > 1, let joined = core["{0}; {1}"], reasons.allSatisfy({ reason in
+            core[reason] != nil || patterns.contains { p in p.parts.contains { $0.contains(where: \.isLetter) } && Self.match(reason, p.parts) != nil }
+        }) else { return nil }
+        let parts = Self.parts(joined)
+        return reasons.map { translated($0, depth: depth + 1) }.joined(separator: parts.count == 3 ? parts[1] : "; ")
+    }
+
+    /// Splits at "; ", but not in brackets.
+    private static func reasons(_ text: String) -> [String] {
+        guard text.contains("; ") else { return [text] }
+        var (all, now, open) = ([String](), "", 0)
+        for c in text {
+            if c == "(" { open += 1 } else if c == ")" { open -= 1 }
+            if c == " ", open == 0, now.last == ";" {
+                all.append(String(now.dropLast()))
+                now = ""
+            } else {
+                now.append(c)
+            }
+        }
+        return all + [now]
     }
 
     private static func named(_ before: String, _ after: String) -> Bool {

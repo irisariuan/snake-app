@@ -285,14 +285,10 @@
   "Apps, ": "App，",
   "Are blocked": "被拦截",
   "As \"Other routers\" says": "按“其他路由器”的设置",
-  "As above (now: {0})": "与上层相同（当前：{0}）",
   "As at other routers": "与其他路由器相同",
   "As in Go (RE2). (?i) at the start ignores upper and lower case.": "采用 Go（RE2）的写法。开头加上 (?i) 可忽略大小写。",
   "As the Default page": "与“默认”页面相同",
-  "As the Default page says (now: {0})": "遵循“默认”页面（当前：{0}）",
   "As the folder": "与文件夹相同",
-  "As the folder or the Default page says (now: {0})": "遵循文件夹或“默认”页面（当前：{0}）",
-  "As the folders above or the Default page say (now: {0})": "遵循上级文件夹或“默认”页面（当前：{0}）",
   "As “{0}”": "与“{0}”相同",
   "Ask Again": "重新尝试",
   "Ask Before Quitting": "退出前询问",
@@ -856,8 +852,6 @@
   "In the network settings of a TV or a games console, enter these two by hand. Any device on that network may use them. ": "在电视或游戏机的网络设置中，手动输入这两项。那个网络中的任何设备都可以使用它们。",
   "In the network settings of a TV or a games console, enter these two by hand. Any device on this network may use them. ": "在电视或游戏机的网络设置中，手动输入这两项。此网络中的任何设备都可以使用它们。",
   "Include Programs These Apps Start": "包含这些 App 启动的程序",
-  "Inherit ({0})": "继承（{0}）",
-  "Inherited": "继承",
   "Inside": "位于",
   "Inside folder": "所在文件夹",
   "Install": "安装",
@@ -2046,9 +2040,7 @@
   "There is no policy “{0}” any more. If it was renamed, choose it again.": "策略“{0}”已不存在。如果它改了名，请重新选择。",
   "There is no such name.": "没有这个域名。",
   "There is no tunnel yet. Add one on the {0}.": "还没有隧道。请在{0}中添加一个。",
-  "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says.": "此策略的流量通过隧道时，这些设置会生效，与路由器的防泄漏相同。继承：遵循文件夹设置，否则遵循“默认”页面。",
   "These connections go to {0} through the tunnel {1}, and it routes them by its own policies.": "这些连接通过隧道{1}到达{0}，由它按自己的策略进行路由。",
-  "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says.": "流量通过隧道时，这些设置保护此策略的 App（策略未指定则为所有 App），就像路由器的防泄漏保护策略中的设备一样。继承：遵循文件夹设置，否则遵循“默认”页面。",
   "They Differ": "不一致",
   "They Match": "一致",
   "They are kept in the helper's settings file, which only the system and administrators can read.": "它们保存在辅助程序的设置文件中，只有系统和管理员可以读取。",
@@ -3306,7 +3298,13 @@
   "Discard Changes": "放弃更改",
   "Keep Editing": "继续编辑",
   "What you changed here is not saved yet.": "您在此处所做的更改尚未保存。",
-  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "已开启 1 个策略。网络适配器：{0}。辅助程序 {1}。关闭此窗口后仍会继续路由。"
+  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "已开启 1 个策略。网络适配器：{0}。辅助程序 {1}。关闭此窗口后仍会继续路由。",
+  "{0} ({1})": "{0}（{1}）",
+  "As the Folder": "与文件夹相同",
+  "As the Default Page": "与“默认”页面相同",
+  "These apply while this policy's traffic goes through a tunnel, like the router's leak protection.": "此策略的流量通过隧道时，这些设置会生效，与路由器的防泄漏相同。",
+  "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "流量通过隧道时，这些设置保护此策略的 App（策略未指定则为所有 App），就像路由器的防泄漏保护策略中的设备一样。",
+  "As the folder or the Default page": "遵循文件夹或“默认”页面"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
@@ -4438,6 +4436,13 @@
   "write the text to look for": "请输入要查找的文本",
   "write the name of the header": "请输入标头名称",
   "the address of this request cannot be read": "无法读取此请求的地址",
-  "these are too many rules": "规则太多了"
+  "these are too many rules": "规则太多了",
+  "{0} has no IPv6 address": "{0} 没有 IPv6 地址",
+  "{0} is not connected": "{0} 未连接",
+  "{0} is still connecting": "{0} 仍在连接",
+  "{0}; {1}": "{0}；{1}",
+  "through {0}: {1}": "经由 {0}：{1}",
+  "{0} comes out in {1}, not in {2}": "{0} 的出口在 {1}，不在 {2}",
+  "the tunnel is still connecting; the connection was not let out directly meanwhile ({0})": "隧道仍在连接；在此期间未让该连接直连发出（{0}）"
  }
 }

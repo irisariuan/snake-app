@@ -297,9 +297,6 @@
 "Import a tunnel on the %lld first." = "請先在%1$lld中匯入通道。";
 "In the profile “%@”" = "在方案「%1$@」中";
 "In the profile “%lld”" = "在方案「%1$lld」中";
-"Inherit (%@)" = "繼承（%1$@）";
-"Inherit (%lld)" = "繼承（%1$lld）";
-"Inherited" = "繼承";
 "Inside" = "位於";
 "Intercept HTTPS" = "攔截 HTTPS";
 "Intercept Sites That Need It" = "攔截需要攔截的網站";
@@ -759,7 +756,7 @@
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "匯入時的通道設定。它包含此通道的金鑰。儲存時核心會檢查它。";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "沒有可用於測試的請求。請在「活動」中開啟即時流量，然後開啟該網站的一個頁面。";
-"These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "此策略的流量透過通道時，這些設定會生效，與路由器的防洩漏相同。繼承：遵循資料夾設定，否則遵循「預設」頁面。";
+"These apply while this policy's traffic goes through a tunnel, like the router's leak protection." = "此策略的流量透過通道時，這些設定會生效，與路由器的防洩漏相同。";
 "These rules can be changed only on %@ itself." = "這些規則只能在%1$@本機上更改。";
 "These rules can be changed only on %lld itself." = "這些規則只能在%1$lld本機上更改。";
 "They Differ" = "不一致";

@@ -41,6 +41,23 @@ class PhrasebookTest {
         assertEquals("", b.said(""))
     }
 
+    /** Several reasons, each by itself, however many. */
+    @Test
+    fun listsOfReasons() {
+        val b = Phrasebook(
+            core = mapOf(
+                "{0} is not connected" to "{0} 未连接",
+                "{0} is still connecting" to "{0} 仍在连接",
+                "{0}; {1}" to "{0}；{1}",
+                "{0} leads to {1} (by {2})" to "{0} 通往 {1}（由 {2}）",
+                "no tunnel ({0})" to "没有隧道（{0}）",
+            ),
+        )
+        assertEquals("没有隧道（a 未连接；b 仍在连接；c 未连接）", b.said("no tunnel (a is not connected; b is still connecting; c is not connected)"))
+        assertEquals("a 通往 b（由 x; y）；c 未连接", b.said("a leads to b (by x; y); c is not connected"))
+        assertEquals("a 未连接；something new", b.said("a is not connected; something new"))
+    }
+
     @Test
     fun matching() {
         assertEquals(listOf("a", "b"), Phrasebook.match("a to b", listOf("", " to ", "")))

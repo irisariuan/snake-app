@@ -492,7 +492,8 @@ public enum AdminCommand {
 extension UInt64 {
     /// "1.2 MB".
     public var byteText: String {
-        ByteCountFormatter.string(fromByteCount: Int64(clamping: self), countStyle: .binary)
+        // The formatter's own word for nothing is "Zero KB".
+        self == 0 ? "0 B" : ByteCountFormatter.string(fromByteCount: Int64(clamping: self), countStyle: .binary)
     }
 }
 

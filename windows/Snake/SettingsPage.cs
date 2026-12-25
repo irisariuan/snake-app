@@ -105,7 +105,7 @@ public sealed class SettingsPage : LivePage
             Header = Tr.T("Kill switch: when no tunnel works"), IsOn = g.KillSwitch == true,
             OnContent = Tr.T("Refuse the connections"), OffContent = Tr.T("Let them go out directly"),
         };
-        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, g.Leak, null, top: true);
+        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, g.Leak, null, null);
         ComboBox Wide(string header, string? value)
         {
             var b = new ComboBox { Header = header, HorizontalAlignment = HorizontalAlignment.Stretch };

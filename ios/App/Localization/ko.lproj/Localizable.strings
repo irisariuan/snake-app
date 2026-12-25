@@ -297,9 +297,6 @@
 "Import a tunnel on the %lld first." = "먼저 %1$lld에서 터널을 가져오십시오.";
 "In the profile “%@”" = "프로필 “%1$@”에서";
 "In the profile “%lld”" = "프로필 “%1$lld”에서";
-"Inherit (%@)" = "상속(%1$@)";
-"Inherit (%lld)" = "상속(%1$lld)";
-"Inherited" = "상속됨";
 "Inside" = "상위 폴더";
 "Intercept HTTPS" = "HTTPS 가로채기";
 "Intercept Sites That Need It" = "필요한 사이트 가로채기";
@@ -759,7 +756,7 @@
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트.";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "가져온 그대로의 터널 구성입니다. 이 터널의 키가 들어 있습니다. 저장할 때 코어가 확인합니다.";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "테스트할 요청이 없습니다. 활동에서 실시간 트래픽을 켜고 사이트의 페이지를 여십시오.";
-"These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "이 정책의 트래픽이 터널을 통과하는 동안 적용되며, 라우터의 유출 방지와 같습니다. 상속: 폴더 설정을, 없으면 “기본값” 페이지를 따릅니다.";
+"These apply while this policy's traffic goes through a tunnel, like the router's leak protection." = "이 정책의 트래픽이 터널을 통과하는 동안 적용되며, 라우터의 유출 방지와 같습니다.";
 "These rules can be changed only on %@ itself." = "이 규칙은 %1$@ 자체에서만 변경할 수 있습니다.";
 "These rules can be changed only on %lld itself." = "이 규칙은 %1$lld 자체에서만 변경할 수 있습니다.";
 "They Differ" = "다름";

@@ -491,7 +491,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var place: String { (host + path).escapingControls }
     public var address: String { ("https://" + host + path).escapingControls }
 
-    static func size(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
+    static func size(_ n: Int64) -> String { n == 0 ? "0 B" : ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
 
     /// Why there is less to see than one may expect. Not for one of the list,
     /// which has no contents.

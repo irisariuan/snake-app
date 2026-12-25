@@ -419,7 +419,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         ShowFirst();
         var (tunnels, readTunnels) = Editors.TunnelOrder(c, p.Tunnels,
             inheritedNames.Count > 0 ? Tr.F($"None ticked: the tunnels of the folder, or of the Default page, are used ({string.Join(Tr.T(", then "), inheritedNames)}).") : Tr.T("Tick at least one tunnel."), first);
-        var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), p.KillSwitch, Tr.F($"As the folder or the Default page says (now: {(inherited.kill ? Tr.T("refuse") : Tr.T("go out directly"))})"),
+        var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), p.KillSwitch, Editors.AsAbove(Editors.LevelAbove, inherited.kill ? Tr.T("refuse") : Tr.T("go out directly")),
             Tr.T("Refuse these connections"), Tr.T("Let them go out directly"));
         var knowsCountry = Model.Status?.Knows("country") ?? true;
         var countries = Countries.All(p.Country);
@@ -495,7 +495,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (c.Routers.Count == 0) routersTab.Children.Add(Ui.Note(Tr.F($"No saved routers yet. Save your Snake router on the Routers page while {Model.Here} is on its network.")));
 
         // Leak protection
-        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, p.Leak, inherited.leak, top: false);
+        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, p.Leak, inherited.leak, Editors.LevelAbove);
 
         // What it opens
         var rulesSeen = false;
@@ -859,14 +859,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var above = c.Inherited(string.IsNullOrEmpty(f.Parent) ? null : f.Parent);
         var outermost = string.IsNullOrEmpty(f.Parent);
         var aboveNames = string.Join(Tr.T(", then "), above.tunnels.Select(c.TunnelLabel));
+        var level = outermost ? Tr.T("As the Default page") : Tr.F($"As “{f.Parent}”");
         var aboveKill = above.kill ? Tr.T("refuse") : Tr.T("go out directly");
         var (tunnels, readTunnels) = Editors.TunnelOrder(c, f.Tunnels ?? [],
             aboveNames.Length == 0 ? Tr.T("None ticked: each policy chooses its own tunnels.")
             : outermost ? Tr.F($"None ticked: the tunnels of the Default page are used ({aboveNames}).") : Tr.F($"None ticked: the tunnels of the folders above, or of the Default page, are used ({aboveNames})."));
         var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), f.KillSwitch,
-            outermost ? Tr.F($"As the Default page says (now: {aboveKill})") : Tr.F($"As the folders above or the Default page say (now: {aboveKill})"),
+            Editors.AsAbove(level, aboveKill),
             Tr.T("Refuse the connections"), Tr.T("Let them go out directly"));
-        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, f.Leak, above.leak, top: false);
+        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, f.Leak, above.leak, level);
         var problem = Editors.Problem();
         var form = Ui.Stack(14, problem, name, inFolder, off,
             Ui.Note(Tr.T("A folder only organises the list and gives its policies settings; the order of the list still decides which policy a connection follows.")),

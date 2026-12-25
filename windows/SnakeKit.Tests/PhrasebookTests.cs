@@ -20,6 +20,23 @@ public class PhrasebookTests
         Assert.Equal("PC的{1}", F($"{"{1}"} on {name}"));
     }
 
+    /// Several reasons, each by itself, however many.
+    [Fact]
+    public void ListsOfReasons()
+    {
+        var b = new Phrasebook(core: new()
+        {
+            ["{0} is not connected"] = "{0} 未连接",
+            ["{0} is still connecting"] = "{0} 仍在连接",
+            ["{0}; {1}"] = "{0}；{1}",
+            ["{0} leads to {1} (by {2})"] = "{0} 通往 {1}（由 {2}）",
+            ["no tunnel ({0})"] = "没有隧道（{0}）",
+        });
+        Assert.Equal("没有隧道（a 未连接；b 仍在连接；c 未连接）", b.Said("no tunnel (a is not connected; b is still connecting; c is not connected)"));
+        Assert.Equal("a 通往 b（由 x; y）；c 未连接", b.Said("a leads to b (by x; y); c is not connected"));
+        Assert.Equal("a 未连接；something new", b.Said("a is not connected; something new"));
+    }
+
     [Fact]
     public void HelperTexts()
     {
