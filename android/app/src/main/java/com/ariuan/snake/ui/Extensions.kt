@@ -76,9 +76,11 @@ import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
 import com.ariuan.snake.Exchange
 import com.ariuan.snake.ExtensionCode
+import com.ariuan.snake.ExtensionGrant
 import com.ariuan.snake.ExtensionInfo
 import com.ariuan.snake.ExtensionLogLine
 import com.ariuan.snake.ExtensionSave
+import com.ariuan.snake.ExtensionStorage
 import com.ariuan.snake.ExtensionTrial
 import com.ariuan.snake.LiveTraffic
 import com.ariuan.snake.Record
@@ -92,6 +94,7 @@ import com.ariuan.snake.policiesAsking
 import com.ariuan.snake.readUpTo
 import com.ariuan.snake.reason
 import com.ariuan.snake.routerName
+import com.ariuan.snake.said
 import com.ariuan.snake.sentence
 import com.ariuan.snake.tr
 import com.ariuan.snake.withExtension
@@ -125,6 +128,7 @@ internal fun ExtensionsPage(model: AppModel, config: Config, snackbar: SnackbarH
     val problem by work.problem.collectAsStateWithLifecycle()
     var refused by remember { mutableStateOf<String?>(null) }
     var logOf by rememberSaveable { mutableStateOf<String?>(null) }
+    var storageOf by rememberSaveable { mutableStateOf<String?>(null) }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     WhileShown(work) { work.read() }
 
@@ -153,6 +157,8 @@ internal fun ExtensionsPage(model: AppModel, config: Config, snackbar: SnackbarH
                             ExtensionMenu(
                                 x.name,
                                 info,
+                                onPermissions = { open(Editing.OfExtensionYes(x.name)) },
+                                onStorage = { storageOf = x.name },
                                 onLog = { logOf = x.name },
                                 onStop = {
                                     refused = null
@@ -165,11 +171,12 @@ internal fun ExtensionsPage(model: AppModel, config: Config, snackbar: SnackbarH
                 )
             }
         }
-        Note(tr("Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files or the network. It runs only after you have allowed its code on this device, and again after each change."))
+        Note(tr("Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change."))
         FilledTonalButton(onClick = { open(Editing.OfExtension(null)) }, modifier = Modifier.padding(top = 12.dp)) { Text(tr("New extension")) }
     }
 
     logOf?.let { ExtensionLog(model, it) { logOf = null } }
+    storageOf?.let { ExtensionStorages(model, it) { storageOf = null } }
     deleting?.let { name ->
         AlertDialog(
             onDismissRequest = { deleting = null },
@@ -200,12 +207,13 @@ private fun details(config: Config, x: ExtensionCode, info: ExtensionInfo?): Str
         else -> tr("used by {0} policies", users.size)
     }
     val why = info?.takeIf { it.allowed && it.problem.isNotEmpty() }?.let { sentence(it.problem.controlsShown()) }
+    val closed = info?.takeIf { it.closed }?.let { tr("It could know more by now than you were told, so it reaches no site and changes no page. Look at its permissions again.") }
     val from = x.from?.let { tr("From the router \u201c{0}\u201d: it can be changed on the router only.", config.routerName(it)) }
-    return listOfNotNull(from, listOfNotNull(state, used).joinToString(" · "), why).joinToString("\n")
+    return listOfNotNull(from, listOfNotNull(state, used).joinToString(" · "), closed, why).joinToString("\n")
 }
 
 @Composable
-private fun ExtensionMenu(name: String, info: ExtensionInfo?, onLog: () -> Unit, onStop: () -> Unit, onDelete: (() -> Unit)?) {
+private fun ExtensionMenu(name: String, info: ExtensionInfo?, onPermissions: () -> Unit, onStorage: () -> Unit, onLog: () -> Unit, onStop: () -> Unit, onDelete: (() -> Unit)?) {
     var open by remember { mutableStateOf(false) }
 
     @Composable
@@ -216,6 +224,8 @@ private fun ExtensionMenu(name: String, info: ExtensionInfo?, onLog: () -> Unit,
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("More for {0}", name)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (info?.allowed == true && info.hasSwitches) item(tr("Permissions…"), onPermissions)
+            if (info?.hasStorage == true) item(tr("Storage…"), onStorage)
             item(tr("Log"), onLog)
             if (info?.allowed == true) item(tr("Do not allow any more"), onStop)
             onDelete?.let { item(tr("Delete"), it) }
@@ -261,12 +271,15 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
     val allowed = remember { work.list.value.firstOrNull { ExtensionCode.key(it.name) == ExtensionCode.key(name) }?.allowed == true }
     val asks = !allowed || shown?.changed == true
     var asking by remember { mutableStateOf(false) }
+    // The doors that are switched on.
+    var open by remember { mutableStateOf(emptySet<String>()) }
     // Counts the readings: the code can change while it is looked at.
     var turn by remember { mutableIntStateOf(0) }
     LaunchedEffect(turn) {
         outcomeOf {
             val s = work.code(name)
             shown = s
+            open = s.wishes.filter { it.open }.mapTo(HashSet()) { it.door }
             work.check(s.code).error?.let { problem = tr("The code does not run yet. {0}", it) }
         }.onFailure { problem = it.reason }
     }
@@ -280,14 +293,15 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
         snackbar = snackbar,
         onBack = onDone,
         actions = {
-            if (asks) TextButton(
+            if (asks || shown?.hasSwitches == true) TextButton(
                 enabled = shown != null && !asking,
                 onClick = {
-                    val code = shown?.code ?: return@TextButton
+                    val s = shown ?: return@TextButton
+                    val grant = ExtensionGrant(s.wishes.map { it.door }.filter { it in open }, s.knows)
                     asking = true
                     // The model's: the answer counts also when this page is left.
                     model.scope.launch {
-                        val why = work.allow(name, code)
+                        val why = work.allow(name, s.code, grant)
                         if (gone.get()) {
                             if (why != null) model.extensionRefused(name, why)
                             return@launch
@@ -303,7 +317,7 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
                         turn++
                     }
                 },
-            ) { Text(tr("Allow")) }
+            ) { Text(if (asks) tr("Allow") else tr("Save")) }
         },
     ) {
         item {
@@ -321,8 +335,9 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
                     listOf(
                         tr("It learns the site, address and app of each connection that a rule asks it about."),
                         tr("It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in."),
-                        tr("It has no access to files or the network."),
+                        if (s.hasSwitches) tr("It has no access to files, nor to anything it does not ask for here.") else tr("It has no access to files or the network."),
                     ).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+                    if (s.hasSwitches) Wishes(s, open, enabled = !asking) { door, on -> open = if (on) open + door else open - door }
                     if (s.odd) WarningLine(tr("The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there."))
                     if (s.changed) {
                         Row(
@@ -340,6 +355,111 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
             }
         }
         shownLines(lines)
+    }
+}
+
+/** What the code asks for, off unless it was on before, and what could go out through it. */
+@Composable
+private fun Wishes(s: ShownCode, open: Set<String>, enabled: Boolean, onChange: (door: String, on: Boolean) -> Unit) {
+    Text(tr("It also asks for this. It runs without it too, so switch on only what you want:"), style = MaterialTheme.typography.titleSmall)
+    for (w in s.wishes) {
+        val text = said(w.text).controlsShown()
+        if (!w.hasSwitch) {
+            Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            continue
+        }
+        Row(
+            Modifier.fillMaxWidth().toggleable(value = w.door in open, enabled = enabled, role = Role.Switch) { onChange(w.door, it) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(text, Modifier.weight(1f))
+            Switch(checked = w.door in open, onCheckedChange = null, enabled = enabled)
+        }
+    }
+    if (s.say.isNotEmpty()) {
+        WarningLine(s.warning)
+        s.say.forEach { Text("• " + said(it).controlsShown(), style = MaterialTheme.typography.bodyMedium) }
+    }
+}
+
+/** What an extension stored, its own and what it shares. */
+@Composable
+private fun ExtensionStorages(model: AppModel, name: String, onClose: () -> Unit) {
+    val work = model.extensions
+    val scope = rememberCoroutineScope()
+    var all by remember(name) { mutableStateOf<List<ExtensionStorage>?>(null) }
+    // As they were before they were emptied, until that is done.
+    val before = remember(name) { HashMap<String, ExtensionStorage>() }
+    var turn by remember(name) { mutableIntStateOf(0) }
+    var problem by remember(name) { mutableStateOf<String?>(null) }
+    var emptying by remember(name) { mutableStateOf<ExtensionStorage?>(null) }
+    LaunchedEffect(name) { outcomeOf { work.storage(name) }.onSuccess { if (turn == 0) all = it }.onFailure { problem = it.reason } }
+
+    fun put(s: ExtensionStorage) {
+        all = all?.map { if (it.area == s.area) s else it }
+    }
+
+    // Shown at once; one that the core did not empty comes back.
+    fun empty(s: ExtensionStorage) {
+        val mine = ++turn
+        problem = null
+        before.putIfAbsent(s.area, s)
+        put(s.emptied())
+        scope.launch {
+            outcomeOf { work.empty(name, s.area) }.onSuccess {
+                before.remove(s.area)
+                if (mine == turn) all = it
+            }.onFailure {
+                before.remove(s.area)?.let(::put)
+                problem = it.reason
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(tr("Storage of “{0}”", name)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                problem?.let { item { WarningLine(it) } }
+                if (all == null && problem == null) item { Waiting(tr("Reading…")) }
+                for (s in all.orEmpty()) {
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(s.title, style = MaterialTheme.typography.titleSmall)
+                                Text(s.detail, style = MaterialTheme.typography.bodySmall)
+                            }
+                            TextButton(enabled = s.count > 0 || s.holds.isNotEmpty(), onClick = { emptying = s }) { Text(tr("Empty")) }
+                        }
+                    }
+                    if (s.holds.isNotEmpty()) item { Text((listOf(tr("It can hold:")) + s.holds.map { "• " + said(it).controlsShown() }).joinToString("\n")) }
+                    items(s.values) { v ->
+                        Text(
+                            v.name.controlsShown() + "\n" + v.value.controlsShown() + if (v.cut) "…" else "",
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        )
+                    }
+                    if (s.count > s.values.size) item { Text(tr("Only the first {0} are shown.", s.values.size), style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text(tr("Done")) } },
+    )
+    emptying?.let { s ->
+        AlertDialog(
+            onDismissRequest = { emptying = null },
+            title = { Text(tr("Delete everything in this storage?")) },
+            text = { Text(s.title) },
+            confirmButton = {
+                TextButton(onClick = {
+                    emptying = null
+                    empty(s)
+                }) { Text(tr("Empty")) }
+            },
+            dismissButton = { TextButton(onClick = { emptying = null }) { Text(tr("Cancel")) } },
+        )
     }
 }
 

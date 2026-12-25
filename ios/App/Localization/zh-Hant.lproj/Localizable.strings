@@ -186,6 +186,7 @@
 "Delete Folder" = "刪除資料夾";
 "Delete Policy" = "刪除策略";
 "Delete Profile" = "刪除方案";
+"Delete everything in this storage?" = "要刪除此儲存空間中的所有內容嗎？";
 "Delete the extension “%@”?" = "要刪除擴充功能「%1$@」嗎？";
 "Delete the extension “%lld”?" = "要刪除擴充功能「%1$lld」嗎？";
 "Delete the profile “%@”?" = "要刪除方案「%1$@」嗎？";
@@ -213,6 +214,8 @@
 "Edit Again" = "再次編輯";
 "Edit Computer" = "編輯電腦";
 "Edit…" = "編輯…";
+"Empty" = "清空";
+"Empty…" = "清空…";
 "Encrypted DNS" = "加密 DNS";
 "Ends a pause: your policies apply again." = "結束暫停：你的策略重新生效。";
 "Enter These Icons on the Device" = "在裝置上輸入這些圖示";
@@ -285,6 +288,8 @@
 "Is Snake Policy On" = "Snake 策略是否開啟";
 "Is Snake Tunnel Connected" = "Snake 通道是否已連線";
 "Is Tunnel Connected" = "通道是否已連線";
+"It also asks for this. It runs without it too, so switch on only what you want:" = "它還要求以下各項。沒有它們也能執行，因此只開啟你想要的：";
+"It could know more by now than you were told, so it reaches no site and changes no page. Look at its permissions again." = "它現在知道的可能比你被告知的更多，因此它不能存取網站，也不能更改網頁。請重新檢視它的權限。";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$@。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$lld。";
 "It is no longer in the list." = "它已不在列表中。";
@@ -423,6 +428,8 @@
 "One per line, as in X-Test: 1." = "每行一個，例如 X-Test: 1。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
 "Only on This Device" = "僅在此裝置上";
+"Only the first %@ are shown." = "僅顯示前 %1$@ 個。";
+"Only the first %lld are shown." = "僅顯示前 %1$lld 個。";
 "Open All Listed Sites" = "開啟所有列出的網站";
 "Open Settings…" = "開啟設定…";
 "Open Sites That Apps Hide (Experimental)" = "開啟 App 隱藏的網站（實驗性）";
@@ -461,6 +468,7 @@
 "Pause Requests" = "暫停請求";
 "Pause Snake" = "暫停 Snake";
 "Pause Snake for ${length}" = "暫停 Snake ${length}";
+"Permissions…" = "權限…";
 "Picture" = "圖片";
 "Pin" = "指紋";
 "Policies" = "策略";
@@ -616,6 +624,7 @@
 "Stop Pausing" = "停止暫停";
 "Stop following “%@”?" = "停止跟隨「%1$@」？";
 "Stop following “%lld”?" = "停止跟隨「%1$lld」？";
+"Storage…" = "儲存空間…";
 "Suggestion %@" = "建議 %1$@";
 "Suggestion %lld" = "建議 %1$lld";
 "Swipe a tunnel to restart it." = "滑動通道即可重新啟動。";
@@ -751,7 +760,7 @@
 "Use Now" = "立即使用";
 "Use These Rules Here" = "在此使用這些規則";
 "Use in a Policy" = "在策略中使用";
-"Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files or the network. It runs only after you have allowed its code on this device, and again after each change." = "在策略中用規則 extension:NAME 來使用擴充功能，或在策略的 MITM 分頁中用 extension:example.com;run:NAME。擴充功能無法存取檔案或網路。只有在你於此裝置上允許其程式碼之後，它才會執行；每次更改程式碼後都需要重新允許。";
+"Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change." = "在策略中用規則 extension:NAME 來使用擴充功能，或在策略的 MITM 分頁中用 extension:example.com;run:NAME。擴充功能無法存取檔案。它需要的其他內容，例如儲存空間或網路，由其程式碼提出要求，你逐項開啟。只有在你於此裝置上允許其程式碼之後，它才會執行；每次更改程式碼後都需要重新允許。";
 "Used by" = "使用者";
 "Used by policies that choose no tunnels of their own." = "用於沒有自行選擇通道的策略。";
 "User Name" = "使用者名稱";

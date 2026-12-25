@@ -39,6 +39,8 @@ public actor DemoHelper: HelperAPI {
     var sampleFollows = DemoHelper.sampleFollows()
     /// The extensions (DemoExtensions.swift).
     var sampleAllowed = DemoHelper.sampleAllowed
+    var sampleOpen: Set<String> = ["storage", "download list"]
+    var sampleStorage = DemoHelper.sampleStorages
     var sampleLogCleared = false
 
     public init() {

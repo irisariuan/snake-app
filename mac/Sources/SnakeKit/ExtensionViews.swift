@@ -26,6 +26,7 @@ public struct ExtensionsForm: View {
     @State private var state = ExtensionsState()
     @State private var asked: AskedExtension?
     @State private var logOf: AskedExtension?
+    @State private var storageOf: AskedExtension?
     @State private var deleting: String?
     @State private var refused: String?
     @State private var shownForTest = false
@@ -55,7 +56,7 @@ public struct ExtensionsForm: View {
                         Label(words(problem), systemImage: "exclamationmark.triangle").foregroundStyle(.red)
                     }
                     if let refused { Label(refused, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
-                    Text("Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files or the network. It runs only after you have allowed its code on this device, and again after each change.")
+                    Text("Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change.")
                 }
             }
         }
@@ -65,6 +66,7 @@ public struct ExtensionsForm: View {
             // Two sheets on one view: only the last would open. Not on a row
             // either: one that is scrolled away opens nothing.
             Color.clear.sheet(item: $logOf) { ExtensionLog(name: $0.id, helper: host.helper) }
+            Color.clear.sheet(item: $storageOf) { ExtensionStorages(name: $0.id, helper: host.helper) }
             Color.clear.sheet(item: $editing) { ExtensionEditor(host: host, draft: $0) }
         }
         .confirmationDialog("Delete the extension “\(deleting ?? "")”?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -95,6 +97,9 @@ public struct ExtensionsForm: View {
         switch what {
         case "extensions-edit", "extensions-try": editing = ExtensionDraft(first, old: first.name)
         case "extensions-allow": asked = AskedExtension(id: waiting.name)
+        case "extensions-permissions":
+            if let x = state.list.first(where: { $0.wishes.contains(where: \.hasSwitch) }) { asked = AskedExtension(id: x.name, allowed: x.allowed) }
+        case "extensions-storage": storageOf = state.list.first(where: \.hasStorage).map { AskedExtension(id: $0.name) }
         default: break
         }
     }
@@ -126,7 +131,12 @@ public struct ExtensionsForm: View {
                     .menuIndicator(.hidden)
                     .fixedSize()
             }
-            if let current, !current.allowed {
+            if let current, current.closed == true {
+                Label("It could know more by now than you were told, so it reaches no site and changes no page. Look at its permissions again.", systemImage: "exclamationmark.triangle")
+                    .font(.caption).foregroundStyle(.orange)
+                Button("Permissions…") { asked = AskedExtension(id: x.name, allowed: true) }
+                    .buttonStyle(.borderless)
+            } else if let current, !current.allowed {
                 Button("Look at the Code and Allow It…") { asked = AskedExtension(id: x.name) }
                     .buttonStyle(.borderless)
             }
@@ -140,6 +150,10 @@ public struct ExtensionsForm: View {
         } else if info != nil {
             Button("Look at the Code…") { open(x, info) }
         }
+        if let info, info.allowed, info.wishes.contains(where: \.hasSwitch) {
+            Button("Permissions…") { asked = AskedExtension(id: x.name, allowed: true) }
+        }
+        if info?.hasStorage == true { Button("Storage…") { storageOf = AskedExtension(id: x.name) } }
         Button("Log…") { logOf = AskedExtension(id: x.name) }
         if info?.allowed == true {
             Button("Do Not Allow Any More") { stop(x.name) }
@@ -254,6 +268,8 @@ struct ExtensionQuestion: View {
     @State private var refusal: String?
     @State private var onlyChanges = false
     @State private var asking = false
+    /// The doors that are switched on.
+    @State private var open: Set<String> = []
     /// Counts the readings: the code can change while it is looked at.
     @State private var turn = 0
 
@@ -266,6 +282,7 @@ struct ExtensionQuestion: View {
                          : shown.changed ? tr("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
                          : tr("Read the code before you allow it. It runs on this device only, and Snake asks again when the code changes."))
                     ForEach(may, id: \.self) { Label($0, systemImage: "eye") }
+                    if shown.hasSwitches { switches(shown) }
                     if shown.odd {
                         Label("The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there.",
                               systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
@@ -284,6 +301,9 @@ struct ExtensionQuestion: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Allow") { allow() }.disabled(shown == nil || asking)
                     }
+                } else if shown?.hasSwitches == true {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(asking) }
+                    ToolbarItem(placement: .confirmationAction) { Button("Save") { allow() }.disabled(asking) }
                 } else {
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 }
@@ -301,13 +321,35 @@ struct ExtensionQuestion: View {
     private var may: [String] {
         [tr("It learns the site, address and app of each connection that a rule asks it about."),
          tr("It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in."),
-         tr("It has no access to files or the network.")]
+         shown?.hasSwitches == true ? tr("It has no access to files, nor to anything it does not ask for here.") : tr("It has no access to files or the network.")]
+    }
+
+    /// What the code asks for, off unless it was on before, and what could go
+    /// out through it.
+    @ViewBuilder private func switches(_ s: ShownCode) -> some View {
+        Text("It also asks for this. It runs without it too, so switch on only what you want:").bold()
+        ForEach(s.wishes, id: \.door) { w in
+            let text = said(w.text).escapingControls
+            if w.hasSwitch {
+                Toggle(isOn: Binding(get: { open.contains(w.door) }, set: { if $0 { open.insert(w.door) } else { open.remove(w.door) } })) {
+                    Text(verbatim: text).fixedSize(horizontal: false, vertical: true)
+                }
+                .disabled(asking)
+            } else {
+                Text(verbatim: text).foregroundStyle(.secondary)
+            }
+        }
+        if !s.say.isEmpty {
+            Label(s.warning, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            ForEach(s.say, id: \.self) { Text(verbatim: "• " + said($0).escapingControls) }
+        }
     }
 
     private func read() async {
         do {
             let s = try await helper.shownCode(name)
             shown = s
+            open = Set(s.wishes.filter { $0.open == true }.map(\.door))
             let t = try await helper.checkExtension(s.code)
             if let e = t.error { problem = tr("The code does not run yet. \(e.text)") }
         } catch {
@@ -319,8 +361,11 @@ struct ExtensionQuestion: View {
         guard let shown else { return }
         asking = true
         let state = state, helper = helper, name = name
+        var grant = ExtensionGrant()
+        grant.open = shown.wishes.map(\.door).filter(open.contains)
+        grant.told = shown.knows
         Task {
-            if let why = await state.allow(name, code: shown.code, helper) {
+            if let why = await state.allow(name, code: shown.code, grant: grant, helper) {
                 // The code may be another one now. It is read again from its
                 // top, where the reason is too: nobody allows it unseen.
                 self.shown = nil
@@ -333,6 +378,85 @@ struct ExtensionQuestion: View {
                 dismiss()
             }
         }
+    }
+}
+
+/// What an extension stored, its own and what it shares.
+struct ExtensionStorages: View {
+    @Environment(\.dismiss) private var dismiss
+    let name: String
+    let helper: any HelperAPI
+    @State private var all: [ExtensionStorage]?
+    /// As they were before they were emptied, until that is done.
+    @State private var before: [String: ExtensionStorage] = [:]
+    @State private var turn = 0
+    @State private var problem: String?
+    @State private var emptying: ExtensionStorage?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+                if all == nil, problem == nil { ProgressView() }
+                ForEach(all ?? []) { s in
+                    Section {
+                        Text(s.detail).foregroundStyle(.secondary)
+                        if !s.holds.isEmpty {
+                            Text(verbatim: ([tr("It can hold:")] + s.holds.map { "• " + said($0).escapingControls }).joined(separator: "\n"))
+                        }
+                        ForEach(Array(s.values.enumerated()), id: \.offset) { _, v in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: v.name.escapingControls).bold()
+                                Text(verbatim: v.value.escapingControls + (v.cut == true ? "…" : ""))
+                            }
+                            .font(.callout.monospaced())
+                            .textSelection(.enabled)
+                        }
+                        if s.count > s.values.count { Text("Only the first \(s.values.count) are shown.").foregroundStyle(.secondary) }
+                        Button("Empty…", role: .destructive) { emptying = s }.disabled(s.count == 0 && s.holds.isEmpty)
+                    } header: { Text(verbatim: s.title) }
+                }
+            }
+            .navigationTitle(tr("Storage of “\(name)”"))
+            .asSheet()
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .confirmationDialog("Delete everything in this storage?", isPresented: Binding(get: { emptying != nil }, set: { if !$0 { emptying = nil } }),
+                                titleVisibility: .visible, presenting: emptying) { s in
+                Button("Empty", role: .destructive) { empty(s) }
+                Button("Cancel", role: .cancel) {}
+            }
+        }
+        .task {
+            do {
+                let now = try await helper.extensionStorage(name)
+                if turn == 0 { all = now }
+            } catch {
+                if !Task.isCancelled { problem = words(error.localizedDescription) }
+            }
+        }
+    }
+
+    /// Shown at once; one that the helper did not empty comes back.
+    private func empty(_ s: ExtensionStorage) {
+        turn += 1
+        let mine = turn
+        problem = nil
+        if before[s.area] == nil { before[s.area] = s }
+        put(s.emptied)
+        Task {
+            do {
+                let now = try await helper.emptyExtensionStorage(name, area: s.area)
+                before[s.area] = nil
+                if mine == turn { all = now }
+            } catch {
+                if let was = before.removeValue(forKey: s.area) { put(was) }
+                problem = words(error.localizedDescription)
+            }
+        }
+    }
+
+    private func put(_ s: ExtensionStorage) {
+        if let i = all?.firstIndex(where: { $0.area == s.area }) { all?[i] = s }
     }
 }
 

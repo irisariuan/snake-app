@@ -58,8 +58,77 @@ public struct ExtensionInfo: Codable, Equatable, Identifiable, Sendable {
     public var before: String?
     /// Why its last answer is missing.
     public var problem: String?
+    /// What it asks for beyond its answers.
+    @NullAsEmpty public var wishes: [ExtensionWish] = []
+    /// It could know more than the person was told: it reaches no site and
+    /// changes no page until it is allowed again.
+    public var closed: Bool?
 
     public var id: String { name.extensionKey }
+    public var hasStorage: Bool { wishes.contains { ["storage", "shared"].contains($0.kind) } }
+}
+
+/// Something that the code asks for at its top, with a switch of its own.
+public struct ExtensionWish: Codable, Equatable, Sendable {
+    /// What the switch is called for the helper.
+    public var door: String
+    public var kind: String
+    /// In the helper's words.
+    public var text: String
+    public var open: Bool?
+
+    /// A site that the network leaves out: that counts in any case.
+    public var hasSwitch: Bool { kind != "except" }
+}
+
+/// Something that an extension can know. The app hands it back as it came.
+public struct ExtensionMark: Codable, Equatable, Sendable {
+    public var what: String
+    public var from: String
+}
+
+/// What the person allows beside the code.
+public struct ExtensionGrant: Codable, Equatable, Sendable {
+    /// The doors that are open. All others are closed.
+    public var open: [String] = []
+    /// What the extension could know, as the person was told.
+    public var told: [ExtensionMark] = []
+
+    public init() {}
+}
+
+/// What is stored under one name, for the person to look at.
+public struct ExtensionStorage: Codable, Equatable, Identifiable, Sendable {
+    public struct Value: Codable, Equatable, Sendable {
+        public var name: String
+        public var value: String
+        public var cut: Bool?
+    }
+
+    public var area: String
+    /// Of a shared one.
+    public var name: String?
+    public var size: Int
+    public var count: Int
+    /// The first ones, long ones cut.
+    @NullAsEmpty public var values: [Value] = []
+    /// What may be in it of what extensions were told, in the helper's words.
+    @NullAsEmpty public var holds: [String] = []
+
+    public var id: String { area }
+
+    var emptied: ExtensionStorage {
+        var s = self
+        (s.size, s.count, s.values, s.holds) = (0, 0, [], [])
+        return s
+    }
+
+    var title: String { name.map { tr("Shared storage “\($0.escapingControls)”") } ?? tr("Its own storage") }
+
+    var detail: String {
+        guard count > 0 else { return tr("Nothing in it") }
+        return (count == 1 ? tr("1 value") : tr("\(count) values")) + " · \((size + 1023) / 1024) KB"
+    }
 }
 
 /// A line of code or of a message, with what changed. The core worded it so
@@ -95,6 +164,24 @@ public struct ShownCode: Codable, Equatable, Sendable {
     /// What to allow.
     public var code: String
     @NullAsEmpty public var lines: [ShownLine] = []
+    @NullAsEmpty public var wishes: [ExtensionWish] = []
+    /// What it could come to know with all of them on, for the grant, and in
+    /// words. Only of one that could pass it on: to the sites of its network,
+    /// or, with `pages`, to those whose pages it changes.
+    @NullAsEmpty public var knows: [ExtensionMark] = []
+    @NullAsEmpty public var say: [String] = []
+    public var pages: Bool?
+
+    public var hasSwitches: Bool { wishes.contains(where: \.hasSwitch) }
+
+    /// The words above `say`.
+    var warning: String {
+        if !wishes.contains(where: { $0.kind == "network" }) {
+            return tr("With all of it on, it could know this, and send it to the sites whose pages it changes:")
+        }
+        return pages == true ? tr("With all of it on, it could know this, and send it to the sites named above or to those whose pages it changes:")
+            : tr("With all of it on, it could know this, and send it to the sites named above:")
+    }
 
     public var changed: Bool { lines.contains { $0.kind != nil } }
     public var odd: Bool { lines.contains { $0.odd == true } }
@@ -187,6 +274,12 @@ public enum ExtensionSample: Equatable, Sendable {
     case message(UInt64, answer: Bool)
 }
 
+private struct Permission: Encodable {
+    var code: String
+    var open: [String]
+    var told: [ExtensionMark]
+}
+
 private struct TrialQuestion: Encodable {
     struct Record: Encodable {
         var time: Date
@@ -227,8 +320,13 @@ extension HelperAPI {
     public func shownCode(_ name: String) async throws -> ShownCode { try await ask("GET", place(name) + "/lines") }
     /// Lets it run with this code on this device; the helper refuses when the
     /// code is another by now.
-    public func allowExtension(_ name: String, code: String) async throws -> [ExtensionInfo] {
-        try await ask("POST", place(name) + "/allow", JSONEncoder().encode(["code": code]))
+    public func allowExtension(_ name: String, code: String, _ grant: ExtensionGrant = .init()) async throws -> [ExtensionInfo] {
+        try await ask("POST", place(name) + "/allow", JSONEncoder().encode(Permission(code: code, open: grant.open, told: grant.told)))
+    }
+    public func extensionStorage(_ name: String) async throws -> [ExtensionStorage] { try await ask("GET", place(name) + "/storage") }
+    /// Deletes all that is in one of them.
+    public func emptyExtensionStorage(_ name: String, area: String) async throws -> [ExtensionStorage] {
+        try await ask("DELETE", place(name) + "/storage?area=" + pathSegment(area))
     }
     public func stopExtension(_ name: String) async throws -> [ExtensionInfo] { try await ask("DELETE", place(name) + "/allow") }
     public func extensionLog(_ name: String) async throws -> [ExtensionLogLine] { try await ask("GET", place(name) + "/log") }
@@ -411,16 +509,20 @@ public final class ExtensionsState {
 
     /// Lets it run, or not any more (code nil). Shown at once; returns why it
     /// was refused, and it is then as before.
-    public func allow(_ name: String, code: String?, _ helper: any HelperAPI) async -> String? {
+    public func allow(_ name: String, code: String?, grant: ExtensionGrant = .init(), _ helper: any HelperAPI) async -> String? {
         let was = list
         turn += 1
         waiting += 1
         if let i = list.firstIndex(where: { $0.id == name.extensionKey }) {
             (list[i].allowed, list[i].before) = (code != nil, code == nil ? list[i].before : nil)
+            if code != nil {
+                list[i].closed = nil
+                for w in list[i].wishes.indices { list[i].wishes[w].open = grant.open.contains(list[i].wishes[w].door) }
+            }
         }
         defer { waiting -= 1 }
         do {
-            let now = if let code { try await helper.allowExtension(name, code: code) } else { try await helper.stopExtension(name) }
+            let now = if let code { try await helper.allowExtension(name, code: code, grant) } else { try await helper.stopExtension(name) }
             turn += 1
             if waiting == 1 { list = now }
             return nil
