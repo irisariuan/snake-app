@@ -56,9 +56,10 @@ public struct PolicySyncSections: View {
                 }
             }
         } footer: {
-            Text("Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.")
+            Text("Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.")
         }
         if sync.isOn {
+            SwitchesSection(sync: sync)
             Section {
                 Toggle("Sync Tunnels Saved in iCloud", isOn: Binding(
                     get: { sync.withTunnels },
@@ -123,8 +124,71 @@ public struct PolicySyncSections: View {
                 }
                 Button("Clear") { sync.clearNotes() }
             } header: {
-                Text("Changed on Two Devices")
+                Text("Sync Notes")
             }
+        }
+    }
+}
+
+/// Whether this device syncs which policies are on. Before it does so again,
+/// it says what that changes here.
+private struct SwitchesSection: View {
+    let sync: PolicySync
+    @State private var changes: [SwitchChange] = []
+    @State private var looking = false
+    @State private var failed = false
+
+    var body: some View {
+        Section {
+            Toggle("Sync Which Policies Are On", isOn: Binding(
+                get: { sync.withSwitches || looking || !changes.isEmpty },
+                set: { on in
+                    (changes, failed) = ([], false)
+                    if on { look() } else { Task { await sync.keepSwitches() } }
+                }))
+                .disabled(looking)
+            if !changes.isEmpty {
+                Text("On this device, iCloud changes these:")
+                ForEach(changes) { c in
+                    LabeledContent {
+                        c.on ? Text("Turns On") : Text("Turns Off")
+                    } label: {
+                        Text(verbatim: c.name)
+                        if c.isFolder { Text("Folder") }
+                        if let p = c.profile { Text("In the profile “\(p)”") }
+                    }
+                }
+                Button("Use These") {
+                    take(changes)
+                }
+                .disabled(looking)
+                Button("Cancel", role: .cancel) { changes = [] }
+                    .disabled(looking)
+            }
+            if failed {
+                Label("The switches from iCloud could not all be used. Try again later.", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+            }
+        } footer: {
+            Text("When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices.")
+        }
+    }
+
+    private func look() {
+        looking = true
+        Task {
+            var new = await sync.switchesToTake()
+            if new?.isEmpty == true { new = await sync.takeSwitches([]) }
+            (changes, failed, looking) = (new ?? [], new == nil, false)
+        }
+    }
+
+    /// Shows the list again when iCloud has changed since.
+    private func take(_ shown: [SwitchChange]) {
+        looking = true
+        Task {
+            let new = await sync.takeSwitches(shown)
+            (changes, failed, looking) = (new ?? [], new == nil, false)
         }
     }
 }

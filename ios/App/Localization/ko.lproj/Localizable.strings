@@ -138,7 +138,6 @@
 "Change Answer" = "응답 변경";
 "Change and Pass On…" = "변경하여 전달…";
 "Change and Send…" = "변경하여 보내기…";
-"Changed on Two Devices" = "두 기기에서 변경됨";
 "Changes from Here" = "여기에서 변경";
 "Changes on the router no longer arrive here." = "라우터의 변경 사항이 더 이상 여기에 반영되지 않습니다.";
 "Changing Requests and Answers" = "요청과 응답 바꾸기";
@@ -292,6 +291,8 @@
 "Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a Snakey server by entering the icons it shows. Its keys stay on %lld." = "WireGuard(.conf) 또는 OpenVPN(.ovpn) 파일을 가져오거나, Snakey 서버에 표시된 아이콘을 입력해 페어링하십시오. 해당 키는 %1$lld에 남습니다.";
 "Import a tunnel on the %@ first." = "먼저 %1$@에서 터널을 가져오십시오.";
 "Import a tunnel on the %lld first." = "먼저 %1$lld에서 터널을 가져오십시오.";
+"In the profile “%@”" = "프로필 “%1$@”에서";
+"In the profile “%lld”" = "프로필 “%1$lld”에서";
 "Inherit (%@)" = "상속(%1$@)";
 "Inherit (%lld)" = "상속(%1$lld)";
 "Inherited" = "상속됨";
@@ -326,7 +327,7 @@
 "Keep Snake On" = "Snake를 켜진 상태로 유지";
 "Keep in iCloud" = "iCloud에 유지";
 "Keep of Each Body" = "각 본문 보관량";
-"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "정책, 폴더, 규칙 목록, 확장 기능, 프로필을 Mac, iPhone, iPad에서 똑같이 유지하며 어떤 정책이 켜져 있는지도 포함됩니다. 확장 기능을 실행하기 전에 기기마다 먼저 묻습니다. 확장 기능이 iCloud에 저장한 내용도 허용한 기기에서 함께 동기화됩니다. 어떤 프로필을 쓸지는 기기마다 정합니다. 저장한 라우터는 이 기기에 남습니다. 앱에 대한 규칙은 Mac에서만 작동합니다.";
+"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "정책, 폴더, 규칙 목록, 확장 기능, 프로필을 Mac, iPhone, iPad에서 똑같이 유지합니다. 확장 기능을 실행하기 전에 기기마다 먼저 묻습니다. 확장 기능이 iCloud에 저장한 내용도 허용한 기기에서 함께 동기화됩니다. 어떤 프로필을 쓸지는 기기마다 정합니다. 저장한 라우터는 이 기기에 남습니다. 앱에 대한 규칙은 Mac에서만 작동합니다.";
 "Key Fingerprint" = "키 지문";
 "Kill Switch" = "킬 스위치";
 "Kind" = "종류";
@@ -440,6 +441,7 @@
 "On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "iPhone과 iPad에서는 자체 암호화된 DNS를 사용하는 브라우저에 적용되지 않습니다.";
 "On or Off" = "켬 또는 끔";
 "On the network of a saved router that has no answer of its own here. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "여기에서 따로 설정하지 않은 저장된 라우터의 네트워크에서 적용됩니다. 라우터가 결정: 트래픽이 그대로 나가고 해당 라우터의 규칙이 라우팅합니다. 라우터의 정책 중 하나: 어떤 라우터든 해당 이름의 정책을 사용합니다.";
+"On this device, iCloud changes these:" = "iCloud의 상태를 따르면 이 기기에서 다음이 바뀝니다:";
 "One of the Router's Policies" = "라우터의 정책 중 하나";
 "One of the tunnels of %@ that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$@의 터널 중 하나. 이 라우터를 경유하도록 설정된 정책은 %2$@이(가) 밖에 있을 때 이 터널로 트래픽을 보내고, 거기서부터 라우터의 정책이 라우팅합니다.";
 "One of the tunnels of %@ that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$@의 터널 중 하나. 이 라우터를 경유하도록 설정된 정책은 %2$lld이(가) 밖에 있을 때 이 터널로 트래픽을 보내고, 거기서부터 라우터의 정책이 라우팅합니다.";
@@ -676,9 +678,11 @@
 "Switches Snake's VPN off. Nothing is routed or blocked until it is on again." = "Snake의 VPN을 끕니다. 다시 켤 때까지 아무것도 라우팅되거나 차단되지 않습니다.";
 "Switches Snake's VPN on, so this device's traffic follows your policies." = "Snake의 VPN을 켜서 이 기기의 트래픽이 정책을 따르게 합니다.";
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "지금 실행 중인 프로필에서 정책을 켜거나 끕니다. 정책이 꺼져 있는 동안 해당 트래픽은 터널 없이 직접 나갈 수 있습니다. 켜져 있는지를 반환합니다.";
+"Sync Notes" = "동기화 알림";
 "Sync Now" = "지금 동기화";
 "Sync Policies with iCloud" = "iCloud로 정책 동기화";
 "Sync Tunnels Saved in iCloud" = "iCloud에 저장된 터널 동기화";
+"Sync Which Policies Are On" = "정책의 켬/끔 상태 동기화";
 "Tags" = "태그";
 "Take It Out" = "제거하기";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "설정 > VPN에서 Snake를 제거합니다. 정책과 터널은 앱에 남습니다.";
@@ -745,6 +749,7 @@
 "The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "이 정책의 규칙은 MITM 탭에서 허용해야 사용되며, 이 규칙도 마찬가지입니다.";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "서버는 소유자가 허용한 기기만 받아들이므로 이 기기 코드를 소유자에게 전달하십시오. snakey 프로그램을 쓰는 서버에서는 소유자가 “snakey device add”를 실행하고, 요청하면 코드를 붙여넣습니다. Snake 라우터나 Snake가 있는 컴퓨터에서는 소유자가 코드로 이 기기를 추가합니다. 그때까지 이 터널은 자동으로 계속 시도합니다.";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "연결이 차례로 거치는 서버입니다. 빠른 홉을 사용하면 Snake가 연결할 수 있는 마지막 서버에 직접 연결하고 그 앞의 서버는 건너뜁니다.";
+"The switches from iCloud could not all be used. Try again later." = "iCloud의 켬/끔 상태를 모두 사용할 수는 없었습니다. 나중에 다시 시도하십시오.";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트.";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "가져온 그대로의 터널 구성입니다. 이 터널의 키가 들어 있습니다. 저장할 때 코어가 확인합니다.";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "테스트할 요청이 없습니다. 활동에서 실시간 트래픽을 켜고 사이트의 페이지를 여십시오.";
@@ -806,6 +811,8 @@
 "Turn Policy On or Off" = "정책 켜기 또는 끄기";
 "Turn Snake On or Off" = "Snake 켜기 또는 끄기";
 "Turn Snake Policy On or Off" = "Snake 정책 켜기 또는 끄기";
+"Turns Off" = "꺼짐으로 바뀜";
+"Turns On" = "켜짐으로 바뀜";
 "Type" = "유형";
 "Undo" = "실행 취소";
 "Unencrypted" = "암호화 안 함";
@@ -817,6 +824,7 @@
 "Use My Tunnels Below" = "아래의 내 터널 사용";
 "Use New Version" = "새 버전 사용";
 "Use Now" = "지금 사용";
+"Use These" = "이 상태로 사용";
 "Use These Rules Here" = "여기서 이 규칙 사용";
 "Use in a Policy" = "정책에서 사용";
 "Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change." = "정책에서는 extension:NAME, 정책의 MITM 탭에서는 extension:example.com;run:NAME 규칙으로 사용합니다. 확장 기능은 파일에 접근할 수 없습니다. 저장 공간이나 네트워크처럼 그 밖에 필요한 것은 코드가 요청하며 하나씩 켤 수 있습니다. 이 기기에서 코드를 허용한 후에만 실행되며, 코드가 바뀔 때마다 다시 허용해야 합니다.";
@@ -844,6 +852,7 @@
 "When That Router Cannot Be Reached" = "해당 라우터에 연결할 수 없을 때";
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "터널이 계속 끊겨 있을 때, 그 때문에 트래픽이 직접 나가거나 차단될 때, Snake가 스스로 멈췄을 때 알립니다. 알림에는 터널, 사이트, 주소가 표시되지 않습니다.";
 "When they change on the router, they change here too." = "라우터에서 변경되면 여기에서도 변경됩니다.";
+"When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices." = "이 옵션을 끄면 정책과 폴더의 켬/끔 상태를 이 기기에서 따로 정합니다. 프로필에서도 마찬가지입니다. 다른 기기에서 온 새 정책은 여기에 꺼진 상태로 추가되고, 여기에서 만든 정책은 다른 기기에 꺼진 상태로 추가됩니다.";
 "Where Your Policies Say" = "정책에 따라";
 "Which Requests" = "대상 요청";
 "While Serving" = "서비스 제공 중";
