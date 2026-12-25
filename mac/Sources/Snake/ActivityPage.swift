@@ -71,6 +71,19 @@ struct ActivityPage: View {
         detailsOpen || !detailsAway ? PageMinimum.besideDetails : PageMinimum.width
     }
 
+    /// Why the list is empty.
+    @ViewBuilder private var nothing: some View {
+        if !search.isEmpty {
+            ContentUnavailableView.search(text: search)
+        } else if let problem = model.activityProblem {
+            ContentUnavailableView(model.title(.activity), systemImage: "exclamationmark.triangle", description: Text(problem))
+        } else if model.recordsRead || model.status?.stopped == true {
+            ContentUnavailableView(
+                "No Connections Yet", systemImage: "list.bullet.rectangle",
+                description: Text("New connections from \(model.here) appear here."))
+        }
+    }
+
     var body: some View {
         let items = items
         Group {
@@ -92,6 +105,13 @@ struct ActivityPage: View {
                         }
                         .selectionDisabled()
                     }
+                    // Below what stands above the list: over it, the words covered it.
+                    if items.isEmpty, showsTraffic || followsInterception {
+                        nothing
+                            .frame(maxWidth: .infinity)
+                            .listRowSeparator(.hidden)
+                            .selectionDisabled()
+                    }
                     ForEach(items) { item in
                         switch item {
                         case .connection(let row):
@@ -106,15 +126,7 @@ struct ActivityPage: View {
                 // window, below the last row and behind the empty message.
                 .listStyle(.inset)
                 .overlay {
-                    if items.isEmpty && !search.isEmpty {
-                        ContentUnavailableView.search(text: search)
-                    } else if items.isEmpty, let problem = model.activityProblem {
-                        ContentUnavailableView(model.title(.activity), systemImage: "exclamationmark.triangle", description: Text(problem))
-                    } else if items.isEmpty && (model.recordsRead || model.status?.stopped == true) {
-                        ContentUnavailableView(
-                            "No Connections Yet", systemImage: "list.bullet.rectangle",
-                            description: Text("New connections from \(model.here) appear here."))
-                    }
+                    if items.isEmpty, !showsTraffic, !followsInterception { nothing }
                 }
                 .listMinimum(listMinimum)
                 // For the automatic pictures: SNAKE_TEST_DETAIL=1 opens the newest row.

@@ -20,6 +20,7 @@ struct TunnelsPage: View {
     @State private var testSheetShown = false
     /// The tunnel a sheet just made; its own sheet opens when that one is gone.
     @State private var invited: Tunnel?
+    @State private var selected: String?
 
     /// Of a tunnel deleted here that nothing uses.
     private func keysGo(_ tunnel: Tunnel) -> String {
@@ -44,6 +45,21 @@ struct TunnelsPage: View {
             : tr("Could Not Delete “\(t.label)”")
     }
 
+    private func tunnel(_ id: String?) -> Tunnel? { model.config.tunnels.first { $0.id == id } }
+
+    @ViewBuilder private func actions(_ tunnel: Tunnel) -> some View {
+        Button("Edit…") { editing = tunnel }
+        // Only a tunnel that runs (a policy that is on uses it).
+        Button("Restart") { model.restartTunnel(tunnel.id) }
+            .disabled(model.status?.tunnels.contains { $0.id == tunnel.id } != true)
+        Button("Check Now") { model.checkTunnel(tunnel.id) }
+            .disabled(model.status?.tunnels.contains { $0.id == tunnel.id && $0.running } != true)
+        Button("Show Path…") { path = ShownPath(tunnel: tunnel.id, name: tunnel.label) }
+            .disabled(model.status?.tunnels.contains { $0.id == tunnel.id && $0.running } != true)
+        Divider()
+        Button("Delete…", role: .destructive) { deleting = tunnel }
+    }
+
     var body: some View {
         Group {
             if model.status == nil {
@@ -59,29 +75,29 @@ struct TunnelsPage: View {
                     Button("Pair with Snakey Server…") { pairing = true }
                 }
             } else {
-                List {
+                List(selection: $selected) {
                     Section {
                         ForEach(model.config.tunnels) { tunnel in
                             TunnelRow(tunnel: tunnel, status: model.status?.tunnels.first { $0.id == tunnel.id })
-                                .contentShape(Rectangle())
-                                .onTapGesture(count: 2) { editing = tunnel }
-                                .contextMenu {
-                                    Button("Edit…") { editing = tunnel }
-                                    // Only a tunnel that runs (a policy that is on uses it).
-                                    Button("Restart") { model.restartTunnel(tunnel.id) }
-                                        .disabled(model.status?.tunnels.contains { $0.id == tunnel.id } != true)
-                                    Button("Check Now") { model.checkTunnel(tunnel.id) }
-                                        .disabled(model.status?.tunnels.contains { $0.id == tunnel.id && $0.running } != true)
-                                    Button("Show Path…") { path = ShownPath(tunnel: tunnel.id, name: tunnel.label) }
-                                        .disabled(model.status?.tunnels.contains { $0.id == tunnel.id && $0.running } != true)
-                                    Divider()
-                                    Button("Delete…", role: .destructive) { deleting = tunnel }
-                                }
                         }
                     } footer: {
                         Text("A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device.")
+                            // The list gives it one line's height otherwise.
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                // For the row clicked on; Return and Delete act on the marked one.
+                .contextMenu(forSelectionType: String.self) { ids in
+                    if let tunnel = tunnel(ids.first) { actions(tunnel) }
+                } primaryAction: { ids in
+                    editing = tunnel(ids.first)
+                }
+                .onKeyPress(.return, phases: .down) { _ in
+                    guard let tunnel = tunnel(selected) else { return .ignored }
+                    editing = tunnel
+                    return .handled
+                }
+                .onDeleteCommand { deleting = tunnel(selected) }
             }
         }
         .navigationTitle(model.title(.tunnels))
