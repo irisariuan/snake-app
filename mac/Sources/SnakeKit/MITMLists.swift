@@ -318,7 +318,7 @@ public final class MITMListChecks {
             var c = host.config
             let before = c
             switch c.offerMITMList(name, from: source, got) {
-            case .changed: break // the row says that it waits
+            case .changed: said[name] = got.note // the row says that it waits
             case .same: said[name] = tr("Nothing new")
             case .otherList: said[name] = tr("Not refreshed: the list was changed meanwhile")
             }

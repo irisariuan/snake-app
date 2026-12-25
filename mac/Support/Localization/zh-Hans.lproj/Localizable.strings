@@ -726,6 +726,7 @@
 "The router's owner sees this name and allows the device on the router's Snake page, under Policies. The device must be on the router's network, or have a tunnel to the router." = "路由器的主人会看到这个名称，并在路由器 Snake 页面的“策略”中允许此设备。此设备必须在该路由器的网络中，或有通往该路由器的隧道。";
 "The router's policies become a profile here. You choose when it runs." = "路由器的策略会成为这里的一个方案。何时运行由你决定。";
 "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly." = "路由器的隧道密钥不会被拷贝，而是使用这里的同名隧道；如果没有，流量会经由路由器或被拦截，绝不会直连。";
+"The rule lists chosen below count too. Read them on the Rule Lists page." = "下方选择的规则列表也会生效。请在“规则列表”页面查看其内容。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的规则就像写在此策略里一样生效。要更改列表本身，请前往“规则列表”。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "服务器只接受其所有者允许的设备，所以请把此设备代码交给所有者。如果服务器使用 snakey 程序，所有者运行“snakey device add”，并在提示时粘贴代码。如果是 Snake 路由器或装有 Snake 的电脑，所有者用代码添加此设备。在此之前，隧道会自动不断重试。";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "您的连接依次经过的服务器。启用快速直达后，Snake 会直接连接到能连上的最后一台，并跳过它前面的服务器。";

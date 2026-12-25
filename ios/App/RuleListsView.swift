@@ -19,6 +19,8 @@ struct RuleListsView: View {
     /// Lists that were read while something else was open.
     @State private var next: [RuleListDraft] = []
     @State private var nextMITM: [MITMListDraft] = []
+    /// The section of the MITM lists has something open.
+    @State private var openMITM = false
     @State private var counts: [String: Int] = [:]
     /// How the last refresh of a list went.
     @State private var said: [String: String] = [:]
@@ -96,7 +98,7 @@ struct RuleListsView: View {
                     Text("Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more.")
                 }
             }
-            MITMListsSection(host: model, checks: model.mitmChecks, elsewhere: model.computer != nil, editing: $editingMITM) {
+            MITMListsSection(host: model, checks: model.mitmChecks, elsewhere: model.computer != nil, editing: $editingMITM, open: $openMITM, sheet: { AnyView($0.holdsNotices()) }) {
                 nextMITM.append($0)
                 showNext()
             }
@@ -180,7 +182,7 @@ struct RuleListsView: View {
     }
 
     /// Something is open that a list that was read must not take away.
-    private var busy: Bool { editing != nil || editingMITM != nil || asking || importing || exporting != nil || deleting != nil }
+    private var busy: Bool { editing != nil || editingMITM != nil || openMITM || asking || importing || exporting != nil || deleting != nil }
 
     private func showNext() {
         guard !busy else { return }

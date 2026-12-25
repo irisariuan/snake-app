@@ -72,6 +72,7 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
                 Label(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."), systemImage: "hand.raised")
                     .onAppear { led = redirects() } // the row below may not be on the screen yet
                 leads
+                if !policy.mitmLists.isEmpty { Text("The rule lists chosen below count too. Read them on the Rule Lists page.") }
                 Button("Use These Rules Here") { policy.mitmHeld = nil }
                     .disabled(elsewhere)
             }
@@ -625,7 +626,7 @@ public struct InterceptionNotices: View {
         }
         let updates = host.config.updatesWaiting
         if !updates.isEmpty {
-            Label(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: \(updates.joined(separator: ", "))."), systemImage: "hand.raised")
+            Label(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: \(updates.map { MITMList(name: $0).shownName }.joined(separator: ", "))."), systemImage: "hand.raised")
         }
         if !m.earlier.isEmpty { earlier(m) }
         if let moved = move.moved { Text(verbatim: moved.text).foregroundStyle(.secondary) }

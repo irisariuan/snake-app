@@ -3090,7 +3090,8 @@
   "Show All ({0})": "全部显示（{0}）",
   "The list was changed meanwhile. Look at it again.": "列表在此期间已被更改。请重新查看。",
   "Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.": "供多个策略共用或跟随某个网址的规则。请在“规则列表”页面中新建。",
-  "Their rules count here like the ones above. Edit them on the Rule Lists page.": "它们的规则在这里与上面的规则同样有效。请在“规则列表”页面中编辑。"
+  "Their rules count here like the ones above. Edit them on the Rule Lists page.": "它们的规则在这里与上面的规则同样有效。请在“规则列表”页面中编辑。",
+  "The rule lists chosen below count too. Read them on the Rule Lists page.": "下方选择的规则列表也会生效。请在“规则列表”页面查看其内容。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

@@ -16,14 +16,20 @@ public struct MITMListsSection: View {
     /// This is about another computer, which takes this only from itself.
     private let elsewhere: Bool
     @Binding private var editing: MITMListDraft?
+    /// A sheet or a question of this section is open.
+    @Binding private var open: Bool
+    /// Wraps the sheet about a new version (the iPhone's holds alerts back).
+    private let sheet: (AnyView) -> AnyView
     /// Takes a list that was read, to open it once nothing else is.
     private let took: (MITMListDraft) -> Void
 
-    public init(host: any FollowHost, checks: MITMListChecks, elsewhere: Bool, editing: Binding<MITMListDraft?>, took: @escaping (MITMListDraft) -> Void) {
+    public init(host: any FollowHost, checks: MITMListChecks, elsewhere: Bool, editing: Binding<MITMListDraft?>, open: Binding<Bool>, sheet: @escaping (AnyView) -> AnyView = { $0 }, took: @escaping (MITMListDraft) -> Void) {
         self.host = host
         self.checks = checks
         self.elsewhere = elsewhere
         _editing = editing
+        _open = open
+        self.sheet = sheet
         self.took = took
     }
 
@@ -31,10 +37,10 @@ public struct MITMListsSection: View {
         let known = host.status?.knows("mitm_lists") ?? true
         Section {
             ForEach(host.config.mitmLists, id: \.name) { l in
-                MITMListRow(host: host, checks: checks, list: l) { editing = MITMListDraft(list: l, old: l.name) }
+                MITMListRow(host: host, checks: checks, list: l, open: $open, sheet: sheet) { editing = MITMListDraft(list: l, old: l.name) }
             }
             Button("New MITM Rule List…") { editing = MITMListDraft(list: MITMList(name: "")) }
-            MITMListFromWeb(host: host, done: took)
+            MITMListFromWeb(host: host, open: $open, done: took)
         } header: {
             Text("MITM Rule Lists")
         } footer: {
@@ -57,6 +63,8 @@ private struct MITMListRow: View {
     let host: any FollowHost
     let checks: MITMListChecks
     let list: MITMList
+    @Binding var open: Bool
+    let sheet: (AnyView) -> AnyView
     let edit: () -> Void
     @State private var reviewing = false
     @State private var deleting = false
@@ -92,10 +100,13 @@ private struct MITMListRow: View {
             }
         }
         .contextMenu { actions }
-        .sheet(isPresented: $reviewing) { MITMUpdateReview(host: host, list: list) }
+        .sheet(isPresented: $reviewing) { sheet(AnyView(MITMUpdateReview(host: host, list: list))) }
         .confirmationDialog("Delete the rule list “\(list.shownName)”?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: delete)
         }
+        .onChange(of: reviewing || deleting) { open = reviewing || deleting }
+        // The list was deleted elsewhere meanwhile.
+        .onDisappear { if reviewing || deleting { open = false } }
     }
 
     @ViewBuilder private var actions: some View {
@@ -136,6 +147,7 @@ private struct MITMListRow: View {
 /// Asks for an address and gives back what it has, for the editor.
 private struct MITMListFromWeb: View {
     let host: any FollowHost
+    @Binding var open: Bool
     let done: (MITMListDraft) -> Void
     @State private var asking = false
     @State private var address = ""
@@ -157,6 +169,7 @@ private struct MITMListFromWeb: View {
         } message: {
             Text("The address of a text with one MITM rule per line. You see the rules before they are saved.")
         }
+        .onChange(of: asking) { open = asking }
         if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
     }
 
