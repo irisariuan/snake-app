@@ -32,7 +32,7 @@ class MitmListsTest {
         val o = Config(policies = listOf(Policy(id = 1, name = "One"))).toJson()
         assertEquals(0, o.getJSONArray("mitm_lists").length())
         assertEquals(0, o.getJSONArray("policies").getJSONObject(0).getJSONArray("mitm_lists").length())
-        val full = config.copy(mitmLists = listOf(followed.copy(waiting = MitmUpdate(listOf("a.example"), "2"), skipped = "1", description = "d", rest = mapOf("new" to "[1]"))))
+        val full = config.copy(mitmLists = listOf(followed.copy(waiting = MitmUpdate(listOf("a.example"), "2"), skipped = "1", description = "d", rest = mapOf("new" to """{"v":[1]}"""))))
         assertEquals(full, Config.parse(full.toJson().toString()))
     }
 
