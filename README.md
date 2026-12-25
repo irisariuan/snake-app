@@ -313,8 +313,8 @@ core asks DNS for the address's own (reverse) name and matches that too:
 To download: `Snake-windows-x64.zip` of the newest `windows-` release on the
 [releases page](https://github.com/irisariuan/snake-app/releases). Unpack
 it and start `Snake.exe`; the Helper page installs the helper. The app has
-no certificate, so Windows may warn before the first start. It does not
-update itself. The workflow `windows-zip`, run by hand on main, builds and
+no certificate, so Windows may warn before the first start, and blocks it
+where Smart App Control is on. It does not update itself. The workflow `windows-zip`, run by hand on main, builds and
 publishes it.
 
 A WinUI 3 app (Windows App SDK, C#, .NET 10). It is not packaged: the

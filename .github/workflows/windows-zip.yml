@@ -6,8 +6,8 @@
 #            files run it too.
 #   release  only by hand and only from main: puts it on the releases page.
 #
-# The app is not signed (there is no certificate for it), so Windows may
-# warn before it starts for the first time.
+# The app is not signed (there is no certificate for it): Windows may warn
+# before it starts for the first time, and Smart App Control blocks it.
 name: windows-zip
 on:
   workflow_dispatch:
@@ -110,6 +110,6 @@ jobs:
           CORE: ${{ needs.build.outputs.core }}
         run: |
           gh release create "windows-$NUMBER" Snake-windows-x64.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
-            --title "Snake for Windows $NUMBER" --notes "Unpack Snake-windows-x64.zip and start Snake.exe (Windows 10 version 2004 or later, 64-bit x86). The app is not signed, so Windows may warn before the first start. Quit Snake before you replace an older folder, then press Update helper on the Helper page.
+            --title "Snake for Windows $NUMBER" --notes "Unpack Snake-windows-x64.zip and start Snake.exe (Windows 10 version 2004 or later, 64-bit x86). The app is not signed, so Windows may warn before the first start, and blocks it where Smart App Control is on. Quit Snake before you replace an older folder, then press Update helper on the Helper page.
 
           Built from snake-app $GITHUB_SHA and [snake-core $CORE](https://github.com/irisariuan/snake-core/tree/$CORE)."
