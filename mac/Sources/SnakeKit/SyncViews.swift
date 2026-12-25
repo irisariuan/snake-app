@@ -149,22 +149,24 @@ private struct SwitchesSection: View {
                 .disabled(looking)
             if !changes.isEmpty {
                 Text("On this device, iCloud changes these:")
-                ForEach(changes, id: \.self) { c in
+                ForEach(changes) { c in
                     LabeledContent {
                         c.on ? Text("Turns On") : Text("Turns Off")
                     } label: {
                         Text(verbatim: c.name)
+                        if c.isFolder { Text("Folder") }
                         if let p = c.profile { Text("In the profile “\(p)”") }
                     }
                 }
                 Button("Use These") {
-                    changes = []
-                    Task { await sync.takeSwitches() }
+                    take(changes)
                 }
+                .disabled(looking)
                 Button("Cancel", role: .cancel) { changes = [] }
+                    .disabled(looking)
             }
             if failed {
-                Label("iCloud could not be asked what this would change, so nothing was changed. Try again later.", systemImage: "exclamationmark.triangle")
+                Label("The switches from iCloud could not be used, so nothing was changed. Try again later.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
             }
         } footer: {
@@ -175,8 +177,17 @@ private struct SwitchesSection: View {
     private func look() {
         looking = true
         Task {
-            let new = await sync.switchesToTake()
-            if new?.isEmpty == true { await sync.takeSwitches() }
+            var new = await sync.switchesToTake()
+            if new?.isEmpty == true { new = await sync.takeSwitches([]) }
+            (changes, failed, looking) = (new ?? [], new == nil, false)
+        }
+    }
+
+    /// Shows the list again when iCloud has changed since.
+    private func take(_ shown: [SwitchChange]) {
+        looking = true
+        Task {
+            let new = await sync.takeSwitches(shown)
             (changes, failed, looking) = (new ?? [], new == nil, false)
         }
     }

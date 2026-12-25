@@ -96,17 +96,34 @@ import Testing
         let again = Device(cloud, file: file)
         again.saved = phone.saved
         #expect(!again.sync.withSwitches)
-        #expect(await again.sync.switchesToTake() == [SwitchChange(name: "One", on: true, profile: nil)])
+        let shown = try #require(await again.sync.switchesToTake())
+        #expect(shown.map(\.name) == ["One"] && shown[0].on)
         #expect(!again.saved.policies[0].enabled && !again.sync.withSwitches)
-        // Without iCloud there is nothing to show, and what was agreed to waits.
+        // Without iCloud or the helper there is nothing to show.
         await cloud.set(failure: .unreachable)
         #expect(await again.sync.switchesToTake() == nil)
-        await again.sync.takeSwitches()
-        #expect(!again.saved.policies[0].enabled && again.sync.withSwitches)
+        await cloud.set(failure: nil)
+        again.ready = .notYet
+        #expect(await again.sync.switchesToTake() == nil)
+        again.ready = .yes
+        // More changed since it was shown: it asks again.
+        mac.add("Two")
+        await mac.sync.sync()
+        await again.sync.sync()
+        #expect(again.saved.policies.map(\.enabled) == [false, false])
+        #expect(await again.sync.takeSwitches(shown)?.map(\.name) == ["One", "Two"])
+        #expect(again.saved.policies.map(\.enabled) == [false, false] && !again.sync.withSwitches)
+        // What was agreed to is done at once, and what is switched before
+        // iCloud can be reached again stays.
+        let now = try #require(await again.sync.switchesToTake())
+        await cloud.set(failure: .unreachable)
+        #expect(await again.sync.takeSwitches(now) == [])
+        #expect(again.saved.policies.map(\.enabled) == [true, true] && again.sync.withSwitches)
+        again.saved.policies[1].enabled = false
         await cloud.set(failure: nil)
         await again.sync.sync()
-        #expect(again.saved.policies[0].enabled)
-        #expect(await cloud.written == writes)
+        await mac.sync.sync()
+        #expect(again.saved.policies.map(\.enabled) == [true, false] && mac.saved.policies.map(\.enabled) == [true, false])
         // From here on it goes along.
         again.saved.policies[0].enabled = false
         await again.sync.sync()

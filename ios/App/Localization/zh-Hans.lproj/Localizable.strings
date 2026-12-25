@@ -747,6 +747,7 @@
 "The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "此策略的规则需要你在其 MITM 标签页中同意后才会使用，这条规则也一样。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "服务器只接受其所有者允许的设备，所以请把此设备代码交给所有者。如果服务器使用 snakey 程序，所有者运行“snakey device add”，并在提示时粘贴代码。如果是 Snake 路由器或装有 Snake 的电脑，所有者用代码添加此设备。在此之前，隧道会自动不断重试。";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "您的连接依次经过的服务器。启用快速直达后，Snake 会直接连接到能连上的最后一台，并跳过它前面的服务器。";
+"The switches from iCloud could not be used, so nothing was changed. Try again later." = "无法使用 iCloud 中的开关状态，因此未做任何更改。请稍后再试。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "导入时的隧道配置。它包含此隧道的密钥。保存时核心会检查它。";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "没有可用于测试的请求。请在“活动”中打开实时流量，然后打开该网站的一个页面。";
@@ -809,7 +810,7 @@
 "Turn Snake On or Off" = "开启或关闭 Snake";
 "Turn Snake Policy On or Off" = "开启或关闭 Snake 策略";
 "Turns Off" = "将关闭";
-"Turns On" = "将打开";
+"Turns On" = "将开启";
 "Type" = "类型";
 "Undo" = "撤销";
 "Unencrypted" = "不加密";
@@ -849,7 +850,7 @@
 "When That Router Cannot Be Reached" = "无法连接该路由器时";
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "隧道持续中断、流量因此直连或被阻止，以及 Snake 自行停止时通知。通知中不会出现隧道、网站或地址的名称。";
 "When they change on the router, they change here too." = "它们在路由器上更改时，这里也会随之更改。";
-"When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices." = "关闭后，此设备自行决定打开哪些策略和文件夹，在方案中也是如此。来自其他设备的新策略在这里会处于关闭状态，你在这里新建的策略在其他设备上也会处于关闭状态。";
+"When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices." = "关闭后，此设备上策略和文件夹的开关状态由它自己决定，在方案中也是如此。来自其他设备的新策略在这里会处于关闭状态，你在这里新建的策略在其他设备上也会处于关闭状态。";
 "Where Your Policies Say" = "按你的策略";
 "Which Requests" = "哪些请求";
 "While Serving" = "提供服务时";
@@ -865,7 +866,6 @@
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "这些策略分别由你自己的策略代替。恢复后，它会重新跟随路由器，与你自己的策略并存。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请在拥有该隧道的设备上将其保存到 iCloud，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请打开“同步保存在 iCloud 中的隧道”以获取其中已保存到 iCloud 的隧道，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
-"iCloud could not be asked what this would change, so nothing was changed. Try again later." = "无法向 iCloud 查询会有哪些变化，因此未做任何更改。请稍后再试。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS 不允许 App 自行关闭并重新打开。此操作会停止 Snake 的路由并重新启动，然后重新读取所有内容。在此期间，App 会直接连接。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS 不会告知连接来自哪个 App，因此这里不显示。";
 "iOS does not trust the certificate yet" = "iOS 尚未信任此证书";

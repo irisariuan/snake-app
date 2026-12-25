@@ -3277,14 +3277,14 @@
   "Sync Notes": "同步提示",
   "Sync Which Policies Are On": "同步策略的开关状态",
   "On this device, iCloud changes these:": "使用 iCloud 中的状态后，此设备上会有以下变化：",
-  "Turns On": "将打开",
+  "Turns On": "将开启",
   "Turns Off": "将关闭",
   "In the profile “{0}”": "在方案“{0}”中",
   "Use These": "使用这些状态",
-  "iCloud could not be asked what this would change, so nothing was changed. Try again later.": "无法向 iCloud 查询会有哪些变化，因此未做任何更改。请稍后再试。",
-  "When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices.": "关闭后，此设备自行决定打开哪些策略和文件夹，在方案中也是如此。来自其他设备的新策略在这里会处于关闭状态，你在这里新建的策略在其他设备上也会处于关闭状态。",
+  "When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices.": "关闭后，此设备上策略和文件夹的开关状态由它自己决定，在方案中也是如此。来自其他设备的新策略在这里会处于关闭状态，你在这里新建的策略在其他设备上也会处于关闭状态。",
   "“{0}” is a new policy from another device. It is switched off here, because this device does not sync which policies are on.": "“{0}”是来自其他设备的新策略。由于此设备不同步策略的开关状态，它在这里处于关闭状态。",
-  "These policies are new from other devices: {0}. They are switched off here, because this device does not sync which policies are on.": "以下是来自其他设备的新策略：{0}。由于此设备不同步策略的开关状态，它们在这里处于关闭状态。"
+  "These policies are new from other devices: {0}. They are switched off here, because this device does not sync which policies are on.": "以下是来自其他设备的新策略：{0}。由于此设备不同步策略的开关状态，它们在这里处于关闭状态。",
+  "The switches from iCloud could not be used, so nothing was changed. Try again later.": "无法使用 iCloud 中的开关状态，因此未做任何更改。请稍后再试。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

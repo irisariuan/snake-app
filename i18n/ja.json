@@ -3281,10 +3281,10 @@
   "Turns Off": "オフになる",
   "In the profile “{0}”": "プロファイル「{0}」内",
   "Use These": "この状態にする",
-  "iCloud could not be asked what this would change, so nothing was changed. Try again later.": "何が変わるかを iCloud に確認できなかったため、何も変更していません。後でもう一度試してください。",
   "When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices.": "オフにすると、ポリシーとフォルダのオン／オフはこのデバイスだけのものになります。プロファイル内でも同じです。ほかのデバイスから届いた新しいポリシーはここではオフになり、ここで作ったポリシーはほかのデバイスではオフになります。",
   "“{0}” is a new policy from another device. It is switched off here, because this device does not sync which policies are on.": "「{0}」はほかのデバイスから届いた新しいポリシーです。このデバイスはポリシーのオン／オフを同期しないため、ここではオフになっています。",
-  "These policies are new from other devices: {0}. They are switched off here, because this device does not sync which policies are on.": "ほかのデバイスから届いた新しいポリシー：{0}。このデバイスはポリシーのオン／オフを同期しないため、ここではオフになっています。"
+  "These policies are new from other devices: {0}. They are switched off here, because this device does not sync which policies are on.": "ほかのデバイスから届いた新しいポリシー：{0}。このデバイスはポリシーのオン／オフを同期しないため、ここではオフになっています。",
+  "The switches from iCloud could not be used, so nothing was changed. Try again later.": "iCloud のオン／オフの状態を使用できなかったため、何も変更していません。後でもう一度試してください。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

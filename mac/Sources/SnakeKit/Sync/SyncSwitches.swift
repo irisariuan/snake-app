@@ -1,21 +1,15 @@
 import Foundation
 
-/// Whether a device syncs which policies are on: their own switches, those of
-/// their folders, and which policies each profile runs.
-enum SyncSwitches: Equatable, Sendable {
-    case shared
-    /// This device neither sends nor takes them. The document needs to know
-    /// nothing of that: to it, this device changed no switch.
-    case own
-    /// Shared again from this round on: iCloud's take the place of this
-    /// device's.
-    case taking
-}
+// A device can keep to itself which policies are on: their own switches, those
+// of their folders, and which policies each profile runs. The document knows
+// nothing of that: to it, such a device changed no switch.
 
 /// A switch that is not the same here and in iCloud.
-public struct SwitchChange: Equatable, Hashable, Sendable {
+public struct SwitchChange: Hashable, Identifiable, Sendable {
+    public let id: String
     /// Of a policy or a folder.
     public let name: String
+    public let isFolder: Bool
     /// What it becomes here.
     public let on: Bool
     /// The profile it is switched in; nil: where none runs, or a folder.
@@ -77,7 +71,8 @@ extension ClientConfig {
 
     /// After a round: with the switches of `mine`, this device's settings
     /// before it, so that the policies it had run as they did. New ones are
-    /// off, and a new profile runs what runs here without it.
+    /// off, and a new profile runs what runs here without it, or at its
+    /// router.
     /// - Parameter names: what a folder was called before.
     func keepingSwitches(of mine: ClientConfig, names: [OwnTunnels.Item: OwnTunnels.Item]) -> ClientConfig {
         var c = self
@@ -86,11 +81,11 @@ extension ClientConfig {
         for i in c.folders.indices where c.folders[i].from == nil {
             var name = c.folders[i].name
             if case .folder(let old)? = names[.folder(name)] { name = old }
-            c.folders[i].off = mine.folders.first { $0.name == name }?.off
+            c.folders[i].off = mine.folders.first { $0.name == name && $0.from == nil }?.off
         }
         let usual = mine.profiles.first { $0.id == mine.defaultProfile }?.policies ?? mine.policies.filter(\.enabled).map(\.id)
         for i in c.profiles.indices {
-            let on = mine.profiles.first { $0.id == c.profiles[i].id }?.policies ?? usual
+            let on = mine.profiles.first { $0.id == c.profiles[i].id }?.policies ?? c.profiles[i].routers.lazy.compactMap { mine.profile(linkedTo: $0) }.first?.policies ?? usual
             c.profiles[i].policies = on.filter(alive.contains)
         }
         // Another folder, or none, switches nothing either.
@@ -117,12 +112,12 @@ extension ClientConfig {
     func switchChanges(to new: ClientConfig) -> [SwitchChange] {
         var out: [SwitchChange] = []
         for (a, b) in zip(folders, new.folders) where (a.off == true) != (b.off == true) {
-            out.append(SwitchChange(name: a.name, on: b.off != true, profile: nil))
+            out.append(SwitchChange(id: "folder/" + a.name, name: a.name, isFolder: true, on: b.off != true, profile: nil))
         }
         for profile in [nil] + profiles.map(Optional.some) {
             for p in policies {
                 let on = new.isOn(p.id, in: profile?.id)
-                if on != isOn(p.id, in: profile?.id) { out.append(SwitchChange(name: p.name, on: on, profile: profile?.name)) }
+                if on != isOn(p.id, in: profile?.id) { out.append(SwitchChange(id: "\(profile?.id ?? 0)/\(p.id)", name: p.name, isFolder: false, on: on, profile: profile?.name)) }
             }
         }
         return out
@@ -130,10 +125,11 @@ extension ClientConfig {
 }
 
 extension SyncLocal {
-    /// What tells of a folder that got another name.
+    /// What tells of a folder that got another name. Its switch does not: here
+    /// it can be another one.
     fileprivate var asFolders: SyncDoc {
         var d = SyncDoc()
-        (d.folders, d.policies) = (folders, policies)
+        (d.folders, d.policies) = (folders.map { $0.without(["off"]) }, policies)
         return d
     }
 }

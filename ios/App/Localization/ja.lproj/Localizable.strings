@@ -747,6 +747,7 @@
 "The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "このポリシーのルールは「MITM」タブで許可するまで使われません。このルールも同じです。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "サーバーは、所有者が許可したデバイスだけを受け入れます。このデバイスコードを所有者に渡してください。snakey プログラムのサーバーでは、所有者が「snakey device add」を実行し、求められたらコードをペーストします。Snake ルーターや Snake の入ったコンピュータでは、所有者がコードでデバイスを追加します。それまで、トンネルは自動的に再試行を続けます。";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "接続が通るサーバーを順に示しています。高速ホップを使うと、Snake は直接つながる最後のサーバーに接続し、その手前のサーバーを飛ばします。";
+"The switches from iCloud could not be used, so nothing was changed. Try again later." = "iCloud のオン／オフの状態を使用できなかったため、何も変更していません。後でもう一度試してください。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "読み込んだときのトンネル設定です。このトンネルの鍵が含まれます。保存時にコアが確認します。";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "テストに使えるリクエストがありません。「アクティビティ」でライブトラフィックをオンにして、サイトのページを開いてください。";
@@ -865,7 +866,6 @@
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "これらの代わりに自分のポリシーが使われます。元に戻すと、自分のポリシーとは別に、再びルーターをフォローします。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。そのトンネルがあるデバイスで iCloud に保存するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにして iCloud に保存されているものを取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
-"iCloud could not be asked what this would change, so nothing was changed. Try again later." = "何が変わるかを iCloud に確認できなかったため、何も変更していません。後でもう一度試してください。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS では、アプリが自分を閉じて開き直すことはできません。Snake のルーティングを停止して開始し直し、すべてを読み込み直します。その間、アプリは直接接続します。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS は接続元のアプリを知らせないため、表示されません。";
 "iOS does not trust the certificate yet" = "iOS はまだこの証明書を信頼していません";

@@ -84,9 +84,8 @@ public final class PolicySync {
         /// What was chosen for policies (uids) the same way.
         var shares: [String: PolicyTunnels]? = nil
 
-        /// nil: which policies are on is synced.
-        var switches: Switches? = nil
-        enum Switches: String, Codable { case own, taking }
+        /// Which policies are on is up to this device.
+        var ownSwitches: Bool? = nil
 
         /// What the policies share as of now.
         var allShares: [String: PolicyTunnels] {
@@ -151,7 +150,7 @@ public final class PolicySync {
         shares = k.allShares
         isOn = k.on
         withTunnels = k.state.vault != nil
-        withSwitches = k.switches != .own
+        withSwitches = k.ownSwitches != true
         last = k.last
         notes = k.notes ?? []
         kept.state.saved = saved
@@ -366,29 +365,68 @@ public final class PolicySync {
     /// Nothing changes by that, here or elsewhere.
     public func keepSwitches() async {
         guard isOn, withSwitches else { return }
-        await use(.own)
+        setSwitches(false)
+        await sync()
     }
 
     /// What `takeSwitches` changes on this device, after a look at iCloud.
     /// nil: iCloud could not be asked.
     public func switchesToTake() async -> [SwitchChange]? {
+        let before = last
         await sync()
-        guard isOn, problem == nil, let base = kept.state.base, let c = try? await settings.read() else { return nil }
-        return c.switchChanges(to: c.withSwitches(of: base, base: nil, local: kept.state.local, keeping: true))
+        guard isOn, problem == nil, last != before else { return nil }
+        return await switchesThere()?.changes
     }
 
-    /// Syncs again which policies are on: as in iCloud, not as on this device.
-    public func takeSwitches() async {
-        guard isOn, !withSwitches else { return }
-        await use(.taking)
+    /// Syncs again which policies are on, from what the devices have in iCloud.
+    /// - Parameter shown: what the person said yes to.
+    /// Returns [] when that is done, or what would change now when that is
+    /// more: then nothing was changed. nil: it could not be done.
+    public func takeSwitches(_ shown: [SwitchChange]) async -> [SwitchChange]? {
+        for _ in 0..<5 {
+            await round?.value
+            guard isOn, !withSwitches, let there = await switchesThere() else { return nil }
+            guard Set(there.changes).isSubset(of: shown) else { return there.changes }
+            do {
+                if !there.changes.isEmpty, let why = try await settings.change({ c in
+                    guard c.same(as: there.old) else { throw Moved() }
+                    let (revision, newer) = (c.revision, c.newer)
+                    c = there.new
+                    (c.revision, c.newer) = (revision, newer)
+                }) {
+                    problem = why
+                    return nil
+                }
+            } catch is Moved {
+                continue
+            } catch {
+                return nil
+            }
+            // A round came between.
+            guard isOn, kept.state.base == there.base else { continue }
+            // As iCloud has them: what is switched from now on is a change.
+            setSwitches(true)
+            await sync()
+            return []
+        }
+        return nil
     }
 
-    private func use(_ new: Kept.Switches) async {
-        kept.switches = new
-        withSwitches = new != .own
+    private func setSwitches(_ synced: Bool) {
+        withSwitches = synced
+        kept.ownSwitches = synced ? nil : true
         settled = nil
         save()
-        await sync()
+    }
+
+    /// This device's settings, and how they are with the switches of the last
+    /// round's document. What that does not know stays as it is.
+    private func switchesThere() async -> (old: ClientConfig, new: ClientConfig, base: SyncDoc, changes: [SwitchChange])? {
+        guard let base = kept.state.base, let c = try? await settings.read() else { return nil }
+        return await Task.detached { [local = kept.state.local] in
+            let new = c.withSwitches(of: base, base: nil, local: local, keeping: true)
+            return (c, new, base, c.switchChanges(to: new))
+        }.value
     }
 
     private func startTunnels() {
@@ -463,7 +501,7 @@ public final class PolicySync {
             }
             let config = try await settings.read()
             if let settled, kept.removeTunnels != true, copy != nil, copy?.tag == kept.tag, config.same(as: settled) { return await watch() }
-            let state = kept.state, data = copy?.data, picked = picks, wished = wishes, chosen = kept.shares, remove = kept.removeTunnels == true, switches = kept.switches
+            let state = kept.state, data = copy?.data, picked = picks, wished = wishes, chosen = kept.shares, remove = kept.removeTunnels == true, switches = withSwitches
             let (round, new, removed) = try await Task.detached { [safe, erased] in
                 var theirs = try data.map(SyncDoc.read), state = state
                 let had = theirs?.vault.map { $0 != .removed } ?? false
@@ -472,7 +510,7 @@ public final class PolicySync {
                 if removed { state.vault = nil }
                 if remove, had { theirs?.vault = .removed }
                 let r = try SyncRound(config, state: state, cloud: theirs, wished: Set(wished.filter(\.value).keys), shares: chosen ?? [:],
-                                      switches: switches.map { $0 == .own ? .own : .taking } ?? .shared, safe: safe)
+                                      switches: switches, safe: safe)
                 var doc = r.doc
                 // For the devices that did not hear of it.
                 if erased { doc.vault = .removed }
@@ -480,7 +518,7 @@ public final class PolicySync {
             }.value
             // Switched off meanwhile.
             guard isOn else { return }
-            guard withTunnels == (state.vault != nil), remove == (kept.removeTunnels == true), wished == wishes, chosen == kept.shares, switches == kept.switches else { continue }
+            guard withTunnels == (state.vault != nil), remove == (kept.removeTunnels == true), wished == wishes, chosen == kept.shares, switches == withSwitches else { continue }
             if !round.config.same(as: config) {
                 if let refused, refused.tag == copy?.tag, refused.config.same(as: config), Date() < refused.until { throw refused.why }
                 do {
@@ -515,7 +553,7 @@ public final class PolicySync {
             await writing?.value
             guard isOn else { return }
             guard withTunnels == (state.vault != nil && !removed), remove == (kept.removeTunnels == true), removed || wished == wishes,
-                  chosen == kept.shares, switches == kept.switches else { continue }
+                  chosen == kept.shares, switches == withSwitches else { continue }
             if new != nil && (copy != nil || !round.doc.isEmpty) || erased {
                 do {
                     kept.tag = try await cloud.write(new ?? round.doc.data(), over: copy?.tag)
@@ -527,13 +565,12 @@ public final class PolicySync {
             }
             for (uid, c) in chosen ?? [:] where kept.shares?[uid] == c { kept.shares?[uid] = nil }
             if kept.shares?.isEmpty == true { kept.shares = nil }
-            if switches == .taking, kept.switches == .taking { kept.switches = nil }
             keep(round.done)
             if remove { kept.removeTunnels = nil }
             for (ref, t) in picked where picks[ref] == t { picks[ref] = nil }
             if round.vaultProblem == nil { for (id, on) in wished where wishes[id] == on { wishes[id] = nil } }
             // Its key may come at any time.
-            let same = withTunnels == (state.vault != nil && !removed) && kept.removeTunnels != true && wishes.isEmpty && kept.shares == nil && (kept.switches == switches || switches == .taking && kept.switches == nil)
+            let same = withTunnels == (state.vault != nil && !removed) && kept.removeTunnels != true && wishes.isEmpty && kept.shares == nil && switches == withSwitches
             settled = round.vaultProblem == nil && same ? round.config : nil
             return await watch()
         }

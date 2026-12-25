@@ -1200,11 +1200,11 @@ import Testing
     typealias Device = SyncTests.Device
 
     /// One round of a device, with what it does about switches.
-    private func sync(_ d: inout Device, _ cloud: inout SyncDoc?, _ switches: SyncSwitches) throws -> [SyncNotice] {
+    private func sync(_ d: inout Device, _ cloud: inout SyncDoc?, _ switches: Bool) throws -> [SyncNotice] {
         let r = try SyncRound(d.config, state: d.state, cloud: cloud, switches: switches)
         (d.config, d.state) = (r.config, r.done)
         if r.uploads { cloud = try SyncDoc.read(r.doc.data()) }
-        let again = try SyncRound(d.config, state: d.state, cloud: cloud, switches: switches == .taking ? .shared : switches)
+        let again = try SyncRound(d.config, state: d.state, cloud: cloud, switches: switches)
         #expect(!again.uploads && again.config.same(as: d.config))
         return r.notices
     }
@@ -1218,8 +1218,8 @@ import Testing
         a.add("Two") { ($0.domains, $0.folder) = (["two.example"], "F") }
         a.config.addProfile(name: "P")
         a.config.setOn(true, policy: a["One"].id, in: 1)
-        _ = try sync(&a, &cloud, .shared)
-        _ = try sync(&b, &cloud, .shared)
+        _ = try sync(&a, &cloud, true)
+        _ = try sync(&b, &cloud, true)
         return (a, b, cloud)
     }
 
@@ -1244,8 +1244,8 @@ import Testing
         a.config.folders[0].off = true
         a["One"].domains = ["uno.example"]
         let mine = on(b)
-        #expect(try sync(&a, &cloud, .shared).isEmpty)
-        #expect(try sync(&b, &cloud, .own).isEmpty)
+        #expect(try sync(&a, &cloud, true).isEmpty)
+        #expect(try sync(&b, &cloud, false).isEmpty)
         #expect(on(b) == mine && b["One"].domains == ["uno.example"])
         // The other way round.
         let there = on(a)
@@ -1253,8 +1253,8 @@ import Testing
         b.config.setOn(false, policy: b["One"].id, in: b.config.profiles[0].id)
         b["Two"].domains = ["due.example"]
         let here = on(b)
-        _ = try sync(&b, &cloud, .own)
-        #expect(try sync(&a, &cloud, .shared).isEmpty)
+        _ = try sync(&b, &cloud, false)
+        #expect(try sync(&a, &cloud, true).isEmpty)
         #expect(on(a) == there && a["Two"].domains == ["due.example"])
         #expect(on(b) == here)
     }
@@ -1265,13 +1265,13 @@ import Testing
         a.config.setOn(true, policy: a["Three"].id, in: 1)
         a.config.addProfile(name: "Q")
         a.config.defaultProfile = a.config.profiles[1].id
-        _ = try sync(&a, &cloud, .shared)
+        _ = try sync(&a, &cloud, true)
         b.add("Four") { $0.domains = ["four.example"] }
-        #expect(try sync(&b, &cloud, .own) == [.arrivedOff(names: ["Three"])])
+        #expect(try sync(&b, &cloud, false) == [.arrivedOff(names: ["Three"])])
         // The new profile, which runs now, switches nothing here.
         #expect(on(b) == ["": ["One", "Two", "Four"], "P": ["One"], "Q": ["One", "Two", "Four"]])
         let there = on(a)
-        #expect(try sync(&a, &cloud, .shared).isEmpty)
+        #expect(try sync(&a, &cloud, true).isEmpty)
         #expect(on(a) == there && a["Four"].domains == ["four.example"])
     }
 
@@ -1280,22 +1280,22 @@ import Testing
         // Off here by its folder, which goes away there.
         b.config.folders[0].off = true
         let mine = on(b)
-        _ = try sync(&b, &cloud, .own)
+        _ = try sync(&b, &cloud, false)
         a["Two"].folder = nil
         a.config.folders = []
-        _ = try sync(&a, &cloud, .shared)
-        _ = try sync(&b, &cloud, .own)
+        _ = try sync(&a, &cloud, true)
+        _ = try sync(&b, &cloud, false)
         #expect(on(b) == mine && b["Two"].folder == nil)
         // Into one that is off here.
         a.config.folders = [Folder(name: "G")]
         a["Two"].folder = "G"
-        _ = try sync(&a, &cloud, .shared)
-        _ = try sync(&b, &cloud, .own)
+        _ = try sync(&a, &cloud, true)
+        _ = try sync(&b, &cloud, false)
         b.config.folders[0].off = true
         a["One"].folder = "G"
         a.config.groupFolders()
-        _ = try sync(&a, &cloud, .shared)
-        _ = try sync(&b, &cloud, .own)
+        _ = try sync(&a, &cloud, true)
+        _ = try sync(&b, &cloud, false)
         #expect(on(b) == mine && b["One"].folder == "G")
         #expect(on(a)[""] == ["One", "Two"])
     }
@@ -1303,27 +1303,57 @@ import Testing
     @Test func aFolderRenamedOnEitherSideStaysAsItIs() throws {
         var (a, b, cloud) = try pair()
         b.config.folders[0].off = true
-        _ = try sync(&b, &cloud, .own)
+        _ = try sync(&b, &cloud, false)
         a.config.folders[0].name = "Fun"
         a["Two"].folder = "Fun"
-        _ = try sync(&a, &cloud, .shared)
-        _ = try sync(&b, &cloud, .own)
+        _ = try sync(&a, &cloud, true)
+        _ = try sync(&b, &cloud, false)
         #expect(b.config.folders.map(\.name) == ["Fun"] && b.config.folders[0].off == true)
         b.config.folders[0].name = "Joy"
         b["Two"].folder = "Joy"
-        _ = try sync(&b, &cloud, .own)
-        _ = try sync(&a, &cloud, .shared)
+        _ = try sync(&b, &cloud, false)
+        _ = try sync(&a, &cloud, true)
         #expect(b.config.folders[0].off == true)
         #expect(a.config.folders.map(\.name) == ["Joy"] && a.config.folders[0].off == nil)
+    }
+
+    @Test func anEmptyFolderRenamedHereStaysAsItIsThere() throws {
+        var (a, b, cloud) = try pair()
+        a["Two"].folder = nil
+        a.config.folders[0].off = true
+        _ = try sync(&a, &cloud, true)
+        _ = try sync(&b, &cloud, false)
+        b.config.folders[0].name = "G"
+        _ = try sync(&b, &cloud, false)
+        _ = try sync(&a, &cloud, true)
+        #expect(a.config.folders.map(\.name) == ["G"] && a.config.folders[0].off == true)
+        #expect(b.config.folders[0].off == nil)
+    }
+
+    /// A router that gets a new profile elsewhere runs what it ran here.
+    @Test func aNewProfileForARouter() throws {
+        var a = Device(tunnels: [], routers: ["k"]), b = Device(tunnels: [], routers: ["k"]), cloud: SyncDoc?
+        a.add("One") { $0.domains = ["one.example"] }
+        a.config.addProfile(name: "P")
+        a.config.setOn(true, policy: 1, in: 1)
+        a.config.link(router: "k", to: 1)
+        a["One"].enabled = false
+        _ = try sync(&a, &cloud, true)
+        _ = try sync(&b, &cloud, true)
+        let q = a.config.addProfile(name: "Q").id
+        a.config.link(router: "k", to: q)
+        _ = try sync(&a, &cloud, true)
+        _ = try sync(&b, &cloud, false)
+        #expect(b.config.profile(linkedTo: "k")?.name == "Q" && on(b)["Q"] == ["One"])
     }
 
     @Test func deletedWhereItIsSwitchedOtherwise() throws {
         var (a, b, cloud) = try pair()
         b["One"].enabled = false
-        _ = try sync(&b, &cloud, .own)
+        _ = try sync(&b, &cloud, false)
         remove(a["One"].id, &a)
-        _ = try sync(&a, &cloud, .shared)
-        _ = try sync(&b, &cloud, .own)
+        _ = try sync(&a, &cloud, true)
+        _ = try sync(&b, &cloud, false)
         #expect(b.names == ["Two"] && a.names == ["Two"])
     }
 
@@ -1331,23 +1361,22 @@ import Testing
         var (a, b, cloud) = try pair()
         b["One"].enabled = false
         b.config.setOn(true, policy: b["Two"].id, in: b.config.profiles[0].id)
-        _ = try sync(&b, &cloud, .own)
+        _ = try sync(&b, &cloud, false)
         a.config.folders[0].off = true
-        _ = try sync(&a, &cloud, .shared)
-        _ = try sync(&b, &cloud, .own)
+        _ = try sync(&a, &cloud, true)
+        _ = try sync(&b, &cloud, false)
         let new = b.config.withSwitches(of: b.state.base, base: nil, local: b.state.local, keeping: true)
-        #expect(Set(b.config.switchChanges(to: new)) == [
-            .init(name: "F", on: false, profile: nil), .init(name: "One", on: true, profile: nil), .init(name: "Two", on: false, profile: "P"),
-        ])
+        #expect(b.config.switchChanges(to: new).map { "\($0.name) \($0.on) \($0.profile ?? "")" } == ["F false ", "One true ", "Two false P"])
         let there = on(a)
-        _ = try sync(&b, &cloud, .taking)
-        #expect(b.config.switchChanges(to: new).isEmpty && on(b) == there)
-        _ = try sync(&a, &cloud, .shared)
+        b.config = new
+        _ = try sync(&b, &cloud, true)
+        #expect(on(b) == there)
+        _ = try sync(&a, &cloud, true)
         #expect(on(a) == there)
         // From here on as before.
         b["Two"].enabled = false
-        _ = try sync(&b, &cloud, .shared)
-        _ = try sync(&a, &cloud, .shared)
+        _ = try sync(&b, &cloud, true)
+        _ = try sync(&a, &cloud, true)
         #expect(!a["Two"].enabled)
     }
 
@@ -1356,10 +1385,10 @@ import Testing
         var a = Device(tunnels: []), b = Device(tunnels: []), cloud: SyncDoc?
         a.add("One") { $0.domains = ["one.example"] }
         b.add("One") { ($0.domains, $0.enabled) = (["one.example"], false) }
-        _ = try sync(&a, &cloud, .shared)
-        #expect(try sync(&b, &cloud, .own).isEmpty)
+        _ = try sync(&a, &cloud, true)
+        #expect(try sync(&b, &cloud, false).isEmpty)
         #expect(b.names == ["One"] && !b["One"].enabled)
-        #expect(try sync(&a, &cloud, .shared).isEmpty && a["One"].enabled && a.names == ["One"])
+        #expect(try sync(&a, &cloud, true).isEmpty && a["One"].enabled && a.names == ["One"])
     }
 
     /// Whatever the devices do, the one that keeps its switches runs what it
@@ -1387,14 +1416,14 @@ import Testing
             for _ in 0..<Int.random(in: 0..<3, using: &r) { edit(&a) }
             for _ in 0..<Int.random(in: 0..<3, using: &r) { edit(&b) }
             for _ in 0..<2 {
-                _ = try sync(&a, &cloud, .shared)
+                _ = try sync(&a, &cloud, true)
                 let was = on(b), had = Set(b.names)
-                _ = try sync(&b, &cloud, .own)
+                _ = try sync(&b, &cloud, false)
                 let now = on(b), left = Set(b.names)
                 for (p, names) in was { if let new = now[p] { #expect(new == names.intersection(left), "\(p)") } }
                 #expect(now.values.allSatisfy { $0.isSubset(of: had) })
                 let doc = try #require(cloud), before = on(a, folders: false), old = Set(a.names)
-                _ = try sync(&a, &cloud, .shared)
+                _ = try sync(&a, &cloud, true)
                 #expect(cloud == doc)
                 for (p, names) in before { if let new = on(a, folders: false)[p] { #expect(new.intersection(old).isSubset(of: names), "\(p)") } }
             }

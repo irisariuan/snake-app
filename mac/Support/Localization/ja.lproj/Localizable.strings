@@ -784,6 +784,7 @@
 "The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "このポリシーのルールは「MITM」タブで許可するまで使われません。このルールも同じです。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "サーバーは、所有者が許可したデバイスだけを受け入れます。このデバイスコードを所有者に渡してください。snakey プログラムのサーバーでは、所有者が「snakey device add」を実行し、求められたらコードをペーストします。Snake ルーターや Snake の入ったコンピュータでは、所有者がコードでデバイスを追加します。それまで、トンネルは自動的に再試行を続けます。";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "接続が通るサーバーを順に示しています。高速ホップを使うと、Snake は直接つながる最後のサーバーに接続し、その手前のサーバーを飛ばします。";
+"The switches from iCloud could not be used, so nothing was changed. Try again later." = "iCloud のオン／オフの状態を使用できなかったため、何も変更していません。後でもう一度試してください。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$@に残ります。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$lldに残ります。";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "テストに使えるリクエストがありません。「アクティビティ」でライブトラフィックをオンにして、サイトのページを開いてください。";
@@ -920,7 +921,6 @@
 "connected over %@" = "接続済み（%1$@）";
 "connected over %lld" = "接続済み（%1$lld）";
 "home.example.org or 203.0.113.7" = "home.example.org または 203.0.113.7";
-"iCloud could not be asked what this would change, so nothing was changed. Try again later." = "何が変わるかを iCloud に確認できなかったため、何も変更していません。後でもう一度試してください。";
 "living room, Wi-Fi 7" = "リビング, Wi-Fi 7";
 "macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before." = "macOS から管理者パスワードを求められます。ヘルパーは Mac と同時に起動し、あなたのアカウントだけが操作できます。動作中は、この Mac のすべての通信がヘルパーを通ります。どのポリシーにも該当しない接続は、これまでどおり送信されます。";
 "macOS does not let Snake notify you. Allow it in System Settings > Notifications." = "macOS が Snake の通知を許可していません。「システム設定」>「通知」で許可してください。";

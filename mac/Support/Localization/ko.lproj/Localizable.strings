@@ -784,6 +784,7 @@
 "The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "이 정책의 규칙은 MITM 탭에서 허용해야 사용되며, 이 규칙도 마찬가지입니다.";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "서버는 소유자가 허용한 기기만 받아들이므로 이 기기 코드를 소유자에게 전달하십시오. snakey 프로그램을 쓰는 서버에서는 소유자가 “snakey device add”를 실행하고, 요청하면 코드를 붙여넣습니다. Snake 라우터나 Snake가 있는 컴퓨터에서는 소유자가 코드로 이 기기를 추가합니다. 그때까지 이 터널은 자동으로 계속 시도합니다.";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "연결이 차례로 거치는 서버입니다. 빠른 홉을 사용하면 Snake가 연결할 수 있는 마지막 서버에 직접 연결하고 그 앞의 서버는 건너뜁니다.";
+"The switches from iCloud could not be used, so nothing was changed. Try again later." = "iCloud의 켬/끔 상태를 사용할 수 없어 아무것도 변경하지 않았습니다. 나중에 다시 시도하십시오.";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트. 이 터널의 키가 들어 있으며, 키는 %1$@에 남습니다.";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트. 이 터널의 키가 들어 있으며, 키는 %1$lld에 남습니다.";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "테스트할 요청이 없습니다. 활동에서 실시간 트래픽을 켜고 사이트의 페이지를 여십시오.";
@@ -900,7 +901,7 @@
 "When That Router Cannot Be Reached" = "해당 라우터에 연결할 수 없을 때";
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "터널이 계속 끊겨 있을 때, 그 때문에 트래픽이 직접 나가거나 차단될 때, Snake가 스스로 멈췄을 때 알립니다. 알림에는 터널, 사이트, 주소가 표시되지 않습니다.";
 "When they change on the router, they change here too." = "라우터에서 변경되면 여기에서도 변경됩니다.";
-"When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices." = "이 옵션을 끄면 정책과 폴더의 켬/끔 상태를 이 기기에서 따로 정합니다. 프로필에서도 마찬가지입니다. 다른 기기에서 온 새 정책은 여기에서 꺼져 있고, 여기에서 만든 정책은 다른 기기에서 꺼져 있습니다.";
+"When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices." = "이 옵션을 끄면 정책과 폴더의 켬/끔 상태를 이 기기에서 따로 정합니다. 프로필에서도 마찬가지입니다. 다른 기기에서 온 새 정책은 여기에 꺼진 상태로 추가되고, 여기에서 만든 정책은 다른 기기에 꺼진 상태로 추가됩니다.";
 "Where Your Policies Say" = "정책에 따라";
 "Which Requests" = "대상 요청";
 "While Serving" = "서비스 제공 중";
@@ -920,7 +921,6 @@
 "connected over %@" = "연결됨(%1$@)";
 "connected over %lld" = "연결됨(%1$lld)";
 "home.example.org or 203.0.113.7" = "home.example.org 또는 203.0.113.7";
-"iCloud could not be asked what this would change, so nothing was changed. Try again later." = "무엇이 바뀌는지 iCloud에서 확인할 수 없어 아무것도 변경하지 않았습니다. 나중에 다시 시도하십시오.";
 "living room, Wi-Fi 7" = "거실, Wi-Fi 7";
 "macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before." = "macOS가 관리자 암호를 요청합니다. 도우미는 Mac과 함께 시작되며 사용자의 계정만 제어할 수 있습니다. 실행되는 동안 이 Mac의 모든 트래픽이 도우미를 거칩니다. 정책이 적용되지 않는 연결은 이전처럼 나갑니다.";
 "macOS does not let Snake notify you. Allow it in System Settings > Notifications." = "macOS가 Snake의 알림을 허용하지 않습니다. 시스템 설정 > 알림에서 허용하십시오.";

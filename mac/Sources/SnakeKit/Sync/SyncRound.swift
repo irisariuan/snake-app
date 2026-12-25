@@ -28,7 +28,7 @@ public struct SyncRound: Sendable {
     ///     them (as without `state.vault`), and leaves what is there.
     /// Throws when `cloud` cannot be used here (SyncError).
     init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], shares: [String: PolicyTunnels] = [:],
-                switches: SyncSwitches = .shared,
+                switches: Bool = true,
                 safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
         var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
@@ -71,7 +71,7 @@ public struct SyncRound: Sendable {
         // syncs its own.
         var kept = c
         func masked() -> ClientConfig {
-            switches == .shared ? kept : kept.withSwitches(of: theirs, base: state.base, local: state.local, keeping: switches == .taking)
+            switches ? kept : kept.withSwitches(of: theirs, base: state.base, local: state.local, keeping: false)
         }
         c = masked()
         let device = state.device ?? newID()
@@ -120,7 +120,7 @@ public struct SyncRound: Sendable {
         var copies: [String: String] = [:]
         let used = Dictionary(c.policies.map { ($0.uid ?? "", $0.tunnels) }, uniquingKeysWith: { a, _ in a })
         let twins = theirs.map { t in
-            SyncMerge.twins(base: state.base, mine: mine, theirs: t, switches: switches == .shared) { u, refs in refs.map { links[$0] ?? "" } == used[u] }
+            SyncMerge.twins(base: state.base, mine: mine, theirs: t, switches: switches) { u, refs in refs.map { links[$0] ?? "" } == used[u] }
         } ?? [:]
         if !twins.isEmpty {
             for i in kept.policies.indices { kept.policies[i].uid = kept.policies[i].uid.map { twins[$0] ?? $0 } }
@@ -149,8 +149,8 @@ public struct SyncRound: Sendable {
         var before = names(doc, since: mine)
         for (copy, of) in copies { before[.policy(copy)] = .policy(of) }
         let result = try Self.applied(doc, to: c, links: all, own: own, names: before)
-        self.config = switches == .own ? result.keepingSwitches(of: kept, names: before) : result
-        if switches == .own {
+        self.config = switches ? result : result.keepingSwitches(of: kept, names: before)
+        if !switches {
             let had = Set(kept.policies.map(\.id)), on = result.uidsOn
             let new = result.policies.filter { p in !had.contains(p.id) && p.uid.map { on.contains($0) && copies[$0] == nil } ?? false }
             if !new.isEmpty { said.append(.arrivedOff(names: new.map(\.name))) }

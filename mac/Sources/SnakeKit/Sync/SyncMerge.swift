@@ -44,7 +44,7 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
         case .arrivedOff(let names):
             names.count == 1
                 ? tr("“\(names[0])” is a new policy from another device. It is switched off here, because this device does not sync which policies are on.")
-                : tr("These policies are new from other devices: \(names.joined(separator: ", ")). They are switched off here, because this device does not sync which policies are on.")
+                : tr("These policies are new from other devices: \(names.prefix(10).joined(separator: ", ") + (names.count > 10 ? "…" : "")). They are switched off here, because this device does not sync which policies are on.")
         }
     }
 }
