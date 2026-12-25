@@ -23,7 +23,7 @@ import Testing
         }
 
         private func meet(_ doc: String) -> String? {
-            let there = Set(doc.split(separator: " ").map(String.init))
+            let there = doc.hasPrefix("{") ? [] : Set(doc.split(separator: " ").map(String.init))
             words.formUnion(there)
             return words == there ? nil : words.sorted().joined(separator: " ")
         }
@@ -45,10 +45,32 @@ import Testing
         try await other.storages.round()
         #expect(other.words == ["c"])
         // But when one was emptied before its extension was deleted.
-        StorageSync.owed = true
+        StorageSync.owed = "1"
         try await other.storages.round()
         #expect(other.words == ["a", "b", "c"])
-        #expect(!StorageSync.owed)
+        #expect(StorageSync.owed == nil)
+    }
+
+    @Test func rests() async throws {
+        let cloud = MemoryCloud(), device = await Device(cloud, MemorySafe(), ["a"])
+        try await device.storages.round()
+        device.words.insert("b")
+        try await device.storages.round()
+        #expect(await cloud.written == 1)
+        try await device.storages.round(urgent: true)
+        #expect(await cloud.written == 2)
+        // Nothing goes there once it is switched off.
+        device.words.insert("c")
+        await #expect(throws: CancellationError.self) { try await device.storages.round(urgent: true, isOn: { false }) }
+        #expect(await cloud.written == 2)
+    }
+
+    @Test func knowsWhatPasses() {
+        #expect(StorageSync.passes(HelperError.refused("what extensions stored cannot be read now: try it again later")))
+        #expect(StorageSync.passes(HelperError.refused("routing is starting: try it again")))
+        let damaged = HelperError.refused("what extensions stored in iCloud cannot be read")
+        #expect(!StorageSync.passes(damaged) && StorageSync.cannotOpen(damaged))
+        #expect(!StorageSync.cannotOpen(HelperError.refused("what extensions stored cannot be read now: try it again later")))
     }
 
     @Test func startsOverWithoutTheKey() async throws {
@@ -57,11 +79,13 @@ import Testing
         try await mac.storages.round()
         await #expect(throws: StorageSync.Problem.self) { try await phone.storages.round() }
         #expect(phone.words == ["b"])
-        StorageSync.owed = true
+        StorageSync.owed = "2"
         await #expect(throws: StorageSync.Problem.self) { try await phone.storages.round() }
-        #expect(StorageSync.owed)
-        StorageSync.owed = false
+        #expect(StorageSync.owed == "2")
+        StorageSync.owed = nil
         #expect(await cloud.written == 1)
+        // Also when there is nothing here to put in its place.
+        phone.words = []
         try await phone.storages.round(fresh: true)
         try await phone.storages.round()
         #expect(await cloud.written == 2)

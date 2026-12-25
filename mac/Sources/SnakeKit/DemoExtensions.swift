@@ -102,7 +102,7 @@ extension DemoHelper {
         return Self.sampleWishes.map { w in
             var w = w
             w.open = sampleOpen.contains(w.door)
-            w.icloud = sampleAsksCloud && w.kind == "storage" ? true : nil
+            if sampleAsksCloud, w.kind == "storage" { (w.icloud, w.open) = (true, true) }
             return w
         }
     }

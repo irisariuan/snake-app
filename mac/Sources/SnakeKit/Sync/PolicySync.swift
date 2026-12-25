@@ -224,36 +224,40 @@ public final class PolicySync {
         await task.value
     }
 
-    private func syncStorages(fresh: Bool = false) async {
+    private func syncStorages() async {
         guard let storages else { return }
+        let fresh = startsOver, urgent = storagesUrgent
+        (startsOver, storagesUrgent) = (false, false)
         do {
-            try await storages.round(fresh: fresh)
+            try await storages.round(fresh: fresh, urgent: urgent) { [weak self] in self?.isOn == true }
             (storageProblem, storagesLocked) = (nil, false)
-        } catch StorageSync.Problem.locked {
-            (storageProblem, storagesLocked) = (StorageSync.Problem.locked.localizedDescription, true)
         } catch {
-            // What passes by itself is not worth a word.
-            var passes = (error as? CloudError)?.passes == true || error is CancellationError, unread = false
-            switch error as? HelperError {
-            case .notRunning, .badReply: passes = true
-            case .refused(let why):
-                passes = HelperError.notRouting(error)
-                unread = why.contains("cannot be read") // what is in iCloud
-            case nil: break
-            }
-            (storageProblem, storagesLocked) = (passes ? nil : error.localizedDescription, unread)
+            if urgent { storagesUrgent = true }
+            // What passes by itself is not worth a word: what was said stays.
+            guard isOn, !StorageSync.passes(error) else { return }
+            (storageProblem, storagesLocked) = (error.localizedDescription, StorageSync.cannotOpen(error))
         }
     }
+
+    /// The next round replaces the storages in iCloud, or uploads them although
+    /// it did a moment ago.
+    @ObservationIgnored private var startsOver = false
+    @ObservationIgnored private var storagesUrgent = false
 
     /// The button when this device cannot open what extensions stored in
     /// iCloud: what is on this device goes there instead. The other devices add
     /// theirs with their next round.
     public func startStoragesOver() async {
-        guard isOn, !busy else { return }
-        busy = true
-        (storageProblem, storagesLocked) = (nil, false)
-        await syncStorages(fresh: true)
-        busy = false
+        guard isOn else { return }
+        startsOver = true
+        await sync()
+        startsOver = false
+    }
+
+    /// A storage was emptied, or an extension may use one from now on.
+    private func storagesChanged() {
+        storagesUrgent = true
+        changed()
     }
 
     /// Shows the switch on at once. Returns why it went off again, or nil;
@@ -609,6 +613,7 @@ public final class PolicySync {
 
     /// The button: also what was refused before.
     public func syncNow() async {
+        storagesUrgent = true
         refused = nil
         await sync()
     }
@@ -661,7 +666,7 @@ extension PolicySync {
         let sync = PolicySync(cloud: cloud, safe: KeychainSafe(), settings: settings,
                               storages: StorageSync(cloud: stored, safe: KeychainSafe(), helper: helper), file: file, listen: listen)
         NotificationCenter.default.addObserver(forName: .extensionStorages, object: nil, queue: .main) { [weak sync] _ in
-            Task { @MainActor in sync?.changed() }
+            Task { @MainActor in sync?.storagesChanged() }
         }
         // Kept for the app's life, as the sync is.
         NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak sync] _ in

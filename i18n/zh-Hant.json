@@ -3152,11 +3152,11 @@
   "Replace what extensions stored in iCloud?": "要取代擴充功能儲存在 iCloud 中的內容嗎？",
   "Start Over": "重新開始",
   "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next.": "此裝置上的內容會存入 iCloud 來代替它。你的其他裝置會在下次同步時加入各自的內容。",
-  "It is emptied on your other devices too.": "你的其他裝置上也會被清空。",
   "Shared storage “{0}” in iCloud": "iCloud 中的共用儲存空間「{0}」",
   "Its own storage in iCloud": "它自己在 iCloud 中的儲存空間",
   "This device cannot open what your extensions stored in iCloud: its key has not come here yet. Check on all devices that Passwords and Keychain is on in the iCloud settings. If it never comes, start over: iCloud then has what is on your devices.": "此裝置無法開啟你的擴充功能儲存在 iCloud 中的內容：其金鑰尚未送達此裝置。請在所有裝置的 iCloud 設定中確認「密碼與鑰匙圈」已開啟。如果金鑰一直沒有送達，請重新開始：之後 iCloud 中會是你各裝置上的內容。",
-  "Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.": "讓策略、資料夾、規則清單、擴充功能和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。每部裝置在執行擴充功能之前都會先詢問。擴充功能儲存在 iCloud 中的內容也會同步，僅限你已允許的裝置。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。"
+  "Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.": "讓策略、資料夾、規則清單、擴充功能和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。每部裝置在執行擴充功能之前都會先詢問。擴充功能儲存在 iCloud 中的內容也會同步，僅限你已允許的裝置。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。",
+  "While the sync with iCloud is on, it is emptied on your other devices too.": "iCloud 同步開啟時，你的其他裝置上也會被清空。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
