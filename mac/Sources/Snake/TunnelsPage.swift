@@ -92,7 +92,7 @@ struct TunnelsPage: View {
                 } primaryAction: { ids in
                     editing = tunnel(ids.first)
                 }
-                .onKeyPress(.return) {
+                .onKeyPress(.return, phases: .down) { _ in
                     guard let tunnel = tunnel(selected) else { return .ignored }
                     editing = tunnel
                     return .handled

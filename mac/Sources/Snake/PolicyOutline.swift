@@ -168,7 +168,7 @@ struct PolicyOutline: NSViewRepresentable {
             // The others are where they were, in the same folders.
             for other in after where other != row && old.path(of: other) != tree.path(of: other) { return false }
             let inside = folder.map { item(for: .folder($0)) }
-            guard inside == nil || outline.isItemExpanded(inside),
+            guard inside == nil || outline.isItemExpanded(inside) && outline.row(forItem: inside) >= 0,
                   let at = (gone.isEmpty ? tree : old).rows(in: folder).firstIndex(of: row) else { return false }
             if gone.isEmpty {
                 outline.insertItems(at: [at], inParent: inside, withAnimation: [.effectFade, .slideDown])
@@ -596,7 +596,8 @@ final class PolicyOutlineView: NSOutlineView {
     override func keyDown(with event: NSEvent) {
         // Return, Enter; Delete, Forward Delete. With Command and the like: not ours.
         let plain = event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift])
-        if plain, selectedRow >= 0, let key = event.specialKey {
+        // A switch in a row passes on what it does not use, and a key held down comes again.
+        if plain, !event.isARepeat, window?.firstResponder === self, selectedRow >= 0, let key = event.specialKey {
             let opens = key == .carriageReturn || key == .enter
             let deletes = key == .delete || key == .deleteForward
             if opens || deletes, keyOnRow?(selectedRow, deletes) == true { return }
