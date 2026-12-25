@@ -106,6 +106,7 @@ fake[method=POST;delay=2s;type=text/html]:example.com;text:id=7;body:"<p>hi ther
 | `type=` | the Content-Type | found out from the body |
 | `header=` | `"Name: value"`, as often as you like | `Cache-Control: no-store` |
 | `method=` | such as `GET`, `POST`, as often as you like | all |
+| `param=`, `reqheader=` | only requests with this in the address or in a header, see below | all |
 | `delay=` | waits first, one minute at most (`500ms`, `2s`) | at once |
 | `vars=true` | `{url}`, `{host}`, `{path}`, `{query}`, `{method}` become the request's own | sent as written |
 | `as=base64` | the body is base64: for pictures and other files | text |
@@ -133,6 +134,8 @@ header:example.com;set:"User-Agent: Test"
 header[in=download]:example.com;delete:Set-Cookie
 slow[delay=2s;speed=50KB]:example.com/video
 drop[method=POST]:example.com/api
+drop[param="id=1"]:example.com/api
+replace[reqheader="X-Test: 1";respheader="Content-Type: text/html*"]:example.com;text:old;to:new
 record[status=4xx]:example.com
 ```
 
@@ -148,6 +151,11 @@ record[status=4xx]:example.com
   JSON document over 1 MB is not changed.
 - **`method=` and `status=`** (`404`, `4xx`, `400-499`) go with each of these
   lines. A line with `status=` is about the answer.
+- **`param=`, `reqheader=`, `respheader=`** go with each of these lines too:
+  only requests with this parameter behind the `?` of the address or with this
+  header, or only answers with this header (not with `fake:`). The value is the
+  whole value: `id=1` is not `id=10`. `*` in it is any text, and with only the
+  name any value will do. A line with several needs all of them.
 - **Limits:** a delay is one minute at most, and a site may give up on a
   waiting connection sooner. An iPhone does not tell which app asks, so
   `app=` does nothing there.
