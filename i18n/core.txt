@@ -120,6 +120,7 @@ a tag in use: its apps are a group
 route only the sites listed for it
 also route the app as a plain app line
 a site seen lately
+a device of this computer's Snake Server
 a site for one app goes in the Sites box
 write an app after {0}, such as {1}/Applications/Safari.app
 {0} is not on this device
@@ -131,7 +132,8 @@ only the site's name counts: {0}
 start an app line with app: (or !app: to leave the app out); sites go in the Sites box
 the same rule as line {0}
 the Apps box takes this app whole already; write route=false there to route only its sites
-share= with a device or a group works on routers only: this device applies the rule without it
+share= with a device or a group works on routers and computers only: this device applies the rule without it
+share= names no device of this computer's Snake Server: the rule is not shared
 type=pretend works on routers only: this device refuses the connection at once
 connect to another site or address instead
 the site or address to connect to instead
@@ -153,7 +155,7 @@ mode= stands there twice
 # snake-core decide/decide
 {0}: {1}: not applied until the address list is downloaded
 {0}: drop rules with type=pretend refuse at once on this device
-{0}: share= with a device or a group is not applied on this device
+{0}: share={1}: no Snake Server on this device has a device of this name, so the rule is not shared
 {0}: matchreversedns= is not applied: the policy has no tunnel of its own to ask for the name through
 
 # snake-core engine, daemon, control, snakey (assembled)
