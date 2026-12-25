@@ -1167,6 +1167,7 @@ extension AppModel: FollowHost {
     func save(_ new: ClientConfig, mitmList draft: MITMListDraft, base: ClientConfig?) {
         apply(new, what: tr("Saving the rule list “\(draft.list.name)”"), draft: .mitmList(draft), base: base)
     }
+    func listRefused(_ why: String) { tell(why) }
     func followRefused(_ why: String) { tell(why) }
 }
 

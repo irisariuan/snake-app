@@ -245,6 +245,8 @@ struct SyncMerge {
             let name = used.text("name") ?? ""
             let other = Self.free(tr("\(name) (other version)"), in: &names)
             copy["name"] = .string(other)
+            // Only one of the two goes on following the address.
+            if list == \.mitmLists { copy["source"] = nil }
             copies.append(copy)
             found.append(.listTwice(name: name, copy: other))
         }

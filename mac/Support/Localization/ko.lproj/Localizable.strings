@@ -609,6 +609,8 @@
 "Set by Each Policy" = "정책별 설정";
 "Set…" = "설정…";
 "Show" = "보기";
+"Show All (%@)" = "모두 보기(%1$@)";
+"Show All (%lld)" = "모두 보기(%1$lld)";
 "Show Contents" = "내용 표시 방식";
 "Show DNS Lookups" = "DNS 조회 보기";
 "Show Details" = "세부사항 보기";

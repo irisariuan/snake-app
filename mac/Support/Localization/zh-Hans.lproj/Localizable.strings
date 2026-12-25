@@ -609,6 +609,8 @@
 "Set by Each Policy" = "由各策略决定";
 "Set…" = "设置…";
 "Show" = "显示";
+"Show All (%@)" = "全部显示（%1$@）";
+"Show All (%lld)" = "全部显示（%1$lld）";
 "Show Contents" = "内容的显示方式";
 "Show DNS Lookups" = "显示 DNS 查询";
 "Show Details" = "显示详细信息";

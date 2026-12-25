@@ -229,35 +229,50 @@ extension Policy {
 /// When the lists' addresses were last looked at. It is kept on this device
 /// and not in the settings: each device looks for itself.
 public struct MITMListTimes: Codable, Equatable, Sendable {
-    private var next: [String: Date] = [:]
+    private struct Look: Codable, Equatable {
+        var next: Date
+        /// Looks in a row that did not reach the address.
+        var failed = 0
+    }
+
+    /// By address.
+    private var looks: [String: Look] = [:]
 
     public init() {}
 
     public static let pause: TimeInterval = 24 * 3600
-    /// After a look that failed.
+    /// After a look that did not reach the address; twice as long each time.
     public static let again: TimeInterval = 3600
-
-    private static func key(_ l: MITMList) -> String { l.name + "\n" + (l.source ?? "") }
 
     /// The lists to look at now. A time further away than the pause is from
     /// a clock that was wrong.
     public func due(_ lists: [MITMList], now: Date) -> [MITMList] {
         lists.filter { l in
-            guard l.source.flatMap(RuleListDownload.address) != nil else { return false }
-            guard let t = next[Self.key(l)] else { return true }
+            guard let source = l.source, RuleListDownload.address(source) != nil else { return false }
+            guard let t = looks[source]?.next else { return true }
             return t <= now || t > now.addingTimeInterval(Self.pause)
         }
     }
 
-    public mutating func looked(_ l: MITMList, worked: Bool, now: Date) {
-        next[Self.key(l)] = now.addingTimeInterval(worked ? Self.pause : Self.again)
+    /// - Parameter answered: the address said something, also when it was
+    ///   nothing of use.
+    public mutating func looked(_ l: MITMList, answered: Bool, now: Date) {
+        guard let source = l.source else { return }
+        let failed = answered ? 0 : min((looks[source]?.failed ?? 0) + 1, 10)
+        let wait = answered ? Self.pause : min(Self.again * Double(1 << (failed - 1)), Self.pause)
+        looks[source] = Look(next: now.addingTimeInterval(wait), failed: failed)
     }
 
-    /// Forgets the lists that are gone.
+    /// Forgets the addresses that are gone.
     public mutating func keep(_ lists: [MITMList]) {
-        let keys = Set(lists.map(Self.key))
-        next = next.filter { keys.contains($0.key) }
+        let used = Set(lists.compactMap(\.source))
+        looks = looks.filter { used.contains($0.key) }
     }
+}
+
+extension HelperStatus {
+    /// Connections go by the policies now.
+    var routes: Bool { stopped != true && offline != true && paused == nil }
 }
 
 #if canImport(SwiftUI)
@@ -277,15 +292,16 @@ public final class MITMListChecks {
         times = UserDefaults.standard.data(forKey: Self.kept).flatMap { try? JSONDecoder().decode(MITMListTimes.self, from: $0) } ?? MITMListTimes()
     }
 
-    /// Looks at what is due. It costs nothing when nothing is, so it can be
-    /// called with each reading of the state.
+    /// Looks at what is due, while connections go by the policies: a look
+    /// nobody asked for must not go past them. It costs nothing when nothing
+    /// is due, so it can be called with each reading of the state.
     public func lookIfDue(_ host: any FollowHost) {
-        guard round == nil, host.status?.knows("mitm_lists") == true, !times.due(host.config.mitmLists, now: .now).isEmpty else { return }
+        guard round == nil, let s = host.status, s.routes, s.knows("mitm_lists"), !times.due(host.config.mitmLists, now: .now).isEmpty else { return }
         round = Task { [weak self, weak host] in
             defer { self?.round = nil }
             guard let self, let host else { return }
             // One after another: none of them is urgent.
-            for l in self.times.due(host.config.mitmLists, now: .now) { await self.look(at: l, host) }
+            for l in self.times.due(host.config.mitmLists, now: .now) where host.status?.routes == true { await self.look(at: l, host) }
         }
     }
 
@@ -294,10 +310,10 @@ public final class MITMListChecks {
         let name = list.name
         said[name] = nil
         defer { working.remove(name) }
-        var worked = false
+        var answered = false
         do {
             let got = try await host.helper.readMITMList(try await RuleListDownload.text(from: url))
-            worked = true
+            answered = true
             // The settings as they are now, not as they were when it began.
             var c = host.config
             let before = c
@@ -308,10 +324,11 @@ public final class MITMListChecks {
             }
             if c != before { host.change(tr("Refreshing “\(name)”")) { _ = $0.offerMITMList(name, from: source, got) } }
         } catch {
+            if case HelperError.refused = error { answered = true }
             said[name] = tr("Not refreshed: \(error.localizedDescription)")
         }
         times.keep(host.config.mitmLists)
-        times.looked(list, worked: worked, now: .now)
+        times.looked(list, answered: answered, now: .now)
         if let data = try? JSONEncoder().encode(times) { UserDefaults.standard.set(data, forKey: Self.kept) }
     }
 }

@@ -569,6 +569,8 @@
 "Settings" = "設定";
 "Share Log" = "分享日誌";
 "Share the Profile" = "分享描述檔";
+"Show All (%@)" = "全部顯示（%1$@）";
+"Show All (%lld)" = "全部顯示（%1$lld）";
 "Show Contents" = "內容的顯示方式";
 "Show DNS Lookups" = "顯示 DNS 查詢";
 "Show Older Messages" = "顯示更早的訊息";

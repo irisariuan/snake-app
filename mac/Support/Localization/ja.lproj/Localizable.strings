@@ -609,6 +609,8 @@
 "Set by Each Policy" = "各ポリシーで設定";
 "Set…" = "設定…";
 "Show" = "表示";
+"Show All (%@)" = "すべて表示（%1$@）";
+"Show All (%lld)" = "すべて表示（%1$lld）";
 "Show Contents" = "内容の表示方法";
 "Show DNS Lookups" = "DNS 検索を表示";
 "Show Details" = "詳細を表示";

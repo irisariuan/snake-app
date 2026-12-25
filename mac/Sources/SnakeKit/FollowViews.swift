@@ -25,6 +25,8 @@ public protocol FollowHost: AnyObject {
     /// The settings an editor starts from, and what changed of them since.
     func editorBase() -> ClientConfig
     func changedElsewhere(_ base: inout ClientConfig?, _ part: (ClientConfig) -> ClientConfig) -> String?
+    /// Says why something about a rule list was not done.
+    func listRefused(_ why: String)
     func pickProfile(_ id: Int?)
     /// A refusal that no sheet can show any more.
     func followRefused(_ why: String)

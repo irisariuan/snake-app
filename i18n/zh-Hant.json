@@ -3083,11 +3083,12 @@
   "These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {0}.": "以下 MITM 規則列表有新版本，需要你在「規則列表」頁面中同意後才會使用：{0}。",
   "A new version waits for your yes.": "有新版本，等待你同意。",
   "It no longer leaves everything alone that your version does: see the removed lines with !.": "你現有版本中不處理的網站，新版本不再全部排除：請看已移除的帶 ! 的行。",
-  "New": "新增",
-  "Removed": "已移除",
   "The list was changed meanwhile. Look at it again.": "列表在此期間已被更改。請重新檢視。",
   "Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.": "供多個策略共用或跟隨某個網址的規則。請在「規則列表」頁面中新建。",
-  "Their rules count here like the ones above. Edit them on the Rule Lists page.": "它們的規則在這裡與上面的規則同樣有效。請在「規則列表」頁面中編輯。"
+  "Their rules count here like the ones above. Edit them on the Rule Lists page.": "它們的規則在這裡與上面的規則同樣有效。請在「規則列表」頁面中編輯。",
+  "Added Lines": "新增的行",
+  "Removed Lines": "移除的行",
+  "Show All ({0})": "全部顯示（{0}）"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

@@ -18,6 +18,7 @@ struct RuleListsPage: View {
     @State private var readings = 0
     /// Lists that were read while something else was open.
     @State private var next: [RuleListDraft] = []
+    @State private var nextMITM: [MITMListDraft] = []
     @State private var counts: [String: Int] = [:]
     /// How the last refresh of a list went.
     @State private var said: [String: String] = [:]
@@ -102,7 +103,10 @@ struct RuleListsPage: View {
                     } footer: {
                         Text("Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies.")
                     }
-                    MITMListsSection(host: model, checks: model.mitmChecks, elsewhere: model.computer != nil, editing: $editingMITM)
+                    MITMListsSection(host: model, checks: model.mitmChecks, elsewhere: model.computer != nil, editing: $editingMITM) {
+                        nextMITM.append($0)
+                        showNext()
+                    }
                 }
                 .formStyle(.grouped)
             }
@@ -182,8 +186,8 @@ struct RuleListsPage: View {
     private var busy: Bool { editing != nil || editingMITM != nil || asking || importing || exporting != nil || deleting != nil }
 
     private func showNext() {
-        guard !busy, !next.isEmpty else { return }
-        editing = next.removeFirst()
+        guard !busy else { return }
+        if !next.isEmpty { editing = next.removeFirst() } else if !nextMITM.isEmpty { editingMITM = nextMITM.removeFirst() }
     }
 
     private func edit(_ list: RuleList) { editing = RuleListDraft(list: list, old: list.name) }

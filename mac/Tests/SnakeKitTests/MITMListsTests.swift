@@ -123,12 +123,20 @@ import Testing
         var t = MITMListTimes()
         let now = Date(timeIntervalSince1970: 1_800_000_000), lists = config().mitmLists
         #expect(t.due(lists, now: now) == [lists[0]])
-        t.looked(lists[0], worked: true, now: now)
+        t.looked(lists[0], answered: true, now: now)
         #expect(t.due(lists, now: now.addingTimeInterval(23 * 3600)).isEmpty && t.due(lists, now: now.addingTimeInterval(25 * 3600)).count == 1)
         // The clock was wrong.
         #expect(t.due(lists, now: now.addingTimeInterval(-3600)).count == 1)
-        t.looked(lists[0], worked: false, now: now)
+        // Not reached: sooner, but each time later, and never after a day.
+        t.looked(lists[0], answered: false, now: now)
         #expect(t.due(lists, now: now.addingTimeInterval(1800)).isEmpty && t.due(lists, now: now.addingTimeInterval(3700)).count == 1)
+        t.looked(lists[0], answered: false, now: now)
+        #expect(t.due(lists, now: now.addingTimeInterval(3700)).isEmpty && t.due(lists, now: now.addingTimeInterval(7300)).count == 1)
+        for _ in 0..<70 { t.looked(lists[0], answered: false, now: now) }
+        #expect(t.due(lists, now: now.addingTimeInterval(23 * 3600)).isEmpty && t.due(lists, now: now.addingTimeInterval(24 * 3600)).count == 1)
+        var renamed = lists
+        renamed[0].name = "Other"
+        #expect(t.due(renamed, now: now.addingTimeInterval(3600)).isEmpty)
         var other = lists
         other[0].source = "https://b.example/"
         #expect(t.due(other, now: now).count == 1)

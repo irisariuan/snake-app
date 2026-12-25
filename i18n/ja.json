@@ -3083,11 +3083,12 @@
   "These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {0}.": "次の MITM ルールリストに新しいバージョンがあります。「ルールリスト」ページで許可するまで使われません: {0}。",
   "A new version waits for your yes.": "新しいバージョンが許可を待っています。",
   "It no longer leaves everything alone that your version does: see the removed lines with !.": "今のバージョンで手を触れないことにしているサイトの一部が、新しいバージョンでは対象から外れていません。削除される ! の付いた行を見てください。",
-  "New": "追加",
-  "Removed": "削除",
   "The list was changed meanwhile. Look at it again.": "その間にリストが変更されました。もう一度確認してください。",
   "Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.": "複数のポリシーで共有するルール、またはウェブアドレスに従うルールです。「ルールリスト」ページで作成します。",
-  "Their rules count here like the ones above. Edit them on the Rule Lists page.": "これらのリストのルールは、上のルールと同じようにここで働きます。編集は「ルールリスト」ページで行います。"
+  "Their rules count here like the ones above. Edit them on the Rule Lists page.": "これらのリストのルールは、上のルールと同じようにここで働きます。編集は「ルールリスト」ページで行います。",
+  "Added Lines": "追加される行",
+  "Removed Lines": "削除される行",
+  "Show All ({0})": "すべて表示（{0}）"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

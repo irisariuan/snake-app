@@ -569,6 +569,8 @@
 "Settings" = "설정";
 "Share Log" = "로그 공유";
 "Share the Profile" = "프로파일 공유";
+"Show All (%@)" = "모두 보기(%1$@)";
+"Show All (%lld)" = "모두 보기(%1$lld)";
 "Show Contents" = "내용 표시 방식";
 "Show DNS Lookups" = "DNS 조회 보기";
 "Show Older Messages" = "이전 메시지 보기";

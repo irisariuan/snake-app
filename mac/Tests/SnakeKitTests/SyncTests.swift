@@ -161,6 +161,40 @@ import Testing
         #expect(a.config.mitmLists.map(\.name) == ["Ads 2"] && a["Two"].mitmLists == ["Ads 2"] && a["Two"].mitmHeld == true)
     }
 
+    /// A policy followed from a router is on one device alone, and can use the
+    /// lists there: new lines hold it back, and it follows names.
+    @Test func mitmListsOfFollowedPolicies() throws {
+        for change in ["lines", "name", "delete"] {
+            var (a, b, cloud) = try pair()
+            var list = MITMList(name: "Ads", lines: ["ads.example"])
+            list.source = "https://lists.example/ads"
+            a.config.mitmLists = [list]
+            try a.sync(&cloud)
+            try b.sync(&cloud)
+            var p = Policy(id: 90, name: "Router's")
+            p.from = Origin(router: "key", name: "Router's")
+            p.mitmLists = ["Ads"]
+            b.config.policies.append(p)
+            b.config.mitmLists[0].skipped = "1"
+            func followed() -> Policy? { b.config.policies.first { $0.from != nil } }
+            try b.sync(&cloud)
+            switch change {
+            case "lines": a.config.mitmLists[0].lines = ["*"]
+            case "name": a.config.mitmLists[0].name = "Ads 2"
+            default: a.config.mitmLists = []
+            }
+            for _ in 0..<3 {
+                try a.sync(&cloud)
+                try b.sync(&cloud)
+            }
+            #expect(followed()?.mitmHeld == (change == "lines" ? true : nil), "\(change)")
+            #expect(followed()?.mitmLists == b.config.mitmLists.map(\.name), "\(change)")
+            #expect(b.config.mitmLists.map(\.name) == [change == "name" ? "Ads 2" : "Ads"] && b.config.mitmLists[0].skipped == "1", "\(change)")
+            let more = try (a.round(cloud).uploads, b.round(cloud).uploads)
+            #expect(more == (false, false), "\(change)")
+        }
+    }
+
     /// So do its content rules, also without a line.
     @Test func contentRulesWait() throws {
         var (a, b, cloud) = try pair()

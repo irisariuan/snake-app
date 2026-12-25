@@ -3,6 +3,11 @@ import SwiftUI
 
 // MITM rule lists (MITMLists.swift), the same on the Mac and the iPhone.
 
+extension MITMList {
+    /// Its name for the screen: other devices may have written it.
+    var shownName: String { String(name.prefix(100)).escapingControls }
+}
+
 /// The lists on the Rule Lists page. The page shows the editor, which opens
 /// with `editing`.
 public struct MITMListsSection: View {
@@ -11,12 +16,15 @@ public struct MITMListsSection: View {
     /// This is about another computer, which takes this only from itself.
     private let elsewhere: Bool
     @Binding private var editing: MITMListDraft?
+    /// Takes a list that was read, to open it once nothing else is.
+    private let took: (MITMListDraft) -> Void
 
-    public init(host: any FollowHost, checks: MITMListChecks, elsewhere: Bool, editing: Binding<MITMListDraft?>) {
+    public init(host: any FollowHost, checks: MITMListChecks, elsewhere: Bool, editing: Binding<MITMListDraft?>, took: @escaping (MITMListDraft) -> Void) {
         self.host = host
         self.checks = checks
         self.elsewhere = elsewhere
         _editing = editing
+        self.took = took
     }
 
     public var body: some View {
@@ -26,7 +34,7 @@ public struct MITMListsSection: View {
                 MITMListRow(host: host, checks: checks, list: l) { editing = MITMListDraft(list: l, old: l.name) }
             }
             Button("New MITM Rule List…") { editing = MITMListDraft(list: MITMList(name: "")) }
-            MITMListFromWeb(host: host) { editing = $0 }
+            MITMListFromWeb(host: host, done: took)
         } header: {
             Text("MITM Rule Lists")
         } footer: {
@@ -60,7 +68,7 @@ private struct MITMListRow: View {
             HStack {
                 Button(action: edit) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: String(list.name.prefix(100)).escapingControls)
+                        Text(verbatim: list.shownName)
                         Text(verbatim: detail).font(.caption).foregroundStyle(.secondary)
                         if let words = checks.said[list.name] { Text(verbatim: words).font(.caption).foregroundStyle(.secondary) }
                     }
@@ -85,7 +93,7 @@ private struct MITMListRow: View {
         }
         .contextMenu { actions }
         .sheet(isPresented: $reviewing) { MITMUpdateReview(host: host, list: list) }
-        .confirmationDialog("Delete the rule list “\(list.name)”?", isPresented: $deleting, titleVisibility: .visible) {
+        .confirmationDialog("Delete the rule list “\(list.shownName)”?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: delete)
         }
     }
@@ -117,7 +125,7 @@ private struct MITMListRow: View {
 
     private func delete() {
         guard unused else {
-            host.followRefused(tr("A policy uses the rule list “\(list.name)” now, so it stays."))
+            host.listRefused(tr("A policy uses the rule list “\(list.name)” now, so it stays."))
             return
         }
         checks.said[list.name] = nil
@@ -177,7 +185,8 @@ struct MITMUpdateReview: View {
     let list: MITMList
     @Environment(\.dismiss) private var dismiss
     private let changes: MITMChanges
-    private static let most = 300
+    /// How many lines of each kind show.
+    @State private var most = 300
 
     init(host: any FollowHost, list: MITMList) {
         self.host = host
@@ -195,15 +204,17 @@ struct MITMUpdateReview: View {
                             .foregroundStyle(.orange)
                     }
                     if changes.added.isEmpty, changes.removed.isEmpty { Text("Only the order of the rules is different.") }
+                    HStack {
+                        Button("Use New Version") { answer(true) }.buttonStyle(.borderedProminent)
+                        Button("Keep Mine") { answer(false) }.buttonStyle(.bordered)
+                    }
                 }
-                lines(tr("New"), changes.added, "plus.circle.fill", .green)
-                lines(tr("Removed"), changes.removed, "minus.circle.fill", .red)
+                lines(tr("Added Lines"), changes.added, "plus.circle.fill", .green)
+                lines(tr("Removed Lines"), changes.removed, "minus.circle.fill", .red)
             }
-            .navigationTitle(list.name)
+            .navigationTitle(list.shownName)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .automatic) { Button("Keep Mine") { answer(false) } }
-                ToolbarItem(placement: .confirmationAction) { Button("Use New Version") { answer(true) } }
             }
             .asSheet()
         }
@@ -212,13 +223,13 @@ struct MITMUpdateReview: View {
     @ViewBuilder private func lines(_ title: String, _ lines: [String], _ symbol: String, _ color: Color) -> some View {
         if !lines.isEmpty {
             Section("\(title) (\(lines.count))") {
-                ForEach(Array(lines.prefix(Self.most).enumerated()), id: \.offset) { _, line in
-                    // Whole up to a length that no honest rule has.
-                    Label { Text(verbatim: String(line.prefix(1000)).escapingControls).font(.callout.monospaced()) } icon: {
+                ForEach(0..<min(lines.count, most), id: \.self) { i in
+                    // Whole, however long: this is what the person says yes to.
+                    Label { Text(verbatim: lines[i].escapingControls).font(.callout.monospaced()) } icon: {
                         Image(systemName: symbol).foregroundStyle(color)
                     }
                 }
-                if lines.count > Self.most { Text(tr("and \(lines.count - Self.most) more")).foregroundStyle(.secondary) }
+                if lines.count > most { Button("Show All (\(lines.count))") { most = .max } }
             }
         }
     }
@@ -230,7 +241,7 @@ struct MITMUpdateReview: View {
         if c.answerMITMList(name, mark: mark, yes: yes) {
             host.change(tr("Saving the rule list “\(name)”")) { _ = $0.answerMITMList(name, mark: mark, yes: yes) }
         } else {
-            host.followRefused(tr("The list was changed meanwhile. Look at it again."))
+            host.listRefused(tr("The list was changed meanwhile. Look at it again."))
         }
         dismiss()
     }
@@ -247,6 +258,8 @@ public struct MITMListEditor<Editor: View>: View {
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
     private let long: Bool
+    /// The rules of a long list show.
+    @State private var all = false
 
     public init(host: any FollowHost, draft: MITMListDraft, @ViewBuilder editor: @escaping (Binding<String>) -> Editor) {
         self.host = host
@@ -269,12 +282,13 @@ public struct MITMListEditor<Editor: View>: View {
                     if long {
                         Text("This list has \(draft.list.count) rules, too many to edit here.").foregroundStyle(.secondary)
                         // Still to be seen before the yes.
-                        DisclosureGroup("Show the Rules") {
-                            LazyVStack(alignment: .leading) {
-                                ForEach(Array(draft.list.lines.enumerated()), id: \.offset) { _, l in
-                                    Text(verbatim: String(l.prefix(1000)).escapingControls).font(.callout.monospaced())
-                                }
+                        if all {
+                            // Rows of the form, which are made as they are scrolled to.
+                            ForEach(draft.list.lines.indices, id: \.self) { i in
+                                Text(verbatim: draft.list.lines[i].escapingControls).font(.callout.monospaced())
                             }
+                        } else {
+                            Button("Show the Rules") { all = true }
                         }
                     } else {
                         editor($rules)
@@ -342,7 +356,7 @@ struct MITMListPicks: View {
         Section {
             ForEach(names, id: \.self) { name in
                 Toggle(isOn: Binding(get: { policy.mitmLists.contains(name) }, set: { policy.use($0, mitmList: name) })) {
-                    Text(verbatim: name)
+                    Text(verbatim: MITMList(name: name).shownName)
                     if lists.first(where: { $0.name == name })?.waiting != nil { Text("A new version waits for your yes on the Rule Lists page.") }
                 }
             }
