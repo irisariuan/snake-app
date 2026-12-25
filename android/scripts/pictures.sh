@@ -100,6 +100,7 @@ shot rule-lists --es page policies --ez on true --es screen lists
 shot rule-list --es page policies --ez on true --es screen list
 shot extensions --es page policies --ez on true --es screen extensions
 shot extension-allow --es page policies --ez on true --es screen extension-allow
+shot mitm-update --es page policies --ez on true --es screen mitm-update
 shot extension --es page policies --ez on true --es screen extension
 shot extension-try --es page policies --ez on true --es screen extension-try
 shot profiles --es page policies --ez on true --es screen profiles
