@@ -68,7 +68,8 @@ public sealed class ContentRule
 
     [JsonPropertyName("name")] public string? Name { get; set; }
     [JsonPropertyName("disabled")] public bool? Disabled { get; set; }
-    /// As in Interception.Domains, each optionally with a path.
+    /// Names; each covers its subdomains, "*" is every site, "!name" is left
+    /// out. Each optionally with a path.
     [JsonPropertyName("sites")] public List<string> Sites { get; set => field = value ?? []; } = [];
     /// App rules, as in a policy (none: every program).
     [JsonPropertyName("apps")] public List<string> Apps { get; set => field = value ?? []; } = [];

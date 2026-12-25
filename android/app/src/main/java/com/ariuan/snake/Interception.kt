@@ -107,7 +107,7 @@ const val CONTENT_REPLACE = "replace"
 data class ContentRule(
     val name: String = "",
     val disabled: Boolean = false,
-    /** As in Interception.domains, each optionally with a path. */
+    /** Names; each covers its subdomains, "*" is every site, "!name" is left out. Each optionally with a path. */
     val sites: List<String> = emptyList(),
     /** App rules, as in a policy (empty: every app). */
     val apps: List<String> = emptyList(),

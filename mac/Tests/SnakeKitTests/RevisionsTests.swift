@@ -26,8 +26,7 @@ struct RevisionsTests {
         }
     }
 
-    /// The helper's answer once a policy has rules for sites, as after moving
-    /// the earlier list there. Its mark for them once made every save fail.
+    /// The helper's answer once a policy has rules for sites. Its mark for them once made every save fail.
     @Test func rulesForSitesCanBeSaved() throws {
         var c = try ClientConfig.answer(Data(#"""
             {"version":1,"mode":"isolated","tunnels":null,"policies":[

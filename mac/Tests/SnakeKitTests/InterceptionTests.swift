@@ -37,7 +37,7 @@ import Testing
         m.kept = 0
         #expect(try String(decoding: JSONEncoder().encode(m), as: UTF8.self).contains(#""keep_bodies":0"#))
         var sent = ClientConfig(), has = ClientConfig()
-        m.domains = ["a.example"]
+        m.isOn = true
         sent.mitm = m
         m.keepBodies = nil
         has.mitm = m
@@ -320,9 +320,9 @@ import Testing
 
     /// An enum would refuse the whole configuration.
     @Test func wordsOfANewerHelperStay() throws {
-        let text = #"{"rules":[{"direction":"both","where":"trailers","pattern":"x","action":"delay"}]}"#
-        let m = try JSONDecoder().decode(Interception.self, from: Data(text.utf8))
-        let r = try #require(m.rules.first)
+        let text = #"{"id":1,"name":"P","enabled":true,"action":"direct","content":[{"direction":"both","where":"trailers","pattern":"x","action":"delay"}]}"#
+        let p = try JSONDecoder().decode(Policy.self, from: Data(text.utf8))
+        let r = try #require(p.content.first)
         #expect(r.tidied.place.rawValue == "trailers" && r.places.last == r.place && r.detail == "delay · both · trailers")
         let back = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(r)) as? [String: Any])
         #expect(back["direction"] as? String == "both" && back["where"] as? String == "trailers" && back["action"] as? String == "delay")
