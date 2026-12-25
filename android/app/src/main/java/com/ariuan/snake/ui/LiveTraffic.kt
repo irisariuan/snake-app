@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Exchange
+import com.ariuan.snake.FEATURE_TRY
 import com.ariuan.snake.SocketMessage
 import com.ariuan.snake.LiveTraffic
 import com.ariuan.snake.bytesText
@@ -189,12 +190,13 @@ private const val SHOW_RAW = "raw"
 
 /**
  * One request and its answer. connection is where the connection it came on
- * went, when that is still in the list, and onConnection opens it. kept:
+ * went, when that is still in the list, onConnection opens it, and policy took
+ * it (null: none, or not known any more). kept:
  * contents are kept, so that the request can be used. onSave saves it as a
  * HAR file, saveProblem is why it was not.
  */
 @Composable
-internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, connection: String?, onConnection: () -> Unit, onSave: () -> Unit, saveProblem: String?, onClose: () -> Unit) {
+internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, connection: String?, policy: Int?, testRule: Boolean = false, onConnection: () -> Unit, onSave: () -> Unit, saveProblem: String?, onClose: () -> Unit) {
     var e by remember(from.id) { mutableStateOf(from) }
     var problem by remember(from.id) { mutableStateOf<String?>(null) }
     var read by remember(from.id) { mutableStateOf(false) } // e is more than the list's
@@ -202,6 +204,8 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, con
     var turn by remember(from.id) { mutableIntStateOf(0) } // counts what was done with it: then it is read again
     val scope = rememberCoroutineScope()
     val use = remember(from.id) { RequestUse(model, from.id, scope) { turn++ } }
+    val rules = knows(model, FEATURE_TRY)
+    LaunchedEffect(testRule) { if (testRule) use.making = true }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(from.id, owner, turn) {
         var fresh = false
@@ -261,7 +265,7 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, con
                 LazyColumn(Modifier.fillMaxWidth()) {
                     problem?.let { item { WarningLine(it) } }
                     items(rows) { (title, value) -> NamedText(title) { Text(value, style = MaterialTheme.typography.bodyMedium) } }
-                    item { DisableSelection { RequestActions(e, use, kept, onSave, saveProblem) } }
+                    item { DisableSelection { RequestActions(e, use, kept, rules, onSave, saveProblem) } }
                     if (read) items(e.missing) { Text(it, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     exchangeContents(e, model, read, dark, raw, messages) {
                         raw = it
@@ -271,5 +275,5 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, con
             }
         },
     )
-    RequestDialogs(use)
+    RequestDialogs(use, model, e, policy)
 }

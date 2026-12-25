@@ -52,6 +52,8 @@ public sealed class ParsedExchange
     [JsonPropertyName("resp_headers")] public List<Field> AnswerHeaders { get; set => field = value ?? []; } = [];
     [JsonPropertyName("req_body")] public Body? RequestBody { get; set; }
     [JsonPropertyName("resp_body")] public Body? AnswerBody { get; set; }
+    /// What rules, extensions or the person changed of it.
+    [JsonPropertyName("changes")] public List<MessageChange> Changes { get; set => field = value ?? []; } = [];
 
     /// A block of a text to be drawn: its last line break would show as an
     /// empty line.

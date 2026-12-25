@@ -105,6 +105,9 @@ public static class MitmLists
 
     public static MitmList? FindMitmList(this ClientConfig c, string name) => c.MitmLists.Find(l => l.Name == name);
 
+    /// The lines of the lists with these names: they count behind a policy's own.
+    public static IEnumerable<string> MitmListLines(this ClientConfig c, IEnumerable<string> names) => names.SelectMany(n => c.FindMitmList(n)?.Lines ?? []);
+
     /// The policies that use a MITM rule list.
     public static List<Policy> PoliciesWithMitmList(this ClientConfig c, string list) => c.Policies.FindAll(p => p.MitmLists.Contains(list));
 

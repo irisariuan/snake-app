@@ -72,6 +72,10 @@ extension DemoHelper {
                 said.fake = f
             }
             return try JSONEncoder().encode(said)
+        case ("POST", "/v1/mitm/rule"):
+            return try JSONEncoder().encode(Self.sampleRule(JSONDecoder().decode(RuleQuestion.self, from: body ?? Data())))
+        case ("POST", "/v1/mitm/try"):
+            json = Self.sampleTrial(try JSONDecoder().decode(TrialQuestion.self, from: body ?? Data()))
         case (_, "/v1/mitm/ca"):
             json = "{\"info\":\(info),\"der\":\"c2FtcGxl\",\"profile\":\"\",\"probe\":\"c2FtcGxl\",\"probe_name\":\"snake-check.invalid\"}"
         case ("GET", "/v1/mitm/live"), ("PUT", "/v1/mitm/live"), ("DELETE", "/v1/mitm/live"):
@@ -138,6 +142,65 @@ extension DemoHelper {
         return "{\"events\":[\(events)],\"seq\":\(seq),\"content\":\(sampleContent),\"hold\":[\(hold)],\"hold_what\":\"\(sampleHold.what?.rawValue ?? "")\"}"
     }
 
+    struct RuleQuestion: Decodable {
+        var id: UInt64
+        var make: RuleForm
+    }
+
+    struct TrialQuestion: Decodable {
+        var id: UInt64
+        var lines: [String]
+        var content: [ContentRule]
+    }
+
+    /// Not as fine as the helper, which knows what a line can say.
+    static func sampleRule(_ q: RuleQuestion) -> MadeRule {
+        let (f, url) = (q.make, URL(string: sampleDraft(q.id).url))
+        let site = (url?.host() ?? "example.com") + (f.whole ? "" : url?.path() ?? "")
+        let quoted = { (s: String) in s.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" } ? s : "\"" + s.replacing("\"", with: "\\\"") + "\"" }
+        var made = MadeRule()
+        var options = f.kind == .change && f.direction == .upload ? ["in=upload"] : f.kind == .change ? ["in=download"] : []
+        if !f.method.isEmpty { options.append("method=" + f.method) }
+        let head = (options.isEmpty ? "" : "[" + options.joined(separator: ";") + "]") + ":" + site
+        switch f.kind {
+        case .block: made.line = "drop" + head
+        case .fake:
+            var fake = FakeResponse()
+            (fake.site, fake.methods) = (site, f.method.isEmpty ? [] : [f.method])
+            (fake.type, fake.body) = ("application/json", "{\"title\":\"Hello\",\"ads\":false}")
+            made.fake = fake
+        case .change where !f.remove && f.to.isEmpty: made.error = "write what to put there, or choose to remove it"
+        case .change where f.what == .header: made.line = "header" + head + (f.remove ? ";delete:" + quoted(f.name) : ";set:" + quoted(f.name + ": " + f.to))
+        case .change: made.line = (f.remove ? "remove" : "replace") + head + ";" + f.what.rawValue + ":" + quoted(f.find) + (f.remove ? "" : ";to:" + quoted(f.to))
+        }
+        return made
+    }
+
+    /// Whether a line is for the address, by its site and path alone.
+    private static func fits(_ line: String, _ url: URL?) -> Bool {
+        let bare = line.hasPrefix("!") ? String(line.dropFirst()) : line
+        let from = bare.range(of: "]:")?.upperBound ?? bare.firstIndex(of: ":").map(bare.index(after:)) ?? bare.startIndex
+        let parts = bare[from...].prefix { $0 != ";" }.split(separator: "/", maxSplits: 1)
+        guard let site = parts.first, let url, let host = url.host() else { return false }
+        return (site == "*" || host == site || host.hasSuffix("." + site)) && (parts.count == 1 || url.path().hasPrefix("/" + parts[1]))
+    }
+
+    /// Every line with a command changes the sample answer the same way.
+    static func sampleTrial(_ q: TrialQuestion) -> String {
+        let commands = q.lines.map { $0.prefix { $0 != ":" && $0 != "[" } }
+        let url = URL(string: sampleDraft(q.id).url)
+        let first = q.lines.indices.first { ["drop", "fake", "replace", "remove", "header"].contains(commands[$0]) && fits(q.lines[$0], url) }
+        let lines = q.lines.indices.map { i in
+            let state = !fits(q.lines[i], url) ? "other" : q.lines[i].hasPrefix("!") ? "leaves" : q.lines[i].contains(":") ? "unreached" : "opens"
+            return i == first ? "{\"state\":\"matched\",\"count\":1}" : "{\"state\":\"\(state)\"}"
+        }
+        let content = q.content.map { _ in "{\"state\":\"none\"}" }
+        let end = first.map { commands[$0] == "drop" ? ",\"blocked\":\"upload\"" : (commands[$0] == "fake" ? ",\"faked\":true" : "") + ",\"changes\":" + sampleChanged } ?? ""
+        return "{\"opened\":\(!q.lines.isEmpty),\"lines\":[\(lines.joined(separator: ","))],\"content\":[\(content.joined(separator: ","))]\(end)}"
+    }
+
+    private static let sampleChanged = ##"[{"of":"answer","part":"body","lines":[{"pieces":[{"text":"{"}]},{"pieces":[{"text":"  \"title\": \"Hello\","}]},{"kind":"old","pieces":[{"text":"  \"ads\": "},{"text":"true","changed":true},{"text":","}]},{"kind":"new","pieces":[{"text":"  \"ads\": "},{"text":"false","changed":true},{"text":","}]},{"pieces":[{"text":"  \"stories\": ["}]},{"pieces":[{"text":"    {"}]},{"kind":"skip","n":9}]}]"##
+
     static func sampleDraft(_ id: UInt64) -> RequestDraft {
         var d = RequestDraft()
         d.from = id
@@ -158,6 +221,7 @@ extension DemoHelper {
     private func quoted(_ s: String) -> String { (try? JSONEncoder().encode(s)).map { String(decoding: $0, as: UTF8.self) } ?? "" }
 
     private func sampleExchange(_ id: Int, _ now: String, content: Bool) -> String {
+        // The list says that contents are kept, without them.
         let more = content ? "," + [Self.sampleNews, Self.samplePicture, Self.sampleBlocked, Self.sampleTalk(now), Self.sampleWaiting, Self.sampleNews, Self.sampleOffer][max(1, min(id, 7)) - 1] : ""
         let what = [
             #""host":"news.example","method":"GET","path":"/api/front?page=1&lang=en","status":200,"received":95,"edited":true,"matches":[{"rule":"No Ads","action":"replace","count":2}]"#,
@@ -169,7 +233,7 @@ extension DemoHelper {
             #""host":"example.com","method":"GET","path":"/offer","status":200,"received":21,"held_answer":"\#(sampleHeldAnswer ?? "waiting")"\#(sampleHeldAnswer == "stopped" ? ",\"blocked\":\"download\"" : "")"#,
         ][max(1, min(id, 7)) - 1]
         return """
-            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":\(id != 4 && (id != 5 || sampleHeld != "waiting") && (id != 7 || sampleHeldAnswer != "waiting")),"has_content":\(content)\(more)}
+            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":\(id != 4 && (id != 5 || sampleHeld != "waiting") && (id != 7 || sampleHeldAnswer != "waiting")),"has_content":\(content || sampleSeen)\(more)}
             """
     }
 
@@ -194,7 +258,7 @@ extension DemoHelper {
     }
 
     /// Two answers as the helper gives them.
-    private static let sampleNews = ##""req_headers":["accept: application/json","cookie: session=7f3a; theme=dark"],"resp_headers":["cache-control: private, max-age=60","content-type: application/json"],"resp_whole":{"size":2411724},"resp_body":"{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}","parsed":{"query":[{"name":"page","value":"1"},{"name":"lang","value":"en"}],"req_headers":[{"name":"Accept","value":"application/json"},{"name":"Cookie","value":"session=7f3a; theme=dark","parts":[{"name":"session","value":"7f3a"},{"name":"theme","value":"dark"}]}],"resp_headers":[{"name":"Cache-Control","value":"private, max-age=60","parts":[{"name":"private"},{"name":"max-age","value":"60"}]},{"name":"Content-Type","value":"application/json"}],"resp_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"title\""},{"text":": "},{"kind":"string","text":"\"Hello\""},{"text":",\n  "},{"kind":"key","text":"\"ads\""},{"text":": "},{"kind":"word","text":"false"},{"text":",\n  "},{"kind":"key","text":"\"stories\""},{"text":": [\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"1"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"number","text":"4.5"},{"text":",\n      "},{"kind":"key","text":"\"by\""},{"text":": "},{"kind":"string","text":"\"Ada\"\n    "},{"text":"},\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"2"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"word","text":"null\n    "},{"text":"}\n  ]\n}"}]],"raw":["{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}"]}}"##
+    private static let sampleNews = ##""req_headers":["accept: application/json","cookie: session=7f3a; theme=dark"],"resp_headers":["cache-control: private, max-age=60","content-type: application/json"],"resp_whole":{"size":2411724},"resp_body":"{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}","parsed":{"query":[{"name":"page","value":"1"},{"name":"lang","value":"en"}],"req_headers":[{"name":"Accept","value":"application/json"},{"name":"Cookie","value":"session=7f3a; theme=dark","parts":[{"name":"session","value":"7f3a"},{"name":"theme","value":"dark"}]}],"resp_headers":[{"name":"Cache-Control","value":"private, max-age=60","parts":[{"name":"private"},{"name":"max-age","value":"60"}]},{"name":"Content-Type","value":"application/json"}],"resp_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"title\""},{"text":": "},{"kind":"string","text":"\"Hello\""},{"text":",\n  "},{"kind":"key","text":"\"ads\""},{"text":": "},{"kind":"word","text":"false"},{"text":",\n  "},{"kind":"key","text":"\"stories\""},{"text":": [\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"1"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"number","text":"4.5"},{"text":",\n      "},{"kind":"key","text":"\"by\""},{"text":": "},{"kind":"string","text":"\"Ada\"\n    "},{"text":"},\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"2"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"word","text":"null\n    "},{"text":"}\n  ]\n}"}]],"raw":["{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}"]},"changes":"## + sampleChanged + ##"}"##
     private static let sampleBlocked = ##""req_headers":["content-type: application/json"],"req_body":"{\"page\":\"front\",\"seconds\":42}","parsed":{"query":[{"name":"id","value":"7"}],"req_headers":[{"name":"Content-Type","value":"application/json"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"page\""},{"text":": "},{"kind":"string","text":"\"front\""},{"text":",\n  "},{"kind":"key","text":"\"seconds\""},{"text":": "},{"kind":"number","text":"42\n"},{"text":"}"}]],"raw":["{\"page\":\"front\",\"seconds\":42}"]}}"##
     private static let sampleWaiting = ##""req_headers":["content-type: application/json"],"req_body":"{\"item\":7,\"count\":1}","parsed":{"req_headers":[{"name":"Content-Type","value":"application/json"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"item\""},{"text":": "},{"kind":"number","text":"7"},{"text":",\n  "},{"kind":"key","text":"\"count\""},{"text":": "},{"kind":"number","text":"1\n"},{"text":"}"}]],"raw":["{\"item\":7,\"count\":1}"]}}"##
     private static let sampleOffer = ##""req_headers":["accept: application/json"],"resp_headers":["content-type: application/json","x-cache: HIT"],"resp_body":"{\"item\":7,\"price\":20}","parsed":{"req_headers":[{"name":"Accept","value":"application/json"}],"resp_headers":[{"name":"Content-Type","value":"application/json"},{"name":"X-Cache","value":"HIT"}],"resp_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"item\""},{"text":": "},{"kind":"number","text":"7"},{"text":",\n  "},{"kind":"key","text":"\"price\""},{"text":": "},{"kind":"number","text":"20\n"},{"text":"}"}]],"raw":["{\"item\":7,\"price\":20}"]}}"##

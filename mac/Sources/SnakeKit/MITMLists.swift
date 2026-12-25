@@ -159,8 +159,13 @@ extension ClientConfig {
     func withListLines(_ p: Policy) -> Policy {
         guard !p.mitmLists.isEmpty else { return p }
         var all = p
-        all.mitm += p.mitmLists.flatMap { name in mitmLists.first { $0.name == name }?.lines ?? [] }
+        all.mitm += listLines(p.mitmLists)
         return all
+    }
+
+    /// The lines of the lists with these names.
+    func listLines(_ names: [String]) -> [String] {
+        names.flatMap { name in mitmLists.first { $0.name == name }?.lines ?? [] }
     }
 
     /// The lists whose new version waits for a yes.

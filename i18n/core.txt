@@ -1066,6 +1066,12 @@ the name of an extension
 what happens when the extension gives no answer
 an extension of yours
 line {0}: {1}
+choose what the rule does
+write what to put there, or choose to remove it
+write the text to look for
+write the name of the header
+the address of this request cannot be read
+these are too many rules
 respheader= is about the answer: a request goes out before the site answers
 write a parameter as in param="id=1", or only its name
 one parameter each, as in drop[param="id=1";param="lang=en"]:example.com, and * for an & in a value
