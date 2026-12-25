@@ -55,7 +55,7 @@ public sealed class MitmListWork(AppModel model)
         Said.Remove(name);
         model.Redraw();
         string? said, refused = null;
-        var answered = true;
+        var (answered, lost) = (true, false);
         try
         {
             var got = await model.Helper.ReadMitmListAsync(await RuleListDownload.From(url));
@@ -66,18 +66,19 @@ public sealed class MitmListWork(AppModel model)
             said = how == RuleListRefresh.OtherList ? Tr.T("Not refreshed: the list was changed meanwhile")
                 : c.FindMitmList(name)?.Waiting is null ? Tr.T("Nothing new") : got.Note;
             if (how == RuleListRefresh.Changed) refused = await model.Save(x => x.OfferMitmList(name, source, got));
-            if (refused is not null) said = null;
+            if (refused is not null) (said, lost) = (null, true); // what it has is not offered yet
             if (refused == AppModel.UndoneWithEarlier) refused = null; // that one's message already said so
         }
         catch (Exception e)
         {
-            answered = e is not HttpRequestException;
+            // Of a failure on the way it is asked again soon.
+            answered = e is HelperException { NotRunning: false };
             said = Tr.F($"Not refreshed: {model.Said(e)}");
         }
         finally { Working.Remove(name); }
-        if (said is not null) Said[name] = said;
+        if (said is not null && model.Config.FindMitmList(name) is not null) Said[name] = said;
         Times.Keep(model.Config.MitmLists);
-        Times.Looked(source, answered, DateTimeOffset.Now);
+        Times.Looked(source, answered && !lost, DateTimeOffset.Now);
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(File)!);

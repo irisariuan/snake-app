@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using SnakeKit;
 
@@ -79,6 +80,7 @@ internal sealed class SitesTab
             var list = model.Config.FindMitmList(name);
             var box = new CheckBox { IsChecked = lists.Contains(name), IsEnabled = known && here, Content = Ui.Label(MitmLists.Shown(name),
                 list is null ? Tr.T("No longer saved") : list.Waiting is not null ? Tr.T("A new version waits for your yes on the Rule Lists page.") : list.Count == 1 ? Tr.T("1 rule") : Tr.F($"{list.Count} rules")) };
+            AutomationProperties.SetName(box, MitmLists.Shown(name));
             box.Checked += (_, _) => { if (!lists.Contains(name)) lists.Add(name); };
             box.Unchecked += (_, _) => lists.Remove(name);
             View.Children.Add(box);

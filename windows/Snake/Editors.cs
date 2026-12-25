@@ -283,7 +283,8 @@ public static class Editors
     /// Rules that can only be looked at here.
     public static TextBox RulesToRead(string rules) => new()
     {
-        Text = rules, IsReadOnly = true, AcceptsReturn = true, IsSpellCheckEnabled = false, MaxHeight = 260, HorizontalAlignment = HorizontalAlignment.Stretch,
+        // Wrapped: nothing of a long line is out of sight.
+        Text = rules, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, IsSpellCheckEnabled = false, MaxHeight = 260, HorizontalAlignment = HorizontalAlignment.Stretch,
         FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"), FontSize = 13,
     };
 

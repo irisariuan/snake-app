@@ -93,7 +93,7 @@ public sealed partial class RuleListsPage
         if (!await Ui.Confirm(Root, Tr.F($"Delete the rule list \u201c{MitmLists.Shown(name)}\u201d?"), "", Tr.T("Delete"))) return;
         if (Model.Config.PoliciesWithMitmList(name).Count > 0)
         {
-            await Ui.Tell(Root, Tr.T("Could not save"), Tr.F($"A policy uses the rule list \u201c{name}\u201d now, so it stays."));
+            await Ui.Tell(Root, Tr.T("Could not save"), Tr.F($"A policy uses the rule list \u201c{MitmLists.Shown(name)}\u201d now, so it stays."));
             return;
         }
         Model.MitmLists.Said.Remove(name);
@@ -116,7 +116,9 @@ public sealed partial class RuleListsPage
         {
             if (lines.Count == 0) return;
             form.Children.Add(Ui.Heading($"{title} ({lines.Count})"));
-            form.Children.Add(Editors.RulesToRead(LinesShown(lines)));
+            var box = Editors.RulesToRead(LinesShown(lines));
+            AutomationProperties.SetName(box, title);
+            form.Children.Add(box);
         }
         Lines(Tr.T("Added lines"), changes.Added);
         Lines(Tr.T("Removed lines"), changes.Removed);
@@ -156,7 +158,9 @@ public sealed partial class RuleListsPage
         else
         {
             form.Children.Add(Ui.Note(Tr.F($"This list has {list.Count} rules, too many to edit here.")));
-            form.Children.Add(Editors.RulesToRead(LinesShown(list.Lines)));
+            var all = Editors.RulesToRead(LinesShown(list.Lines));
+            AutomationProperties.SetName(all, Tr.T("Rules"));
+            form.Children.Add(all);
         }
         if (note is not null) form.Children.Add(Ui.Note(note));
         form.Children.Add(Ui.Note(Tr.T("One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change.")));
@@ -175,6 +179,7 @@ public sealed partial class RuleListsPage
             if (changed?.Invoke() is { } elsewhere) return elsewhere;
             var typed = Typed();
             if (Model.Config.Copy().SaveMitmList(typed, old) is { } no) return no;
+            if (old is not null) Model.MitmLists.Said.Remove(old); // of its old name or address
             // Made anew each time: the save may run again on newer settings.
             var kept = Json.Write(Typed());
             return await Model.Save(c => c.SaveMitmList(Json.Read<MitmList>(kept), old));
