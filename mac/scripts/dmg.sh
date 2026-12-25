@@ -123,16 +123,27 @@ quiet "check the signature" codesign --verify --deep --strict "$app"
 
 # Sends a file to Apple's notary service and waits for its answer.
 notarize() {
-	if ! xcrun notarytool submit "$1" --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" \
-		--wait --timeout 40m --output-format json > "$work/notary.json" 2>"$work/log"; then
-		grep -ohE "HTTP status code: [0-9]+|[Aa]greement[a-z ]*|timed out|Timeout" "$work/log" "$work/notary.json" | sort -u >&2 || true
+	# Sent first and waited for after, so that the submission is known by
+	# its id also when the answer takes too long.
+	id=
+	if xcrun notarytool submit "$1" --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" \
+		--output-format json > "$work/notary.json" 2>"$work/log"; then
+		id=$(plutil -extract id raw "$work/notary.json" 2>/dev/null) || id=
 	fi
+	if [ -z "$id" ]; then
+		echo "$(basename "$1") could not be sent to Apple's check" >&2
+		grep -ohE "HTTP status code: [0-9]+|[Aa]greement[a-z ]*|timed out" "$work/log" "$work/notary.json" | sort -u >&2 || true
+		exit 1
+	fi
+	xcrun notarytool wait "$id" --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" \
+		--timeout 40m > "$work/log" 2>&1 || true
+	xcrun notarytool info "$id" --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" \
+		--output-format json > "$work/notary.json" 2>"$work/log" || true
 	status=$(plutil -extract status raw "$work/notary.json" 2>/dev/null) || status=
-	id=$(plutil -extract id raw "$work/notary.json" 2>/dev/null) || id=
 	case "$status" in
 	Accepted) return 0 ;;
 	Invalid|Rejected) echo "Apple's check did not accept $(basename "$1"):" >&2 ;;
-	*) echo "no answer from Apple's check about $(basename "$1") (submission ${id:-not made})" >&2; exit 1 ;;
+	*) echo "no answer from Apple's check about $(basename "$1") (submission $id)" >&2; exit 1 ;;
 	esac
 	if xcrun notarytool log "$id" --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" \
 			"$work/issues.json" >/dev/null 2>&1; then
