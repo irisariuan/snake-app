@@ -309,6 +309,7 @@
 "Helper Not Running" = "輔助程式未執行";
 "Helper Version" = "輔助程式版本";
 "Home" = "家";
+"How to Write Commands" = "如何編寫命令";
 "Identifier" = "識別符號";
 "Import File…" = "匯入檔案…";
 "Import WireGuard or OpenVPN File…" = "匯入 WireGuard 或 OpenVPN 檔案…";

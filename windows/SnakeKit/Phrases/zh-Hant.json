@@ -448,6 +448,7 @@
 "How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.": "即時流量開啟時，每個請求和回應保留多少內容。小圖片會完整保留。",
 "How this computer works": "此電腦的工作方式",
 "How to write app rules": "如何編寫 App 規則",
+"How to write commands": "如何編寫命令",
 "Import a WireGuard or OpenVPN profile on the Tunnels page.": "請在「通道」頁面匯入 WireGuard 或 OpenVPN 設定檔。",
 "Import a file…": "匯入檔案…",
 "Import profile…": "匯入設定檔…",

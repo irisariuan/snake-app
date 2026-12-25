@@ -3304,6 +3304,8 @@
   "As the Default Page": "與「預設」頁面相同",
   "These apply while this policy's traffic goes through a tunnel, like the router's leak protection.": "此策略的流量透過通道時，這些設定會生效，與路由器的防洩漏相同。",
   "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "流量透過通道時，這些設定保護此策略的 App（策略未指定則為所有 App），就像路由器的防洩漏保護策略中的裝置一樣。",
+  "How to write commands": "如何編寫命令",
+  "How to Write Commands": "如何編寫命令",
   "As the folder or the Default page": "遵循資料夾或「預設」頁面"
  },
  "core": {

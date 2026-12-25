@@ -435,6 +435,7 @@
 "Home": "家",
 "Host names of DNS over HTTPS servers, one per line. Names below them count too.": "DNS over HTTPS 伺服器的主機名稱，每行一個。其下層名稱也算在內。",
 "How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.": "即時流量開啟時，每個請求和回應保留多少內容。小圖片會完整保留。",
+"How to write commands": "如何編寫命令",
 "Import a file": "匯入檔案",
 "In no other profile": "不屬於其他方案",
 "In the network settings of a TV or a games console, enter these two by hand. Any device on that network may use them. ": "在電視或遊戲機的網路設定中，手動輸入這兩項。那個網路中的任何裝置都可以使用它們。",

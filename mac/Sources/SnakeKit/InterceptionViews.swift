@@ -98,6 +98,27 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
                     pictured = ContentRuleDraft(r, old: r)
                 }
                 .sheet(item: $pictured) { ContentRuleEditor(draft: $0, apps: apps) { _ in nil } }
+            DisclosureGroup("How to Write Commands") {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(tr("A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open."))
+                    if known, host.status?.knows("mitm_edit") ?? true {
+                        Text(tr("Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers."))
+                    }
+                    if known, host.status?.knows("mitm_where") ?? true {
+                        Text(tr("The brackets also limit a line to some requests: param=\"id=1\" to those with this in the address, reqheader=\"X-Test: 1\" to those with this header, and respheader=\"Content-Type: text/html*\" to answers with this header. * is any text."))
+                    }
+                    if known, host.status?.knows("mitm_rewrite") ?? true {
+                        Text(tr("rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address."))
+                    }
+                    if known, host.status?.knows("mitm_rewrite_site") ?? true {
+                        Text(tr("rewrite:example.com/v1;to:example.net/v2 asks another site instead, by the same tunnel. Cookies and sign-in headers of the first site are left out. Lead only to sites you trust: to the app, the answer comes from the first site."))
+                    }
+                    Text(tr("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash."))
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         } header: {
             Text("Sites to Intercept")
         } footer: {
@@ -116,20 +137,6 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
                     ? tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
                     : tr("These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves."))
                 Text(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
-                Text(tr("A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open."))
-                if known, host.status?.knows("mitm_edit") ?? true {
-                    Text(tr("Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers."))
-                }
-                if known, host.status?.knows("mitm_where") ?? true {
-                    Text(tr("The brackets also limit a line to some requests: param=\"id=1\" to those with this in the address, reqheader=\"X-Test: 1\" to those with this header, and respheader=\"Content-Type: text/html*\" to answers with this header. * is any text."))
-                }
-                if known, host.status?.knows("mitm_rewrite") ?? true {
-                    Text(tr("rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address."))
-                }
-                if known, host.status?.knows("mitm_rewrite_site") ?? true {
-                    Text(tr("rewrite:example.com/v1;to:example.net/v2 asks another site instead, by the same tunnel. Cookies and sign-in headers of the first site are left out. Lead only to sites you trust: to the app, the answer comes from the first site."))
-                }
-                Text(tr("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash."))
             }
         }
         FakeResponsesSection(host: host, text: $sites, known: known && host.status?.knows("fake") ?? true, apps: apps)

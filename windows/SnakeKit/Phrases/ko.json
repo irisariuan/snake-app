@@ -448,6 +448,7 @@
 "How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.": "실시간 트래픽이 켜져 있는 동안 각 요청과 응답을 얼마나 보관할지 정합니다. 작은 이미지는 전체를 보관합니다.",
 "How this computer works": "이 컴퓨터의 작동 방식",
 "How to write app rules": "앱 규칙 작성 방법",
+"How to write commands": "명령 작성 방법",
 "Import a WireGuard or OpenVPN profile on the Tunnels page.": "터널 페이지에서 WireGuard 또는 OpenVPN 프로필을 가져오십시오.",
 "Import a file…": "파일 가져오기…",
 "Import profile…": "프로필 가져오기…",

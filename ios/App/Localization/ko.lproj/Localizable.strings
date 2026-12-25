@@ -289,6 +289,7 @@
 "HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS 가로채기가 꺼져 있어 이 규칙은 아직 사용되지 않습니다. ‘설정’에서 켜세요.";
 "Headers" = "헤더";
 "Hidden" = "가려짐";
+"How to Write Commands" = "명령 작성 방법";
 "If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "Safari가 아닌 다른 브라우저가 열리면 대신 프로파일을 이메일로 자신에게 공유한 다음 Mail에서 여십시오.";
 "Import a File" = "파일 가져오기";
 "Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a Snakey server by entering the icons it shows. Its keys stay on %@." = "WireGuard(.conf) 또는 OpenVPN(.ovpn) 파일을 가져오거나, Snakey 서버에 표시된 아이콘을 입력해 페어링하십시오. 해당 키는 %1$@에 남습니다.";

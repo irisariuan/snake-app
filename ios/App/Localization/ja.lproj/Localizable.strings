@@ -289,6 +289,7 @@
 "HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS の傍受がオフなので、これらのルールはまだ使われていません。「設定」でオンにしてください。";
 "Headers" = "ヘッダ";
 "Hidden" = "非表示";
+"How to Write Commands" = "コマンドの書き方";
 "If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "Safari 以外のブラウザが開いた場合は、代わりにプロファイルをメールで自分に共有し、「メール」で開いてください。";
 "Import a File" = "ファイルを読み込む";
 "Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a Snakey server by entering the icons it shows. Its keys stay on %@." = "WireGuard（.conf）または OpenVPN（.ovpn）ファイルを読み込むか、Snakey サーバーに表示されたアイコンを入力してペアリングしてください。鍵は%1$@に残ります。";

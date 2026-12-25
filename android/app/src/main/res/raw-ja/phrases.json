@@ -435,6 +435,7 @@
 "Home": "自宅",
 "Host names of DNS over HTTPS servers, one per line. Names below them count too.": "DNS over HTTPS サーバーのホスト名を 1 行に 1 つ書きます。その下位の名前も対象です。",
 "How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.": "ライブトラフィックがオンの間、各リクエストと応答をどれだけ保持するか。小さな画像は全体を保持します。",
+"How to write commands": "コマンドの書き方",
 "Import a file": "ファイルを読み込む",
 "In no other profile": "ほかのプロファイルにはありません",
 "In the network settings of a TV or a games console, enter these two by hand. Any device on that network may use them. ": "テレビやゲーム機のネットワーク設定で、この 2 つを手動で入力してください。そのネットワークのどのデバイスでも使えます。",

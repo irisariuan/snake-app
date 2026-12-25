@@ -309,6 +309,7 @@
 "Helper Not Running" = "도우미가 실행 중이 아님";
 "Helper Version" = "도우미 버전";
 "Home" = "집";
+"How to Write Commands" = "명령 작성 방법";
 "Identifier" = "식별자";
 "Import File…" = "파일 가져오기…";
 "Import WireGuard or OpenVPN File…" = "WireGuard 또는 OpenVPN 파일 가져오기…";

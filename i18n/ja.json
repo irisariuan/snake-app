@@ -3304,6 +3304,8 @@
   "As the Default Page": "「デフォルト」ページと同じ",
   "These apply while this policy's traffic goes through a tunnel, like the router's leak protection.": "このポリシーの通信がトンネルを通っている間に適用されます。ルーターの漏洩防止と同じです。",
   "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。",
+  "How to write commands": "コマンドの書き方",
+  "How to Write Commands": "コマンドの書き方",
   "As the folder or the Default page": "フォルダまたは「デフォルト」ページに従う"
  },
  "core": {
