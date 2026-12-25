@@ -27,6 +27,9 @@ public sealed class RuleEditor
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer timer;
     private string checkedText = "";
     private bool applying, typed, wantList;
+    /// The text at the start, and whether it can be another one now.
+    private readonly string given;
+    private bool touched;
     private int version;
 
     /// The text and the word that the open list is for.
@@ -68,9 +71,11 @@ public sealed class RuleEditor
         timer.Interval = TimeSpan.FromMilliseconds(250);
         timer.IsRepeating = false;
         timer.Tick += (_, _) => _ = Check();
+        given = Lines(text);
         edit.TextChanged += (_, _) =>
         {
             if (applying) return;
+            touched = true;
             Narrow();
             if (Text() == checkedText) return;
             typed = true;
@@ -81,6 +86,8 @@ public sealed class RuleEditor
         edit.ActualThemeChanged += (_, _) => { if (Last is not null) Paint(Last); };
         edit.Loaded += (_, _) => _ = Check();
         View = Ui.Stack(4, edit, problems);
+        // The text of a box that was never on the screen is not read back.
+        View.Tag = new Editors.Holds(() => touched && Text() is var now && now != given ? now : null);
     }
 
     /// The Apps box, set on the Sites box: site lines use the tags its
@@ -105,6 +112,11 @@ public sealed class RuleEditor
     public string Text()
     {
         edit.Document.GetText(TextGetOptions.None, out var t);
+        return Lines(t);
+    }
+
+    private static string Lines(string t)
+    {
         t = t.Replace("\r\n", "\n").Replace('\r', '\n');
         return t.EndsWith('\n') ? t[..^1] : t;
     }
@@ -115,6 +127,7 @@ public sealed class RuleEditor
         var t = Text();
         edit.Document.SetText(TextSetOptions.None, t.Length == 0 ? line : t.TrimEnd('\n') + "\n" + line);
         typed = false;
+        touched = true;
         _ = Check();
     }
 
@@ -126,6 +139,7 @@ public sealed class RuleEditor
     {
         edit.Document.SetText(TextSetOptions.None, text);
         typed = false;
+        touched = true;
         _ = Check();
     }
 

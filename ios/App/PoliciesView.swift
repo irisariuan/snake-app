@@ -135,6 +135,8 @@ struct PoliciesView: View {
                 }
             }
         }
+        // What is kept between launches changes outside withAnimation.
+        .animation(.default, value: closedFolders)
         .navigationTitle(model.title(tr("Policies")))
         .navigationDestination(isPresented: $showProfiles) { ProfilesView().environment(model) }
         .navigationDestination(isPresented: $showLists) { RuleListsView().environment(model) }
@@ -288,7 +290,7 @@ struct PoliciesView: View {
     private func setClosed(_ folder: String, _ closed: Bool) {
         var names = closedFolders.split(separator: "\n").map(String.init).filter { $0 != folder }
         if closed { names.append(folder) }
-        withAnimation { closedFolders = names.joined(separator: "\n") }
+        closedFolders = names.joined(separator: "\n")
     }
 
     private func addFolder() {
@@ -335,8 +337,15 @@ struct FolderRow: View {
                     .rotationEffect(.degrees(isOpen ? 90 : 0))
                     .foregroundStyle(.secondary)
                     .frame(width: 20)
+                    // 44 points to touch, without moving what is around it.
+                    .padding(12)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                    .padding(.horizontal, -12)
+                    .padding(.vertical, -10)
             }
             .buttonStyle(.plain)
+            .zIndex(1)
             .accessibilityLabel(isOpen ? tr("Close \(name)") : tr("Open \(name)"))
             Button(action: edit) {
                 LabeledContent {
@@ -382,7 +391,7 @@ struct PolicyRow: View {
             }
             .buttonStyle(.plain)
             // The running profile's switch (no profile: the policy's own).
-            Toggle("On", isOn: Binding(get: { model.config.isOn(policy.id, in: model.shownProfile) },
+            Toggle(policy.name.isEmpty ? tr("Unnamed") : policy.name, isOn: Binding(get: { model.config.isOn(policy.id, in: model.shownProfile) },
                                        set: { model.setPolicy(policy, on: $0) }))
             .labelsHidden()
         }
@@ -391,6 +400,7 @@ struct PolicyRow: View {
     /// What the policy covers, then how its connections go right now
     /// (PolicyWayText: the helper's phrases, the same on every app).
     private var summary: String {
+        var idle = false
         var what = policy.allTraffic == true ? tr("All traffic") : PolicyRules.summary(PolicyRules.parse(PolicyRules.text(of: policy)))
         if policy.allTraffic != true, !policy.lists.isEmpty {
             let lists = policy.lists.count == 1 ? tr("1 rule list") : tr("\(policy.lists.count) rule lists")
@@ -401,13 +411,15 @@ struct PolicyRow: View {
         if model.computer == nil {
             let phone = PhoneRules(PolicyRules.text(of: policy))
             if !phone.limiting.isEmpty {
+                idle = true
                 what += tr(" (only for apps: does nothing on this \(deviceName))")
             } else if !phone.idle.isEmpty {
                 what += tr(" (\(phone.idle.count) not supported on this \(deviceName))")
             }
         }
         if let from = policy.from { what = tr("From “\(model.config.routerName(from))”") + " · " + what }
-        guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return what }
+        // Nothing goes this way here, so it does not say that it is connected.
+        guard !idle, let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return what }
         return what + " · " + way
     }
 }

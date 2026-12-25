@@ -101,6 +101,26 @@ public static class Ui
         return s;
     }
 
+    /// Everything put into an element by code, from the top: also what is
+    /// hidden (another tab), but not the parts of a control's own template.
+    /// whole: the elements that are not looked into.
+    public static IEnumerable<FrameworkElement> Inside(object? from, Func<FrameworkElement, bool>? whole = null)
+    {
+        if (from is not FrameworkElement e) yield break;
+        yield return e;
+        if (whole?.Invoke(e) == true) yield break;
+        IEnumerable<object?> under = e switch
+        {
+            Panel p => p.Children,
+            Border b => [b.Child],
+            UserControl u => [u.Content],
+            ContentControl c => [c.Content],
+            _ => [],
+        };
+        foreach (var part in under)
+            foreach (var x in Inside(part, whole)) yield return x;
+    }
+
     /// Puts text on the clipboard.
     public static void Copy(string text)
     {

@@ -55,6 +55,13 @@ struct ActivityView: View {
                             Task { if let why = await interception.askAgain(model.helper) { model.alert = why.sentence } }
                         }
                     }
+                    // Below what stands above the list: over it, the words covered it.
+                    if items.isEmpty, showsTraffic || followsInterception {
+                        nothing
+                            .frame(maxWidth: .infinity)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
                     ForEach(items) { item in
                         ZStack {
                             switch item {
@@ -69,18 +76,10 @@ struct ActivityView: View {
                     }
                 }
                 .overlay {
-                    if items.isEmpty && !search.isEmpty {
-                        ContentUnavailableView.search(text: search)
-                    } else if items.isEmpty, let problem = model.activityProblem {
-                        ContentUnavailableView(tr("Activity"), systemImage: "exclamationmark.triangle", description: Text(problem))
-                    } else if items.isEmpty && model.recordsRead {
-                        ContentUnavailableView(
-                            "No Connections Yet",
-                            systemImage: "list.bullet.rectangle",
-                            description: Text(model.routing ? tr("New connections from \(model.here) appear here.")
-                                                            : tr("Switch Snake on to see where connections go.")))
-                    }
+                    if items.isEmpty, !showsTraffic, !followsInterception { nothing }
                 }
+                // Switching live traffic on adds lines above the list.
+                .animation(.default, value: traffic.isOn)
             }
         }
         .sheet(item: $detail) { item in
@@ -105,6 +104,21 @@ struct ActivityView: View {
             ToolbarItem {
                 Toggle("Show DNS Lookups", systemImage: "text.magnifyingglass", isOn: $showsLookups)
             }
+        }
+    }
+
+    /// Why the list is empty.
+    @ViewBuilder private var nothing: some View {
+        if !search.isEmpty {
+            ContentUnavailableView.search(text: search)
+        } else if let problem = model.activityProblem {
+            ContentUnavailableView(tr("Activity"), systemImage: "exclamationmark.triangle", description: Text(problem))
+        } else if model.recordsRead {
+            ContentUnavailableView(
+                "No Connections Yet",
+                systemImage: "list.bullet.rectangle",
+                description: Text(model.routing ? tr("New connections from \(model.here) appear here.")
+                                                : tr("Switch Snake on to see where connections go.")))
         }
     }
 
@@ -178,7 +192,7 @@ struct ActivityView: View {
             }
             Text(app(r) + (r.isLookup ? tr("asked of ") : "") + "\(r.network.uppercased()) \(r.dst)" + (r.verdict.policyName.map { tr(", policy \($0)") } ?? tr(", no policy")))
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
         }
