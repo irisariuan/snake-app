@@ -2,6 +2,11 @@
 
 package com.ariuan.snake.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.LaunchedEffect
 import com.ariuan.snake.label
 
 import android.graphics.drawable.Drawable
@@ -491,4 +496,21 @@ internal fun SearchField(query: String, modifier: Modifier = Modifier, onChange:
         singleLine = true,
         modifier = modifier,
     )
+}
+
+/**
+ * A page that comes on screen: it fades in and rises a little, once per
+ * key. The page before it is gone at once: two editors must not be on
+ * screen together, since they share their drafts.
+ */
+@Composable
+internal fun Arriving(key: Any?, content: @Composable () -> Unit) {
+    val there = remember(key) { Animatable(0f) }
+    LaunchedEffect(there) { there.animateTo(1f, tween(durationMillis = 200)) }
+    Box(
+        Modifier.fillMaxSize().graphicsLayer {
+            alpha = there.value
+            translationY = (1 - there.value) * 12.dp.toPx()
+        },
+    ) { content() }
 }

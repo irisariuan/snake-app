@@ -247,7 +247,7 @@ internal fun MitmListEditor(model: AppModel, config: Config, name: String?, snac
         snackbar = snackbar,
         canSave = draft.list.name.isNotBlank(),
         onSave = save,
-        onBack = onDone,
+        onBack = leaving(model.drafts, "mitmList", { listOf(draft, rules) }, onDone),
     ) {
         complaint?.let { WarningLine(it) }
         OutlinedTextField(

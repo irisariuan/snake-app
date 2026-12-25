@@ -82,6 +82,10 @@ internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm)
     var complaint by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf(false) }
     val fake = form.fake
+    val leave: () -> Unit = {
+        model.drafts.remove("fake.first")
+        onDone()
+    }
     val save: () -> Unit = save@{
         val (read, problem) = form.read()
         complaint = rulesProblem(tr("Apps"), RULES_APPS, form.apps, check) ?: problem
@@ -91,13 +95,13 @@ internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm)
             outcomeOf { model.writeFake(read) }
                 .onSuccess {
                     put(it, read)
-                    onDone()
+                    leave()
                 }
                 .onFailure { complaint = it.reason }
             asking = false
         }
     }
-    EditorPage(if (form.old == null) tr("New fake response") else tr("Fake response"), snackbar, canSave = fake.site.isNotBlank() && !asking, onSave = save, onBack = onDone) {
+    EditorPage(if (form.old == null) tr("New fake response") else tr("Fake response"), snackbar, canSave = fake.site.isNotBlank() && !asking, onSave = save, onBack = leaving(model.drafts, "fake", { listOf(form) }, leave)) {
         complaint?.let { WarningLine(it) }
         if (!onlyAnswer) {
             SectionTitle(tr("Which requests"))

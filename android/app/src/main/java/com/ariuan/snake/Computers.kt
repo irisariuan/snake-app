@@ -255,7 +255,8 @@ sealed interface ComputerPlace {
     data class Edit(val computer: Computer) : ComputerPlace
     data class Of(val id: String) : ComputerPlace
     data class Server(val id: String) : ComputerPlace
-    data class Settings(val id: String, val draft: ServerSettings) : ComputerPlace
+    /** draft: what the page starts with; first: what it held before anything was typed. */
+    data class Settings(val id: String, val draft: ServerSettings, val first: ServerSettings = draft) : ComputerPlace
     data class Pair(val id: String) : ComputerPlace
     data class Invite(val id: String) : ComputerPlace
     data class Gateway(val id: String) : ComputerPlace
