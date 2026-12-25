@@ -21,18 +21,18 @@ struct ContentView: View {
             Group {
                 switch model.page ?? .overview {
                 case .overview: OverviewPage().pageMinimum()
-                case .policies: PoliciesPage().pageMinimum(searchField: true)
-                case .lists: RuleListsPage().pageMinimum()
+                case .policies: PoliciesPage().pageMinimum(searchField: true, tabs: true)
+                case .lists: RuleListsPage().pageMinimum(tabs: true)
                 case .profiles: ProfilesPage().pageMinimum()
-                case .allApps: AllAppsPage().pageMinimum()
+                case .allApps: AllAppsPage().pageMinimum(tabs: true)
                 case .tunnels: TunnelsPage().pageMinimum()
-                case .router: RouterPage().pageMinimum(searchField: true)
-                case .server: ServerPage().pageMinimum()
-                case .computers: ComputersPage().pageMinimum()
-                case .extensions: ExtensionsPage().pageMinimum()
+                case .router: RouterPage().pageMinimum(searchField: true, tabs: true)
+                case .server: ServerPage().pageMinimum(tabs: true)
+                case .computers: ComputersPage().pageMinimum(tabs: true)
+                case .extensions: ExtensionsPage().pageMinimum(tabs: true)
                 case .activity: ActivityPage()
-                case .diagnostics: DiagnosticsPage().pageMinimum()
-                case .helper: HelperPage().pageMinimum()
+                case .diagnostics: DiagnosticsPage().pageMinimum(tabs: true)
+                case .helper: HelperPage().pageMinimum(tabs: true)
                 }
             }
             .pageTabs($model.page)
@@ -105,16 +105,19 @@ enum PageMinimum {
     static let width: CGFloat = 560
     static let height: CGFloat = 324
     static let heightWithoutSearch: CGFloat = 376
+    /// The tabs above a page (pageTabs): a control of 24 and its margins.
+    /// Reckoned, not measured.
+    static let tabs: CGFloat = 36
     /// The Activity list while the details (320 wide) are next to it.
     static let besideDetails: CGFloat = 240
 }
 
 extension View {
     /// Every page but Activity, which sizes its list itself.
-    @ViewBuilder func pageMinimum(searchField: Bool = false) -> some View {
+    @ViewBuilder func pageMinimum(searchField: Bool = false, tabs: Bool = false) -> some View {
         if PageMinimum.insidePages {
             frame(minWidth: PageMinimum.width,
-                  minHeight: searchField ? PageMinimum.height : PageMinimum.heightWithoutSearch)
+                  minHeight: (searchField ? PageMinimum.height : PageMinimum.heightWithoutSearch) - (tabs ? PageMinimum.tabs : 0))
         } else {
             self
         }

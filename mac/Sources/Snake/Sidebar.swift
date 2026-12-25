@@ -46,7 +46,7 @@ struct SidebarList: View {
     @State private var last: [Place: Page] = [:]
 
     var body: some View {
-        List(selection: Binding(get: { Place.of(model.page ?? .overview) }, set: { if let place = $0 { open(place) } })) {
+        List(selection: Binding<Place?>(get: { Place.of(model.page ?? .overview) }, set: { if let place = $0 { open(place) } })) {
             rows([.overview, .activity])
             Section("Routing") { rows([.policies, .profiles, .tunnels, .library]) }
             Section("Network") { rows([.devices, .diagnostics]) }
