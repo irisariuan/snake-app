@@ -3075,7 +3075,8 @@
   "One per line, as in {0}. With only the name any value will do, and * is any text. A request needs all of them.": "한 줄에 하나씩 쓰세요(예: {0}). 이름만 쓰면 어떤 값이든 되고, *는 임의의 텍스트입니다. 요청이 모두 충족해야 합니다.",
   "URL Parameters": "URL 매개변수",
   "URL parameters (optional)": "URL 매개변수(선택 사항)",
-  "Request headers (optional)": "요청 헤더(선택 사항)"
+  "Request headers (optional)": "요청 헤더(선택 사항)",
+  "rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address.": "rewrite:example.com/v1;to:/v2는 같은 사이트의 다른 경로를 요청합니다. /v1/a는 /v2/a가 되고, 앱의 주소는 그대로입니다."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
@@ -4055,8 +4056,6 @@
   "the name of an extension": "확장 기능의 이름",
   "what happens when the extension gives no answer": "확장 기능이 답하지 않을 때의 동작",
   "an extension of yours": "내 확장 기능",
-  "rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, slow:, extension: and fake:": "리디렉션하거나 기억하거나 다른 사이트에 따라 달라지는 규칙은 정책에 쓰세요. 여기에는 사이트와 drop:, record:, replace:, remove:, append:, header:, slow:, extension:, fake:를 씁니다",
-  "a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, slow:, extension: or fake:, as in drop:example.com": "사이트는 단독으로 쓰거나 drop:, record:, replace:, remove:, append:, header:, slow:, extension:, fake: 뒤에 씁니다(예: drop:example.com)",
   "line {0}: {1}": "{0}번째 줄: {1}",
   "a path ends before ? and #: for a parameter behind them write drop[param=\"id=1\"]:example.com": "경로는 ?와 # 앞에서 끝납니다. 그 뒤의 매개변수에는 drop[param=\"id=1\"]:example.com이라고 쓰세요",
   "respheader= is about the answer: a request goes out before the site answers": "respheader=는 응답에 대한 조건입니다. 요청은 사이트가 응답하기 전에 나갑니다",
@@ -4070,6 +4069,14 @@
   "this header is only about the connection: a line cannot go by it": "이 헤더는 연결에만 관한 것이라 조건으로 쓸 수 없습니다",
   "only with this in the address, as in \"id=1\"": "주소에 이것이 있을 때만(예: \"id=1\")",
   "only if the request has this header, as in \"X-Test: 1\"": "요청에 이 헤더가 있을 때만(예: \"X-Test: 1\")",
-  "only if the answer has this header, as in \"Content-Type: text/html*\"": "응답에 이 헤더가 있을 때만(예: \"Content-Type: text/html*\")"
+  "only if the answer has this header, as in \"Content-Type: text/html*\"": "응답에 이 헤더가 있을 때만(예: \"Content-Type: text/html*\")",
+  "rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, rewrite:, slow:, extension: and fake:": "리디렉션하거나 기억하거나 다른 사이트에 따라 달라지는 규칙은 정책에 쓰세요. 여기에는 사이트와 drop:, record:, replace:, remove:, append:, header:, rewrite:, slow:, extension:, fake:를 씁니다",
+  "a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, rewrite:, slow:, extension: or fake:, as in drop:example.com": "사이트는 단독으로 쓰거나 drop:, record:, replace:, remove:, append:, header:, rewrite:, slow:, extension:, fake: 뒤에 씁니다(예: drop:example.com)",
+  "behind the site goes ;to: with the new path, as in rewrite:example.com/v1;to:/v2": "사이트 뒤에는 ;to:와 새 경로를 씁니다(예: rewrite:example.com/v1;to:/v2)",
+  "write the new path as in rewrite:example.com/v1;to:/v2: the site and what is behind ? stay the same, and it has no spaces, no // and no ..": "새 경로는 rewrite:example.com/v1;to:/v2처럼 쓰세요. 사이트와 ? 뒤의 내용은 그대로이며, 공백, //, ..은 쓸 수 없습니다",
+  "end both paths in the same way, with * or without, as in rewrite:example.com/v1*;to:/v2*": "두 경로의 끝을 같게 쓰세요. 둘 다 *로 끝내거나 둘 다 쓰지 마세요(예: rewrite:example.com/v1*;to:/v2*)",
+  "the new path is the same as the old one": "새 경로가 이전 경로와 같습니다",
+  "ask the site for another path": "사이트에 다른 경로를 요청",
+  "the new path, such as /v2": "새 경로(예: /v2)"
  }
 }

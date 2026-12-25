@@ -3075,7 +3075,8 @@
   "One per line, as in {0}. With only the name any value will do, and * is any text. A request needs all of them.": "1 行に 1 つ（例：{0}）。名前だけなら値は何でもよく、* は任意の文字列です。リクエストはすべてを満たす必要があります。",
   "URL Parameters": "URL パラメーター",
   "URL parameters (optional)": "URL パラメーター（任意）",
-  "Request headers (optional)": "リクエストヘッダー（任意）"
+  "Request headers (optional)": "リクエストヘッダー（任意）",
+  "rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address.": "rewrite:example.com/v1;to:/v2 は同じサイトの別のパスを要求します。/v1/a は /v2/a になり、アプリ側のアドレスは元のままです。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -4055,8 +4056,6 @@
   "the name of an extension": "拡張機能の名前",
   "what happens when the extension gives no answer": "拡張機能が答えないときの動作",
   "an extension of yours": "自分の拡張機能",
-  "rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, slow:, extension: and fake:": "リダイレクトするルール、記憶するルール、ほかのサイトに左右されるルールはポリシーに書いてください。ここに書けるのはサイトと drop:、record:、replace:、remove:、append:、header:、slow:、extension:、fake: です",
-  "a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, slow:, extension: or fake:, as in drop:example.com": "サイトは単独で書くか、drop:、record:、replace:、remove:、append:、header:、slow:、extension:、fake: の後ろに書きます（例：drop:example.com）",
   "line {0}: {1}": "{0} 行目：{1}",
   "a path ends before ? and #: for a parameter behind them write drop[param=\"id=1\"]:example.com": "パスは ? と # の手前までです。その後ろのパラメーターには drop[param=\"id=1\"]:example.com と書いてください",
   "respheader= is about the answer: a request goes out before the site answers": "respheader= は応答についての条件です。リクエストはサイトが応答する前に送られます",
@@ -4070,6 +4069,14 @@
   "this header is only about the connection: a line cannot go by it": "このヘッダーは接続に関するものなので、条件には使えません",
   "only with this in the address, as in \"id=1\"": "アドレスにこれがあるものだけ（例：\"id=1\"）",
   "only if the request has this header, as in \"X-Test: 1\"": "リクエストにこのヘッダーがある場合だけ（例：\"X-Test: 1\"）",
-  "only if the answer has this header, as in \"Content-Type: text/html*\"": "応答にこのヘッダーがある場合だけ（例：\"Content-Type: text/html*\"）"
+  "only if the answer has this header, as in \"Content-Type: text/html*\"": "応答にこのヘッダーがある場合だけ（例：\"Content-Type: text/html*\"）",
+  "rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, rewrite:, slow:, extension: and fake:": "リダイレクトするルール、記憶するルール、ほかのサイトに左右されるルールはポリシーに書いてください。ここに書けるのはサイトと drop:、record:、replace:、remove:、append:、header:、rewrite:、slow:、extension:、fake: です",
+  "a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, rewrite:, slow:, extension: or fake:, as in drop:example.com": "サイトは単独で書くか、drop:、record:、replace:、remove:、append:、header:、rewrite:、slow:、extension:、fake: の後ろに書きます（例：drop:example.com）",
+  "behind the site goes ;to: with the new path, as in rewrite:example.com/v1;to:/v2": "サイトの後ろには ;to: と新しいパスを書きます（例：rewrite:example.com/v1;to:/v2）",
+  "write the new path as in rewrite:example.com/v1;to:/v2: the site and what is behind ? stay the same, and it has no spaces, no // and no ..": "新しいパスは rewrite:example.com/v1;to:/v2 のように書いてください。サイトと ? より後ろは変わらず、空白、//、.. は使えません",
+  "end both paths in the same way, with * or without, as in rewrite:example.com/v1*;to:/v2*": "2 つのパスの終わり方をそろえてください。両方に * を付けるか、両方とも付けません（例：rewrite:example.com/v1*;to:/v2*）",
+  "the new path is the same as the old one": "新しいパスが元のパスと同じです",
+  "ask the site for another path": "サイトに別のパスを要求する",
+  "the new path, such as /v2": "新しいパス（例：/v2）"
  }
 }

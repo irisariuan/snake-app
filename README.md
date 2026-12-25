@@ -129,6 +129,7 @@ replace:example.com/api;field:user.name;to:Bob
 remove:example.com/api;field:items.*.ads
 header:example.com;set:"User-Agent: Test"
 header[in=download]:example.com;delete:Set-Cookie
+rewrite:example.com/v1;to:/v2
 slow[delay=2s;speed=50KB]:example.com/video
 drop[method=POST]:example.com/api
 drop[param="id=1"]:example.com/api
@@ -153,6 +154,10 @@ record[status=4xx]:example.com
   header, or only answers with this header (not with `fake:`). The value is the
   whole value: `id=1` is not `id=10`. `*` in it is any text, and with only the
   name any value will do. A line with several needs all of them.
+- **`rewrite:`** asks the same site for another path: `/v1/a?x=1` becomes
+  `/v2/a?x=1`, and `/v10` stays. `/old*` and `/new*` are for every path that
+  begins so. Of several the first that fits counts. Its options are `method=`,
+  `param=`, `reqheader=` and `app=`.
 - **Limits:** a delay is one minute at most, and a site may give up on a
   waiting connection sooner. An iPhone does not tell which app asks, so
   `app=` does nothing there.

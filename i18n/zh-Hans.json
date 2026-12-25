@@ -3075,7 +3075,8 @@
   "One per line, as in {0}. With only the name any value will do, and * is any text. A request needs all of them.": "每行一个，例如 {0}。只写名称则任何值都可以，* 代表任意文字。请求必须全部符合。",
   "URL Parameters": "URL 参数",
   "URL parameters (optional)": "URL 参数（可选）",
-  "Request headers (optional)": "请求标头（可选）"
+  "Request headers (optional)": "请求标头（可选）",
+  "rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address.": "rewrite:example.com/v1;to:/v2 向同一网站请求另一个路径：/v1/a 变成 /v2/a，应用中的地址保持不变。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
@@ -4055,8 +4056,6 @@
   "the name of an extension": "扩展的名称",
   "what happens when the extension gives no answer": "扩展没有回答时如何处理",
   "an extension of yours": "你的扩展",
-  "rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, slow:, extension: and fake:": "重定向、带记忆或取决于其他网站的规则请写在策略中：这里只写网站，以及 drop:、record:、replace:、remove:、append:、header:、slow:、extension: 和 fake:",
-  "a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, slow:, extension: or fake:, as in drop:example.com": "网站单独写，或写在 drop:、record:、replace:、remove:、append:、header:、slow:、extension: 或 fake: 后面，例如 drop:example.com",
   "line {0}: {1}": "第 {0} 行：{1}",
   "a path ends before ? and #: for a parameter behind them write drop[param=\"id=1\"]:example.com": "路径到 ? 和 # 之前为止：要针对它们后面的参数，请写 drop[param=\"id=1\"]:example.com",
   "respheader= is about the answer: a request goes out before the site answers": "respheader= 针对的是应答：请求在网站应答之前就已发出",
@@ -4070,6 +4069,14 @@
   "this header is only about the connection: a line cannot go by it": "这个标头只与连接有关：不能用作条件",
   "only with this in the address, as in \"id=1\"": "只针对地址中带有它的请求，例如 \"id=1\"",
   "only if the request has this header, as in \"X-Test: 1\"": "只针对带有这个标头的请求，例如 \"X-Test: 1\"",
-  "only if the answer has this header, as in \"Content-Type: text/html*\"": "只针对带有这个标头的应答，例如 \"Content-Type: text/html*\""
+  "only if the answer has this header, as in \"Content-Type: text/html*\"": "只针对带有这个标头的应答，例如 \"Content-Type: text/html*\"",
+  "rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, rewrite:, slow:, extension: and fake:": "重定向、带记忆或取决于其他网站的规则请写在策略中：这里只写网站，以及 drop:、record:、replace:、remove:、append:、header:、rewrite:、slow:、extension: 和 fake:",
+  "a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, rewrite:, slow:, extension: or fake:, as in drop:example.com": "网站单独写，或写在 drop:、record:、replace:、remove:、append:、header:、rewrite:、slow:、extension: 或 fake: 后面，例如 drop:example.com",
+  "behind the site goes ;to: with the new path, as in rewrite:example.com/v1;to:/v2": "网站后面写 ;to: 和新路径，例如 rewrite:example.com/v1;to:/v2",
+  "write the new path as in rewrite:example.com/v1;to:/v2: the site and what is behind ? stay the same, and it has no spaces, no // and no ..": "新路径请写成 rewrite:example.com/v1;to:/v2 这样：网站和 ? 后面的内容保持不变，路径中不能有空格、// 或 ..",
+  "end both paths in the same way, with * or without, as in rewrite:example.com/v1*;to:/v2*": "两个路径的结尾要一致，都有 * 或都没有，例如 rewrite:example.com/v1*;to:/v2*",
+  "the new path is the same as the old one": "新路径与旧路径相同",
+  "ask the site for another path": "向网站请求另一个路径",
+  "the new path, such as /v2": "新路径，例如 /v2"
  }
 }
