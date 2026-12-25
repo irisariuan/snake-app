@@ -56,6 +56,7 @@ import com.ariuan.snake.outcomeOf
 import com.ariuan.snake.reason
 import com.ariuan.snake.said
 import com.ariuan.snake.tr
+import com.ariuan.snake.mitmLines
 import com.ariuan.snake.tryRules
 import com.ariuan.snake.writeFake
 import kotlinx.coroutines.Dispatchers
@@ -195,8 +196,11 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
             madeFor = question
             problem = null
             tried = if (m.line.isEmpty()) null else {
-                val lines = addingRule(m.line, into?.mitm.orEmpty())
-                Tried(model.tryRules(e.id, lines, into?.content.orEmpty()), lines, if (lines.first() == m.line) 0 else lines.lastIndex)
+                val own = addingRule(m.line, into?.mitm.orEmpty())
+                val lines = own + config.mitmLines(into?.mitmLists.orEmpty())
+                // Without a test the rule can still be saved.
+                outcomeOf { Tried(model.tryRules(e.id, lines, into?.content.orEmpty()), lines, if (own.first() == m.line) 0 else own.lastIndex) }
+                    .onFailure { problem = it.reason }.getOrNull()
             }
         }.onFailure {
             made = MadeRule()
@@ -283,13 +287,13 @@ private fun ChangeForm(form: RuleForm, set: (RuleForm) -> Unit) {
     if (!form.remove) TypedField(if (form.what == RuleForm.HEADER) tr("New value") else tr("Replace with"), form.to) { set(form.copy(to = it)) }
 }
 
-/** Tries all rules of a policy, as they stand in its MITM tab (saved or not), on a request that is kept. */
+/** Tries all rules of a policy, as they stand in its MITM tab (saved or not) and in the lists it uses (shared), on a request that is kept. */
 @Composable
-internal fun TryRules(model: AppModel, text: String, content: List<ContentRule>) {
+internal fun TryRules(model: AppModel, text: String, shared: List<String>, content: List<ContentRule>) {
     var open by remember { mutableStateOf(false) }
     OutlinedButton(onClick = { open = true }, modifier = Modifier.padding(top = 12.dp)) { Text(tr("Test on a request\u2026")) }
     Note(tr("See what these rules would have done with a request that you already have in Activity. Nothing is sent."))
-    if (open) RuleTester(model, text.split("\n"), content) { open = false }
+    if (open) RuleTester(model, text.split("\n") + shared, content) { open = false }
 }
 
 @Composable

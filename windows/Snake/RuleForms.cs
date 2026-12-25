@@ -224,7 +224,7 @@ internal sealed class NewRuleDialog
     {
         await Task.Delay(250); // while the person types nothing is asked
         if (mine != round) return;
-        var (rule, why) = (new MadeRule(), (string?)null);
+        var (rule, why, untried) = (new MadeRule(), (string?)null, (string?)null);
         (RuleTrial Trial, List<string> Lines, int New)? tried = null;
         try
         {
@@ -249,7 +249,8 @@ internal sealed class NewRuleDialog
                     var lines = RuleMaking.Adding(made, Into?.Mitm ?? []);
                     var at = lines[0] == made ? 0 : lines.Count - 1;
                     lines.AddRange(model.Config.MitmListLines(Into?.MitmLists ?? []));
-                    tried = (await model.Helper.TryRulesAsync(exchange.Id, lines, Into?.Content ?? []), lines, at);
+                    try { tried = (await model.Helper.TryRulesAsync(exchange.Id, lines, Into?.Content ?? []), lines, at); }
+                    catch (Exception e) { untried = model.Said(e); } // the rule can still be saved
                 }
             }
         }
@@ -262,7 +263,7 @@ internal sealed class NewRuleDialog
         line.Text = rule.Line is { } l ? (l.Length > 500 ? l[..500] + "…" : l).ControlsShown() : "";
         Show(line, line.Text.Length > 0);
         (warning.Message, warning.IsOpen) = (Tr.Said(rule.Warning ?? ""), !string.IsNullOrEmpty(rule.Warning));
-        (wrong.Message, wrong.IsOpen) = (why ?? "", why is not null);
+        (wrong.Message, wrong.IsOpen) = (why ?? untried ?? "", (why ?? untried) is not null);
         dialog.IsPrimaryButtonEnabled = rule.Line is { Length: > 0 } && why is null && Into is not null;
         trial.Children.Clear();
         if (tried is { } t)

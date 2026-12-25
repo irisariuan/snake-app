@@ -29,6 +29,7 @@ class DemoInterception {
                     .put("reason", "the app does not accept Snake's certificate").put("blocked", settings.blockRefused)
                 JSONObject().put("on", settings.on).put("ca", ca).put("list", JSONArray(if (asked) emptyList() else listOf(bank)))
             }
+            what == "/lists/read" -> DemoLists.mitm(body)
             what == "/ca" -> {
                 if (method == "POST") made++
                 JSONObject().put("info", ca).put("der", "c2FtcGxl")

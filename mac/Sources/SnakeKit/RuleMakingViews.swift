@@ -317,10 +317,17 @@ struct NewRuleEditor: View {
             }
             let own = Policy.adding(line, to: policy?.mitm ?? [])
             let lines = own + host.config.listLines(policy?.mitmLists ?? [])
-            let t = try await host.helper.tryRules(on: exchange.id, lines: lines, content: policy?.content ?? [])
-            try Task.checkCancellation()
-            tried = (lines, own.first == line ? 0 : own.count - 1)
-            trial = t
+            do {
+                let t = try await host.helper.tryRules(on: exchange.id, lines: lines, content: policy?.content ?? [])
+                try Task.checkCancellation()
+                tried = (lines, own.first == line ? 0 : own.count - 1)
+                trial = t
+            } catch {
+                // Without a test the rule can still be saved.
+                guard !Task.isCancelled else { return }
+                trial = nil
+                problem = said(error.localizedDescription)
+            }
         } catch {
             guard !Task.isCancelled else { return }
             (made, trial) = (MadeRule(), nil)
