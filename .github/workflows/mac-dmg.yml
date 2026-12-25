@@ -1,0 +1,171 @@
+# Makes the Mac app people download: Actions > mac-dmg > Run workflow, on
+# main. The disk image goes to this repository's releases.
+#
+# Three jobs, so that nothing downloaded or compiled runs next to the
+# certificate, and what holds the certificate cannot write to GitHub:
+#   build    makes the app with the helper inside. No secrets. Pull requests
+#            that touch these files run it too, and pack it unsigned.
+#   sign     only by hand and only from main: signs it with the Developer ID
+#            certificate and has Apple check it.
+#   release  puts it on the releases page.
+#
+# The environment "testflight" (see testflight.yml, which has the ASC_ ones)
+# holds
+#   DEVID_P12            the certificate "Developer ID Application" with its
+#                        private key, exported from Xcode, as base64
+#   DEVID_P12_PASSWORD   the password it was exported with
+# This repository is public and so are its logs: scripts/dmg.sh shows none of
+# codesign's or Apple's words.
+name: mac-dmg
+on:
+  workflow_dispatch:
+    inputs:
+      core:
+        description: "snake-core branch, tag or commit"
+        default: main
+      publish:
+        description: "Publish it (off: only sign it and have Apple check it)"
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - .github/workflows/mac-dmg.yml
+      - mac/scripts/bundle.sh
+      - mac/scripts/dmg.sh
+      - mac/scripts/profiles.py
+permissions:
+  contents: read
+concurrency:
+  group: mac-dmg-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  TEAM: 8HTD64FM7S
+jobs:
+  build:
+    # Xcode 27: older ones refuse the app icon.
+    runs-on: xcode-27
+    timeout-minutes: 40
+    outputs:
+      number: ${{ steps.number.outputs.number }}
+      core: ${{ steps.number.outputs.core }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: snake-app
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: irisariuan/snake-core
+          ref: ${{ inputs.core || 'main' }}
+          path: snake-core
+          submodules: true
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: snake-core/go.mod
+          cache: false
+      - id: number
+        run: |
+          git -C snake-app log --oneline -1
+          git -C snake-core log --oneline -1
+          echo "number=$(date -u +%Y%m%d.%H%M)" >> "$GITHUB_OUTPUT"
+          echo "core=$(git -C snake-core rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: the helper
+        env:
+          # The app's oldest macOS, not the runner's.
+          MACOSX_DEPLOYMENT_TARGET: "26.0"
+        run: |
+          brew install asio fmt lz4 openssl@3 autoconf automake libtool pkg-config
+          mkdir -p "$RUNNER_TEMP/helper"
+          cd snake-core
+          sh scripts/build-mac-helper.sh "$RUNNER_TEMP/helper/snaked"
+      - name: the app
+        env:
+          DOWNLOAD: ${{ steps.number.outputs.number }}
+        run: |
+          cd snake-app/mac
+          SNAKED="$RUNNER_TEMP/helper/snaked" sh scripts/bundle.sh build
+          for f in snaked snake openvpn; do test -x "build/Snake.app/Contents/Resources/$f"; done
+          # tar keeps links and modes.
+          tar -C build -czf "$RUNNER_TEMP/Snake.app.tgz" Snake.app
+      - name: pack it without a certificate
+        run: |
+          cd snake-app/mac
+          sh scripts/dmg.sh try
+          # It starts with the hardened runtime that Apple asks for.
+          ./build/Snake.app/Contents/Resources/snaked version
+          ./build/Snake.app/Contents/Resources/snake version
+          ./build/Snake.app/Contents/Resources/openvpn --version | head -1
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: app
+          path: ${{ runner.temp }}/Snake.app.tgz
+          retention-days: 1
+
+  sign:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    # Apple's check usually takes minutes, sometimes much longer.
+    timeout-minutes: 100
+    environment: testflight
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: app
+          path: ${{ runner.temp }}
+      - name: sign it and have Apple check it
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          P12: ${{ secrets.DEVID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVID_P12_PASSWORD }}
+        run: |
+          for s in ASC_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID P12 P12_PASSWORD; do
+            [ -n "$(printenv "$s")" ] || { echo "a secret is missing in the environment testflight: $s (P12 is DEVID_P12)"; exit 1; }
+          done
+          keys=$(mktemp -d)
+          trap 'rm -rf "$keys"' EXIT
+          umask 077
+          printf '%s\n' "$ASC_KEY_P8" > "$keys/key.p8"
+          printf '%s' "$P12" | base64 -D > "$keys/devid.p12" || { echo "DEVID_P12 is not base64"; exit 1; }
+          printf '%s' "$P12_PASSWORD" > "$keys/password"
+          unset ASC_KEY_P8 P12 P12_PASSWORD
+          umask 022
+          export ASC_KEY_PATH="$keys/key.p8" DEVID_P12="$keys/devid.p12" DEVID_P12_PASSWORD="$keys/password"
+          mkdir -p mac/build
+          tar -C mac/build -xzf "$RUNNER_TEMP/Snake.app.tgz"
+          sh mac/scripts/dmg.sh release
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dmg
+          path: mac/build/Snake.dmg
+          retention-days: 7
+
+  release:
+    needs: [build, sign]
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dmg
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.build.outputs.number }}
+          CORE: ${{ needs.build.outputs.core }}
+        run: |
+          # The tag begins with "mac-": the app looks for its updates by it.
+          gh release create "mac-$NUMBER" Snake.dmg --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Snake for Mac $NUMBER" --notes "Open Snake.dmg and drag Snake into Applications. Needs macOS 26 or later.
+
+          Built from snake-app $GITHUB_SHA and [snake-core $CORE](https://github.com/irisariuan/snake-core/tree/$CORE)."

@@ -10,7 +10,8 @@
 #
 # The app is signed ad hoc ("-"): it runs on the Mac that built it. A
 # copy downloaded from elsewhere is stopped by Gatekeeper, which needs
-# a Developer ID signature from the paid Apple developer program.
+# a Developer ID signature from the paid Apple developer program:
+# scripts/dmg.sh makes that copy.
 #
 # TEAM=ABCDE12345 (the id of a paid Apple developer team whose account is
 # in Xcode) signs the app with that team instead, for this Mac, and puts
@@ -19,6 +20,10 @@
 # Applications folder. Xcode registers the app's ids and this Mac with the
 # team by itself. Without TEAM the app has neither and works as it did
 # without them.
+#
+# DOWNLOAD=<build number> with TEAM makes the app that scripts/dmg.sh signs
+# for download: the extension and the widgets are inside, but no account or
+# certificate is used here (.github/workflows/mac-dmg.yml).
 set -eu
 # Paths given relative to where the script was started from.
 if [ -n "${SNAKED:-}" ]; then
@@ -60,7 +65,26 @@ explain_signing() {
 		ambiguous .matches|the certificate is in the keychain more than once
 	EOF
 }
-if [ -n "${TEAM:-}" ]; then
+if [ -n "${DOWNLOAD:-}" ]; then
+	: "${TEAM:?DOWNLOAD needs TEAM, the id of the team that signs it later}"
+	dd="$out/xcode-download"
+	mkdir -p "$out"
+	if ! xcodebuild -project Xcode/Snake.xcodeproj -scheme Snake -configuration Release \
+		-destination "generic/platform=macOS" -derivedDataPath "$dd" -skipPackagePluginValidation \
+		DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$DOWNLOAD" build > "$out/xcodebuild.log" 2>&1; then
+		grep -E "error|BUILD|ld:" "$out/xcodebuild.log" | head -60 >&2
+		exit 1
+	fi
+	rm -rf "$app"
+	cp -R "$dd/Build/Products/Release/Snake.app" "$app"
+	mkdir -p "$app/Contents/Resources"
+	for part in Library/SystemExtensions/com.ariuan.snake.proxy.systemextension PlugIns/SnakeWidgets.appex \
+		Resources/Metadata.appintents; do
+		[ -d "$app/Contents/$part" ] || { echo "the app lacks $part" >&2; exit 1; }
+	done
+	xcode_ok=1
+	echo "built with Xcode for download, not signed yet"
+elif [ -n "${TEAM:-}" ]; then
 	dd="$out/xcode-signed"
 	mkdir -p "$out"
 	# The number tells macOS that an extension is newer than the one it has.
@@ -116,7 +140,7 @@ fi
 cp Support/Info.plist "$app/Contents/Info.plist"
 # The folder the app shares with its widgets, which only a build signed by
 # a team has (Support/Snake.entitlements, Support/Widgets.entitlements).
-[ "$identity" = - ] || plutil -insert SnakeAppGroup -string "$TEAM.com.ariuan.snake" "$app/Contents/Info.plist"
+[ "$identity" = - ] && [ -z "${DOWNLOAD:-}" ] || plutil -insert SnakeAppGroup -string "$TEAM.com.ariuan.snake" "$app/Contents/Info.plist"
 # The commit it is built from, for the notice that GitHub has a newer one
 # (AppUpdate.swift). A copy without git has none.
 if commit=$(git rev-parse HEAD 2>/dev/null); then
@@ -126,6 +150,11 @@ fi
 # one that is not.
 if [ "$identity" != - ] && grep -q iCloud.com.ariuan.snake "$signing/entitlements.plist"; then
 	plutil -insert SnakeICloud -string iCloud.com.ariuan.snake "$app/Contents/Info.plist"
+fi
+# scripts/dmg.sh signs with the iCloud entitlement, and stops without it.
+if [ -n "${DOWNLOAD:-}" ]; then
+	plutil -insert SnakeICloud -string iCloud.com.ariuan.snake "$app/Contents/Info.plist"
+	plutil -replace CFBundleVersion -string "$DOWNLOAD" "$app/Contents/Info.plist"
 fi
 # The translations (written by i18n/phrases.py). macOS offers the app in
 # the languages whose folders are here.
