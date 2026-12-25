@@ -381,13 +381,12 @@ private fun LockIcon(tint: Color = MaterialTheme.colorScheme.primary) {
     )
 }
 
-/** "09:40:07" out of an RFC 3339 time. */
+/** The time of day out of an RFC 3339 time, as this device writes it: "9:40:07 AM". */
 private fun clock(time: String): String? {
     val t = time.indexOf('T')
     return if (t >= 0 && time.length >= t + 9) {
         try {
-            java.time.OffsetDateTime.parse(time).atZoneSameInstant(java.time.ZoneId.systemDefault())
-                .toLocalTime().withNano(0).toString()
+            java.time.OffsetDateTime.parse(time).toInstant().clock()
         } catch (e: Exception) {
             time.substring(t + 1, t + 9)
         }
