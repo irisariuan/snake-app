@@ -1245,6 +1245,7 @@
 "app:C:\\Program Files\\App\\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts. app:children[depth=1]: covers only those it starts itself, depth=2 also what those start, and so on.": "app:C:\\Program Files\\App\\app.exe は完全パスで 1 つのプログラム、app:name:curl は場所を問わないファイル名（ワイルドカードと name:/正規表現/ も使用可）、app:pid:1234 は実行中の 1 つのプロセスです。!app: はプログラムを除外し、app:children: はそれが起動するプログラムも含みます。app:children[depth=1]: はそれ自身が起動するプログラムだけを含み、depth=2 はそれらが起動するプログラムも含みます。以降も同様です。",
 "as at the router {0}": "ルーター {0} のネットワークにある扱い",
 "as away from saved routers": "保存したルーターから離れている扱い",
+"ask the site for another path": "サイトに別のパスを要求する",
 "be managed from other devices": "ほかのデバイスから管理される",
 "block every request to a site, or what contains a text": "サイトへのすべてのリクエスト、またはある文字列を含むものをブロックする",
 "can be skipped": "飛ばせます",

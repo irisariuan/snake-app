@@ -1245,6 +1245,7 @@
 "app:C:\\Program Files\\App\\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts. app:children[depth=1]: covers only those it starts itself, depth=2 also what those start, and so on.": "app:C:\\Program Files\\App\\app.exe 按完整路徑指定一個程式；app:name:curl 指定任意位置的檔名（可用萬用字元和 name:/正則/）；app:pid:1234 指定一個執行中的程序。!app: 排除一個程式；app:children: 還包括它啟動的程式。app:children[depth=1]: 只包括它自己啟動的程式，depth=2 還包括那些程式啟動的程式，依此類推。",
 "as at the router {0}": "按在路由器{0}的網路處理",
 "as away from saved routers": "按不在已儲存路由器的網路處理",
+"ask the site for another path": "向網站請求另一個路徑",
 "be managed from other devices": "被其他裝置管理",
 "block every request to a site, or what contains a text": "封鎖對網站的所有請求，或包含某段文字的內容",
 "can be skipped": "可以略過",
