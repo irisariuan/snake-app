@@ -3305,7 +3305,8 @@
   "These apply while this policy's traffic goes through a tunnel, like the router's leak protection.": "このポリシーの通信がトンネルを通っている間に適用されます。ルーターの漏洩防止と同じです。",
   "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。",
   "How to write commands": "コマンドの書き方",
-  "How to Write Commands": "コマンドの書き方"
+  "How to Write Commands": "コマンドの書き方",
+  "As the folder or the Default page": "フォルダまたは「デフォルト」ページに従う"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -4441,6 +4442,9 @@
   "{0} has no IPv6 address": "{0} に IPv6 アドレスがありません",
   "{0} is not connected": "{0} は接続されていません",
   "{0} is still connecting": "{0} はまだ接続中です",
-  "{0}; {1}": "{0}；{1}"
+  "{0}; {1}": "{0}；{1}",
+  "through {0}: {1}": "{0} 経由：{1}",
+  "{0} comes out in {1}, not in {2}": "{0} の出口は {1} で、{2} ではありません",
+  "the tunnel is still connecting; the connection was not let out directly meanwhile ({0})": "トンネルはまだ接続中です。その間、この接続は直接送られませんでした（{0}）"
  }
 }

@@ -120,10 +120,13 @@ struct PolicyEditor: View {
         if changed { leaving = true } else { dismiss() }
     }
 
+    /// Of the box that shows the app lines alone.
+    private var wrongShownApp: String? { hidesRules ? wrongApp?.complaint(about: apps) : nil }
+
     /// A line that the helper would refuse stops the save here, where it can
     /// be put right. A router's unchanged rules are not this editor's matter.
     private func complaintAboutRules(_ kept: Bool) -> (text: String, tab: Tab)? {
-        if !kept, let text = wrongRule?.complaint(about: rules) ?? (hidesRules ? wrongApp?.complaint(about: apps) : nil) { return (text, .rules) }
+        if !kept, let text = wrongShownApp ?? wrongRule?.complaint(about: allRules) { return (text, .rules) }
         return wrongSite?.complaint(about: sites).map { ($0, .mitm) }
     }
 
@@ -543,6 +546,8 @@ struct PolicyEditor: View {
         }
         if let wrong = complaintAboutRules(p.from != nil && rules == PolicyRules.text(of: policy)) {
             complaint = wrong.text
+            // Its line is in a box that does not show now.
+            if wrong.tab == .rules, wrongShownApp == nil { hideRules(false) }
             tab = wrong.tab
             return
         }

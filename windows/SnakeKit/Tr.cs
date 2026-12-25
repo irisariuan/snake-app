@@ -106,10 +106,42 @@ public sealed partial class Phrasebook
 
     /// The helper puts reasons inside reasons, so the values are looked
     /// up too; not one in quotes, which is a name somebody gave.
+    /// "a is not connected; b is still connecting": every reason by itself.
+    /// Null when one of them is not the helper's, or there is only one.
+    private string? Several(string text, int depth)
+    {
+        var reasons = Reasons(text);
+        if (reasons.Count < 2 || !core.TryGetValue("{0}; {1}", out var joined)) return null;
+        if (!reasons.All(r => core.ContainsKey(r) || patterns.Any(p => p.Parts.Any(x => x.Any(char.IsLetter)) && Match(r, p.Parts) is not null))) return null;
+        var between = joined.Replace("{0}", "").Replace("{1}", "");
+        return string.Join(between, reasons.Select(r => Translated(r, depth + 1)));
+    }
+
+    /// Splits at "; ", but not in brackets.
+    private static List<string> Reasons(string text)
+    {
+        if (!text.Contains("; ")) return [text];
+        List<string> all = [];
+        var (from, open) = (0, 0);
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '(') open++;
+            else if (text[i] == ')') open--;
+            else if (open == 0 && i > from && text[i] == ' ' && text[i - 1] == ';')
+            {
+                all.Add(text[from..(i - 1)]);
+                from = i + 1;
+            }
+        }
+        all.Add(text[from..]);
+        return all;
+    }
+
     private string Translated(string text, int depth)
     {
         if (core.TryGetValue(text, out var whole)) return whole;
         if (depth >= 4) return text;
+        if (Several(text, depth) is { } list) return list;
         foreach (var p in patterns)
         {
             if (Match(text, p.Parts) is { } values)

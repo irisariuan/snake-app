@@ -3305,7 +3305,8 @@
   "These apply while this policy's traffic goes through a tunnel, like the router's leak protection.": "此策略的流量通过隧道时，这些设置会生效，与路由器的防泄漏相同。",
   "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "流量通过隧道时，这些设置保护此策略的 App（策略未指定则为所有 App），就像路由器的防泄漏保护策略中的设备一样。",
   "How to write commands": "如何编写命令",
-  "How to Write Commands": "如何编写命令"
+  "How to Write Commands": "如何编写命令",
+  "As the folder or the Default page": "遵循文件夹或“默认”页面"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
@@ -4441,6 +4442,9 @@
   "{0} has no IPv6 address": "{0} 没有 IPv6 地址",
   "{0} is not connected": "{0} 未连接",
   "{0} is still connecting": "{0} 仍在连接",
-  "{0}; {1}": "{0}；{1}"
+  "{0}; {1}": "{0}；{1}",
+  "through {0}: {1}": "经由 {0}：{1}",
+  "{0} comes out in {1}, not in {2}": "{0} 的出口在 {1}，不在 {2}",
+  "the tunnel is still connecting; the connection was not let out directly meanwhile ({0})": "隧道仍在连接；在此期间未让该连接直连发出（{0}）"
  }
 }

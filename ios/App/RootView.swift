@@ -62,7 +62,7 @@ struct RootView: View {
                 switch r.draft {
                 case .policy(let p, let isNew, let profiles): PolicyEditor(policy: p, isNew: isNew, inProfiles: profiles, refused: true)
                 case .folder(let name, let typed): SettingsEditor(folder: name, draft: typed)
-                case .tunnel(let t): TunnelEditor(tunnel: t)
+                case .tunnel(let t): TunnelEditor(tunnel: t, refused: true)
                 case .profile(let p, let isNew, let isDefault): ProfileEditor(profile: p, isNew: isNew, isDefault: isDefault)
                 case .server(let there, let s): ServerSettingsSheet(settings: s).environment(there)
                 case .list(let d): RuleListEditor(draft: d)

@@ -390,6 +390,9 @@ this private address is not on the network the device is on, and no tunnel of th
 {0} is still connecting
 {0}; {1}
 the tunnel is still connecting; the connection was not let out directly meanwhile
+the tunnel is still connecting; the connection was not let out directly meanwhile ({0})
+through {0}: {1}
+{0} comes out in {1}, not in {2}
 no answer within {0}
 the policy "{0}" blocks {1}
 the rules changed while the connection was being redirected

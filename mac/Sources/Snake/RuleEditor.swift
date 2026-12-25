@@ -38,10 +38,9 @@ struct RuleEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            RuleTextViewRepresentable(text: $text, check: $check, mode: mode, apps: apps, label: label, placeholder: placeholder, locked: locked,
+            RuleTextViewRepresentable(text: $text, check: $check, wrong: wrong, mode: mode, apps: apps, label: label, placeholder: placeholder, locked: locked,
                                       helper: model.helper, filesHere: model.computer == nil, leave: { if let closeEditor { closeEditor() } else { dismiss() } })
                 .frame(minHeight: 140)
-                .onChange(of: check) { wrong?.wrappedValue = WrongRule(check, in: text) }
             RuleProblems(check: check)
         }
     }
@@ -96,6 +95,7 @@ enum RuleColors {
 struct RuleTextViewRepresentable: NSViewRepresentable {
     @Binding var text: String
     @Binding var check: RuleCheck
+    let wrong: Binding<WrongRule?>?
     let mode: RuleCheck.Mode
     let apps: String?
     let label: String
@@ -260,6 +260,9 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
 
         private func apply(_ result: RuleCheck, to tv: RuleTextView) {
             parent.check = result
+            // Here, not when `check` changes: two texts can have the same one.
+            let refused = WrongRule(result, in: tv.string)
+            if let wrong = parent.wrong, wrong.wrappedValue != refused { wrong.wrappedValue = refused }
             guard let storage = tv.textStorage else { return }
             let ns = tv.string as NSString
             var starts: [Int] = []
