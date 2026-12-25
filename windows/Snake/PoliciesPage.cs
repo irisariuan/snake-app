@@ -503,8 +503,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             : all.IsChecked != true && string.IsNullOrWhiteSpace(apps.Text() + SitesText()) && !listBoxes.Any(x => x.box.IsChecked == true), () =>
             {
                 var q = p.Copy();
-                // Only the sites count here. One with a mistake leaves the policy as it was.
-                if (rulesSeen) Rule.Apply(q, [.. RulesText.Read("", SitesText()), .. listBoxes.Where(x => x.box.IsChecked == true).Select(x => new Rule(RuleKind.List, x.Name))]);
+                if (!rulesSeen) return q;
+                // The apps do not count here. A line with a mistake leaves the rules as they were.
+                Rule.Apply(q, [.. RulesText.Read("", SitesText()), .. listBoxes.Where(x => x.box.IsChecked == true).Select(x => new Rule(RuleKind.List, x.Name))]);
+                q.AllTraffic = all.IsChecked == true;
                 return q;
             });
 

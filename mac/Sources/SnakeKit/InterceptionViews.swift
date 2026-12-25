@@ -57,6 +57,12 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
 
     private var known: Bool { host.status?.knows("policy_mitm") ?? true }
 
+    /// There is something to say yes to: a policy that waits may have no rules
+    /// any more, and only the switch for the sites that need interception.
+    private var asks: Bool {
+        policy.mitmHeld == true && (policy.hasMITMRules || !sites.isEmpty || !host.config.redirects(of: draft()).isEmpty)
+    }
+
     private func look() { led = host.config.redirects(of: draft()) }
 
     @ViewBuilder private var leads: some View {
@@ -69,7 +75,7 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     }
 
     public var body: some View {
-        if policy.mitmHeld == true {
+        if asks {
             Section {
                 Label(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."), systemImage: "hand.raised")
                     .onAppear(perform: look) // the row below may not be on the screen yet

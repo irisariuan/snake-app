@@ -21,6 +21,8 @@ internal sealed class SitesTab
     private readonly AppModel model;
     private readonly Func<Policy> typed;
     private readonly bool knowsAuto;
+    /// The question whether the rules that wait may be used.
+    private readonly StackPanel? waits;
     private readonly StackPanel needed = Ui.Stack(8);
     private readonly StackPanel leads = Ui.Stack(8);
     /// Counts the questions about the sites that need interception.
@@ -46,11 +48,10 @@ internal sealed class SitesTab
         View = Ui.Stack(12);
         if (held)
         {
-            var waits = Ui.Stack(8, Ui.Info(InfoBarSeverity.Warning, "", Tr.T("These rules came from elsewhere, such as another of your devices. They are not used here until you say so.")));
+            waits = Ui.Stack(8, Ui.Info(InfoBarSeverity.Warning, "", Tr.T("These rules came from elsewhere, such as another of your devices. They are not used here until you say so.")));
             var use = Ui.Button(Tr.T("Use these rules here"), null, () =>
             {
                 held = false;
-                waits.Visibility = Visibility.Collapsed;
                 Ask();
             });
             use.IsEnabled = here;
@@ -139,13 +140,15 @@ internal sealed class SitesTab
     /// Shows the sites that need interception, as the policy would be saved now.
     private async void Ask()
     {
+        var p = typed();
+        Apply(p);
+        // Without rules, and with only the switch, there is nothing to say yes to.
+        if (waits is not null) waits.Visibility = held && (p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0 || model.Config.Redirects(p).Count > 0) ? Visibility.Visible : Visibility.Collapsed;
         if (!knowsAuto) return;
         var mine = ++asked;
         List<NeededSite> all;
         try
         {
-            var p = typed();
-            Apply(p);
             all = NeededSite.Shown(await model.Helper.NeededSitesAsync(p));
         }
         catch (Exception)

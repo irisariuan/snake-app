@@ -102,6 +102,7 @@ import com.ariuan.snake.RULES_INTERCEPT
 import com.ariuan.snake.RULES_SITES
 import com.ariuan.snake.RuleCheck
 import com.ariuan.snake.RuleText
+import com.ariuan.snake.hasMitm
 import com.ariuan.snake.intercepts
 import com.ariuan.snake.takesNothing
 import com.ariuan.snake.typedRule
@@ -375,7 +376,8 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     val locked = LocalLocked.current
     // Rule lists can be long.
     val led = remember(config, p.domains, p.lists) { config.redirects(p) }
-    if (p.mitmHeld) {
+    // Without rules, and with only the switch, there is nothing to say yes to.
+    if (p.mitmHeld && (p.hasMitm || led.isNotEmpty())) {
         WarningLine(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."))
         Leads(led)
         if (p.mitmLists.isNotEmpty()) Note(tr("The rule lists chosen below count too. Read them on the Rule Lists page."))
