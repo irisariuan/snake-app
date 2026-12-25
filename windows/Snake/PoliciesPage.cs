@@ -431,18 +431,14 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var inherited = c.Inherited(p.Folder);
         var inheritedNames = inherited.tunnels.Select(c.TunnelLabel).ToList();
         var knowsSelection = Model.Status?.Knows("selection") ?? true;
-        var first = new RadioButtons { Header = Tr.T("Use first"), MaxColumns = 2, IsEnabled = knowsSelection };
-        first.Items.Add(Tr.T("The top one"));
-        first.Items.Add(Tr.T("The fastest"));
-        first.SelectedIndex = p.Fastest ? 1 : 0;
+        var (first, readFirst) = Editors.UseFirst(Model.Status, p);
+        first.IsEnabled = knowsSelection;
         var firstNote = Ui.Note("");
         var tunnelsTitle = Ui.Heading("");
         void ShowFirst()
         {
-            tunnelsTitle.Text = first.SelectedIndex == 1 ? Tr.T("Tunnels") : Tr.T("Tunnels, in priority order");
-            firstNote.Text = first.SelectedIndex == 1
-            ? Tr.T("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
-            : Tr.T("The tunnels are tried in the order above.");
+            tunnelsTitle.Text = first.SelectedIndex > 0 ? Tr.T("Tunnels") : Tr.T("Tunnels, in priority order");
+            firstNote.Text = Editors.UseFirstNote(Model.Status, readFirst());
         }
         first.SelectionChanged += (_, _) => ShowFirst();
         ShowFirst();
@@ -602,7 +598,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             }
             var usesTunnels = p.Kind == PolicyKind.Tunnel || (p.Kind == PolicyKind.Via && fallback.SelectedIndex == 0);
             p.Tunnels = usesTunnels ? readTunnels() : p.Tunnels;
-            p.Fastest = usesTunnels ? first.SelectedIndex == 1 : p.Fastest;
+            if (usesTunnels) p.UseFirst = readFirst();
             p.Country = !usesTunnels ? p.Country : country.SelectedIndex > 0 ? countries[country.SelectedIndex - 1].Code : null;
             p.KillSwitch = usesTunnels ? readKill() : p.KillSwitch;
             p.AtRouters ??= new();
@@ -722,10 +718,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         // The options other policies have beside their tunnels.
         // Off until it is known whether it is forced on (ReadNotes).
         var kill = new CheckBox { Content = Tr.T("Kill switch"), IsChecked = p.KillSwitch == true, IsEnabled = false };
-        var first = new RadioButtons { Header = Tr.T("Use first"), MaxColumns = 2, IsEnabled = Model.Status?.Knows("selection") ?? true };
-        first.Items.Add(Tr.T("The top one"));
-        first.Items.Add(Tr.T("The fastest"));
-        first.SelectedIndex = p.Fastest ? 1 : 0;
+        var (first, readFirst) = Editors.UseFirst(Model.Status, p);
+        first.IsEnabled = Model.Status?.Knows("selection") ?? true;
         var countries = Countries.All(p.Country);
         var country = new ComboBox { Header = Tr.T("Must come out in"), HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = Model.Status?.Knows("country") ?? true };
         country.Items.Add(Tr.T("Any country"));
@@ -788,7 +782,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             if (leakProblem is not null) return (null, leakProblem + Tr.T(" (Leak protection)"));
             q.Leak = l;
             q.Pretends = blocked.SelectedIndex == 1;
-            q.Fastest = first.SelectedIndex == 1;
+            q.UseFirst = readFirst();
             q.Country = country.SelectedIndex > 0 ? countries[country.SelectedIndex - 1].Code : null;
             if (kill.IsEnabled && kill.IsChecked != (p.KillSwitch == true)) q.KillSwitch = kill.IsChecked == true;
             return (q, null);

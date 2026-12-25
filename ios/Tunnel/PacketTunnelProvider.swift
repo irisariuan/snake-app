@@ -71,6 +71,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private func pathChanged(_ path: Network.NWPath) {
         // A report already queued when the monitor was cancelled.
         guard !stopped else { return }
+        // First, so that nothing large is downloaded on a network that costs.
+        // Expensive is "such as Cellular or a Personal Hotspot", constrained
+        // "an interface in Low Data Mode".
+        // https://developer.apple.com/documentation/network/nwpath/isexpensive
+        // https://developer.apple.com/documentation/network/nwpath/isconstrained
+        core?.setMetered(path.isExpensive || path.isConstrained)
         // The tunnel's own interface is of type "other".
         let physical = path.availableInterfaces.first {
             $0.type == .wifi || $0.type == .cellular || $0.type == .wiredEthernet

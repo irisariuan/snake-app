@@ -679,8 +679,8 @@ private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) ->
     }
 
     if (usesTunnels) {
-        SectionTitle(if (p.fastest) tr("Tunnels") else tr("Tunnels, in the order they are tried"))
-        TunnelOrder(model, config, p.tunnels, ordered = !p.fastest) { set(p.copy(tunnels = it)) }
+        SectionTitle(if (!p.ordered) tr("Tunnels") else tr("Tunnels, in the order they are tried"))
+        TunnelOrder(model, config, p.tunnels, ordered = p.ordered) { set(p.copy(tunnels = it)) }
         if (p.tunnels.isEmpty() && config.tunnels.isNotEmpty()) {
             Note(
                 if (inherited.tunnels.isEmpty()) tr("No tunnel is chosen, here or in the settings above this policy.")
@@ -691,15 +691,8 @@ private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) ->
             )
         }
         val knowsSelection = knows(model, "selection")
-        Text(tr("Use first"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-        Choice(listOf(false to tr("The top one"), true to tr("The fastest")), p.fastest, enabled = knowsSelection) { set(p.choosingFastest(it)) }
-        Note(
-            when {
-                !knowsSelection -> olderText()
-                p.fastest -> tr("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
-                else -> tr("The tunnels are tried in the order above.")
-            },
-        )
+        UseFirst(model, p, knowsSelection, set)
+        Note(if (knowsSelection) useFirstNote(model, p) else olderText())
         CountryPart(model, p, set)
         TriState(
             tr("Kill switch"),
@@ -848,6 +841,31 @@ private fun LeakTab(model: AppModel, config: Config, p: Policy, dns: DnsDraft, s
 /** What an editor without a level above shows for "the tunnel's own": nothing set. */
 private fun Leak.withoutAnnounced(): Leak = if (dnsServer == DNS_ANNOUNCED) copy(dnsServer = "") else this
 
+/** Which of its tunnels the policy uses first. */
+@Composable
+private fun UseFirst(model: AppModel, p: Policy, enabled: Boolean, set: (Policy) -> Unit) {
+    val speeds = knows(model, "selection_speed")
+    Text(tr("Use first"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+    val now = if (p.ordered) "" else p.selection
+    Choice(
+        listOf("" to tr("The top one"), "latency" to tr("Fastest to answer"), "speed" to tr("Fastest to download"), "balanced" to tr("Both together"))
+            // Also there when it is chosen already, so that it shows.
+            .filter { (word, _) -> speeds || word == now || word == "" || word == "latency" },
+        now,
+        enabled = enabled,
+    ) { if (it != now) set(p.copy(selection = it)) }
+}
+
+private fun useFirstNote(model: AppModel, p: Policy): String {
+    val text = when {
+        p.ordered -> tr("The tunnels are tried in the order above.")
+        p.selection == "speed" -> tr("The tunnel with the fastest downloads is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake downloads about 5 MB from speed.cloudflare.com through each, about once an hour while you use them and after a change of network. Phones do not do this on mobile data, but computers also do it on a phone’s hotspot. Until the speeds are known, the tunnel that answers fastest is used.")
+        p.selection == "balanced" -> tr("The tunnel that is best at both, a fast answer and fast downloads, is tried first, then the others from the top. It changes only for one that is clearly better, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake downloads about 5 MB from speed.cloudflare.com through each, about once an hour while you use them and after a change of network. Phones do not do this on mobile data, but computers also do it on a phone’s hotspot. Until the speeds are known, the tunnel that answers fastest is used.")
+        else -> tr("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
+    }
+    return if (knows(model, "selection_speed")) text else text + "\n" + tr("To choose by download speed, update the Snake that runs the policies.")
+}
+
 /** The options of a followed policy that other policies have beside their tunnels. */
 @Composable
 private fun FollowedOptions(model: AppModel, p: Policy, killForced: Boolean, set: (Policy) -> Unit) {
@@ -855,8 +873,7 @@ private fun FollowedOptions(model: AppModel, p: Policy, killForced: Boolean, set
     SwitchRow(tr("Kill switch"), tr("When none of the tunnels works, block these connections instead of letting them out directly."), p.killSwitch == true, enabled = !killForced) {
         set(p.copy(killSwitch = it))
     }
-    Text(tr("Use first"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-    Choice(listOf(false to tr("The top one"), true to tr("The fastest")), p.fastest) { set(p.choosingFastest(it)) }
+    UseFirst(model, p, true, set)
     CountryPart(model, p, set)
     Note(tr("Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device."))
 }

@@ -601,10 +601,14 @@ class ModelsTest {
 
     @Test
     fun theFastestTunnelFirst() {
-        val p = Policy(1, "P").choosingFastest(true)
-        assertEquals("latency", p.toJson().getString("selection"))
-        assertTrue(Policy.from(p.toJson()).fastest)
-        assertFalse(p.choosingFastest(false).toJson().has("selection"))
+        for (word in listOf("latency", "speed", "balanced")) {
+            val p = Policy(1, "P", selection = word)
+            assertEquals(word, p.toJson().getString("selection"))
+            assertEquals(word, Policy.from(p.toJson()).selection)
+            assertFalse(p.ordered)
+        }
+        assertTrue(Policy(1, "P").ordered && Policy(1, "P", selection = "priority").ordered)
+        assertFalse(Policy(1, "P").toJson().has("selection"))
     }
 
     @Test

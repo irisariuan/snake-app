@@ -79,6 +79,9 @@ class SnakeVpnService : VpnService() {
     /** Another real network became the best one; the core has not been told yet. Callback thread only. */
     private var moved = false
 
+    /** What the core was told about the cost of data. Callback thread only. */
+    private var toldMetered: Boolean? = null
+
     private val names = AppNames(::nameOf)
 
     // Apps were installed, updated or removed: what was kept about the
@@ -114,6 +117,20 @@ class SnakeVpnService : VpnService() {
                 network = n
             }
             setUnderlyingNetworks(arrayOf(n))
+        }
+
+        // Between onAvailable and onLinkPropertiesChanged, and whenever it
+        // changes: nothing large is downloaded where data costs. Android
+        // docs: "to query whether a network costs money to the user, do not
+        // look at the transport, but instead look at the absence or presence
+        // of NET_CAPABILITY_NOT_METERED".
+        // https://developer.android.com/reference/android/net/NetworkCapabilities
+        override fun onCapabilitiesChanged(n: Network, c: NetworkCapabilities) {
+            synchronized(networksLock) { if (n != network) return }
+            val metered = !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            if (metered == toldMetered) return
+            toldMetered = metered
+            tell?.post { Snake.core(this@SnakeVpnService).setMetered(metered) }
         }
 
         // Always follows onAvailable. The core is told of another

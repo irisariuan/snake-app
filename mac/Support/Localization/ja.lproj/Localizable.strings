@@ -123,6 +123,7 @@
 "Blocked Connections Are" = "ブロックした接続の扱い";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these." = "ブロックすると、アプリは通常の DNS に切り替わり、Snake がその名前のポリシーで選ばれたトンネルを通して応答します。「各ポリシーで設定」では、そのアプリを対象とするポリシーの漏洩防止設定を使います。ポリシーやフォルダでの選択は、これらより優先されます。";
 "Body" = "本文";
+"Both Together" = "両方を合わせて最も良いもの";
 "Bring Back" = "元に戻す";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "iCloud に保存したトンネルを、鍵、ユーザ名、パスワードと一緒にこのデバイスに取り込みます。iCloud では、あなたのデバイスだけが iCloud キーチェーンに持つ鍵でロックされます。多くのサーバーでは、1 つの鍵を同時に使えるデバイスは 1 台だけです。2 台が同じトンネルを同時に使うと、互いに接続が切れることがあります。同じ名前のトンネルをすでに持っているデバイスでは、そのトンネルが残ります。";
 "Browsers and other tools can open the file. Without logins, Snake leaves out cookies, login headers and what looks like a login in addresses. Bodies stay as they are, and can hold passwords." = "ファイルはブラウザなどのツールで開けます。ログイン情報を除く場合、Cookie、ログイン用のヘッダ、アドレス内のログイン情報らしきものを取り除きます。本文はそのままなので、パスワードが含まれることがあります。";
@@ -250,6 +251,8 @@
 "Failed" = "失敗";
 "Fake Responses" = "偽の応答";
 "Fast Hop" = "高速ホップ";
+"Fastest to Answer" = "応答が最も速いもの";
+"Fastest to Download" = "ダウンロードが最も速いもの";
 "Fill In Parts of the Request" = "リクエストの内容を埋め込む";
 "Fill in what you know. One field is enough." = "わかる項目を入力してください。1 つだけでも十分です。";
 "Finding the path…" = "経路を調べています…";
@@ -667,7 +670,6 @@
 "Test a Connection" = "接続をテスト";
 "Text to Look For" = "探すテキスト";
 "The Body Is Base64" = "本文は base64";
-"The Fastest" = "最も速いもの";
 "The Router's Tunnels Here" = "ここでのルーターのトンネル";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "ポリシーを実行している Snake が古いため、この設定は保存されません。先にアップデートしてください。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "ポリシーを実行している Snake が古いため、これをオンにしてもプライベートネットワークはトンネルを通らず、保存されたルールも引き続き働きます。変えるにはアップデートしてください。";

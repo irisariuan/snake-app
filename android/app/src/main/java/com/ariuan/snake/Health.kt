@@ -13,6 +13,8 @@ data class TunnelHealth(
     val error: String = "",
     /** How long an answer takes, in milliseconds. */
     val rttMs: Double? = null,
+    /** How fast downloads through it are, in Mbit/s, while a policy goes by that. */
+    val mbps: Double? = null,
     /** How the internet sees the tunnel's connections: the address, and the country's code of two letters. */
     val exitIp: String = "",
     val country: String = "",
@@ -27,6 +29,7 @@ data class TunnelHealth(
             error.isNotEmpty() -> tr("No answer to the last check: {0}", said(error))
             else -> listOfNotNull(
                 rttMs?.let { tr("Answers in {0} ms", it.roundToInt().coerceAtLeast(1)) },
+                mbps?.takeIf { it > 0 }?.let { tr("downloads at {0} Mbit/s", String.format(Locale.getDefault(), if (it < 9.95) "%.1f" else "%.0f", it.coerceAtLeast(0.1))) },
                 when {
                     country.isNotEmpty() -> tr("comes out in {0}", countryName(country)) + if (exitIp.isEmpty()) "" else " ($exitIp)"
                     countryError.isNotEmpty() -> tr("country not known")
@@ -40,6 +43,7 @@ data class TunnelHealth(
             down = o.optBoolean("down"),
             error = o.optString("error"),
             rttMs = if (o.has("rtt_ms")) o.optDouble("rtt_ms") else null,
+            mbps = if (o.has("mbps")) o.optDouble("mbps") else null,
             exitIp = o.optString("exit_ip"),
             country = o.optString("country"),
             countryError = o.optString("country_error"),

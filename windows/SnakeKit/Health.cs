@@ -15,6 +15,9 @@ public sealed class TunnelHealth
     [JsonPropertyName("error")] public string? Error { get; set; }
     /// How long an answer takes, in milliseconds.
     [JsonPropertyName("rtt_ms")] public double? RttMs { get; set; }
+    /// How fast downloads through it are, in Mbit/s, while a policy goes by
+    /// that.
+    [JsonPropertyName("mbps")] public double? Mbps { get; set; }
     /// How the internet sees the tunnel's connections: the address, and
     /// the country's code of two letters.
     [JsonPropertyName("exit_ip")] public string? ExitIp { get; set; }
@@ -33,6 +36,11 @@ public sealed class TunnelHealth
                     : Down ? Tr.F($"Nothing answers through it: {Tr.Said(Error)}") : Tr.F($"No answer to the last check: {Tr.Said(Error)}");
             var parts = new List<string>();
             if (RttMs is { } rtt) parts.Add(Tr.F($"Answers in {Math.Max(1, (int)Math.Round(rtt))} ms"));
+            if (Mbps is > 0 and var mbps)
+            {
+                var shown = Math.Max(mbps, 0.1).ToString(mbps < 9.95 ? "0.0" : "0", CultureInfo.CurrentCulture);
+                parts.Add(Tr.F($"downloads at {shown} Mbit/s"));
+            }
             if (!string.IsNullOrEmpty(Country)) parts.Add(Tr.F($"comes out in {Countries.Name(Country)}") + (string.IsNullOrEmpty(ExitIp) ? "" : $" ({ExitIp})"));
             else if (!string.IsNullOrEmpty(CountryError)) parts.Add(Tr.T("country not known"));
             return string.Join(" \u00b7 ", parts);

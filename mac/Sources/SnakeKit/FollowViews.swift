@@ -467,10 +467,7 @@ public struct FollowedOptions: View {
         Section {
             Toggle("Kill Switch", isOn: Binding(get: { policy.killSwitch == true }, set: { policy.killSwitch = $0 }))
                 .disabled(killForced != false)
-            Picker("Use First", selection: $policy.fastest) {
-                Text("The Top One").tag(false)
-                Text("The Fastest").tag(true)
-            }
+            TunnelChoice(policy: $policy, status: host.status)
             Picker("Must Come Out In", selection: Binding(get: { policy.country ?? "" }, set: { policy.country = $0.isEmpty ? nil : $0 })) {
                 Text("Any Country").tag("")
                 ForEach(Country.all(keeping: policy.country), id: \.code) { Text($0.name).tag($0.code) }

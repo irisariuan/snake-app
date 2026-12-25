@@ -990,11 +990,15 @@ public class ModelTests
     [Fact]
     public void TheFastestTunnelFirst()
     {
-        var p = new Policy { Fastest = true };
+        var p = new Policy { UseFirst = "latency" };
         Assert.Contains("\"selection\":\"latency\"", Json.Write(p));
-        Assert.True(Json.Read<Policy>(Json.Write(p)).Fastest);
-        p.Fastest = false;
+        p.UseFirst = "speed";
+        Assert.Equal("speed", Json.Read<Policy>(Json.Write(p)).UseFirst);
+        p.UseFirst = "";
         Assert.DoesNotContain("selection", Json.Write(p));
+        p.Selection = "priority";
+        p.UseFirst = "";
+        Assert.Equal("priority", p.Selection); // nothing was changed
     }
 
     [Fact]
