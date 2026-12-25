@@ -76,6 +76,44 @@ import Testing
         #expect(mac.saved.policies[0].tunnels == ["Home-here"])
     }
 
+    @Test func whichPoliciesAreOnStaysHere() async throws {
+        let cloud = MemoryCloud(), file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let mac = Device(cloud), phone = Device(cloud, file: file)
+        mac.add("One")
+        _ = await mac.sync.turnOn()
+        _ = await phone.sync.turnOn()
+        #expect(phone.sync.withSwitches && phone.saved.policies[0].enabled)
+        await phone.sync.keepSwitches()
+        let writes = await cloud.written
+        phone.saved.policies[0].enabled = false
+        await phone.sync.sync()
+        #expect(await cloud.written == writes)
+        await mac.sync.sync()
+        #expect(mac.saved.policies[0].enabled && !phone.saved.policies[0].enabled)
+        // Also after a restart, and nothing changes by a look.
+        await phone.sync.onDisk()
+        let again = Device(cloud, file: file)
+        again.saved = phone.saved
+        #expect(!again.sync.withSwitches)
+        #expect(await again.sync.switchesToTake() == [SwitchChange(name: "One", on: true, profile: nil)])
+        #expect(!again.saved.policies[0].enabled && !again.sync.withSwitches)
+        // Without iCloud there is nothing to show, and what was agreed to waits.
+        await cloud.set(failure: .unreachable)
+        #expect(await again.sync.switchesToTake() == nil)
+        await again.sync.takeSwitches()
+        #expect(!again.saved.policies[0].enabled && again.sync.withSwitches)
+        await cloud.set(failure: nil)
+        await again.sync.sync()
+        #expect(again.saved.policies[0].enabled)
+        #expect(await cloud.written == writes)
+        // From here on it goes along.
+        again.saved.policies[0].enabled = false
+        await again.sync.sync()
+        await mac.sync.sync()
+        #expect(!mac.saved.policies[0].enabled)
+    }
+
     @Test func anEmptyDeviceWritesNothing() async {
         let cloud = MemoryCloud()
         let mac = Device(cloud)

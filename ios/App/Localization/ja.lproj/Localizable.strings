@@ -138,7 +138,6 @@
 "Change Answer" = "応答を変更";
 "Change and Pass On…" = "変更して渡す…";
 "Change and Send…" = "変更して送信…";
-"Changed on Two Devices" = "2 台のデバイスで変更";
 "Changes from Here" = "ここからの変更";
 "Changes on the router no longer arrive here." = "ルーターでの変更は、ここに届かなくなります。";
 "Changing Requests and Answers" = "リクエストと応答を変更";
@@ -292,6 +291,8 @@
 "Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a Snakey server by entering the icons it shows. Its keys stay on %lld." = "WireGuard（.conf）または OpenVPN（.ovpn）ファイルを読み込むか、Snakey サーバーに表示されたアイコンを入力してペアリングしてください。鍵は%1$lldに残ります。";
 "Import a tunnel on the %@ first." = "先に%1$@でトンネルを読み込んでください。";
 "Import a tunnel on the %lld first." = "先に%1$lldでトンネルを読み込んでください。";
+"In the profile “%@”" = "プロファイル「%1$@」内";
+"In the profile “%lld”" = "プロファイル「%1$lld」内";
 "Inherit (%@)" = "継承（%1$@）";
 "Inherit (%lld)" = "継承（%1$lld）";
 "Inherited" = "継承";
@@ -325,7 +326,7 @@
 "Keep Snake On" = "Snake をオンのままにする";
 "Keep in iCloud" = "iCloud に残す";
 "Keep of Each Body" = "各本文の保持量";
-"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、拡張機能、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。拡張機能を実行する前に、デバイスごとに確認があります。拡張機能が iCloud に保存した内容も、許可したデバイスの間で同期されます。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
+"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、拡張機能、プロファイルを Mac、iPhone、iPad で同じに保ちます。拡張機能を実行する前に、デバイスごとに確認があります。拡張機能が iCloud に保存した内容も、許可したデバイスの間で同期されます。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
 "Kill Switch" = "キルスイッチ";
 "Kind" = "種類";
@@ -439,6 +440,7 @@
 "On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "iPhone と iPad では、独自の暗号化 DNS を使うブラウザには効きません。";
 "On or Off" = "オンまたはオフ";
 "On the network of a saved router that has no answer of its own here. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "ここで個別に設定していない、保存済みルーターのネットワークで使います。ルーターが決める：通信はそのまま送られ、ルーター自身のルールが経路を決めます。ルーターのポリシーの 1 つ：どのルーターでも、その名前のポリシーを使います。";
+"On this device, iCloud changes these:" = "iCloud の状態に合わせると、このデバイスでは次のように変わります：";
 "One of the Router's Policies" = "ルーターのポリシーの 1 つ";
 "One of the tunnels of %@ that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$@のトンネルのうち、このルーター（の VPN サーバー）につながるもの。「経由」でこのルーターを指定したポリシーは、%2$@が外出先にあるときこのトンネルで通信を送り、そこからはルーター自身のポリシーが経路を決めます。";
 "One of the tunnels of %@ that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$@のトンネルのうち、このルーター（の VPN サーバー）につながるもの。「経由」でこのルーターを指定したポリシーは、%2$lldが外出先にあるときこのトンネルで通信を送り、そこからはルーター自身のポリシーが経路を決めます。";
@@ -674,9 +676,11 @@
 "Switches Snake's VPN off. Nothing is routed or blocked until it is on again." = "Snake の VPN をオフにします。再びオンにするまで、ルーティングもブロックも行われません。";
 "Switches Snake's VPN on, so this device's traffic follows your policies." = "Snake の VPN をオンにして、このデバイスの通信をポリシーに従わせます。";
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "現在実行中のプロファイルでポリシーを切り替えます。ポリシーがオフの間、その通信はトンネルを通らずに直接出ていくことがあります。オンかどうかを返します。";
+"Sync Notes" = "同期のお知らせ";
 "Sync Now" = "今すぐ同期";
 "Sync Policies with iCloud" = "iCloud でポリシーを同期";
 "Sync Tunnels Saved in iCloud" = "iCloud に保存したトンネルを同期";
+"Sync Which Policies Are On" = "ポリシーのオン／オフを同期";
 "Tags" = "タグ";
 "Take It Out" = "取り除く";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "「設定」>「VPN」から Snake を取り除きます。ポリシーとトンネルはアプリに残ります。";
@@ -804,6 +808,8 @@
 "Turn Policy On or Off" = "ポリシーをオン／オフ";
 "Turn Snake On or Off" = "Snake をオンまたはオフにする";
 "Turn Snake Policy On or Off" = "Snake のポリシーをオン／オフ";
+"Turns Off" = "オフになる";
+"Turns On" = "オンになる";
 "Type" = "種類";
 "Undo" = "取り消す";
 "Unencrypted" = "暗号化しない";
@@ -815,6 +821,7 @@
 "Use My Tunnels Below" = "下の「自分のトンネル」を使う";
 "Use New Version" = "新しいバージョンを使う";
 "Use Now" = "今すぐ使う";
+"Use These" = "この状態にする";
 "Use These Rules Here" = "ここでこのルールを使う";
 "Use in a Policy" = "ポリシーで使用";
 "Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change." = "ポリシーでは extension:NAME、ポリシーの MITM タブでは extension:example.com;run:NAME というルールで使います。拡張機能はファイルにアクセスできません。ストレージやネットワークなど、ほかに必要なものはコードが求め、あなたが 1 つずつオンにします。このデバイスでコードを許可した後にだけ動作し、コードを変更するたびに再び許可が必要です。";
@@ -842,6 +849,7 @@
 "When That Router Cannot Be Reached" = "そのルーターに接続できないとき";
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "トンネルが切れたままのとき、そのために通信が直接出ていく、またはブロックされるとき、Snake がひとりでに停止したときに通知します。通知にトンネル、サイト、アドレスの名前は表示されません。";
 "When they change on the router, they change here too." = "ルーターで変更されると、ここでも変更されます。";
+"When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices." = "オフにすると、ポリシーとフォルダのオン／オフはこのデバイスだけのものになります。プロファイル内でも同じです。ほかのデバイスから届いた新しいポリシーはここではオフになり、ここで作ったポリシーはほかのデバイスではオフになります。";
 "Where Your Policies Say" = "ポリシーに従う";
 "Which Requests" = "対象のリクエスト";
 "While Serving" = "サーバー動作中";
@@ -857,6 +865,7 @@
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "これらの代わりに自分のポリシーが使われます。元に戻すと、自分のポリシーとは別に、再びルーターをフォローします。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。そのトンネルがあるデバイスで iCloud に保存するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにして iCloud に保存されているものを取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
+"iCloud could not be asked what this would change, so nothing was changed. Try again later." = "何が変わるかを iCloud に確認できなかったため、何も変更していません。後でもう一度試してください。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS では、アプリが自分を閉じて開き直すことはできません。Snake のルーティングを停止して開始し直し、すべてを読み込み直します。その間、アプリは直接接続します。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS は接続元のアプリを知らせないため、表示されません。";
 "iOS does not trust the certificate yet" = "iOS はまだこの証明書を信頼していません";

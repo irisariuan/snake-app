@@ -138,7 +138,6 @@
 "Change Answer" = "更改应答";
 "Change and Pass On…" = "更改并转交…";
 "Change and Send…" = "更改并发送…";
-"Changed on Two Devices" = "在两台设备上都有更改";
 "Changes from Here" = "从这里更改";
 "Changes on the router no longer arrive here." = "路由器上的更改将不再同步到这里。";
 "Changing Requests and Answers" = "更改请求和响应";
@@ -292,6 +291,8 @@
 "Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a Snakey server by entering the icons it shows. Its keys stay on %lld." = "导入 WireGuard（.conf）或 OpenVPN（.ovpn）文件，或通过输入 Snakey 服务器显示的图标与它配对。它的密钥保留在%1$lld上。";
 "Import a tunnel on the %@ first." = "请先在%1$@中导入隧道。";
 "Import a tunnel on the %lld first." = "请先在%1$lld中导入隧道。";
+"In the profile “%@”" = "在方案“%1$@”中";
+"In the profile “%lld”" = "在方案“%1$lld”中";
 "Inherit (%@)" = "继承（%1$@）";
 "Inherit (%lld)" = "继承（%1$lld）";
 "Inherited" = "继承";
@@ -325,7 +326,7 @@
 "Keep Snake On" = "让 Snake 保持开启";
 "Keep in iCloud" = "保留在 iCloud 中";
 "Keep of Each Body" = "每个正文保留";
-"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "让策略、文件夹、规则列表、扩展和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已打开。每台设备在运行扩展之前都会先询问。扩展存储在 iCloud 中的内容也会同步，仅限你已允许的设备。使用哪个方案由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。";
+"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "让策略、文件夹、规则列表、扩展和方案在你的 Mac、iPhone 和 iPad 上保持一致。每台设备在运行扩展之前都会先询问。扩展存储在 iCloud 中的内容也会同步，仅限你已允许的设备。使用哪个方案由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。";
 "Key Fingerprint" = "密钥指纹";
 "Kill Switch" = "断网保护";
 "Kind" = "类型";
@@ -439,6 +440,7 @@
 "On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "在 iPhone 和 iPad 上，这对使用自带加密 DNS 的浏览器无效。";
 "On or Off" = "开或关";
 "On the network of a saved router that has no answer of its own here. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "用于在此没有单独设置的已保存路由器的网络。由路由器决定：流量原样发出，由该路由器自己的规则进行路由。路由器的某个策略：无论在哪台路由器上，都使用该名称的策略。";
+"On this device, iCloud changes these:" = "使用 iCloud 中的状态后，此设备上会有以下变化：";
 "One of the Router's Policies" = "路由器的某个策略";
 "One of the tunnels of %@ that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$@上终点为此路由器（其 VPN 服务器）的一个隧道。设为经由此路由器的策略会在%2$@外出时通过它发送流量，再由路由器自己的策略进行路由。";
 "One of the tunnels of %@ that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$@上终点为此路由器（其 VPN 服务器）的一个隧道。设为经由此路由器的策略会在%2$lld外出时通过它发送流量，再由路由器自己的策略进行路由。";
@@ -674,9 +676,11 @@
 "Switches Snake's VPN off. Nothing is routed or blocked until it is on again." = "关闭 Snake 的 VPN。再次开启之前，不会路由或拦截任何流量。";
 "Switches Snake's VPN on, so this device's traffic follows your policies." = "开启 Snake 的 VPN，让此设备的流量遵循你的策略。";
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "在当前运行的方案中开关一个策略。策略关闭期间，它的流量可能不经隧道直连。返回该策略是否开启。";
+"Sync Notes" = "同步提示";
 "Sync Now" = "立即同步";
 "Sync Policies with iCloud" = "通过 iCloud 同步策略";
 "Sync Tunnels Saved in iCloud" = "同步保存在 iCloud 中的隧道";
+"Sync Which Policies Are On" = "同步策略的开关状态";
 "Tags" = "标签";
 "Take It Out" = "删除它";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "将 Snake 从“设置”>“VPN”中移除。策略和隧道保留在 App 中。";
@@ -804,6 +808,8 @@
 "Turn Policy On or Off" = "开关策略";
 "Turn Snake On or Off" = "开启或关闭 Snake";
 "Turn Snake Policy On or Off" = "开启或关闭 Snake 策略";
+"Turns Off" = "将关闭";
+"Turns On" = "将打开";
 "Type" = "类型";
 "Undo" = "撤销";
 "Unencrypted" = "不加密";
@@ -815,6 +821,7 @@
 "Use My Tunnels Below" = "使用下面的“我的隧道”";
 "Use New Version" = "使用新版本";
 "Use Now" = "立即使用";
+"Use These" = "使用这些状态";
 "Use These Rules Here" = "在此使用这些规则";
 "Use in a Policy" = "在策略中使用";
 "Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change." = "在策略中用规则 extension:NAME 来使用扩展，或在策略的 MITM 标签页中用 extension:example.com;run:NAME。扩展无法访问文件。它需要的其他内容，例如存储空间或网络，由其代码提出要求，你逐项开启。只有在你于此设备上允许其代码之后，它才会运行；每次更改代码后都需要重新允许。";
@@ -842,6 +849,7 @@
 "When That Router Cannot Be Reached" = "无法连接该路由器时";
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "隧道持续中断、流量因此直连或被阻止，以及 Snake 自行停止时通知。通知中不会出现隧道、网站或地址的名称。";
 "When they change on the router, they change here too." = "它们在路由器上更改时，这里也会随之更改。";
+"When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices." = "关闭后，此设备自行决定打开哪些策略和文件夹，在方案中也是如此。来自其他设备的新策略在这里会处于关闭状态，你在这里新建的策略在其他设备上也会处于关闭状态。";
 "Where Your Policies Say" = "按你的策略";
 "Which Requests" = "哪些请求";
 "While Serving" = "提供服务时";
@@ -857,6 +865,7 @@
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "这些策略分别由你自己的策略代替。恢复后，它会重新跟随路由器，与你自己的策略并存。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请在拥有该隧道的设备上将其保存到 iCloud，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请打开“同步保存在 iCloud 中的隧道”以获取其中已保存到 iCloud 的隧道，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
+"iCloud could not be asked what this would change, so nothing was changed. Try again later." = "无法向 iCloud 查询会有哪些变化，因此未做任何更改。请稍后再试。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS 不允许 App 自行关闭并重新打开。此操作会停止 Snake 的路由并重新启动，然后重新读取所有内容。在此期间，App 会直接连接。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS 不会告知连接来自哪个 App，因此这里不显示。";
 "iOS does not trust the certificate yet" = "iOS 尚未信任此证书";
