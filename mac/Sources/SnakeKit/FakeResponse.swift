@@ -15,6 +15,9 @@ public struct FakeResponse: Codable, Equatable, Sendable {
     /// With a path, as in the line.
     public var site = ""
     @NullAsEmpty public var methods: [String] = []
+    /// What a request must have in its address, as id=1 or only id, and its headers, as X-Test: 1.
+    @NullAsEmpty public var params: [String] = []
+    @NullAsEmpty public var reqHeaders: [String] = []
     /// What a request must contain, in `part` of it (nil: anywhere).
     public var text: String?
     public var part: String?
@@ -33,8 +36,9 @@ public struct FakeResponse: Codable, Equatable, Sendable {
     public var comment: String?
 
     enum CodingKeys: String, CodingKey {
-        case site, methods, text, part, regex, apps, status, type, headers, body, binary, vars, comment
+        case site, methods, params, text, part, regex, apps, status, type, headers, body, binary, vars, comment
         case delayMS = "delay_ms"
+        case reqHeaders = "req_headers"
     }
 
     public init() {}
@@ -86,6 +90,9 @@ public struct FakeDraft: Identifiable, Equatable, Sendable {
     public var fake: FakeResponse
     public var status: String
     public var methods: String
+    /// Conditions, one a line.
+    public var params: String
+    public var reqHeaders: String
     /// "Name: value", one a line.
     public var headers: String
     /// In seconds.
@@ -97,9 +104,15 @@ public struct FakeDraft: Identifiable, Equatable, Sendable {
         self.old = old
         status = String(fake.status)
         methods = fake.methods.joined(separator: ", ")
+        params = fake.params.joined(separator: "\n")
+        reqHeaders = fake.reqHeaders.joined(separator: "\n")
         headers = fake.headers.map { "\($0.name): \($0.value)" }.joined(separator: "\n")
         delay = fake.delayMS.map { ms in ms % 1000 == 0 ? String(ms / 1000) : String(Double(ms) / 1000) } ?? ""
         apps = fake.apps.map(PolicyRules.appLine).joined(separator: "\n")
+    }
+
+    private static func lines(_ text: String) -> [String] {
+        text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
     /// Takes the texts of the form. Returns what is wrong with them.
@@ -109,6 +122,8 @@ public struct FakeDraft: Identifiable, Equatable, Sendable {
         guard let number = Int(status.trimmingCharacters(in: .whitespaces)), number != 0 else { return (f, tr("Enter the status as a number, such as 404.")) }
         f.status = number
         f.methods = methods.split(whereSeparator: { $0 == "," || $0.isWhitespace }).map { $0.uppercased() }
+        f.params = Self.lines(params)
+        f.reqHeaders = Self.lines(reqHeaders)
         if f.text?.isEmpty != false { (f.text, f.part, f.regex) = (nil, nil, nil) }
         if f.part?.isEmpty == true { f.part = nil }
         if f.type?.isEmpty == true { f.type = nil }
