@@ -48,7 +48,7 @@ struct ActivityView: View {
                 let items = items
                 List {
                     if showsTraffic {
-                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable, again: again) { model.alert = $0.sentence }
+                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable, again: again, answers: model.status?.canPauseAnswers ?? true) { model.alert = $0.sentence }
                     }
                     if followsInterception {
                         LeftAloneGroup(state: interception) {

@@ -12,7 +12,9 @@ class DemoInterception {
     @Volatile private var cleared = false
     @Volatile private var seen = false
     @Volatile private var hold = JSONArray()
+    @Volatile private var holdWhat = LiveTraffic.REQUESTS
     @Volatile private var held = "" // the sample request that waits
+    @Volatile private var heldAnswer = "" // and the answer
     @Volatile private var again = false
     @Volatile private var changes = 0
 
@@ -40,7 +42,10 @@ class DemoInterception {
             }
             what == "/hold" -> {
                 hold = body.optJSONArray("sites") ?: JSONArray()
-                if (hold.length() > 0) held = "waiting" else if (held == "waiting") held = "sent"
+                holdWhat = body.optString("what")
+                fun now(was: String, waits: Boolean) = if (waits && hold.length() > 0) "waiting" else if (was == "waiting") "sent" else was
+                held = now(held, holdWhat != LiveTraffic.ANSWERS)
+                heldAnswer = now(heldAnswer, holdWhat != LiveTraffic.REQUESTS)
                 changes++
                 live(path)
             }
@@ -49,6 +54,16 @@ class DemoInterception {
                 held = if (body.optBoolean("stop")) "stopped" else if (body.has("draft")) "changed" else "sent"
                 changes++
                 live(path)
+            }
+            what == "/live/7/answer" -> {
+                if (heldAnswer != "waiting") return ApiResult(400, JSONObject().put("error", "this answer is no longer waiting").toString())
+                if (method == "GET") {
+                    JSONObject("""{"status":200,"headers":["content-type: application/json","x-cache: HIT"],"body":"{\"item\":7,\"price\":20}"}""")
+                } else {
+                    heldAnswer = if (body.optBoolean("stop")) "stopped" else if (body.has("answer")) "changed" else "sent"
+                    changes++
+                    live(path)
+                }
             }
             what == "/send" -> {
                 again = true
@@ -72,9 +87,9 @@ class DemoInterception {
     /** Without the switch only what a rule recorded is there. */
     private fun live(path: String): JSONObject {
         val seq = (if (seen) 5 else 3) + changes
-        val ids = if (!seen) listOf(1, 3) else listOfNotNull(1, 2, 3, 4, 5.takeIf { held.isNotEmpty() }, 6.takeIf { again })
+        val ids = if (!seen) listOf(1, 3) else listOfNotNull(1, 2, 3, 4, 5.takeIf { held.isNotEmpty() }, 6.takeIf { again }, 7.takeIf { heldAnswer.isNotEmpty() })
         val events = if (cleared || path.endsWith("after=$seq")) emptyList() else ids.map { exchange(it, false) }
-        return JSONObject().put("events", JSONArray(events)).put("seq", seq).put("content", content).put("hold", hold)
+        return JSONObject().put("events", JSONArray(events)).put("seq", seq).put("content", content).put("hold", hold).put("hold_what", holdWhat)
     }
 
     // Only the site, status and body. The marks of JSON are among those that values of lines have.
@@ -132,7 +147,7 @@ class DemoInterception {
     }
 
     private fun exchange(id: Int, content: Boolean): JSONObject {
-        val e = JSONObject().put("id", id).put("time", Instant.now().toString()).put("conn", if (id == 3) 2 else 1).put("app", JSONObject().put("id", "com.android.chrome")).put("sent", 0).put("done", id != 4 && (id != 5 || held != "waiting")).put("has_content", this.content)
+        val e = JSONObject().put("id", id).put("time", Instant.now().toString()).put("conn", if (id == 3) 2 else 1).put("app", JSONObject().put("id", "com.android.chrome")).put("sent", 0).put("done", id != 4 && (id != 5 || held != "waiting") && (id != 7 || heldAnswer != "waiting")).put("has_content", this.content)
         fun matched(rule: String, count: Int) = e.put("matches", JSONArray().put(JSONObject().put("rule", rule).put("count", count)))
         when (id) {
             1 -> matched("No ads", 2).put("host", "news.example").put("method", "GET").put("path", "/api/front?page=1&lang=en").put("status", 200).put("received", 95).put("edited", true)
@@ -140,9 +155,10 @@ class DemoInterception {
             4 -> e.put("host", "chat.example").put("method", "GET").put("path", "/live").put("status", 101).put("received", 1108).put("websocket", true).put("msgs_sent", 2).put("msgs_received", 2).put("msgs_blocked", 1)
             5 -> e.put("host", "example.com").put("method", "POST").put("path", "/cart").put("held", held).put("status", if (held == "waiting" || held == "stopped") 0 else 200)
             6 -> e.put("host", "news.example").put("method", "GET").put("path", "/api/front?page=1&lang=en").put("status", 200).put("received", 95).put("again", true)
+            7 -> e.put("host", "example.com").put("method", "GET").put("path", "/offer").put("status", 200).put("received", 21).put("held_answer", heldAnswer).put("blocked", if (heldAnswer == "stopped") "download" else "")
             else -> matched("No tracking", 1).put("host", "example.com").put("method", "POST").put("path", "/track?id=7").put("blocked", "upload")
         }
-        if (content) JSONObject(listOf(NEWS, PICTURE, BLOCKED, TALK, WAITING, NEWS)[id.coerceIn(1, 6) - 1]).let { more -> more.keys().forEach { e.put(it, more.get(it)) } }
+        if (content) JSONObject(listOf(NEWS, PICTURE, BLOCKED, TALK, WAITING, NEWS, OFFER)[id.coerceIn(1, 7) - 1]).let { more -> more.keys().forEach { e.put(it, more.get(it)) } }
         if (id == 1) e.optJSONObject("parsed")?.put("changes", JSONArray(CHANGED))
         return e
     }
@@ -168,6 +184,7 @@ class DemoInterception {
         private const val NEWS = """{"req_headers":["accept: application/json","cookie: session=7f3a; theme=dark"],"resp_headers":["cache-control: private, max-age=60","content-type: application/json"],"resp_whole":{"size":2411724},"resp_body":"{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}","parsed":{"query":[{"name":"page","value":"1"},{"name":"lang","value":"en"}],"req_headers":[{"name":"Accept","value":"application/json"},{"name":"Cookie","value":"session=7f3a; theme=dark","parts":[{"name":"session","value":"7f3a"},{"name":"theme","value":"dark"}]}],"resp_headers":[{"name":"Cache-Control","value":"private, max-age=60","parts":[{"name":"private"},{"name":"max-age","value":"60"}]},{"name":"Content-Type","value":"application/json"}],"resp_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"title\""},{"text":": "},{"kind":"string","text":"\"Hello\""},{"text":",\n  "},{"kind":"key","text":"\"ads\""},{"text":": "},{"kind":"word","text":"false"},{"text":",\n  "},{"kind":"key","text":"\"stories\""},{"text":": [\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"1"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"number","text":"4.5"},{"text":",\n      "},{"kind":"key","text":"\"by\""},{"text":": "},{"kind":"string","text":"\"Ada\"\n    "},{"text":"},\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"2"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"word","text":"null\n    "},{"text":"}\n  ]\n}"}]],"raw":["{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}"]}}}"""
         private const val BLOCKED = """{"req_headers":["content-type: application/json"],"req_body":"{\"page\":\"front\",\"seconds\":42}","parsed":{"query":[{"name":"id","value":"7"}],"req_headers":[{"name":"Content-Type","value":"application/json"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"page\""},{"text":": "},{"kind":"string","text":"\"front\""},{"text":",\n  "},{"kind":"key","text":"\"seconds\""},{"text":": "},{"kind":"number","text":"42\n"},{"text":"}"}]],"raw":["{\"page\":\"front\",\"seconds\":42}"]}}}"""
         private const val WAITING = """{"req_headers":["content-type: application/json"],"req_body":"{\"item\":7,\"count\":1}","parsed":{"req_headers":[{"name":"Content-Type","value":"application/json"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"item\""},{"text":": "},{"kind":"number","text":"7"},{"text":",\n  "},{"kind":"key","text":"\"count\""},{"text":": "},{"kind":"number","text":"1\n"},{"text":"}"}]],"raw":["{\"item\":7,\"count\":1}"]}}}"""
+        private const val OFFER = """{"req_headers":["accept: application/json"],"resp_headers":["content-type: application/json","x-cache: HIT"],"resp_body":"{\"item\":7,\"price\":20}","parsed":{"req_headers":[{"name":"Accept","value":"application/json"}],"resp_headers":[{"name":"Content-Type","value":"application/json"},{"name":"X-Cache","value":"HIT"}],"resp_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"item\""},{"text":": "},{"kind":"number","text":"7"},{"text":",\n  "},{"kind":"key","text":"\"price\""},{"text":": "},{"kind":"number","text":"20\n"},{"text":"}"}]],"raw":["{\"item\":7,\"price\":20}"]}}}"""
         private const val PICTURE = """{"req_headers":["accept: image/*"],"resp_headers":["content-type: image/png"],"parsed":{"req_headers":[{"name":"Accept","value":"image/*"}],"resp_headers":[{"name":"Content-Type","value":"image/png"}],"resp_body":{"kind":"image","format":"PNG","data":"iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAAADFBMVEUAAAAufTKBx4T///+bL6pVAAAAAXRSTlMAQObYZgAAAXtJREFUeNp0lCFy60AMhpXM5IE8HNIbNKS8oMkRAvwHBBX7PuYlnrF/gxzBOY9RsIHV2ZVsx97pgszkm9W32pVk+WPtgMvq/5IAALDa8LoFWG7xDfOWAwAAQLaKGGM2mNZ5qRglk2KUAEvJi8IkrriydImDnLUDd5IszHrwCLI0AADAjYwxE8gn4Key0Z7x3I0rWh2C9eyn3qiqXQlcRtCoal/PIL+r6sAZsJ3Auzl14F1ZIJOjKzo2wZrJsTAFybavAygB8D6Q4SeAOqbVk2yURSafjGl1BspMvlggb5S14UxOtOjCAis5ddHPeNYQQNDFa4RsAhhoKcV8u0o+lJZ0BH0l/7VjO3C84o/s1V/CbvCUfetvZdan7MPTsPSX1adsG7XnNclDtlQrAOKtHyJstasxlktEaFX1aojI0eoOALhWIvJGEuMK4J9VGQCAbxHZzQrgIiKbfFJ4567bMm3cpLWT5k/GIx2gZMSSIUzHNBnkdNSTj8HL+h0AAS9v7U8slUAAAAAASUVORK5CYII=","raw":["00000000  89 50 4e 47 0d 0a 1a 0a  00 00 00 0d 49 48 44 52  |.PNG........IHDR|\n00000010  00 00 00 40 00 00 00 40  02 03 00 00 00 d7 07 99  |...@...@........|\n00000020  4d 00 00 00 0c 50 4c 54  45 00 00 00 2e 7d 32 81  |M....PLTE....}2.|\n00000030  c7 84 ff ff ff 9b 2f aa  55 00 00 00 01 74 52 4e  |....../.U....tRN|\n00000040  53 00 40 e6 d8 66 00 00  01 7b 49 44 41 54 78 da  |S.@..f...{IDATx.|\n00000050  74 94 21 72 eb 40 0c 86  95 cc e4 81 3c 1c d2 1b  |t.!r.@......<...|\n"]}}}"""
 
         const val SAMPLE = """{"on":true}"""

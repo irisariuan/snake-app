@@ -13,14 +13,17 @@ public struct LiveTrafficBar: View {
     private let unable: String?
     /// The helper can pause and export requests.
     private let again: Bool
+    /// It can pause answers too.
+    private let answers: Bool
     private let tell: (String) -> Void
     @State private var saving = false
 
-    public init(state: LiveTrafficState, helper: any HelperAPI, unable: String?, again: Bool, tell: @escaping (String) -> Void) {
+    public init(state: LiveTrafficState, helper: any HelperAPI, unable: String?, again: Bool, answers: Bool, tell: @escaping (String) -> Void) {
         self.state = state
         self.helper = helper
         self.unable = unable
         self.again = again
+        self.answers = answers
         self.tell = tell
     }
 
@@ -40,7 +43,7 @@ public struct LiveTrafficBar: View {
             }
             if unable == nil, state.isOn {
                 if again {
-                    PauseControl(state: state, helper: helper, tell: tell)
+                    PauseControl(state: state, helper: helper, answers: answers, tell: tell)
                 } else {
                     Text(RequestActions.older).font(.caption).foregroundStyle(.secondary)
                 }

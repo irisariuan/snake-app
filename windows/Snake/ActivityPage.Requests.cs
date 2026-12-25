@@ -158,11 +158,12 @@ public sealed partial class ActivityPage
     /// request open.
     protected override async void Open(string[] what)
     {
-        if (!Model.Demo || what[0] is not ("live" or "request" or "picture" or "messages" or "paused" or "rule")) return;
+        if (!Model.Demo || what[0] is not ("live" or "request" or "picture" or "messages" or "paused" or "answer" or "rule")) return;
         await KeepContent(true);
-        if (what[0] == "paused") await Hold(["example.com"]);
+        if (what[0] == "paused") await Hold(["example.com"], LiveTraffic.Requests);
+        if (what[0] == "answer") await Hold(["example.com"], LiveTraffic.Both);
         await ReadTraffic();
-        if (what[0] != "live") GoTo(what[0] switch { "request" => "request|1", "picture" => "request|2", "messages" => "request|4", "rule" => "request|1", _ => "request|5" });
+        if (what[0] != "live") GoTo(what[0] switch { "request" => "request|1", "picture" => "request|2", "messages" => "request|4", "answer" => "request|7", "rule" => "request|1", _ => "request|5" });
         if (what[0] == "rule") _ = NewRuleDialog.Ask(Root, Model, live.Events.Find(e => e.Id == 1)!, 1, _ => { });
     }
 

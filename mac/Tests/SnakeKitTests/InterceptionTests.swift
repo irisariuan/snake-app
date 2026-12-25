@@ -197,11 +197,41 @@ import Testing
         #expect(try await demo.clearLive().events.isEmpty)
     }
 
+    @Test @MainActor func pausedAnswers() async throws {
+        let demo = DemoHelper(), s = LiveTrafficState()
+        _ = await s.keepContent(true, demo)
+        #expect(await s.hold(["example.com"], .answers, demo) == nil && s.holdingWhat == .answers)
+        #expect(s.waitingText("a") == "Answers of a are paused.")
+        await s.read(demo)
+        let e = try #require(s.live.events.last)
+        #expect(e.id == 7 && e.isWaiting && e.answerWaits && e.outcome == "Paused" && s.waitingText("a") == "1 answer waits for you.")
+        var a = try await demo.answerDraft(7)
+        #expect(a.status == 200 && !a.isBodyFixed && a.body.contains("price"))
+        a.status = 99
+        await #expect(throws: (any Error).self) { try await demo.passOn(7, HeldReply(answer: a)) }
+        a.status = 404
+        _ = try await demo.passOn(7, HeldReply(answer: a))
+        await s.read(demo)
+        #expect(s.waiting == 0 && s.live.events.last?.detail.contains("changed by you") == true)
+        // Both: a request and an answer.
+        _ = await s.hold(["example.com"], .both, demo)
+        await s.read(demo)
+        #expect(s.waitingText("a") == "2 requests and answers wait for you.")
+        _ = try await demo.passOn(7, HeldReply(stop: true))
+        await s.read(demo)
+        let stopped = try #require(s.live.events.first { $0.id == 7 })
+        #expect(stopped.outcome == "Stopped" && stopped.missing.contains("You stopped this answer, so the app did not get it.") && s.waiting == 1)
+        await #expect(throws: (any Error).self) { try await demo.answerDraft(7) }
+        // Of an older helper, and what is sent.
+        #expect(try JSONDecoder().decode(LiveTraffic.self, from: Data(#"{"events":[],"seq":1,"content":true,"hold":["a"]}"#.utf8)).holdWhat == nil)
+        #expect(String(decoding: try JSONEncoder().encode(HeldReply()), as: UTF8.self) == "{}")
+    }
+
     @Test @MainActor func pausedRequests() async throws {
         let demo = DemoHelper(), s = LiveTrafficState()
         #expect(LiveTrafficState.sites(" a.example, *.b.example;\n c.example ") == ["a.example", "*.b.example", "c.example"])
         _ = await s.keepContent(true, demo)
-        #expect(await s.hold(["example.com"], demo) == nil && s.holding == ["example.com"])
+        #expect(await s.hold(["example.com"], .requests, demo) == nil && s.holding == ["example.com"])
         await s.read(demo)
         let e = try #require(s.live.events.last)
         #expect(e.isWaiting && e.outcome == "Paused" && s.waiting == 1)
@@ -227,14 +257,14 @@ import Testing
         #expect(String(decoding: whole, as: UTF8.self) == #"{"log":{"entries":[{"a":1},{"a":2},{"a":3}],"version":"1.2"}}"#)
         // Only the pause changed, elsewhere: it shows.
         let other = LiveTrafficState()
-        _ = await other.hold([], demo)
+        _ = await other.hold([], .requests, demo)
         await s.read(demo)
         #expect(s.holding.isEmpty)
-        _ = await s.hold(["example.com"], demo)
+        _ = await s.hold(["example.com"], .requests, demo)
         // Refused: the choice is undone.
-        #expect(await s.hold([], Older()) != nil && s.holding == ["example.com"])
-        #expect(await s.hold([], demo) == nil && s.holding.isEmpty)
-        _ = await s.hold(["*"], demo)
+        #expect(await s.hold([], .requests, Older()) != nil && s.holding == ["example.com"])
+        #expect(await s.hold([], .requests, demo) == nil && s.holding.isEmpty)
+        _ = await s.hold(["*"], .requests, demo)
         _ = await s.keepContent(false, demo)
         #expect(s.holding.isEmpty)
     }

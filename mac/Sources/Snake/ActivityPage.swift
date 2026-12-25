@@ -83,7 +83,7 @@ struct ActivityPage: View {
                 // detail line), while a list row grows to fit.
                 List(selection: $selected) {
                     if showsTraffic {
-                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable, again: again) { model.tell($0) }
+                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable, again: again, answers: model.status?.canPauseAnswers ?? true) { model.tell($0) }
                             .selectionDisabled()
                     }
                     if followsInterception {

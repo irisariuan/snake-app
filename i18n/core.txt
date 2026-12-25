@@ -953,6 +953,12 @@ the messages of a WebSocket, if they are text
 HTTPS interception: "{0}": {1}
 HTTPS interception: {0}
 this request is no longer waiting
+this answer is no longer waiting
+the body of this answer goes as it is and cannot be changed
+the status has to be a number from 200 to 599
+the answer to a HEAD request has no body
+an answer with the status {0} has no body: leave the body empty
+only requests, answers or both can be paused
 switch Live Traffic on first
 a paused request can only go to the site it was made for
 the body of this request goes as it is and cannot be changed
