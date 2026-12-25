@@ -476,6 +476,7 @@ public struct FollowedOptions: View {
             Toggle("Kill Switch", isOn: Binding(get: { policy.killSwitch == true }, set: { policy.killSwitch = $0 }))
                 .disabled(killForced != false)
             TunnelChoice(policy: $policy, status: host.status)
+                .disabled(!(host.status?.knows("selection") ?? true))
             Picker("Must Come Out In", selection: Binding(get: { policy.country ?? "" }, set: { policy.country = $0.isEmpty ? nil : $0 })) {
                 Text("Any Country").tag("")
                 ForEach(Country.all(keeping: policy.country), id: \.code) { Text($0.name).tag($0.code) }
@@ -483,7 +484,9 @@ public struct FollowedOptions: View {
         } header: {
             Text("Tunnels")
         } footer: {
-            Text("Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device.")
+            Text([TunnelChoice.note(policy, status: host.status, listed: false),
+                  tr("Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device.")]
+                .filter { !$0.isEmpty }.joined(separator: "\n"))
         }
         .task {
             guard let info = try? await host.helper.following() else { return }

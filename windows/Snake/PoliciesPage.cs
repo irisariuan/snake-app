@@ -439,7 +439,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var tunnelsTitle = Ui.Heading("");
         void ShowFirst()
         {
-            tunnelsTitle.Text = first.SelectedIndex > 0 ? Tr.T("Tunnels") : Tr.T("Tunnels, in priority order");
+            tunnelsTitle.Text = first.SelectedIndex != 0 ? Tr.T("Tunnels") : Tr.T("Tunnels, in priority order");
             firstNote.Text = Editors.UseFirstNote(Model.Status, readFirst());
         }
         first.SelectionChanged += (_, _) => ShowFirst();
@@ -722,13 +722,21 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var kill = new CheckBox { Content = Tr.T("Kill switch"), IsChecked = p.KillSwitch == true, IsEnabled = false };
         var (first, readFirst) = Editors.UseFirst(Model.Status, p);
         first.IsEnabled = Model.Status?.Knows("selection") ?? true;
+        var firstNote = Ui.Note("");
+        void ShowFirst()
+        {
+            firstNote.Text = first.IsEnabled ? Editors.UseFirstNote(Model.Status, readFirst(), listed: false) : Tr.T("The Snake that runs the policies is older and would not keep this. Update it first.");
+            firstNote.Visibility = firstNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        first.SelectionChanged += (_, _) => ShowFirst();
+        ShowFirst();
         var countries = Countries.All(p.Country);
         var country = new ComboBox { Header = Tr.T("Must come out in"), HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = Model.Status?.Knows("country") ?? true };
         country.Items.Add(Tr.T("Any country"));
         foreach (var (_, called) in countries) country.Items.Add(called);
         country.SelectedIndex = countries.FindIndex(x => x.Code == p.Country) + 1;
         var (leak, readLeak) = Editors.FollowedLeak(c, Model.Status, p.Leak);
-        var options = Ui.Stack(12, Ui.Heading(Tr.T("Tunnels")), kill, Ui.Note(Tr.T("When none of the tunnels works, block these connections instead of letting them out directly.")), first, country,
+        var options = Ui.Stack(12, Ui.Heading(Tr.T("Tunnels")), kill, Ui.Note(Tr.T("When none of the tunnels works, block these connections instead of letting them out directly.")), first, firstNote, country,
             Ui.Note(Tr.T("Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device.")),
             Ui.Heading(Tr.T("Leak protection")), leak);
         UIElement optionsTab = may ? options : Editors.Off(options);

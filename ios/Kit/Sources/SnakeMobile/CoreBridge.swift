@@ -75,7 +75,8 @@ public final class TunnelCore: @unchecked Sendable {
     public func setOnline(_ online: Bool) { core.setOnline(online) }
 
     /// Whether data costs on this network: nothing large is downloaded there
-    /// to compare tunnels. Until it is told, the core takes it that it does.
+    /// to compare tunnels. True before setNetwork, false after it. Until it is
+    /// told, the core takes it that it does.
     public func setMetered(_ metered: Bool) { core.setMetered(metered) }
 
     public func woke() { core.woke() }

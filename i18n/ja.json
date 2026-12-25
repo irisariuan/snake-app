@@ -511,7 +511,7 @@
   "These rules count only for connections that this policy takes. A site in its other rules is not opened by itself.": "これらのルールは、このポリシーが扱う接続にだけ適用されます。ほかのルールにあるサイトが自動的に開かれることはありません。",
   "These wait for your yes in that tab: {0}.": "次のポリシーのルールは、そのタブで許可するまで使われません: {0}。",
   "This policy names no traffic, so these rules count for the connections that no other policy takes.": "このポリシーは対象の通信を指定していないため、これらのルールはほかのどのポリシーも扱わない接続に適用されます。",
-  "To choose by download speed, update the Snake that runs the policies.": "ダウンロードの速さで選ぶには、ポリシーを実行している Snake を更新してください。",
+  "To choose by download speed, update the Snake that runs the policies.": "ダウンロードの速さで選ぶには、ポリシーを実行している Snake をアップデートしてください。",
   "Upgrade Connections to ECH": "接続を ECH にアップグレード",
   "Upgrade connections to ECH": "接続を ECH にアップグレード",
   "Use These Rules Here": "ここでこのルールを使う",

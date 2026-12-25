@@ -799,7 +799,6 @@
 "When they change on the router, they change here too." = "라우터에서 변경되면 여기에서도 변경됩니다.";
 "Where Your Policies Say" = "정책에 따라";
 "Which Requests" = "대상 요청";
-"Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device." = "사용할 터널은 라우터에서 선택합니다. 그중 하나라도 이 기기에 없으면 여기에서는 킬 스위치가 항상 켜져 있습니다.";
 "While Serving" = "서비스 제공 중";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake가 켜져 있는 동안에는 재시동, 네트워크 변경 또는 오류 후에 iOS가 자동으로 다시 시작합니다. 개요 탭에서 Snake를 끄면 여전히 꺼집니다.";
 "Who Is Responsible" = "담당 서버";

@@ -843,7 +843,6 @@
 "When they change on the router, they change here too." = "它們在路由器上更改時，這裡也會隨之更改。";
 "Where Your Policies Say" = "依你的策略";
 "Which Requests" = "哪些請求";
-"Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device." = "它使用哪些通道在路由器上選擇。只要其中有一條不在此裝置上，這裡的斷網保護就始終開啟。";
 "While Serving" = "提供服務時";
 "Who Is Responsible" = "由誰負責";
 "WireGuard Server" = "WireGuard 伺服器";

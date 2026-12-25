@@ -1052,7 +1052,7 @@
 "Through {0} (gone)": "{0} 경유(없어짐)",
 "Through “{0}”": "“{0}” 통과",
 "Time": "시간",
-"To choose by download speed, update the Snake that runs the policies.": "다운로드 속도로 선택하려면 정책을 실행하는 Snake를 업데이트하세요.",
+"To choose by download speed, update the Snake that runs the policies.": "다운로드 속도로 선택하려면 정책을 실행하는 Snake를 업데이트하십시오.",
 "To choose what one device does, add its name to a policy's apps, such as “device:{0}”.": "기기 하나의 동작을 선택하려면 “device:{0}”처럼 해당 이름을 정책의 앱에 추가하십시오.",
 "To connect from outside your home, forward these ports to {0} on your router: {1}.": "집 밖에서 연결하려면 라우터에서 다음 포트를 {0}(으)로 포워딩하십시오: {1}.",
 "To connect from outside your home, forward these ports to {0} on your router: {1}. Krait works without that.": "집 밖에서 연결하려면 라우터에서 다음 포트를 {0}(으)로 포워딩하십시오: {1}. Krait는 포워딩 없이도 작동합니다.",

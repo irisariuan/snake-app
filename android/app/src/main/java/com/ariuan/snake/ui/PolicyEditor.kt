@@ -695,7 +695,7 @@ private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) ->
         }
         val knowsSelection = knows(model, "selection")
         UseFirst(model, p, knowsSelection, set)
-        Note(if (knowsSelection) useFirstNote(model, p) else olderText())
+        (if (knowsSelection) useFirstNote(model, p) else olderText()).let { if (it.isNotEmpty()) Note(it) }
         CountryPart(model, p, set)
         TriState(
             tr("Kill switch"),
@@ -859,14 +859,17 @@ private fun UseFirst(model: AppModel, p: Policy, enabled: Boolean, set: (Policy)
     ) { if (it != now) set(p.copy(selection = it)) }
 }
 
-private fun useFirstNote(model: AppModel, p: Policy): String {
+/** What the choice means. listed: its tunnels are shown above, in their order. */
+private fun useFirstNote(model: AppModel, p: Policy, listed: Boolean = true): String {
     val text = when {
-        p.ordered -> tr("The tunnels are tried in the order above.")
+        p.ordered -> if (!listed) "" else tr("The tunnels are tried in the order above.")
         p.selection == "speed" -> tr("The tunnel with the fastest downloads is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake downloads about 5 MB from speed.cloudflare.com through each, about once an hour while you use them and after a change of network. Phones do not do this on mobile data, but computers also do it on a phone’s hotspot. Until the speeds are known, the tunnel that answers fastest is used.")
         p.selection == "balanced" -> tr("The tunnel that is best at both, a fast answer and fast downloads, is tried first, then the others from the top. It changes only for one that is clearly better, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake downloads about 5 MB from speed.cloudflare.com through each, about once an hour while you use them and after a change of network. Phones do not do this on mobile data, but computers also do it on a phone’s hotspot. Until the speeds are known, the tunnel that answers fastest is used.")
-        else -> tr("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
+        p.selection == "latency" -> tr("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
+        else -> "" // a word of a newer app
     }
-    return if (knows(model, "selection_speed")) text else text + "\n" + tr("To choose by download speed, update the Snake that runs the policies.")
+    val older = if (knows(model, "selection_speed")) "" else tr("To choose by download speed, update the Snake that runs the policies.")
+    return listOf(text, older).filter { it.isNotEmpty() }.joinToString("\n")
 }
 
 /** The options of a followed policy that other policies have beside their tunnels. */
@@ -876,7 +879,9 @@ private fun FollowedOptions(model: AppModel, p: Policy, killForced: Boolean, set
     SwitchRow(tr("Kill switch"), tr("When none of the tunnels works, block these connections instead of letting them out directly."), p.killSwitch == true, enabled = !killForced) {
         set(p.copy(killSwitch = it))
     }
-    UseFirst(model, p, true, set)
+    val knowsSelection = knows(model, "selection")
+    UseFirst(model, p, knowsSelection, set)
+    (if (knowsSelection) useFirstNote(model, p, listed = false) else olderText()).let { if (it.isNotEmpty()) Note(it) }
     CountryPart(model, p, set)
     Note(tr("Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device."))
 }

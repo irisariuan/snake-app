@@ -709,6 +709,7 @@
 "What you change here is saved on the router, for every device that uses this policy. Its switches are only yours.": "你在这里所做的更改会保存到路由器，对使用此策略的所有设备生效。它的开关只属于你。",
 "When last seen, this router offered {0} to devices. ": "上次连接时，此路由器向设备提供了{0}。",
 "Which apps and sites go through which tunnel": "哪些 App 和网站走哪个隧道",
+"Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device.": "它使用哪些隧道在路由器上选择。只要其中有一条不在此设备上，这里的断网保护就始终开启。",
 "With My Router, Away from Home": "与我的路由器协作，不在家",
 "With My Router, Not Chosen Yet": "与我的路由器协作，尚未选择路由器",
 "With My Router, at Home": "与我的路由器协作，在家",

@@ -71,12 +71,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private func pathChanged(_ path: Network.NWPath) {
         // A report already queued when the monitor was cancelled.
         guard !stopped else { return }
-        // First, so that nothing large is downloaded on a network that costs.
+        // Nothing large is downloaded on a network that costs: that is told
+        // before the core moves to it, and that it does not only afterwards.
         // Expensive is "such as Cellular or a Personal Hotspot", constrained
         // "an interface in Low Data Mode".
         // https://developer.apple.com/documentation/network/nwpath/isexpensive
         // https://developer.apple.com/documentation/network/nwpath/isconstrained
-        core?.setMetered(path.isExpensive || path.isConstrained)
+        let metered = path.isExpensive || path.isConstrained
+        if metered { core?.setMetered(true) }
         // The tunnel's own interface is of type "other".
         let physical = path.availableInterfaces.first {
             $0.type == .wifi || $0.type == .cellular || $0.type == .wiredEthernet
@@ -90,6 +92,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             let none = path.status == .unsatisfied
             log.notice("network: \(none ? "none" : "no Wi-Fi, mobile or wired interface", privacy: .public)")
             tell(online: !none)
+            if !none { core?.setMetered(metered) }
             return
         }
         let before = real
@@ -109,6 +112,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         }
         // After the interface: the tunnels connect over the right one.
         tell(online: true)
+        core?.setMetered(metered)
         begin()
     }
 

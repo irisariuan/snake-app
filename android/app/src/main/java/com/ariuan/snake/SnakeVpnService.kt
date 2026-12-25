@@ -79,8 +79,16 @@ class SnakeVpnService : VpnService() {
     /** Another real network became the best one; the core has not been told yet. Callback thread only. */
     private var moved = false
 
-    /** What the core was told about the cost of data. Callback thread only. */
+    /** Whether data costs on [network], and what the core was told. Callback thread only. */
+    private var metered = true
     private var toldMetered: Boolean? = null
+
+    private fun tellMetered() {
+        if (metered == toldMetered) return
+        toldMetered = metered
+        val now = metered
+        tell?.post { Snake.core(this).setMetered(now) }
+    }
 
     private val names = AppNames(::nameOf)
 
@@ -120,17 +128,17 @@ class SnakeVpnService : VpnService() {
         }
 
         // Between onAvailable and onLinkPropertiesChanged, and whenever it
-        // changes: nothing large is downloaded where data costs. Android
+        // changes: nothing large is downloaded where data costs. The core
+        // hears that before it moves to the network, and that data is free
+        // only afterwards. Android
         // docs: "to query whether a network costs money to the user, do not
         // look at the transport, but instead look at the absence or presence
         // of NET_CAPABILITY_NOT_METERED".
         // https://developer.android.com/reference/android/net/NetworkCapabilities
         override fun onCapabilitiesChanged(n: Network, c: NetworkCapabilities) {
             synchronized(networksLock) { if (n != network) return }
-            val metered = !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-            if (metered == toldMetered) return
-            toldMetered = metered
-            tell?.post { Snake.core(this@SnakeVpnService).setMetered(metered) }
+            metered = !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            if (metered || !moved) tellMetered()
         }
 
         // Always follows onAvailable. The core is told of another
@@ -143,6 +151,7 @@ class SnakeVpnService : VpnService() {
             if (moved) {
                 moved = false
                 tell?.post { report.moved() }
+                tellMetered()
             }
         }
 

@@ -799,7 +799,6 @@
 "When they change on the router, they change here too." = "它们在路由器上更改时，这里也会随之更改。";
 "Where Your Policies Say" = "按你的策略";
 "Which Requests" = "哪些请求";
-"Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device." = "它使用哪些隧道在路由器上选择。只要其中有一条不在此设备上，这里的断网保护就始终开启。";
 "While Serving" = "提供服务时";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake 开启时，如果设备重新启动、网络变化或出现故障，iOS 会自动重新启动它。仍可在“概览”标签页中关闭 Snake。";
 "Who Is Responsible" = "由谁负责";

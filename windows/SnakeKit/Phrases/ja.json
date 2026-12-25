@@ -1154,7 +1154,7 @@
 "Tick at least one policy.": "ポリシーを 1 つ以上チェックしてください。",
 "Tick at least one tunnel.": "トンネルを 1 つ以上チェックしてください。",
 "Time": "時刻",
-"To choose by download speed, update the Snake that runs the policies.": "ダウンロードの速さで選ぶには、ポリシーを実行している Snake を更新してください。",
+"To choose by download speed, update the Snake that runs the policies.": "ダウンロードの速さで選ぶには、ポリシーを実行している Snake をアップデートしてください。",
 "To choose what one device does, add its name to a policy's apps, such as “device:{0}”.": "1 台のデバイスの動作を決めるには、「device:{0}」のように、その名前をポリシーのアプリに追加します。",
 "To connect from outside your home, forward these ports to {0} on your router: {1}.": "自宅の外から接続するには、ルーターでこれらのポートを{0}に転送してください：{1}。",
 "To connect from outside your home, forward these ports to {0} on your router: {1}. Krait works without that.": "自宅の外から接続するには、ルーターでこれらのポートを{0}に転送してください：{1}。Krait はその必要がありません。",

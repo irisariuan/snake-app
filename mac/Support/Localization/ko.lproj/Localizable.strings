@@ -843,7 +843,6 @@
 "When they change on the router, they change here too." = "라우터에서 변경되면 여기에서도 변경됩니다.";
 "Where Your Policies Say" = "정책에 따라";
 "Which Requests" = "대상 요청";
-"Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device." = "사용할 터널은 라우터에서 선택합니다. 그중 하나라도 이 기기에 없으면 여기에서는 킬 스위치가 항상 켜져 있습니다.";
 "While Serving" = "서비스 제공 중";
 "Who Is Responsible" = "담당 서버";
 "WireGuard Server" = "WireGuard 서버";

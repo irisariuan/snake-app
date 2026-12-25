@@ -511,7 +511,7 @@
   "These rules count only for connections that this policy takes. A site in its other rules is not opened by itself.": "이 규칙은 이 정책이 처리하는 연결에만 적용됩니다. 다른 규칙에 있는 사이트가 자동으로 열리지는 않습니다.",
   "These wait for your yes in that tab: {0}.": "다음 정책의 규칙은 해당 탭에서 허용해야 사용됩니다: {0}.",
   "This policy names no traffic, so these rules count for the connections that no other policy takes.": "이 정책은 트래픽을 지정하지 않으므로 이 규칙은 다른 어떤 정책도 처리하지 않는 연결에 적용됩니다.",
-  "To choose by download speed, update the Snake that runs the policies.": "다운로드 속도로 선택하려면 정책을 실행하는 Snake를 업데이트하세요.",
+  "To choose by download speed, update the Snake that runs the policies.": "다운로드 속도로 선택하려면 정책을 실행하는 Snake를 업데이트하십시오.",
   "Upgrade Connections to ECH": "연결을 ECH로 업그레이드",
   "Upgrade connections to ECH": "연결을 ECH로 업그레이드",
   "Use These Rules Here": "여기서 이 규칙 사용",

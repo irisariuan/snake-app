@@ -72,17 +72,19 @@ public static class Editors
         return (view, () => view.SelectedIndex >= 0 ? words[view.SelectedIndex].word : p.UseFirst);
     }
 
-    /// What that choice means.
-    public static string UseFirstNote(HelperStatus? status, string word)
+    /// What that choice means. listed: the tunnels are shown in their order.
+    public static string UseFirstNote(HelperStatus? status, string word, bool listed = true)
     {
         var text = word switch
         {
-            "" => Tr.T("The tunnels are tried in the order above."),
+            "" => listed ? Tr.T("The tunnels are tried in the order above.") : "",
             "speed" => Tr.T("The tunnel with the fastest downloads is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake downloads about 5 MB from speed.cloudflare.com through each, about once an hour while you use them and after a change of network. Phones do not do this on mobile data, but computers also do it on a phone’s hotspot. Until the speeds are known, the tunnel that answers fastest is used."),
             "balanced" => Tr.T("The tunnel that is best at both, a fast answer and fast downloads, is tried first, then the others from the top. It changes only for one that is clearly better, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake downloads about 5 MB from speed.cloudflare.com through each, about once an hour while you use them and after a change of network. Phones do not do this on mobile data, but computers also do it on a phone’s hotspot. Until the speeds are known, the tunnel that answers fastest is used."),
-            _ => Tr.T("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them."),
+            "latency" => Tr.T("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them."),
+            _ => "", // a word of a newer app
         };
-        return status?.Knows("selection_speed") ?? true ? text : text + "\n" + Tr.T("To choose by download speed, update the Snake that runs the policies.");
+        var older = status?.Knows("selection_speed") ?? true ? "" : Tr.T("To choose by download speed, update the Snake that runs the policies.");
+        return string.Join("\n", new[] { text, older }.Where(x => x.Length > 0));
     }
 
     /// The tunnels in priority order: ticked ones are used, the first
@@ -94,7 +96,7 @@ public static class Editors
         order.AddRange(config.Tunnels.Select(t => t.Id).Where(id => !picked.Contains(id)));
         var view = new StackPanel { Spacing = 4 };
         // Any but the first choice of first: the best goes first, not number 1.
-        bool Measured() => first?.SelectedIndex > 0;
+        bool Measured() => first is not null && first.SelectedIndex != 0;
         void Draw()
         {
             view.Children.Clear();
