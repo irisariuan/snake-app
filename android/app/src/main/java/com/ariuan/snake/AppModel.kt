@@ -534,6 +534,8 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** A refusal that no page can show any more. */
     fun followRefused(why: String) = tellLater(Problem(tr("Could not change what is followed"), why))
 
+    fun storageKept(extension: String, why: String) = tellLater(Problem(tr("Could not empty the storage of \u201c{0}\u201d", extension), why))
+
     fun extensionRefused(name: String, why: String) = tellLater(Problem(tr("Could not allow the extension \u201c{0}\u201d", name), why))
 
     /** Makes a followed policy the person's own, instead of the router's or (keep) beside it. */

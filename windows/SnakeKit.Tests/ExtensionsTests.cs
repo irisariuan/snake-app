@@ -114,4 +114,35 @@ public class ExtensionsTests
         Assert.All(await demo.AllowExtensionAsync("clean-up", shown.Code), x => Assert.True(x.Allowed));
         Assert.False((await demo.ShownCodeAsync("clean-up")).Changed);
     }
+
+    [Fact]
+    public async Task SwitchesWhatItAsksFor()
+    {
+        var demo = new DemoHelper();
+        var list = await demo.ExtensionsAsync();
+        Assert.Equal([false, false, true], list.Select(x => x.HasStorage && x.HasSwitches));
+        var shown = await demo.ShownCodeAsync("block-list");
+        Assert.True(shown.HasSwitches && shown.Wishes.Count(w => !w.HasSwitch) == 1);
+        Assert.EndsWith("named above:", shown.Warning);
+        list = await demo.AllowExtensionAsync("block-list", shown.Code, new(["storage"], shown.Knows));
+        Assert.Equal(["storage"], list[2].Wishes.Where(w => w.Open == true).Select(w => w.Door));
+
+        var all = await demo.ExtensionStorageAsync("block-list");
+        Assert.Equal(["Its own storage", "Shared storage \u201cseen\u201d"], all.Select(s => s.Title));
+        Assert.Equal(["2 values \u00b7 3 KB", "1 value \u00b7 1 KB"], all.Select(s => s.Detail));
+        var now = await demo.EmptyExtensionStorageAsync("block-list", "own");
+        Assert.Equal(["Nothing in it", "1 value \u00b7 1 KB"], now.Select(s => s.Detail));
+    }
+
+    [Fact]
+    public void ReadsWhatTheHelperSays()
+    {
+        var i = Json.Read<List<ExtensionInfo>>("""[{"name":"a","closed":true,"wishes":[{"door":"network a.example","kind":"network","sites":"a.example","text":"x"}]},{"name":"b","wishes":null}]""");
+        Assert.True(i[0].Closed == true && i[0].HasSwitches && !i[0].HasStorage && i[1].Wishes.Count == 0);
+        var c = Json.Read<ShownCode>("""{"code":"","lines":[],"wishes":[{"door":"to b","kind":"to","text":"x"}],"knows":[{"what":"contents","from":"a"}],"say":["x"],"pages":true}""");
+        Assert.Equal([new("contents", "a")], c.Knows);
+        Assert.Contains("whose pages it changes", c.Warning);
+        // As the helper reads it.
+        Assert.Equal("""{"what":"contents","from":"a"}""", Json.Write(c.Knows[0]));
+    }
 }

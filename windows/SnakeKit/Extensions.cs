@@ -104,6 +104,67 @@ public sealed class ExtensionInfo
     [JsonPropertyName("before")] public string? Before { get; set; }
     /// Why its last answer is missing.
     [JsonPropertyName("problem")] public string? Problem { get; set; }
+    /// What it asks for beyond its answers.
+    [JsonPropertyName("wishes")] public List<ExtensionWish> Wishes { get; set => field = value ?? []; } = [];
+    /// It could know more than the person was told: it reaches no site and
+    /// changes no page until it is allowed again.
+    [JsonPropertyName("closed")] public bool? Closed { get; set; }
+
+    [JsonIgnore] public bool HasSwitches => Wishes.Any(w => w.HasSwitch);
+    [JsonIgnore] public bool HasStorage => Wishes.Any(w => w.Kind is "storage" or "shared");
+}
+
+/// Something that the code asks for at its top, with a switch of its own.
+public sealed class ExtensionWish
+{
+    /// What the switch is called for the helper.
+    [JsonPropertyName("door")] public string Door { get; set; } = "";
+    [JsonPropertyName("kind")] public string Kind { get; set; } = "";
+    /// In the helper's words.
+    [JsonPropertyName("text")] public string Text { get; set; } = "";
+    [JsonPropertyName("open")] public bool? Open { get; set; }
+
+    /// Not a site that the network leaves out: that counts in any case.
+    [JsonIgnore] public bool HasSwitch => Kind != "except";
+    [JsonIgnore] public string Shown => Tr.Said(Text).ControlsShown();
+}
+
+/// Something that an extension can know. The app hands it back as it came.
+public sealed record ExtensionMark([property: JsonPropertyName("what")] string What, [property: JsonPropertyName("from")] string From);
+
+/// What the person allows beside the code: the doors that are open (all
+/// others are closed), and what they were told that it could know.
+public sealed record ExtensionGrant(List<string> Open, List<ExtensionMark> Told);
+
+/// What is stored under one name, for the person to look at.
+public sealed class ExtensionStorage
+{
+    public sealed class Entry
+    {
+        [JsonPropertyName("name")] public string Name { get; set; } = "";
+        [JsonPropertyName("value")] public string Value { get; set; } = "";
+        [JsonPropertyName("cut")] public bool? Cut { get; set; }
+
+        [JsonIgnore] public string Shown => Name.ControlsShown() + "\n" + Value.ControlsShown() + (Cut == true ? "\u2026" : "");
+    }
+
+    [JsonPropertyName("area")] public string Area { get; set; } = "";
+    /// Of a shared one.
+    [JsonPropertyName("name")] public string? Name { get; set; }
+    [JsonPropertyName("size")] public int Size { get; set; }
+    [JsonPropertyName("count")] public int Count { get; set; }
+    /// The first ones, long ones cut.
+    [JsonPropertyName("values")] public List<Entry> Values { get; set => field = value ?? []; } = [];
+    /// What may be in it of what extensions were told, in the helper's words.
+    [JsonPropertyName("holds")] public List<string> Holds { get; set => field = value ?? []; } = [];
+
+    public ExtensionStorage Emptied() => new() { Area = Area, Name = Name };
+
+    [JsonIgnore] public string Title => string.IsNullOrEmpty(Name) ? Tr.T("Its own storage") : Tr.F($"Shared storage \u201c{Name.ControlsShown()}\u201d");
+
+    [JsonIgnore]
+    public string Detail => Count == 0 ? Tr.T("Nothing in it")
+        : (Count == 1 ? Tr.T("1 value") : Tr.F($"{Count} values")) + $" \u00b7 {(Size + 1023) / 1024} KB";
 }
 
 /// A line of code or of a message, with what changed. The helper worded it
@@ -121,6 +182,21 @@ public sealed class ShownCode
 {
     [JsonPropertyName("code")] public string Code { get; set; } = "";
     [JsonPropertyName("lines")] public List<ShownLine> Lines { get; set => field = value ?? []; } = [];
+    [JsonPropertyName("wishes")] public List<ExtensionWish> Wishes { get; set => field = value ?? []; } = [];
+    /// What it could come to know with all of them on, for the grant, and in
+    /// words. Only of one that could pass it on: to the sites of its network,
+    /// or, with Pages, to those whose pages it changes.
+    [JsonPropertyName("knows")] public List<ExtensionMark> Knows { get; set => field = value ?? []; } = [];
+    [JsonPropertyName("say")] public List<string> Say { get; set => field = value ?? []; } = [];
+    [JsonPropertyName("pages")] public bool? Pages { get; set; }
+
+    [JsonIgnore] public bool HasSwitches => Wishes.Any(w => w.HasSwitch);
+
+    /// The words above Say.
+    [JsonIgnore]
+    public string Warning => !Wishes.Any(w => w.Kind == "network") ? Tr.T("With all of it on, it could know this, and send it to the sites whose pages it changes:")
+        : Pages == true ? Tr.T("With all of it on, it could know this, and send it to the sites named above or to those whose pages it changes:")
+        : Tr.T("With all of it on, it could know this, and send it to the sites named above:");
 
     [JsonIgnore] public bool Changed => Lines.Any(l => !string.IsNullOrEmpty(l.Kind));
     [JsonIgnore] public bool Odd => Lines.Any(l => l.Odd == true);
@@ -291,8 +367,12 @@ public partial interface IHelperApi
 {
     Task<List<ExtensionInfo>> ExtensionsAsync(CancellationToken ct = default);
     Task<ShownCode> ShownCodeAsync(string name, CancellationToken ct = default);
-    /// Lets it run with this code, or not any more (null).
-    Task<List<ExtensionInfo>> AllowExtensionAsync(string name, string? code, CancellationToken ct = default);
+    /// Lets it run with this code, or not any more (null). No grant: nothing
+    /// that it asks for is open.
+    Task<List<ExtensionInfo>> AllowExtensionAsync(string name, string? code, ExtensionGrant? grant = null, CancellationToken ct = default);
+    Task<List<ExtensionStorage>> ExtensionStorageAsync(string name, CancellationToken ct = default);
+    /// Deletes all that is in one of them.
+    Task<List<ExtensionStorage>> EmptyExtensionStorageAsync(string name, string area, CancellationToken ct = default);
     Task<List<ExtensionLogLine>> ExtensionLogAsync(string name, CancellationToken ct = default);
     Task ClearExtensionLogAsync(string name, CancellationToken ct = default);
     /// Runs the code once, without asking its functions anything.
@@ -312,8 +392,13 @@ public sealed partial class HelperClient
 
     public Task<ShownCode> ShownCodeAsync(string name, CancellationToken ct = default) => Asked<ShownCode>(HttpMethod.Get, Place(name) + "/lines", null, ct);
 
-    public Task<List<ExtensionInfo>> AllowExtensionAsync(string name, string? code, CancellationToken ct = default) =>
-        Asked<List<ExtensionInfo>>(code is null ? HttpMethod.Delete : HttpMethod.Post, Place(name) + "/allow", code is null ? null : new { code }, ct);
+    public Task<List<ExtensionInfo>> AllowExtensionAsync(string name, string? code, ExtensionGrant? grant = null, CancellationToken ct = default) =>
+        Asked<List<ExtensionInfo>>(code is null ? HttpMethod.Delete : HttpMethod.Post, Place(name) + "/allow", code is null ? null : new { code, open = grant?.Open ?? [], told = grant?.Told ?? [] }, ct);
+
+    public Task<List<ExtensionStorage>> ExtensionStorageAsync(string name, CancellationToken ct = default) => Asked<List<ExtensionStorage>>(HttpMethod.Get, Place(name) + "/storage", null, ct);
+
+    public Task<List<ExtensionStorage>> EmptyExtensionStorageAsync(string name, string area, CancellationToken ct = default) =>
+        Asked<List<ExtensionStorage>>(HttpMethod.Delete, Place(name) + "/storage?area=" + Uri.EscapeDataString(area), null, ct);
 
     public Task<List<ExtensionLogLine>> ExtensionLogAsync(string name, CancellationToken ct = default) => Asked<List<ExtensionLogLine>>(HttpMethod.Get, Place(name) + "/log", null, ct);
 

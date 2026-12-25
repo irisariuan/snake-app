@@ -196,6 +196,7 @@
 "Delete Folder" = "删除文件夹";
 "Delete Policy" = "删除策略";
 "Delete Profile" = "删除方案";
+"Delete everything in this storage?" = "要删除此存储空间中的所有内容吗？";
 "Delete the extension “%@”?" = "要删除扩展“%1$@”吗？";
 "Delete the extension “%lld”?" = "要删除扩展“%1$lld”吗？";
 "Delete the profile “%@”?" = "要删除方案“%1$@”吗？";
@@ -224,6 +225,8 @@
 "Edit Computer" = "编辑电脑";
 "Edit the Answer…" = "编辑应答…";
 "Edit…" = "编辑…";
+"Empty" = "清空";
+"Empty…" = "清空…";
 "Encrypted DNS" = "加密 DNS";
 "Ends a pause: your policies apply again." = "结束暂停：你的策略重新生效。";
 "Enter These Icons on the Device" = "在设备上输入这些图标";
@@ -296,6 +299,9 @@
 "Is Snake Policy On" = "Snake 策略是否开启";
 "Is Snake Tunnel Connected" = "Snake 隧道是否已连接";
 "Is Tunnel Connected" = "隧道是否已连接";
+"It also asks for this. It runs without it too, so switch on only what you want:" = "它还要求以下各项。没有它们也能运行，因此只开启你想要的：";
+"It could know more by now than you were told, so it reaches no site and changes no page. Look at its permissions again." = "它现在知道的可能比你被告知的更多，因此它不能访问网站，也不能更改网页。请重新查看它的权限。";
+"It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here." = "它目前已被关闭，因为它可能知道的比你被告知的更多。保存即表示允许它知道此处列出的内容。";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "它会断开连接，重新配对之前无法再连接到%1$@。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它会断开连接，重新配对之前无法再连接到%1$lld。";
 "It is no longer in the list." = "它已不在列表中。";
@@ -440,6 +446,8 @@
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一条规则，与策略中相同：example.com 表示网站及其子域名，asn:13335 表示一个网络，cidr:203.0.113.0/24 或直接写地址表示地址段，# 表示注释。";
 "One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "每行一条规则，与策略的 MITM 标签页中相同。!name 表示在使用此列表的每个策略中都不处理该网站。来自网络的列表请在保存前先看一遍：其中的规则决定 Snake 能读取和更改哪些网站的加密流量。";
 "Only on This Device" = "仅在此设备上";
+"Only the first %@ are shown." = "仅显示前 %1$@ 个。";
+"Only the first %lld are shown." = "仅显示前 %1$lld 个。";
 "Only the start of the body is known, so more of it may have changed." = "只知道正文的开头，因此可能还有其他更改。";
 "Open All Listed Sites" = "打开所有列出的网站";
 "Open Settings…" = "打开设置…";
@@ -480,6 +488,7 @@
 "Pause Length" = "暂停时长";
 "Pause Snake" = "暂停 Snake";
 "Pause Snake for ${length}" = "暂停 Snake ${length}";
+"Permissions…" = "权限…";
 "Picture" = "图片";
 "Pin" = "指纹";
 "Policies" = "策略";
@@ -645,6 +654,7 @@
 "Stop Pausing" = "停止暂停";
 "Stop following “%@”?" = "停止跟随“%1$@”？";
 "Stop following “%lld”?" = "停止跟随“%1$lld”？";
+"Storage…" = "存储空间…";
 "Suggestion %@" = "建议 %1$@";
 "Suggestion %lld" = "建议 %1$lld";
 "Swipe a tunnel to restart it." = "轻扫隧道即可重新启动。";
@@ -798,7 +808,7 @@
 "Use Now" = "立即使用";
 "Use These Rules Here" = "在此使用这些规则";
 "Use in a Policy" = "在策略中使用";
-"Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files or the network. It runs only after you have allowed its code on this device, and again after each change." = "在策略中用规则 extension:NAME 来使用扩展，或在策略的 MITM 标签页中用 extension:example.com;run:NAME。扩展无法访问文件或网络。只有在你于此设备上允许其代码之后，它才会运行；每次更改代码后都需要重新允许。";
+"Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change." = "在策略中用规则 extension:NAME 来使用扩展，或在策略的 MITM 标签页中用 extension:example.com;run:NAME。扩展无法访问文件。它需要的其他内容，例如存储空间或网络，由其代码提出要求，你逐项开启。只有在你于此设备上允许其代码之后，它才会运行；每次更改代码后都需要重新允许。";
 "Used by" = "使用者";
 "Used by policies that choose no tunnels of their own." = "用于没有自行选择隧道的策略。";
 "User Name" = "用户名";

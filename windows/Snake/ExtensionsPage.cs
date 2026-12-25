@@ -39,14 +39,16 @@ public sealed class ExtensionsPage : LivePage
     protected override string Key() => Json.Write(new
     {
         Model.Problem, Known, why = problem,
-        l = Model.Config.Extensions.Select(x => new { x.Name, d = Details(x), i = Info(x) is { } i ? i.Allowed : (bool?)null }).ToList(),
+        l = Model.Config.Extensions.Select(x => new { x.Name, d = Details(x), i = Info(x) is { } i ? new { i.Allowed, i.Closed, i.HasSwitches, i.HasStorage } : null }).ToList(),
     });
 
-    /// For screenshots (SNAKE_OPEN): edit, try, allow.
+    /// For screenshots (SNAKE_OPEN): edit, try, allow, permissions, storage.
     protected override void Open(string[] what)
     {
-        if (Model.Config.Extensions is not [var first, .., var last]) return;
-        if (what[0] == "allow") _ = Ask(last.Name);
+        if (Model.Config.Extensions is not [var first, var second, .., var last]) return;
+        if (what[0] == "allow") _ = Ask(second.Name);
+        else if (what[0] == "permissions") _ = Ask(last.Name, allowed: true);
+        else if (what[0] == "storage") _ = Storage(last.Name);
         else if (what[0] is "edit" or "try") _ = Edit(first, first.Name, what[0] == "try");
     }
 
@@ -67,16 +69,29 @@ public sealed class ExtensionsPage : LivePage
             var name = x.Name;
             var info = Info(x);
             var buttons = Ui.Across(8);
-            if (info?.Allowed == false) buttons.Children.Add(Ui.Button(Tr.T("Allow…"), null, () => _ = Ask(name), accent: true));
+            if (info?.Closed == true) buttons.Children.Add(Ui.Button(Tr.T("Permissions…"), null, () => _ = Ask(name, allowed: true), accent: true));
+            else if (info?.Allowed == false) buttons.Children.Add(Ui.Button(Tr.T("Allow…"), null, () => _ = Ask(name), accent: true));
             if (x.From is null) buttons.Children.Add(Editing(Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => { if (Model.Config.Extension(name) is { } now) _ = Edit(now, now.Name); })));
             // Of a router: it is only looked at.
             else if (info?.Allowed == true) buttons.Children.Add(Ui.Button(Tr.T("Show the code"), null, () => _ = Ask(name, allowed: true)));
-            buttons.Children.Add(Ui.Button(Tr.T("Log"), null, () => _ = Log(name)));
-            if (info?.Allowed == true) buttons.Children.Add(Ui.Button(Tr.T("Do not allow any more"), null, () => _ = Stop(name)));
+            var menu = new MenuFlyout();
+            void Item(string text, Action click)
+            {
+                var item = new MenuFlyoutItem { Text = text };
+                item.Click += (_, _) => click();
+                menu.Items.Add(item);
+            }
+            if (info is { Allowed: true, HasSwitches: true }) Item(Tr.T("Permissions…"), () => _ = Ask(name, allowed: true));
+            if (info?.HasStorage == true) Item(Tr.T("Storage…"), () => _ = Storage(name));
+            Item(Tr.T("Log"), () => _ = Log(name));
+            if (info?.Allowed == true) Item(Tr.T("Do not allow any more"), () => _ = Stop(name));
+            var more = Editors.Small("\uE712", Tr.F($"More for {name}"), () => { });
+            more.Flyout = menu;
+            buttons.Children.Add(more);
             if (x.From is null) buttons.Children.Add(Editing(Editors.Remove(() => _ = Delete(name))));
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Code, 20), Ui.Label(name, Details(x))), buttons)));
         }
-        page.Children.Add(Ui.Note(Tr.T("Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files or the network. It runs only after you have allowed its code on this device, and again after each change.")));
+        page.Children.Add(Ui.Note(Tr.T("Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change.")));
     }
 
     private string Details(ExtensionCode x)
@@ -102,6 +117,7 @@ public sealed class ExtensionsPage : LivePage
         ];
         var said = string.Join(" · ", parts.OfType<string>());
         if (x.From is { } from) said = Tr.F($"From the router \u201c{Model.Config.RouterName(from.Router)}\u201d: it can be changed on the router only.") + "\n" + said;
+        if (info?.Closed == true) said += "\n" + Tr.T("It could know more by now than you were told, so it reaches no site and changes no page. Look at its permissions again.");
         return info is { Allowed: true, Problem: { Length: > 0 } why } ? said + "\n" + Format.Sentence(why).ControlsShown() : said;
     }
 
@@ -136,7 +152,7 @@ public sealed class ExtensionsPage : LivePage
     {
         var was = infos;
         turn++;
-        infos = [.. was.Select(i => ExtensionCode.Key(i.Name) != ExtensionCode.Key(name) ? i : new ExtensionInfo { Name = i.Name, Code = i.Code })];
+        infos = [.. was.Select(i => ExtensionCode.Key(i.Name) != ExtensionCode.Key(name) ? i : new ExtensionInfo { Name = i.Name, Code = i.Code, Wishes = i.Wishes })];
         Redraw();
         string? why = null;
         try { infos = await Model.Helper.AllowExtensionAsync(name, null); }
@@ -165,11 +181,13 @@ public sealed class ExtensionsPage : LivePage
         var code = new CodeBox(Tr.T("The code")) { Height = 340 };
         code.View.Visibility = Visibility.Collapsed;
         var dialog = Editors.Dialog(Root, name, Ui.Stack(12, refusal, body, code.View), 720);
-        void Asks(bool on)
+        // The doors that are switched on.
+        HashSet<string> open = [];
+        void Asks(bool on, bool switches = false)
         {
             dialog.Title = on ? Tr.F($"Allow \u201c{name}\u201d?") : name;
-            dialog.PrimaryButtonText = on ? Tr.T("Allow") : "";
-            dialog.CloseButtonText = on ? Tr.T("Not now") : Tr.T("Close");
+            dialog.PrimaryButtonText = on ? Tr.T("Allow") : switches ? Tr.T("Save") : "";
+            dialog.CloseButtonText = on ? Tr.T("Not now") : switches ? Tr.T("Cancel") : Tr.T("Close");
         }
         Asks(!allowed);
         dialog.DefaultButton = ContentDialogButton.None;
@@ -193,7 +211,8 @@ public sealed class ExtensionsPage : LivePage
                 if (mine != reading) return;
                 body.Children.Clear();
                 var asks = !allowed || s.Changed;
-                Asks(asks);
+                Asks(asks, s.HasSwitches);
+                open = [.. s.Wishes.Where(w => w.Open == true).Select(w => w.Door)];
                 body.Children.Add(Ui.Text(!asks ? Tr.T("You have allowed this code on this device.") : s.Changed ? Tr.T("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
                     : Tr.T("Read the code before you allow it. It runs on this device only, and Snake asks again when the code changes.")));
                 // Always all that it may see: which functions the code has is
@@ -201,7 +220,10 @@ public sealed class ExtensionsPage : LivePage
                 body.Children.Add(Ui.Stack(4,
                     Ui.Text("• " + Tr.T("It learns the site, address and app of each connection that a rule asks it about.")),
                     Ui.Text("• " + Tr.T("It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in.")),
-                    Ui.Text("• " + Tr.T("It has no access to files or the network."))));
+                    Ui.Text("• " + (s.HasSwitches ? Tr.T("It has no access to files, nor to anything it does not ask for here.") : Tr.T("It has no access to files or the network.")))));
+                if (s.HasSwitches) body.Children.Add(Wishes(s, open));
+                if (!asks && infos.FirstOrDefault(i => ExtensionCode.Key(i.Name) == ExtensionCode.Key(name))?.Closed == true)
+                    body.Children.Add(Ui.Heading(Tr.T("It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here.")));
                 if (s.Odd) body.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", Tr.T("The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there.")));
                 if (s.Changed)
                 {
@@ -232,7 +254,7 @@ public sealed class ExtensionsPage : LivePage
             turn++;
             try
             {
-                infos = await Model.Helper.AllowExtensionAsync(name, s.Code);
+                infos = await Model.Helper.AllowExtensionAsync(name, s.Code, new([.. s.Wishes.Select(w => w.Door).Where(open.Contains)], s.Knows));
                 return null;
             }
             catch (Exception e)
@@ -247,6 +269,120 @@ public sealed class ExtensionsPage : LivePage
         _ = Read();
         await Ui.InTurn(dialog);
         Rebuild();
+    }
+
+    /// What the code asks for, off unless it was on before, and what could go
+    /// out through it. A switch changes open.
+    private static StackPanel Wishes(ShownCode s, HashSet<string> open)
+    {
+        var view = Ui.Stack(4, Ui.Heading(Tr.T("It also asks for this. It runs without it too, so switch on only what you want:")));
+        foreach (var w in s.Wishes)
+        {
+            if (!w.HasSwitch)
+            {
+                view.Children.Add(Ui.Note(w.Shown));
+                continue;
+            }
+            var box = new CheckBox { Content = Ui.Text(w.Shown), IsChecked = open.Contains(w.Door) };
+            box.Click += (_, _) =>
+            {
+                if (box.IsChecked == true) open.Add(w.Door);
+                else open.Remove(w.Door);
+            };
+            view.Children.Add(box);
+        }
+        if (s.Say.Count > 0)
+            view.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", string.Join("\n", s.Say.Select(x => "• " + Tr.Said(x).ControlsShown()).Prepend(s.Warning))));
+        return view;
+    }
+
+    /// What an extension stored, its own and what it shares.
+    private async Task Storage(string name)
+    {
+        var failed = Editors.Problem();
+        failed.Title = "";
+        var list = Ui.Stack(12, new ProgressRing { IsActive = true, Width = 16, Height = 16, HorizontalAlignment = HorizontalAlignment.Left });
+        var dialog = Editors.Dialog(Root, Tr.F($"Storage of \u201c{name}\u201d"), Ui.Stack(12, failed, list), 640);
+        dialog.PrimaryButtonText = "";
+        dialog.CloseButtonText = Tr.T("Close");
+        dialog.DefaultButton = ContentDialogButton.Close;
+        List<ExtensionStorage> all = [];
+        // As they were before they were emptied, until that is done.
+        Dictionary<string, ExtensionStorage> before = [];
+        var emptied = 0;
+        var closed = false;
+
+        void Say(string? why)
+        {
+            failed.Message = why ?? "";
+            failed.IsOpen = why is not null;
+        }
+
+        void Draw(IEnumerable<ExtensionStorage> now)
+        {
+            all = [.. now];
+            list.Children.Clear();
+            foreach (var s in all)
+            {
+                var sure = new Flyout();
+                var yes = Ui.Button(Tr.T("Empty"), Ui.Glyph.Delete, () =>
+                {
+                    sure.Hide();
+                    _ = Empty(s);
+                });
+                sure.Content = Ui.Stack(8, Ui.Text(Tr.T("Delete everything in this storage?")), yes);
+                var empty = Ui.Button(Tr.T("Empty…"), null, () => { });
+                empty.Flyout = sure;
+                empty.IsEnabled = s.Count > 0 || s.Holds.Count > 0;
+                var part = Ui.Stack(6, Ui.Row(Ui.Label(s.Title, s.Detail), empty));
+                if (s.Holds.Count > 0) part.Children.Add(Ui.Text(string.Join("\n", s.Holds.Select(x => "• " + Tr.Said(x).ControlsShown()).Prepend(Tr.T("It can hold:")))));
+                foreach (var v in s.Values)
+                {
+                    var text = Ui.Text(v.Shown);
+                    text.FontFamily = CodeBox.Mono;
+                    text.IsTextSelectionEnabled = true;
+                    part.Children.Add(text);
+                }
+                if (s.Count > s.Values.Count) part.Children.Add(Ui.Note(Tr.F($"Only the first {s.Values.Count} are shown.")));
+                list.Children.Add(Ui.Card(part));
+            }
+        }
+
+        // Shown at once; one that the helper did not empty comes back.
+        async Task Empty(ExtensionStorage s)
+        {
+            var mine = ++emptied;
+            Say(null);
+            before.TryAdd(s.Area, s);
+            Draw(all.Select(x => x.Area == s.Area ? s.Emptied() : x));
+            try
+            {
+                var now = await Model.Helper.EmptyExtensionStorageAsync(name, s.Area);
+                before.Remove(s.Area);
+                // What is still being emptied may not be in this answer.
+                if (mine == emptied) Draw(now.Select(x => before.ContainsKey(x.Area) ? x.Emptied() : x));
+            }
+            catch (Exception e)
+            {
+                if (before.Remove(s.Area, out var was)) Draw(all.Select(x => x.Area == s.Area ? was : x));
+                var why = Format.Sentence(Model.Said(e));
+                if (closed) await Ui.Tell(Root, Tr.F($"Could not empty the storage of \u201c{name}\u201d"), why);
+                else Say(why);
+            }
+        }
+
+        async Task Read()
+        {
+            try { Draw(await Model.Helper.ExtensionStorageAsync(name)); }
+            catch (Exception e)
+            {
+                list.Children.Clear();
+                Say(Format.Sentence(Model.Said(e)));
+            }
+        }
+        _ = Read();
+        await Ui.InTurn(dialog);
+        closed = true;
     }
 
     /// What a script wrote, and why answers of it are missing.

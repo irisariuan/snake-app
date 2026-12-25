@@ -19,6 +19,20 @@ public sealed partial class DemoHelper
 
         """.ReplaceLineEndings("\n");
 
+    private static readonly string BlockList = """
+        // Rule: extension:block-list
+        // @storage
+        // @shared seen
+        // @download list https://lists.example/block.txt every 6h
+        // @network api.example.com
+        // @network !private.example.com
+        function downloaded(d) { storage.set("list", d.body); }
+        function connection(c) {
+          return c.names.some(n => (storage.get("list") ?? "").split("\n").includes(n));
+        }
+
+        """.ReplaceLineEndings("\n");
+
     /// Of the sample router that can be followed.
     private static readonly string AfterWork = """
         // Rule: extension:after-work
@@ -28,30 +42,61 @@ public sealed partial class DemoHelper
 
         """.ReplaceLineEndings("\n");
 
-    private static List<ExtensionCode> SampleExtensions() => [new() { Name = "work-hours", Code = WorkHours }, new() { Name = "clean-up", Code = CleanUp }];
+    private static List<ExtensionCode> SampleExtensions() => [new() { Name = "work-hours", Code = WorkHours }, new() { Name = "clean-up", Code = CleanUp }, new() { Name = "block-list", Code = BlockList }];
 
     /// What was allowed of them: the second one has changed since.
-    private readonly Dictionary<string, string> allowed = new() { ["work-hours"] = WorkHours, ["clean-up"] = CleanUp.Replace("  if (r.url.includes(\"/ads\")) return \"block\";\n", "") };
+    private readonly Dictionary<string, string> allowed = new() { ["work-hours"] = WorkHours, ["block-list"] = BlockList, ["clean-up"] = CleanUp.Replace("  if (r.url.includes(\"/ads\")) return \"block\";\n", "") };
     private bool logCleared;
+    /// What the third one asks for and stored.
+    private HashSet<string> doors = ["storage", "download list"];
+    private List<ExtensionStorage> stored =
+    [
+        new() { Area = "own", Size = 2300, Count = 2, Values = [new() { Name = "list", Value = "ads.example\ntracker.example", Cut = true }, new() { Name = "read", Value = "2026-12-24" }] },
+        new() { Area = "shared", Name = "seen", Size = 40, Count = 1, Values = [new() { Name = "last", Value = "news.example" }], Holds = ["the sites you visit"] },
+    ];
+
+    private static bool IsBlockList(string name) => ExtensionCode.Key(name) == "block-list";
+
+    private List<ExtensionWish> Wishes(string name) => !IsBlockList(name) ? [] :
+    [
+        .. new ExtensionWish[]
+        {
+            new() { Door = "storage", Kind = "storage", Text = "Keep its own values on this device" },
+            new() { Door = "shared seen", Kind = "shared", Text = "Read and write the shared storage \u201cseen\u201d on this device" },
+            new() { Door = "download list", Kind = "download", Text = "Have Snake fetch https://lists.example/block.txt every 6 hours" },
+            new() { Door = "network api.example.com", Kind = "network", Text = "Send anything it knows to api.example.com and everything below it" },
+            new() { Door = "network !private.example.com", Kind = "except", Text = "Never to private.example.com and everything below it" },
+        }.Select(w => { w.Open = doors.Contains(w.Door); return w; }),
+    ];
 
     public Task<List<ExtensionInfo>> ExtensionsAsync(CancellationToken ct = default) => Task.FromResult(cfg.Extensions.Select(x =>
     {
         var was = allowed.GetValueOrDefault(ExtensionCode.Key(x.Name));
-        return new ExtensionInfo { Name = x.Name, Code = x.Code, Allowed = was == x.Code, Before = was == x.Code ? null : was };
+        return new ExtensionInfo { Name = x.Name, Code = x.Code, Allowed = was == x.Code, Before = was == x.Code ? null : was, Wishes = Wishes(x.Name) };
     }).ToList());
 
     public Task<ShownCode> ShownCodeAsync(string name, CancellationToken ct = default)
     {
         var code = cfg.Extension(name)?.Code ?? throw new HelperException("there is no such extension");
-        return Task.FromResult(new ShownCode { Code = code, Lines = CodeLines(code, allowed.GetValueOrDefault(ExtensionCode.Key(name))) });
+        return Task.FromResult(new ShownCode { Code = code, Lines = CodeLines(code, allowed.GetValueOrDefault(ExtensionCode.Key(name))), Wishes = Wishes(name),
+            Knows = IsBlockList(name) ? [new("sites", name)] : [], Say = IsBlockList(name) ? ["the sites you visit"] : [] });
     }
 
-    public Task<List<ExtensionInfo>> AllowExtensionAsync(string name, string? code, CancellationToken ct = default)
+    public Task<List<ExtensionInfo>> AllowExtensionAsync(string name, string? code, ExtensionGrant? grant = null, CancellationToken ct = default)
     {
         if (code is null) allowed.Remove(ExtensionCode.Key(name));
         else if (cfg.Extension(name)?.Code == code) allowed[ExtensionCode.Key(name)] = code;
         else throw new HelperException("the code of the extension changed meanwhile: look at it again");
+        if (code is not null && IsBlockList(name)) doors = [.. grant?.Open ?? []];
         return ExtensionsAsync(ct);
+    }
+
+    public Task<List<ExtensionStorage>> ExtensionStorageAsync(string name, CancellationToken ct = default) => Task.FromResult<List<ExtensionStorage>>(IsBlockList(name) ? [.. stored] : []);
+
+    public Task<List<ExtensionStorage>> EmptyExtensionStorageAsync(string name, string area, CancellationToken ct = default)
+    {
+        if (IsBlockList(name)) stored = stored.ConvertAll(s => s.Area == area ? s.Emptied() : s);
+        return ExtensionStorageAsync(name, ct);
     }
 
     public Task<List<ExtensionLogLine>> ExtensionLogAsync(string name, CancellationToken ct = default) =>
