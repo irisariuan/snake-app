@@ -206,6 +206,7 @@ internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifi
             )
             Choice(m.keptChoices, m.keepBodies ?: 0L, enabled = knowsKept) { most -> change { it.copy(keepBodies = most) } }
         }
+        Note(tr("The requests to these sites are in Activity, with Live traffic switched on there."))
         if ((m.keepBodies ?: 0L) != 0L) Note(tr("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free."))
     }
     // Off, there is only something to do while it is still installed.

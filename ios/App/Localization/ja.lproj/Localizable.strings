@@ -685,6 +685,7 @@
 "The port is written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "ポートは各デバイスのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのデバイスを削除して追加し直してください。ネットワークを変更できるのは、デバイスがないときだけです。";
 "The request is marked in the live traffic. Nothing is changed." = "リクエストはライブトラフィックで印が付きます。何も変更されません。";
 "The request is stopped, and the app gets an answer that says so." = "リクエストは止められ、アプリにはそのことを伝える応答が返ります。";
+"The requests to these sites are in Activity, with Live Traffic switched on there." = "これらのサイトへのリクエストは「アクティビティ」にあります。そこで「ライブトラフィック」をオンにしてください。";
 "The router has no policy for this device." = "このデバイス向けのポリシーはルーターにありません。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\"." = "ルーターが公開しているポリシーはまだありません。ルーターの Snake ページでポリシーを編集し、「Offer to the Snake App on devices」をオンにしてください。";
 "The router “%@” is then not followed any more, and its policies go with the profile." = "ルーター「%1$@」のフォローは終了し、そのポリシーもプロファイルと一緒に削除されます。";

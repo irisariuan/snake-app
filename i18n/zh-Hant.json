@@ -3064,6 +3064,8 @@
   "HTTPS interception is off, so these rules are not used yet. Switch it on in Default.": "HTTPS 攔截已關閉，因此這些規則尚未生效。請在「預設」中開啟它。",
   "Interception rules wait for your yes in the MITM tab of these policies: {0}.": "以下策略的攔截規則需要你在其 MITM 分頁中同意後才會使用：{0}。",
   "Open Settings…": "開啟設定…",
+  "The requests to these sites are in Activity, with Live Traffic switched on there.": "傳送到這些網站的請求顯示在「活動」中，請在那裡開啟「即時流量」。",
+  "The requests to these sites are in Activity, with Live traffic switched on there.": "傳送到這些網站的請求顯示在「活動」中，請在那裡開啟「即時流量」。",
   "New MITM Rule List…": "新建 MITM 規則列表…",
   "New MITM Rule List": "新建 MITM 規則列表",
   "MITM Rule Lists": "MITM 規則列表",
@@ -3083,12 +3085,12 @@
   "These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {0}.": "以下 MITM 規則列表有新版本，需要你在「規則列表」頁面中同意後才會使用：{0}。",
   "A new version waits for your yes.": "有新版本，等待你同意。",
   "It no longer leaves everything alone that your version does: see the removed lines with !.": "你現有版本中不處理的網站，新版本不再全部排除：請看已移除的帶 ! 的行。",
-  "The list was changed meanwhile. Look at it again.": "列表在此期間已被更改。請重新檢視。",
-  "Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.": "供多個策略共用或跟隨某個網址的規則。請在「規則列表」頁面中新建。",
-  "Their rules count here like the ones above. Edit them on the Rule Lists page.": "它們的規則在這裡與上面的規則同樣有效。請在「規則列表」頁面中編輯。",
   "Added Lines": "新增的行",
   "Removed Lines": "移除的行",
-  "Show All ({0})": "全部顯示（{0}）"
+  "Show All ({0})": "全部顯示（{0}）",
+  "The list was changed meanwhile. Look at it again.": "列表在此期間已被更改。請重新檢視。",
+  "Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.": "供多個策略共用或跟隨某個網址的規則。請在「規則列表」頁面中新建。",
+  "Their rules count here like the ones above. Edit them on the Rule Lists page.": "它們的規則在這裡與上面的規則同樣有效。請在「規則列表」頁面中編輯。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

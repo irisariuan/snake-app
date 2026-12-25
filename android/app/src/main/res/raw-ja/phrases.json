@@ -943,6 +943,7 @@
 "The profile cannot be shown again. You would have to remove the device and add it again.": "プロファイルはもう一度表示できません。その場合、デバイスを削除して追加し直す必要があります。",
 "The request is marked in the live traffic. Nothing is changed.": "リクエストはライブトラフィックで印が付きます。何も変更されません。",
 "The request is stopped, and the app gets an answer that says so.": "リクエストは止められ、アプリにはそのことを伝える応答が返ります。",
+"The requests to these sites are in Activity, with Live traffic switched on there.": "これらのサイトへのリクエストは「アクティビティ」にあります。そこで「ライブトラフィック」をオンにしてください。",
 "The router cannot be told which policy a connection follows.": "接続がどのポリシーに従うかを、ルーターに知らせることができません。",
 "The router carries the traffic": "ルーターが通信を運んでいます",
 "The router decides": "ルーターが決める",

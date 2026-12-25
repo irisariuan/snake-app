@@ -578,6 +578,11 @@ public final class RulesMove {
 
     public init() {}
 
+    /// The person left the page: what came of it was read.
+    public func left() {
+        if !moving { (moved, refused) = (nil, nil) }
+    }
+
     fileprivate func start(_ host: any FollowHost) {
         let helper = host.helper, name = tr("Intercepted Sites"), result = Answer()
         (moving, refused) = (true, nil)
@@ -693,6 +698,7 @@ public struct InterceptionOptions: View {
             ForEach(config.keptChoices, id: \.value) { Text(verbatim: $0.name).tag($0.value) }
         } label: {
             Text("Keep of Each Body")
+            Text("The requests to these sites are in Activity, with Live Traffic switched on there.")
             Text(verbatim: knowsKept ? tr("How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.") : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
             if config.kept != 0 { Text("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free.") }
         }

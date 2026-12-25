@@ -943,6 +943,7 @@
 "The profile cannot be shown again. You would have to remove the device and add it again.": "設定檔無法再次顯示。否則你需要移除該裝置並重新加入。",
 "The request is marked in the live traffic. Nothing is changed.": "該請求會在即時流量中標示。不會更改任何內容。",
 "The request is stopped, and the app gets an answer that says so.": "該請求會被阻擋，App 會收到說明此事的回應。",
+"The requests to these sites are in Activity, with Live traffic switched on there.": "傳送到這些網站的請求顯示在「活動」中，請在那裡開啟「即時流量」。",
 "The router cannot be told which policy a connection follows.": "無法告知路由器連線遵循哪個策略。",
 "The router carries the traffic": "由路由器承載流量",
 "The router decides": "由路由器決定",

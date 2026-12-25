@@ -685,6 +685,7 @@
 "The port is written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "端口会写入每个设备的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些设备并重新添加。只有在没有设备时才能更改网络。";
 "The request is marked in the live traffic. Nothing is changed." = "该请求会在实时流量中标出。不会更改任何内容。";
 "The request is stopped, and the app gets an answer that says so." = "该请求会被阻止，App 会收到说明此事的应答。";
+"The requests to these sites are in Activity, with Live Traffic switched on there." = "发往这些网站的请求显示在“活动”中，请在那里打开“实时流量”。";
 "The router has no policy for this device." = "路由器没有适用于此设备的策略。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\"." = "路由器尚未提供策略。在路由器的 Snake 页面编辑策略，并开启“Offer to the Snake App on devices”。";
 "The router “%@” is then not followed any more, and its policies go with the profile." = "之后将不再跟随路由器“%1$@”，它的策略会随此方案一起删除。";

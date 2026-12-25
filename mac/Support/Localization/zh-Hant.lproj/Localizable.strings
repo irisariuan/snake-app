@@ -718,6 +718,7 @@
 "The port is written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "連接埠會寫入每個裝置的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些裝置並重新加入。只有在沒有裝置時才能更改網路。";
 "The request is marked in the live traffic. Nothing is changed." = "該請求會在即時流量中標示。不會更改任何內容。";
 "The request is stopped, and the app gets an answer that says so." = "該請求會被阻擋，App 會收到說明此事的回應。";
+"The requests to these sites are in Activity, with Live Traffic switched on there." = "傳送到這些網站的請求顯示在「活動」中，請在那裡開啟「即時流量」。";
 "The router has no policy for this device." = "路由器沒有適用於此裝置的策略。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\"." = "路由器尚未提供策略。在路由器的 Snake 頁面編輯策略，並開啟「Offer to the Snake App on devices」。";
 "The router “%@” is then not followed any more, and its policies go with the profile." = "之後將不再跟隨路由器「%1$@」，它的策略會隨此方案一起刪除。";
