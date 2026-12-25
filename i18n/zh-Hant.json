@@ -3125,6 +3125,7 @@
   "Keep mine": "保留我的版本",
   "Added lines": "新增的行",
   "Removed lines": "移除的行",
+  "Show the rules": "顯示規則",
   "Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change.": "在策略中用規則 extension:NAME 來使用擴充功能，或在策略的 MITM 分頁中用 extension:example.com;run:NAME。擴充功能無法存取檔案。它需要的其他內容，例如儲存空間或網路，由其程式碼提出要求，你逐項開啟。只有在你於此裝置上允許其程式碼之後，它才會執行；每次更改程式碼後都需要重新允許。",
   "1 value": "1 個值",
   "{0} values": "{0} 個值",

@@ -3125,6 +3125,7 @@
   "Keep mine": "保留我的版本",
   "Added lines": "新增的行",
   "Removed lines": "移除的行",
+  "Show the rules": "显示规则",
   "Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change.": "在策略中用规则 extension:NAME 来使用扩展，或在策略的 MITM 标签页中用 extension:example.com;run:NAME。扩展无法访问文件。它需要的其他内容，例如存储空间或网络，由其代码提出要求，你逐项开启。只有在你于此设备上允许其代码之后，它才会运行；每次更改代码后都需要重新允许。",
   "1 value": "1 个值",
   "{0} values": "{0} 个值",
