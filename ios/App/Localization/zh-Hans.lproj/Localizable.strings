@@ -125,6 +125,8 @@
 "Certificate" = "证书";
 "Certificate Name" = "证书名称";
 "Certificate for HTTPS Interception" = "HTTPS 拦截证书";
+"Change Answer" = "更改应答";
+"Change and Pass On…" = "更改并转交…";
 "Change and Send…" = "更改并发送…";
 "Changed on Two Devices" = "在两台设备上都有更改";
 "Changes from Here" = "从这里更改";
@@ -366,7 +368,6 @@
 "New Folder…" = "新建文件夹…";
 "New List" = "新建列表";
 "New Profile" = "新建方案";
-"New requests to these sites wait until you send, change or stop them." = "发往这些网站的新请求会等待，直到您发送、更改或停止它们。";
 "Newest first. Choose a message to see all of it." = "最新的在最前面。选择一条消息可查看其全部内容。";
 "No %@ is waiting on this network." = "此网络中没有等待配对的%1$@。";
 "No %lld is waiting on this network." = "此网络中没有等待配对的%1$lld。";
@@ -419,6 +420,7 @@
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$lld上终点为此路由器（其 VPN 服务器）的一个隧道。设为经由此路由器的策略会在%2$@外出时通过它发送流量，再由路由器自己的策略进行路由。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$lld上终点为此路由器（其 VPN 服务器）的一个隧道。设为经由此路由器的策略会在%2$lld外出时通过它发送流量，再由路由器自己的策略进行路由。";
 "One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those." = "每行一个，也可带路径：example.com/shop。留空：该策略打开的所有网站。规则不会把网站加入其中。";
+"One per line, as Name: value. Snake adds the length of the body." = "每行一个，格式为 Name: value。Snake 会添加正文长度。";
 "One per line, as Name: value. Snake adds the site and the length of the body." = "每行一个，格式为 Name: value。Snake 会添加网站和正文长度。";
 "One per line, as in X-Test: 1." = "每行一个，例如 X-Test: 1。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一条规则，与策略中相同：example.com 表示网站及其子域名，asn:13335 表示一个网络，cidr:203.0.113.0/24 或直接写地址表示地址段，# 表示注释。";
@@ -448,6 +450,8 @@
 "Pair with a Snakey Server" = "与 Snakey 服务器配对";
 "Parsed" = "已解析";
 "Part" = "部分";
+"Pass On" = "转交";
+"Pass On As It Is" = "原样转交";
 "Passthrough" = "直通";
 "Password" = "密码";
 "Paste a Configuration" = "粘贴配置";
@@ -458,7 +462,6 @@
 "Path of the app’s program on %lld" = "%1$lld上该 App 程序的路径";
 "Pause" = "暂停";
 "Pause Length" = "暂停时长";
-"Pause Requests" = "暂停请求";
 "Pause Snake" = "暂停 Snake";
 "Pause Snake for ${length}" = "暂停 Snake ${length}";
 "Picture" = "图片";
@@ -644,6 +647,8 @@
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "设备在那个网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
 "The answer has more than this." = "应答中还有更多内容。";
+"The app gets what is written here, not what the site sent." = "应用收到的是此处所写的内容，而不是网站发送的内容。";
+"The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most." = "正文将原样转交。它过长、仍在传输或不是纯文本，因此无法更改。这样的应答最多等待 2 分钟。";
 "The code" = "代码";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "代码中有看不见的字符，或会改变其他字符外观的字符。它们在下方写作 \\u{…}。只有在你知道它们为何存在时才允许。";
 "The code runs, but it has none of the functions connection, request and answer." = "代码可以运行，但没有 connection、request 和 answer 中的任何一个函数。";
@@ -768,6 +773,7 @@
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %@." = "所有策略在自身或文件夹没有另行设置时遵循的内容，以及整台%1$@的加密 DNS。";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %lld." = "所有策略在自身或文件夹没有另行设置时遵循的内容，以及整台%1$lld的加密 DNS。";
 "What is in it stays, one level up." = "其中的内容会保留，并上移一级。";
+"What to Pause" = "暂停的内容";
 "When It Is Found" = "找到时";
 "When No Profile Runs" = "没有方案运行时";
 "When That Router Cannot Be Reached" = "无法连接该路由器时";
