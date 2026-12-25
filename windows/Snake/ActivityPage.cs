@@ -357,7 +357,7 @@ public sealed partial class ActivityPage : LivePage
         Line(Tr.T("DNS server"), v.DnsServer);
         Line(Tr.T("Problem"), r.Error is { } said ? Tr.Said(said) : null);
         var rules = r.Rules();
-        var uses = Ui.Across(8);
+        var uses = Ui.Stack(8); // under each other: their names can be long
         if (r.CanChangePolicies())
             foreach (var rule in rules) uses.Children.Add(new DropDownButton { Content = Tr.F($"Add {rule.Subject} to\u2026"), Flyout = UseMenu(r, rule, rules) });
         var actions = Ui.Across(8);
