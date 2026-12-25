@@ -15,6 +15,7 @@ struct PoliciesPage: View {
     @State private var path: ShownPath?
     @State private var newFolder = false
     @State private var folderName = ""
+    @State private var rulesMove = RulesMove()
     /// The global settings (name nil) or a folder open in the settings editor.
     struct FolderDraft: Identifiable {
         var name: String?
@@ -34,33 +35,15 @@ struct PoliciesPage: View {
     }
 
     var body: some View {
-        Group {
-            if model.status == nil {
-                HelperMissing()
-            } else if model.config.policies.isEmpty {
-                ContentUnavailableView {
-                    Label("No Policies", systemImage: "arrow.triangle.branch")
-                } description: {
-                    Text("A policy sends chosen apps, sites or addresses through a tunnel, directly, or blocks them. Everything else goes out directly.")
-                } actions: {
-                    Button("Add Policy") { add() }
-                }
-            } else {
-                // The Mac's outline view: rows in folders, with dragging
-                // (see PolicyOutline).
-                PolicyOutline(
-                    config: model.config,
-                    shownProfile: model.shownProfile,
-                    closed: Binding(get: { closedSet }, set: { closedFolders = $0.sorted().joined(separator: "\n") }),
-                    summary: { PolicySummary.text($0, model: model) },
-                    apply: { model.apply($0) },
-                    editPolicy: { editing = Draft(policy: $0, isNew: false) },
-                    showPath: { path = ShownPath($0) },
-                    editFolder: { name in
-                        if let router = model.config.followedRouter(of: name) { following = router } else { editingFolder = FolderDraft(name: name) }
-                    },
-                    makeOwn: model.status?.knows("follow_own") == true ? { making = $0 } : nil)
+        VStack(spacing: 0) {
+            // Interception is only this Mac's own.
+            if model.status != nil, model.computer == nil, InterceptionNotices.any(model.config, rulesMove) {
+                VStack(alignment: .leading, spacing: 10) { InterceptionNotices(host: model, move: rulesMove) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+                Divider()
             }
+            page
         }
         .navigationTitle(model.title(.policies))
         // Whose switches the list shows: the running profile's.
@@ -144,6 +127,38 @@ struct PoliciesPage: View {
                 editing = Draft(policy: first, isNew: false, tab: tabs[env["SNAKE_TEST_TAB"] ?? ""] ?? .rules)
             }
         }
+    }
+
+    private var page: some View {
+        Group {
+            if model.status == nil {
+                HelperMissing()
+            } else if model.config.policies.isEmpty {
+                ContentUnavailableView {
+                    Label("No Policies", systemImage: "arrow.triangle.branch")
+                } description: {
+                    Text("A policy sends chosen apps, sites or addresses through a tunnel, directly, or blocks them. Everything else goes out directly.")
+                } actions: {
+                    Button("Add Policy") { add() }
+                }
+            } else {
+                // The Mac's outline view: rows in folders, with dragging
+                // (see PolicyOutline).
+                PolicyOutline(
+                    config: model.config,
+                    shownProfile: model.shownProfile,
+                    closed: Binding(get: { closedSet }, set: { closedFolders = $0.sorted().joined(separator: "\n") }),
+                    summary: { PolicySummary.text($0, model: model) },
+                    apply: { model.apply($0) },
+                    editPolicy: { editing = Draft(policy: $0, isNew: false) },
+                    showPath: { path = ShownPath($0) },
+                    editFolder: { name in
+                        if let router = model.config.followedRouter(of: name) { following = router } else { editingFolder = FolderDraft(name: name) }
+                    },
+                    makeOwn: model.status?.knows("follow_own") == true ? { making = $0 } : nil)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func add() {

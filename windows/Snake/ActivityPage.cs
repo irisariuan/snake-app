@@ -10,6 +10,7 @@ public sealed partial class ActivityPage : LivePage
 {
     public ActivityPage(AppModel model) : base(model)
     {
+        interception = new(model);
         Loaded += (_, _) =>
         {
             if (turns % 2 == 0) _ = Follow(++turns);
@@ -150,6 +151,8 @@ public sealed partial class ActivityPage : LivePage
         page.Children.Add(Ui.Row(Ui.Title(title), Ui.Across(8, search, toggle)));
         if (HelperProblem(page)) return;
         page.Children.Add(TrafficBar());
+        // Only this computer's own, like the requests.
+        if (Model.Computer is null) page.Children.Add(new LeftAlonePart(Model, interception));
         var rowsPanel = new StackPanel { Spacing = 12 };
         if (!Fill(rowsPanel))
         {
