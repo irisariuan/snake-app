@@ -205,7 +205,7 @@ public sealed class ExtensionTrial
     public string? BodyNote => BodyState switch
     {
         "cut" => Tr.T("Only the start of the body was kept, so it was tried with that."),
-        "missing" => Tr.T("The body was not kept, so it was tried without one."),
+        "missing" => Tr.T("The body is not text, or was not kept, so it was tried without one."),
         "other" => Tr.T("The body is not text. An extension does not get it."),
         "long" => Tr.T("The body is too long. An extension does not get it."),
         _ => null,
