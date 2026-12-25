@@ -8,7 +8,8 @@ per-platform apps.
 The Snake App has two modes, which can be on together: as a **Snake
 Client** it routes its own device's traffic, as a **Snake Server** (on
 computers) it lets other devices connect to it. Both support Snakey. The
-names used here and in the apps are in [GLOSSARY.md](GLOSSARY.md).
+names used here and in the apps are in [GLOSSARY.md](GLOSSARY.md). How the
+apps look and work follows [UI-GUIDELINES.md](UI-GUIDELINES.md).
 
 | Platform | Folder | State |
 | --- | --- | --- |
