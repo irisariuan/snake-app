@@ -16,6 +16,9 @@ public sealed class FakeResponse
     /// With a path, as in the line.
     [JsonPropertyName("site")] public string Site { get; set; } = "";
     [JsonPropertyName("methods")] public List<string> Methods { get; set => field = value ?? []; } = [];
+    /// What a request must have in its address, as id=1 or only id, and its headers, as X-Test: 1.
+    [JsonPropertyName("params")] public List<string> Params { get; set => field = value ?? []; } = [];
+    [JsonPropertyName("req_headers")] public List<string> ReqHeaders { get; set => field = value ?? []; } = [];
     /// What a request must contain, in Part of it (null: anywhere).
     [JsonPropertyName("text")] public string? Text { get; set; }
     [JsonPropertyName("part")] public string? Part { get; set; }

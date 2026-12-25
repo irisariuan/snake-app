@@ -85,6 +85,12 @@ internal sealed class FakeForm
         sites.Locked = true; // the form's line is put back there
         var site = Ui.Typed(Tr.T("Site"), f.Site, "example.com/api");
         var methods = Ui.Typed(Tr.T("Methods (empty: all)"), string.Join(", ", f.Methods), "GET");
+        var conditions = model.Status?.Knows("mitm_where") ?? true ? Visibility.Visible : Visibility.Collapsed;
+        var parameters = Ui.Typed(Tr.T("URL parameters (optional)"), string.Join('\r', f.Params), "id=1", 60);
+        var asked = Ui.Typed(Tr.T("Request headers (optional)"), string.Join('\r', f.ReqHeaders), "X-Test: 1", 60);
+        var parametersNote = Condition("id=1");
+        var askedNote = Condition("X-Test: 1");
+        parameters.Visibility = asked.Visibility = parametersNote.Visibility = askedNote.Visibility = conditions;
         var text = Ui.Typed(Tr.T("Text to look for (optional)"), f.Text ?? "");
         var part = new ComboBox { Header = Tr.T("Part"), HorizontalAlignment = HorizontalAlignment.Stretch };
         foreach (var w in new[] { "" }.Concat(ContentRule.Places(ContentRule.Upload)))
@@ -116,6 +122,7 @@ internal sealed class FakeForm
             Ui.Heading(old is null ? Tr.T("New fake response") : Tr.T("Fake response")),
             site, methods, text, part, regex, regexNote,
             Ui.Note(Tr.T("With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it.")),
+            parameters, parametersNote, asked, askedNote,
             Ui.Heading(Tr.T("Answer")),
             status, type, delay, headers, Ui.Note(Tr.T("One per line, as in X-Test: 1.")),
             body, binary, Ui.Note(Tr.T("For pictures and other files that are not text.")),
@@ -126,6 +133,9 @@ internal sealed class FakeForm
         add.IsEnabled = false;
         List();
 
+        static TextBlock Condition(string example) =>
+            Ui.Note(Tr.F($"One per line, as in {example}. With only the name any value will do, and * is any text. A request needs all of them."));
+
         async Task Finish()
         {
             done!.IsEnabled = false;
@@ -134,6 +144,7 @@ internal sealed class FakeForm
                 var typed = new FakeResponse
                 {
                     Site = site.Text, Text = text.Text, Part = (part.SelectedItem as ComboBoxItem)?.Tag as string, Regex = regex.IsChecked == true ? true : null,
+                    Params = Interception.Lines(parameters.Text), ReqHeaders = Interception.Lines(asked.Text),
                     Type = type.Text, Body = f.Body, Comment = f.Comment, Binary = binary.IsChecked == true ? true : null, Vars = vars.IsChecked == true ? true : null,
                 };
                 typed.TakeBody(body.Text);

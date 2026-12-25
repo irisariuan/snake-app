@@ -371,16 +371,18 @@ import Testing
     }
 
     @Test func fakeForm() throws {
-        let json = #"{"fake":{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["name:curl"],"comment":"why"}}"#
+        let json = #"{"fake":{"site":"a.example/x","methods":["GET"],"params":["id=1","x"],"req_headers":["X-A: 1"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["name:curl"],"comment":"why"}}"#
         let fake = try #require(JSONDecoder().decode(FakeLine.self, from: Data(json.utf8)).fake)
         var form = FakeDraft(fake)
         #expect(form.delay == "1.5" && form.headers == "Location: https://b.example/" && form.apps == "app:name:curl")
         #expect(form.read() == (fake, nil))
+        #expect(form.params == "id=1\nx" && form.reqHeaders == "X-A: 1")
+        form.params = " q=a b \n\n"
         form.methods = "get,  post"
         form.fake.text = ""
         form.delay = "0,25"
         let read = form.read().fake
-        #expect(read.methods == ["GET", "POST"] && read.part == nil && read.delayMS == 250)
+        #expect(read.methods == ["GET", "POST"] && read.part == nil && read.params == ["q=a b"] && read.delayMS == 250)
         for bad in ["", "0", "x"] {
             form.status = bad
             #expect(form.read().problem != nil)
