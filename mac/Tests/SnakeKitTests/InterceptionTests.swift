@@ -123,7 +123,7 @@ import Testing
         // They wait together with the lines.
         m.mitmHeld = true
         m.setSites("")
-        #expect(m.mitmHeld == true && !m.hasSites && (try JSONDecoder().decode(Policy.self, from: JSONEncoder().encode(m))) == m)
+        #expect(try m.mitmHeld == true && !m.hasSites && JSONDecoder().decode(Policy.self, from: JSONEncoder().encode(m)) == m)
         for r in m.content { m.delete(r) }
         #expect(m.mitmHeld == nil && !m.hasMITM)
         new.direction = .download

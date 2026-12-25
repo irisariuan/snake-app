@@ -5,9 +5,9 @@ using SnakeKit;
 
 namespace Snake;
 
-/// HTTPS interception on this computer: the certificate, the content rules
-/// and what is left alone. Which sites are opened is in the policies, and what
-/// goes through is on the Activity page.
+/// HTTPS interception on this computer: the certificate and what is
+/// left alone. Which sites are opened and the content rules are in the policies,
+/// and what goes through is on the Activity page.
 public sealed class InterceptionPage : LivePage
 {
     private InterceptionStatus? status;

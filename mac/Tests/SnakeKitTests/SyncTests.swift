@@ -134,7 +134,17 @@ import Testing
         a["One"].content = rules
         try step()
         #expect(b["One"].content == rules && b["One"].mitmHeld == true)
-        a["One"].content = []
+        // They would change other traffic once the policy takes other, with a
+        // plain line and without one.
+        for (lines, site) in [([], "bank.example"), (["one.example"], "shop.example")] {
+            a["One"].mitm = lines
+            try step()
+            b["One"].mitmHeld = nil
+            a["One"].domains = [site]
+            try step()
+            #expect(b["One"].content == rules && b["One"].mitmHeld == true)
+        }
+        (a["One"].mitm, a["One"].content) = ([], [])
         try step()
         #expect(b["One"].content.isEmpty && b["One"].mitmHeld == nil)
     }
@@ -402,7 +412,7 @@ import Testing
         try a.sync(&cloud)
         #expect(cloud?.policies[0]["future"] == .string("x"))
         #expect(cloud?.policies[0]["leak"] == .object(["later": .bool(true), "block_quic": .bool(true)]))
-        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":6,"policies":7}"#.utf8)) }
+        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":7,"policies":7}"#.utf8)) }
     }
 
     @Test func whatItCannotReadStopsTheRound() throws {

@@ -132,13 +132,14 @@ extension Policy {
     }
 
     /// It may open or change something that `old`, the same policy, did not: it
-    /// has other rules, or it is for other traffic and they are not only names.
+    /// has other rules, or it is for other traffic and they are not only names
+    /// (content rules would change that traffic too).
     func opensMore(than old: Policy) -> Bool {
         if mitm != old.mitm || content != old.content { return true }
         let same = allTraffic == old.allTraffic && apps == old.apps && excludeApps == old.excludeApps
             && domains == old.domains && asns == old.asns && cidrs == old.cidrs && lists == old.lists
         let nothing = allTraffic != true && apps.isEmpty && excludeApps.isEmpty && domains.isEmpty && asns.isEmpty && cidrs.isEmpty && lists.isEmpty
-        return !same && (nothing || !mitm.allSatisfy { l in
+        return !same && (nothing || !content.isEmpty || !mitm.allSatisfy { l in
             // A name, or what opens nothing.
             l.hasPrefix("!") || l.hasPrefix("#") || l.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-.".contains($0)) }
         })

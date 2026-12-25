@@ -96,7 +96,7 @@ internal sealed class SitesTab
         {
             var p = opened.Copy();
             Apply(p);
-            return !p.SameSites(opened);
+            return content.Open || fakes?.Open == true || !p.SameSites(opened);
         }
     }
 }

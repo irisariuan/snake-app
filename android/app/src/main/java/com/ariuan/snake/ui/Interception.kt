@@ -421,7 +421,7 @@ internal fun ContentRuleEditor(model: AppModel, original: ContentRule?, snackbar
     if (deleting) {
         AlertDialog(
             onDismissRequest = { deleting = false },
-            title = { Text(tr("Delete the content rule \u201c{0}\u201d?", (original ?: rule).title)) },
+            title = { Text(tr("Delete the content rule \u201c{0}\u201d?", (original ?: rule).title.take(200).controlsShown())) },
             confirmButton = {
                 TextButton(onClick = {
                     deleting = false
