@@ -1009,6 +1009,7 @@
 "The profile was not accepted": "プロファイルが受け付けられませんでした",
 "The request is marked in the live traffic. Nothing is changed.": "リクエストはライブトラフィックで印が付きます。何も変更されません。",
 "The request is stopped, and the app gets an answer that says so.": "リクエストは止められ、アプリにはそのことを伝える応答が返ります。",
+"The requests to these sites are in Activity, with Live traffic switched on there.": "これらのサイトへのリクエストは「アクティビティ」にあります。そこで「ライブトラフィック」をオンにしてください。",
 "The router cannot be told about connections from here.": "ここからは接続をルーターに知らせることができません。",
 "The router decides by its own rules": "ルーターが自身のルールで決める",
 "The router does not offer some policies any more": "ルーターが一部のポリシーを公開しなくなりました",

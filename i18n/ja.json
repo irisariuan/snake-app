@@ -3065,7 +3065,9 @@
   "HTTPS interception is off, so these rules are not used yet. Switch it on in Settings.": "HTTPS の傍受がオフなので、これらのルールはまだ使われていません。「設定」でオンにしてください。",
   "HTTPS interception is off, so these rules are not used yet. Switch it on in Default.": "HTTPS の傍受がオフなので、これらのルールはまだ使われていません。「デフォルト」でオンにしてください。",
   "Interception rules wait for your yes in the MITM tab of these policies: {0}.": "次のポリシーの傍受ルールは、その「MITM」タブで許可するまで使われません: {0}。",
-  "Open Settings…": "設定を開く…"
+  "Open Settings…": "設定を開く…",
+  "The requests to these sites are in Activity, with Live Traffic switched on there.": "これらのサイトへのリクエストは「アクティビティ」にあります。そこで「ライブトラフィック」をオンにしてください。",
+  "The requests to these sites are in Activity, with Live traffic switched on there.": "これらのサイトへのリクエストは「アクティビティ」にあります。そこで「ライブトラフィック」をオンにしてください。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

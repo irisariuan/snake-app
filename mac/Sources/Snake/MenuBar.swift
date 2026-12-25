@@ -113,6 +113,7 @@ struct SettingsView: View {
         .formStyle(.grouped)
         // It scrolls: with everything in it, it is taller than some screens.
         .frame(width: 480, height: 620)
+        .showsNotices(inSettings: true)
         .followsInterception(interception, model.helper, here: !model.demo, when: model.status?.knows("mitm") == true)
     }
 }

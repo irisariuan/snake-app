@@ -93,6 +93,8 @@ final class AppModel {
     /// Alerts waiting to be shown, oldest first: a second refusal does
     /// not replace the first.
     private(set) var notices: [Notice] = []
+    /// The person used the settings window last: messages show there.
+    var settingsInFront = false
     /// The alert on screen now (the first notice).
     var notice: Notice? { holding ? nil : notices.first }
     /// An error to show in an alert (setting one queues it).

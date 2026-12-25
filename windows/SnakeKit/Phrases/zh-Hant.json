@@ -1009,6 +1009,7 @@
 "The profile was not accepted": "設定檔未被接受",
 "The request is marked in the live traffic. Nothing is changed.": "該請求會在即時流量中標示。不會更改任何內容。",
 "The request is stopped, and the app gets an answer that says so.": "該請求會被阻擋，App 會收到說明此事的回應。",
+"The requests to these sites are in Activity, with Live traffic switched on there.": "傳送到這些網站的請求顯示在「活動」中，請在那裡開啟「即時流量」。",
 "The router cannot be told about connections from here.": "無法從這裡把連線告知路由器。",
 "The router decides by its own rules": "由路由器按自己的規則決定",
 "The router does not offer some policies any more": "路由器不再提供某些策略",

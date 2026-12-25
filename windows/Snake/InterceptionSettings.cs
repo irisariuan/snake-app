@@ -16,6 +16,10 @@ internal sealed class InterceptionState(AppModel model)
     public string? Problem { get; private set; }
     /// Counts what the person did: an answer asked for before is dropped.
     public int Turn { get; set; }
+    /// The certificate is being changed.
+    public bool Busy { get; set; }
+    /// The list of what is left alone is open.
+    public bool ListOpen { get; set; }
 
     /// trust: also whether Windows trusts the certificate.
     public async Task Read(bool trust)
@@ -140,8 +144,6 @@ internal abstract class InterceptionPart : UserControl
 /// refused, for the Activity page: one row that opens.
 internal sealed class LeftAlonePart : InterceptionPart
 {
-    private bool open;
-
     public LeftAlonePart(AppModel model, InterceptionState state) : base(model, state) => Redraw();
 
     protected override bool Reads => base.Reads && Settings.On == true;
@@ -158,11 +160,11 @@ internal sealed class LeftAlonePart : InterceptionPart
                 Ui.Note(p.Blocked == true ? Tr.T("Blocked") : Tr.T("Left alone"))));
         var box = new Expander
         {
-            Header = $"{Tr.T("Not intercepted")} ({list.Count})", Content = rows, IsExpanded = open,
+            Header = $"{Tr.T("Not intercepted")} ({list.Count})", Content = rows, IsExpanded = State.ListOpen,
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
-        box.Expanding += (_, _) => open = true;
-        box.Collapsed += (_, _) => open = false;
+        box.Expanding += (_, _) => State.ListOpen = true;
+        box.Collapsed += (_, _) => State.ListOpen = false;
         page.Children.Add(box);
     }
 }
@@ -172,9 +174,6 @@ internal sealed class LeftAlonePart : InterceptionPart
 /// rules are in the policies, and what goes through is on the Activity page.
 internal sealed class InterceptionSettings : InterceptionPart
 {
-    /// The certificate is being changed.
-    private bool busy;
-
     public InterceptionSettings(AppModel model, InterceptionState state) : base(model, state) => Redraw();
 
     private bool KnowsEch => Model.Status?.Knows("mitm_ech") ?? true;
@@ -182,7 +181,7 @@ internal sealed class InterceptionSettings : InterceptionPart
     private bool KnowsKept => Model.Status?.Knows("keep_bodies") ?? true;
     protected override bool ReadsTrust => true;
 
-    protected override string Key() => Json.Write(new { Known, KnowsEch, KnowsOpenEch, KnowsKept, Model.Config.Mitm, State.Status?.Problem, f = State.Authority?.Info.Fingerprint, State.Trusted, why = State.Problem, busy });
+    protected override string Key() => Json.Write(new { Known, KnowsEch, KnowsOpenEch, KnowsKept, Model.Config.Mitm, State.Status?.Problem, f = State.Authority?.Info.Fingerprint, State.Trusted, why = State.Problem, State.Busy });
 
     protected override void Build(StackPanel page)
     {
@@ -205,7 +204,7 @@ internal sealed class InterceptionSettings : InterceptionPart
             Kept(all, m);
         }
         // Off, there is only something to do while Windows still trusts it.
-        if (State.Authority is { } a && (m.On == true || State.Trusted == true || busy)) Certificate(page, a);
+        if (State.Authority is { } a && (m.On == true || State.Trusted == true || State.Busy)) Certificate(page, a);
     }
 
     private void Kept(StackPanel all, Interception m)
@@ -221,6 +220,7 @@ internal sealed class InterceptionSettings : InterceptionPart
         };
         all.Children.Add(Ui.Row(Ui.Label(Tr.T("Keep of each body"), Tr.T("How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.")), kept));
         if (!KnowsKept) all.Children.Add(Editors.Older(false));
+        all.Children.Add(Ui.Note(Tr.T("The requests to these sites are in Activity, with Live traffic switched on there.")));
         if (m.KeepBodies is not (null or 0)) all.Children.Add(Ui.Note(Tr.T("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free.")));
     }
 
@@ -236,8 +236,8 @@ internal sealed class InterceptionSettings : InterceptionPart
             ? Ui.Button(Tr.T("Stop trusting"), null, () => _ = Trust(a, false))
             : Ui.Button(Tr.T("Trust\u2026"), null, () => _ = Trust(a, true), accent: true);
         var renew = Ui.Button(Tr.T("New certificate\u2026"), null, () => _ = Renew());
-        trust.IsEnabled = !busy && !Model.Demo && State.Trusted is not null;
-        renew.IsEnabled = !busy;
+        trust.IsEnabled = !State.Busy && !Model.Demo && State.Trusted is not null;
+        renew.IsEnabled = !State.Busy;
         page.Children.Add(Ui.Card(Ui.Heading(Tr.T("Certificate for HTTPS interception")),
             Ui.Row(Ui.Lead(Ui.Icon(State.Trusted == true ? Ui.Glyph.Completed : Ui.Glyph.Lock, 20), Ui.Label(state, $"{a.Info.Subject} \u00b7 {Tr.F($"valid until {a.Info.NotAfter.ToLocalTime().ToString("d")}")}")), Ui.Across(8, trust, renew)),
             Ui.Note(Tr.T("Apps refuse intercepted sites until Windows trusts the certificate. Windows may ask you to confirm. It is trusted for your user account only, and its key never leaves this computer. Stop trusting it when you no longer use interception. Firefox reads what Windows trusts only when it starts: close it and open it again. If it still refuses, choose \u201cAsk again\u201d under \u201cNot intercepted\u201d in Activity."))));
@@ -291,7 +291,7 @@ internal sealed class InterceptionSettings : InterceptionPart
     /// Windows shows a window of its own when it asks.
     private async Task Trust(Authority a, bool on)
     {
-        busy = true;
+        State.Busy = true;
         State.Turn++;
         Redraw();
         string? why = null;
@@ -301,7 +301,7 @@ internal sealed class InterceptionSettings : InterceptionPart
         }
         catch (Exception e) { why = Format.Sentence(e.Message); }
         State.Turn++;
-        busy = false;
+        State.Busy = false;
         Redraw();
         if (why is not null) await Ui.Tell(Root, on ? Tr.T("The certificate is not trusted") : Tr.T("The certificate is still trusted"), why);
         // Apps that refused it before are left alone otherwise.
@@ -311,7 +311,7 @@ internal sealed class InterceptionSettings : InterceptionPart
     private async Task Renew()
     {
         if (!await Ui.Confirm(Root, Tr.T("Make a new certificate?"), Tr.T("The one there is stops working at once. Windows has to trust the new one then."), Tr.T("Make a new certificate"))) return;
-        busy = true;
+        State.Busy = true;
         State.Turn++;
         Redraw();
         string? why = null, kept = null;
@@ -330,7 +330,7 @@ internal sealed class InterceptionSettings : InterceptionPart
             catch (Exception e) { kept = Format.Sentence(e.Message); }
         }
         State.Turn++;
-        busy = false;
+        State.Busy = false;
         Redraw();
         if (why is not null) await Ui.Tell(Root, Tr.T("There is no new certificate"), why);
         if (kept is not null) await Ui.Tell(Root, Tr.T("The old certificate is still trusted"), kept);

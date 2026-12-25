@@ -3065,7 +3065,9 @@
   "HTTPS interception is off, so these rules are not used yet. Switch it on in Settings.": "HTTPS 攔截已關閉，因此這些規則尚未生效。請在「設定」中開啟它。",
   "HTTPS interception is off, so these rules are not used yet. Switch it on in Default.": "HTTPS 攔截已關閉，因此這些規則尚未生效。請在「預設」中開啟它。",
   "Interception rules wait for your yes in the MITM tab of these policies: {0}.": "以下策略的攔截規則需要你在其 MITM 分頁中同意後才會使用：{0}。",
-  "Open Settings…": "開啟設定…"
+  "Open Settings…": "開啟設定…",
+  "The requests to these sites are in Activity, with Live Traffic switched on there.": "傳送到這些網站的請求顯示在「活動」中，請在那裡開啟「即時流量」。",
+  "The requests to these sites are in Activity, with Live traffic switched on there.": "傳送到這些網站的請求顯示在「活動」中，請在那裡開啟「即時流量」。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

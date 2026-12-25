@@ -140,6 +140,7 @@ struct PoliciesView: View {
             }
         }
         .navigationTitle(model.title(tr("Policies")))
+        .onDisappear { rulesMove.left() }
         .navigationDestination(isPresented: $showProfiles) { ProfilesView().environment(model) }
         .navigationDestination(isPresented: $showLists) { RuleListsView().environment(model) }
         .navigationDestination(isPresented: $showExtensions) { ExtensionsView().environment(model) }
