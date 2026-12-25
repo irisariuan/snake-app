@@ -178,7 +178,7 @@ data class ExtensionTrial(
     val bodyNote: String?
         get() = when (bodyState) {
             "cut" -> tr("Only the start of the body was kept, so it was tried with that.")
-            "missing" -> tr("The body was not kept, so it was tried without one.")
+            "missing" -> tr("The body is not text, or was not kept, so it was tried without one.")
             "other" -> tr("The body is not text. An extension does not get it.")
             "long" -> tr("The body is too long. An extension does not get it.")
             else -> null

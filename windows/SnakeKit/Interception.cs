@@ -85,9 +85,9 @@ public sealed class Interception
         }
     }
 
-    /// The lines of a text box (WinUI ends them with \r) that hold something.
+    /// The lines of a text box (WinUI ends them with \r, Shift+Enter with \v) that hold something.
     public static List<string> Lines(string text) =>
-        text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        text.Split(['\r', '\n', '\v'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 }
 
 public static class Intercepting
@@ -569,7 +569,7 @@ public sealed class RequestDraft
     {
         null or "" => null,
         "cut" => Tr.T("Only the start of the body was kept. What you send is what is written here."),
-        "missing" => Tr.T("The body was not kept. What you send is what is written here."),
+        "missing" => Tr.T("The body is not text, or was not kept. What you send is what is written here."),
         "other" => Tr.T("The body is not plain text, so some of it may not be as it was."),
         _ => Tr.T("The body goes as it is. It cannot be changed because it is long, compressed or not plain text."),
     };

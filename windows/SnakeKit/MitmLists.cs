@@ -61,11 +61,16 @@ public sealed class MitmChanges
     public List<string> Added { get; }
     public List<string> Removed { get; }
 
+    /// What stays is in another order, or there more or less often. The first
+    /// line that fits counts, so this matters too.
+    public bool Reordered { get; }
+
     public MitmChanges(List<string> from, List<string> to)
     {
         HashSet<string> was = [.. from], now = [.. to];
         Added = to.FindAll(l => !was.Contains(l));
         Removed = from.FindAll(l => !now.Contains(l));
+        Reordered = !from.Where(now.Contains).SequenceEqual(to.Where(was.Contains));
     }
 
     /// Sites that were left alone and no longer are.

@@ -44,7 +44,8 @@ import Testing
         let new = MITMUpdate(lines: ["ads.example", "shop.example"], mark: "2")
         let first = l.offer(new)
         #expect(first && l.waiting == new && l.lines.count == 3)
-        #expect(l.changes.added == ["shop.example"] && l.changes.removed == ["# by x", "!bank.example"] && l.changes.opened == 1)
+        #expect(l.changes.added == ["shop.example"] && l.changes.removed == ["# by x", "!bank.example"] && l.changes.opened == 1 && !l.changes.reordered)
+        #expect(MITMChanges(from: ["a", "b"], to: ["b", "c", "a"]).reordered && MITMChanges(from: ["a"], to: ["a", "a"]).reordered)
         // Turned down: not again, until the address has something else.
         l.answer(false)
         #expect(l.waiting == nil && l.skipped == "2" && l.lines.count == 3)

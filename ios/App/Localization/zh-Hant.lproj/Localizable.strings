@@ -429,7 +429,6 @@
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
 "One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "每行一條規則，與策略的 MITM 分頁中相同。!name 表示在使用此列表的每個策略中都不處理該網站。來自網路的列表請在儲存前先看一遍：其中的規則決定 Snake 能讀取和更改哪些網站的加密流量。";
 "Only on This Device" = "僅在此裝置上";
-"Only the order of the rules is different." = "只有規則的順序不同。";
 "Open All Listed Sites" = "開啟所有列出的網站";
 "Open Settings…" = "開啟設定…";
 "Open Sites That Apps Hide (Experimental)" = "開啟 App 隱藏的網站（實驗性）";
@@ -676,6 +675,7 @@
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "裝置用來連線%1$lld的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，或在外面只透過 Krait 連線，請留空：你配對的裝置會使用%2$@在該網路中的位址。";
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "裝置用來連線%1$lld的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，或在外面只透過 Krait 連線，請留空：你配對的裝置會使用%2$lld在該網路中的位址。";
 "The one there is stops working at once: remove its profile in Settings, then install the new one." = "現有憑證會立即失效：請在「設定」中移除它的描述檔，然後安裝新的。";
+"The order of the rules is different, or how often one is there: see the whole new version below." = "規則的順序不同，或某條規則出現的次數不同：請看下方完整的新版本。";
 "The policies keep the order of the %@: the first that matches a connection decides." = "策略保持%1$@中的順序：第一個符合連線的策略說了算。";
 "The policies keep the order of the %lld: the first that matches a connection decides." = "策略保持%1$lld中的順序：第一個符合連線的策略說了算。";
 "The policies stay as they were last, and get no more changes from the router." = "策略保持最後的狀態，不再接收路由器的更改。";

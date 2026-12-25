@@ -50,6 +50,9 @@ public class MitmListsTests
         Assert.Equal(["shop.example"], changes.Added);
         Assert.Equal(["# by x", "!bank.example"], changes.Removed);
         Assert.Equal(1, changes.Opened);
+        Assert.False(changes.Reordered);
+        Assert.True(new MitmChanges(["a", "b"], ["b", "c", "a"]).Reordered);
+        Assert.True(new MitmChanges(["a"], ["a", "a"]).Reordered);
         // Turned down: not again, until the address has something else.
         l.Answer(false);
         Assert.Equal((null, "2", 3), (l.Waiting, l.Skipped, l.Lines.Count));

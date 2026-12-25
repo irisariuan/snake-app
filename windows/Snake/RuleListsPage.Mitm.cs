@@ -111,7 +111,7 @@ public sealed partial class RuleListsPage
         var changes = new MitmChanges(list.Lines, found.Lines);
         var form = Ui.Stack(12, Ui.Note(Tr.T("Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change.")));
         if (changes.Opened > 0) form.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", Tr.T("It no longer leaves everything alone that your version does: see the removed lines with !.")));
-        if (changes.Added.Count + changes.Removed.Count == 0) form.Children.Add(Ui.Text(Tr.T("Only the order of the rules is different.")));
+        if (changes.Reordered) form.Children.Add(Ui.Text(Tr.T("The order of the rules is different, or how often one is there: see the whole new version below.")));
         void Lines(string title, List<string> lines)
         {
             if (lines.Count == 0) return;
@@ -122,6 +122,7 @@ public sealed partial class RuleListsPage
         }
         Lines(Tr.T("Added lines"), changes.Added);
         Lines(Tr.T("Removed lines"), changes.Removed);
+        if (changes.Reordered) Lines(Tr.T("Rules"), found.Lines);
         var dialog = Editors.Dialog(Root, list.ShownName, form);
         dialog.PrimaryButtonText = Tr.T("Use new version");
         dialog.SecondaryButtonText = Tr.T("Keep mine");

@@ -57,7 +57,9 @@ internal sealed class SitesTab
         else if (!here) View.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {model.Computer!.Name} itself.")));
         else if (model.Config.Mitm?.On != true) View.Children.Add(Ui.Note(Tr.T("HTTPS interception is off, so these rules are not used yet. Switch it on in Default.")));
         View.Children.Add(Ui.Heading(Tr.T("Sites to intercept")));
-        View.Children.Add(sites?.View ?? Editors.RulesToRead(string.Join("\n", p.Mitm)));
+        var toRead = sites is null ? Editors.RulesToRead(string.Join("\n", p.Mitm)) : null;
+        if (toRead is not null) AutomationProperties.SetName(toRead, Tr.T("Sites to intercept"));
+        View.Children.Add(sites?.View ?? toRead!);
         if (sites is not null) View.Children.Add((fakes = new FakeForm(model, sites)).View);
         content = new ContentForm(model, p, here);
         View.Children.Add(content.View);
@@ -66,6 +68,7 @@ internal sealed class SitesTab
         View.Children.Add(Ui.Note(Tr.T("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.")));
         View.Children.Add(Ui.Note(Tr.T("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open.")));
         if (known && (model.Status?.Knows("mitm_edit") ?? true)) View.Children.Add(Ui.Note(Tr.T("Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers.")));
+        if (known && (model.Status?.Knows("mitm_where") ?? true)) View.Children.Add(Ui.Note(Tr.T("The brackets also limit a line to some requests: param=\"id=1\" to those with this in the address, reqheader=\"X-Test: 1\" to those with this header, and respheader=\"Content-Type: text/html*\" to answers with this header. * is any text.")));
         View.Children.Add(Ui.Note(Tr.T("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash.")));
     }
 

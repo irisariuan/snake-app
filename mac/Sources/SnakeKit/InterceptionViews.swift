@@ -112,6 +112,9 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
                 if known, host.status?.knows("mitm_edit") ?? true {
                     Text(tr("Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers."))
                 }
+                if known, host.status?.knows("mitm_where") ?? true {
+                    Text(tr("The brackets also limit a line to some requests: param=\"id=1\" to those with this in the address, reqheader=\"X-Test: 1\" to those with this header, and respheader=\"Content-Type: text/html*\" to answers with this header. * is any text."))
+                }
                 Text(tr("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash."))
             }
         }
@@ -245,7 +248,7 @@ private struct FakeOpener<Apps: View>: View {
         }
         .onChange(of: entry?.line) { problem = nil } // the row is another line's now
         .sheet(item: $draft) { d in
-            FakeResponseEditor(helper: host.helper, draft: d, apps: apps) { line in
+            FakeResponseEditor(helper: host.helper, draft: d, conditions: host.status?.knows("mitm_where") ?? true, apps: apps) { line in
                 text = FakeLines.putting(line, for: d.old, in: text)
             }
         }
@@ -274,12 +277,15 @@ struct FakeResponseEditor<Apps: View>: View {
     /// Cancelled: an answer that still comes changes nothing.
     @State private var left = false
     private let helper: any HelperAPI
+    /// The helper knows them.
+    private let conditions: Bool
     private let apps: (Binding<String>) -> Apps
     private let save: (String) -> Void
 
-    init(helper: any HelperAPI, draft: FakeDraft, apps: @escaping (Binding<String>) -> Apps, save: @escaping (String) -> Void) {
+    init(helper: any HelperAPI, draft: FakeDraft, conditions: Bool, apps: @escaping (Binding<String>) -> Apps, save: @escaping (String) -> Void) {
         self.helper = helper
         _draft = State(initialValue: draft)
+        self.conditions = conditions
         self.apps = apps
         self.save = save
     }
@@ -297,6 +303,16 @@ struct FakeResponseEditor<Apps: View>: View {
         LabeledContent(label) {
             TextField(text: text, prompt: Text(verbatim: prompt)) { Text(verbatim: label) }
                 .labelsHidden().multilineTextAlignment(.trailing).font(.body.monospaced()).asTyped()
+        }
+    }
+
+    private func condition(_ title: String, _ text: Binding<String>, _ example: String) -> some View {
+        Section {
+            box(text, title)
+        } header: {
+            Text(verbatim: title)
+        } footer: {
+            Text(tr("One per line, as in \(example). With only the name any value will do, and * is any text. A request needs all of them."))
         }
     }
 
@@ -329,6 +345,10 @@ struct FakeResponseEditor<Apps: View>: View {
                                 : tr("Upper and lower case count the same."))
                         }
                     }
+                }
+                if conditions {
+                    condition(tr("URL Parameters"), $draft.params, "id=1")
+                    condition(tr("Request Headers"), $draft.reqHeaders, "X-Test: 1")
                 }
                 Section {
                     field(tr("Status"), $draft.status, "200")

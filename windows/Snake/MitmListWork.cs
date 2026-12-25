@@ -72,7 +72,7 @@ public sealed class MitmListWork(AppModel model)
         catch (Exception e)
         {
             // Of a failure on the way it is asked again soon.
-            answered = e is HelperException { NotRunning: false };
+            answered = e is HelperException { NotRunning: false, Silent: false };
             said = Tr.F($"Not refreshed: {model.Said(e)}");
         }
         finally { Working.Remove(name); }

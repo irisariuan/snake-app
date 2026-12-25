@@ -164,7 +164,7 @@ public sealed partial class ExchangeContents : StackPanel
         if (whole is not null && body.Kind == ParsedExchange.Body.LeftOut)
             shown.Children.Add(Ui.Note(whole.Cut ? Tr.T("Only the start is kept, and it cannot be shown. Save it to open it with another app.") : Tr.T("This is not a text or picture that can be shown. Save it to open it with another app.")));
         else if (whole is { Cut: false } && body.Cut) shown.Children.Add(Ui.Note(Tr.T("Only the start is shown. Save it to see all of it.")));
-        else if (body.Kind == ParsedExchange.Body.LeftOut) shown.Children.Add(Ui.Note(Tr.T("Not kept. Snake keeps only texts, and a few pictures that are not too large.")));
+        else if (body.Kind == ParsedExchange.Body.LeftOut) shown.Children.Add(Ui.Note(Tr.T("Not kept. Snake keeps only texts, Protobuf, and a few pictures that are not too large.")));
         else if (body.Cut) shown.Children.Add(Ui.Note(Tr.T("Only the start is kept.")));
     }
 
