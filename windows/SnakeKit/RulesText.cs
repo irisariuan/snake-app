@@ -209,6 +209,7 @@ public static class RulesText
         new() { Text = "header:", Detail = Tr.T("set, add or delete a header") },
         new() { Text = "slow:", Detail = Tr.T("delay a site or slow it down") },
         new() { Text = "fake:", Detail = Tr.T("answer a site's requests yourself") },
+        new() { Text = "rewrite:", Detail = Tr.T("ask the site for another path") },
     ];
 
     /// A small check for when the helper cannot be asked (sample data,

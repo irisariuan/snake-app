@@ -32,13 +32,13 @@
 "A helper update is ready" = "도우미 업데이트가 준비됨";
 "A lookup follows the policy of the app that asked and the name it asked for%@. Lookups no policy takes, and those the system makes for itself, go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "DNS 조회는 요청한 앱과 조회한 이름에 해당하는 정책을 따릅니다%1$@. 저장된 라우터가 트래픽을 처리하는 경우를 제외하고 어떤 정책에도 해당하지 않는 조회와 시스템 자체 조회가 여기에서 선택한 경로로 나갑니다. 해당 터널이 응답할 수 없으면 직접 나갑니다.";
 "A lookup follows the policy of the app that asked and the name it asked for%lld. Lookups no policy takes, and those the system makes for itself, go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "DNS 조회는 요청한 앱과 조회한 이름에 해당하는 정책을 따릅니다%1$lld. 저장된 라우터가 트래픽을 처리하는 경우를 제외하고 어떤 정책에도 해당하지 않는 조회와 시스템 자체 조회가 여기에서 선택한 경로로 나갑니다. 해당 터널이 응답할 수 없으면 직접 나갑니다.";
+"A new version waits for your yes on the Rule Lists page." = "새 버전이 규칙 목록 페이지에서 허용을 기다리고 있습니다.";
 "A policy sends chosen apps, sites or addresses through a tunnel, directly, or blocks them. Everything else goes out directly." = "정책은 선택한 앱, 사이트 또는 주소를 터널로 보내거나, 직접 보내거나, 차단합니다. 나머지는 모두 직접 나갑니다.";
 "A policy's own setting wins over its folder's, and a folder's over the Default page." = "정책 자체 설정이 폴더 설정보다 우선하고, 폴더 설정이 “기본값” 페이지보다 우선합니다.";
 "A router is in one group, for sorting the list. Groups do not change where traffic goes." = "라우터는 하나의 그룹에 속하며 목록 정리에 사용됩니다. 그룹은 트래픽의 목적지를 바꾸지 않습니다.";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "라우터는 하나의 프로필에만 연결됩니다. 여기에 연결하면 다른 프로필과의 연결이 해제됩니다.";
 "A router not saved on %@" = "%1$@에 저장되지 않은 라우터";
 "A router not saved on %lld" = "%1$lld에 저장되지 않은 라우터";
-"A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "규칙 목록은 여러 정책이 함께 쓸 수 있는 사이트와 주소의 모음입니다. 웹에 공개된 차단 목록이 그 예입니다.";
 "A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device." = "켜져 있는 정책이 사용하면 터널이 연결됩니다. 터널을 이중 클릭하면 이름을 변경하거나, 프로필을 편집하거나, 사용자 이름과 암호를 설정하거나, snakey 기기의 핀을 볼 수 있습니다.";
 "A tunnel not on %@" = "%1$@에 없는 터널";
 "A tunnel not on %lld" = "%1$lld에 없는 터널";
@@ -61,6 +61,7 @@
 "Add a Device by Code" = "코드로 기기 추가";
 "Add a Device…" = "기기 추가…";
 "Add a List from the Web" = "웹에서 목록 추가";
+"Add a MITM Rule List from the Web…" = "웹에서 MITM 규칙 목록 추가…";
 "Add from the Web…" = "웹에서 추가…";
 "Address" = "주소";
 "Address for Devices" = "기기용 주소";
@@ -326,6 +327,7 @@
 "Keep %lld Awake" = "%1$lld 잠자기 방지";
 "Keep Both" = "둘 다 유지";
 "Keep Its Policies as My Own" = "정책을 내 것으로 유지";
+"Keep Mine" = "지금 버전 유지";
 "Keep Only on This Device" = "이 기기에만 유지";
 "Keep in iCloud" = "iCloud에 유지";
 "Keep of Each Body" = "각 본문 보관량";
@@ -361,6 +363,7 @@
 "Look at the Code…" = "코드 보기…";
 "Look for a Newer Snake Every Day" = "매일 새 Snake 확인";
 "MITM" = "MITM";
+"MITM Rule Lists" = "MITM 규칙 목록";
 "Made Your Own" = "내 것으로 만든 정책";
 "Make It Your Own…" = "내 것으로 만들기…";
 "Make a New Certificate" = "새 인증서 만들기";
@@ -395,15 +398,14 @@
 "New Certificate…" = "새 인증서…";
 "New Extension…" = "새 확장 기능…";
 "New Folder" = "새로운 폴더";
-"New List" = "새 목록";
 "New List…" = "새 목록…";
+"New MITM Rule List…" = "새 MITM 규칙 목록…";
 "New Profile" = "새로운 프로필";
 "New connections from %@ appear here." = "%1$@의 새 연결이 여기에 표시됩니다.";
 "New connections from %lld appear here." = "%1$lld의 새 연결이 여기에 표시됩니다.";
 "Newest first. Choose a message to see all of it." = "최신순입니다. 메시지를 선택하면 전체 내용을 볼 수 있습니다.";
 "No Connections Yet" = "아직 연결 없음";
 "No Policies" = "정책 없음";
-"No Rule Lists" = "규칙 목록 없음";
 "No Tunnels" = "터널 없음";
 "No computer yet." = "아직 컴퓨터가 없습니다.";
 "No connections yet. Open a site, then come back." = "아직 연결이 없습니다. 사이트를 연 다음 돌아오십시오.";
@@ -414,6 +416,7 @@
 "No profiles yet: every policy runs. Add a profile to run only some policies, for example one set at home and another away." = "아직 프로필이 없습니다. 모든 정책이 실행됩니다. 프로필을 추가하면 일부 정책만 실행할 수 있습니다. 예: 집에서는 하나, 밖에서는 다른 하나.";
 "No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "보관된 요청이 없습니다. ‘활동’ 페이지에서 실시간 트래픽을 켜고 가로채는 사이트를 연 다음 돌아오십시오.";
 "No router saved yet. On the network of a Snake router, compare its fingerprint and choose Save This Router." = "아직 저장된 라우터가 없습니다. Snake 라우터의 네트워크에서 지문을 비교하고 “이 라우터 저장”을 선택하십시오.";
+"No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "아직 규칙 목록이 없습니다. 규칙 목록은 여러 정책이 함께 쓸 수 있는 사이트와 주소의 모음입니다. 웹에 공개된 차단 목록이 그 예입니다.";
 "No saved router matches “%@”." = "“%1$@”과(와) 일치하는 저장된 라우터가 없습니다.";
 "No saved router matches “%lld”." = "“%1$lld”과(와) 일치하는 저장된 라우터가 없습니다.";
 "No saved routers. Save one on the Routers page to switch profiles by network." = "저장된 라우터가 없습니다. 라우터 페이지에서 라우터를 저장하면 네트워크별로 프로필을 전환할 수 있습니다.";
@@ -453,6 +456,7 @@
 "One per line, as Name: value. Snake adds the site and the length of the body." = "한 줄에 하나씩 Name: value 형식으로 씁니다. 사이트와 본문 길이는 Snake가 추가합니다.";
 "One per line, as in X-Test: 1." = "한 줄에 하나씩 씁니다(예: X-Test: 1).";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
+"One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "정책의 MITM 탭과 마찬가지로 한 줄에 규칙 하나입니다. !name은 이 목록을 쓰는 모든 정책에서 그 사이트를 건드리지 않게 합니다. 웹에서 가져온 목록은 저장하기 전에 읽어 보십시오. 그 규칙이 Snake가 어느 사이트의 암호화된 트래픽을 읽고 바꿀 수 있는지를 정합니다.";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "여기에서 페어링한 기기만, 같은 네트워크에서만 가능합니다. 여기에서 할 수 있는 거의 모든 것을 할 수 있습니다. 활동과 터널 키를 보고 모든 설정을 변경할 수 있습니다. 도우미를 중지하거나 누가 이 Mac을 관리할지 선택할 수는 없습니다. 기기를 Control-클릭하여 제거하십시오.";
 "Only on This Device" = "이 기기에만 있음";
 "Open All Listed Sites" = "목록의 모든 사이트 열기";
@@ -559,6 +563,7 @@
 "Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "정책이 실행 중인 프로필에서 켜져 있고, Snake가 켜져 있으며 일시 정지되지 않았는지를 반환합니다. 켜져 있다고 연결된 것은 아닙니다. 터널이 끊겨 있을 수 있습니다.";
 "Returns whether a tunnel is connected now." = "터널이 지금 연결되어 있는지를 반환합니다.";
 "Reverse DNS Name" = "역방향 DNS 이름";
+"Review…" = "검토…";
 "Room at the Meeting Point" = "만남 지점의 방";
 "Route All Traffic" = "모든 트래픽 라우팅";
 "Router" = "라우터";
@@ -570,6 +575,7 @@
 "Rule Lists" = "규칙 목록";
 "Rules" = "규칙";
 "Rules Not Applied" = "적용되지 않은 규칙";
+"Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so." = "여러 정책이 함께 쓸 수 있는 MITM 탭용 규칙입니다. 사용할 목록은 해당 탭에서 고르십시오. 웹 주소가 있는 목록은 이 앱이 열려 있는 동안 하루에 한 번쯤 확인합니다. 새 버전은 허용하기 전까지 사용되지 않습니다.";
 "Running" = "실행 중";
 "Running Apps" = "실행 중인 앱";
 "Running Now" = "지금 실행 중";
@@ -608,6 +614,8 @@
 "Set by Each Policy" = "정책별 설정";
 "Set…" = "설정…";
 "Show" = "보기";
+"Show All (%@)" = "모두 보기(%1$@)";
+"Show All (%lld)" = "모두 보기(%1$lld)";
 "Show Contents" = "내용 표시 방식";
 "Show DNS Lookups" = "DNS 조회 보기";
 "Show Details" = "세부사항 보기";
@@ -617,6 +625,7 @@
 "Show QR Code" = "QR 코드 보기";
 "Show Snake in the Menu Bar" = "메뉴 막대에서 Snake 보기";
 "Show the Connection" = "연결 보기";
+"Show the Rules" = "규칙 보기";
 "Sign-In" = "로그인";
 "Site" = "사이트";
 "Sites" = "사이트";
@@ -638,6 +647,7 @@
 "Snake is on." = "Snake가 켜져 있습니다.";
 "Snake routes traffic with a small helper that runs in the background. %@" = "Snake는 백그라운드에서 실행되는 작은 도우미로 트래픽을 라우팅합니다. %1$@";
 "Snake routes traffic with a small helper that runs in the background. %lld" = "Snake는 백그라운드에서 실행되는 작은 도우미로 트래픽을 라우팅합니다. %1$lld";
+"Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "선택하기 전까지 Snake는 지금 있는 버전을 사용합니다. 이 규칙은 Snake가 어느 사이트의 암호화된 트래픽을 읽고 바꿀 수 있는지를 정합니다.";
 "Snake: %@" = "Snake: %1$@";
 "Snake: %lld" = "Snake: %1$lld";
 "Snakey Invite" = "Snakey 초대";
@@ -675,6 +685,7 @@
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "정책을 실행하는 Snake가 오래되었습니다. 이 항목을 켜도 사설 네트워크는 터널 밖에 있고 저장된 규칙도 계속 적용됩니다. 바꾸려면 업데이트하십시오.";
 "The Top One" = "맨 위 터널";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 파일, 또는 AdBlock·hosts·dnsmasq 형식 차단 목록의 주소입니다.";
+"The address of a text with one MITM rule per line. You see the rules before they are saved." = "한 줄에 MITM 규칙이 하나씩 있는 텍스트의 주소입니다. 저장하기 전에 규칙을 볼 수 있습니다.";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "이 네트워크에서의 기기 주소이며, 기기의 네트워크 설정에 표시됩니다. 이후 규칙과 활동 페이지에서 이 이름을 사용합니다.";
 "The answer has more than this." = "응답에는 이보다 더 많은 내용이 있습니다.";
 "The app gets what is written here, not what the site sent." = "앱은 사이트가 보낸 내용이 아니라 여기에 쓴 내용을 받습니다.";
@@ -705,6 +716,7 @@
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "기기가 %1$lld에 연결할 때 사용하는 이름 또는 공인 주소(포트 제외). 기기가 내 네트워크에서만 연결하거나 밖에서는 Krait로만 연결한다면 비워 두십시오. 페어링한 기기는 그곳에서 %2$@의 주소를 사용합니다.";
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "기기가 %1$lld에 연결할 때 사용하는 이름 또는 공인 주소(포트 제외). 기기가 내 네트워크에서만 연결하거나 밖에서는 Krait로만 연결한다면 비워 두십시오. 페어링한 기기는 그곳에서 %2$lld의 주소를 사용합니다.";
 "The one there is stops working at once. macOS has to trust the new one before sites open again." = "현재 인증서는 즉시 작동을 멈춥니다. macOS가 새 인증서를 신뢰해야 사이트가 다시 열립니다.";
+"The order of the rules is different, or how often one is there: see the whole new version below." = "규칙의 순서나 같은 규칙의 개수가 다릅니다. 아래의 새 버전 전체를 확인하십시오.";
 "The policies keep the order of the Policies page: the first that matches a connection decides." = "정책은 정책 페이지의 순서를 유지합니다. 연결과 처음으로 일치하는 정책이 결정합니다.";
 "The policies stay as they were last, and get no more changes from the router." = "정책은 마지막 상태로 유지되며 라우터의 변경 사항을 더 이상 받지 않습니다.";
 "The policy “%@” asks it. Its rule then gets no answer." = "정책 ‘%1$@’이(가) 이 확장 기능에 묻습니다. 삭제하면 그 규칙은 답을 받지 못합니다.";
@@ -721,6 +733,7 @@
 "The router's owner sees this name and allows the device on the router's Snake page, under Policies. The device must be on the router's network, or have a tunnel to the router." = "라우터 소유자는 이 이름을 보고 라우터 Snake 페이지의 ‘정책’에서 기기를 허용합니다. 기기는 라우터의 네트워크에 있거나 라우터로 가는 터널이 있어야 합니다.";
 "The router's policies become a profile here. You choose when it runs." = "라우터의 정책이 여기에서 하나의 프로필이 됩니다. 언제 실행할지는 직접 선택합니다.";
 "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly." = "라우터의 터널 키는 복사되지 않습니다. 대신 여기에 있는 같은 이름의 터널을 사용하며, 없으면 트래픽은 라우터를 거치거나 차단되고 직접 나가지 않습니다.";
+"The rule lists chosen below count too. Read them on the Rule Lists page." = "아래에서 선택한 규칙 목록도 적용됩니다. 내용은 ‘규칙 목록’ 페이지에서 확인하십시오.";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "목록의 규칙은 이 정책에 직접 적은 것과 똑같이 적용됩니다. 목록 자체는 ‘규칙 목록’에서 바꾸십시오.";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "서버는 소유자가 허용한 기기만 받아들이므로 이 기기 코드를 소유자에게 전달하십시오. snakey 프로그램을 쓰는 서버에서는 소유자가 “snakey device add”를 실행하고, 요청하면 코드를 붙여넣습니다. Snake 라우터나 Snake가 있는 컴퓨터에서는 소유자가 코드로 이 기기를 추가합니다. 그때까지 이 터널은 자동으로 계속 시도합니다.";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "연결이 차례로 거치는 서버입니다. 빠른 홉을 사용하면 Snake가 연결할 수 있는 마지막 서버에 직접 연결하고 그 앞의 서버는 건너뜁니다.";
@@ -800,6 +813,7 @@
 "Upgrade Connections to ECH" = "연결을 ECH로 업그레이드";
 "Use First" = "먼저 사용할 터널";
 "Use My Tunnels Below" = "아래의 내 터널 사용";
+"Use New Version" = "새 버전 사용";
 "Use Now" = "지금 사용";
 "Use These Rules Here" = "여기서 이 규칙 사용";
 "Use an invite line instead" = "대신 초대 줄 사용";
@@ -817,6 +831,7 @@
 "Via a Router Not Saved Here" = "여기에 저장되지 않은 라우터 경유";
 "Waiting for a device…" = "기기를 기다리는 중…";
 "Web Address" = "웹 주소";
+"Web Address (Optional)" = "웹 주소(선택 사항)";
 "Went" = "경로";
 "What Happens" = "어떻게 되나요";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "도우미가 최근에 한 일이며 최신 항목이 먼저 나옵니다. 로그는 메모리에만 보관됩니다. 공유하기 전에 읽어 보십시오. 터널, 서버, 정책, 기기의 이름과 주소가 들어 있을 수 있습니다.";
@@ -835,6 +850,7 @@
 "With My Router" = "내 라우터와 함께";
 "With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it." = "경로를 쓰면 그 아래 주소만 해당합니다. 메서드는 GET, POST 등입니다. 텍스트를 쓰면 그 텍스트가 들어 있는 요청만 해당합니다.";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "웹 주소가 있으면 ‘새로 고침’이 목록을 다시 다운로드해 아래 규칙을 바꿉니다.";
+"With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "웹 주소가 있으면 Snake가 하루에 한 번쯤 새 버전을 확인합니다. 새 버전은 허용하기 전까지 사용되지 않습니다.";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "메뉴 막대 항목을 표시하면 윈도우를 닫을 때 Snake가 Dock에서 사라지고 메뉴 막대에 남습니다. 표시하지 않으면 윈도우를 닫을 때 Snake가 종료됩니다. Snake를 종료하면 다시 열 때까지 라우팅이 중지됩니다.";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 추가됩니다. 틀리면 대기가 끝나고 새 아이콘이 필요합니다.";
 "Works For" = "대신하는 앱";

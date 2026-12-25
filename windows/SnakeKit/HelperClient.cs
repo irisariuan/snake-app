@@ -114,7 +114,7 @@ internal sealed class CopiedPolicies
 }
 
 /// The helper is not there, or it said no.
-public sealed class HelperException(string message, bool notRunning = false, bool older = false) : Exception(message)
+public sealed class HelperException(string message, bool notRunning = false, bool older = false, bool silent = false) : Exception(message)
 {
     /// True when nothing answers on the helper's pipe: it is not
     /// installed, or not running.
@@ -123,6 +123,9 @@ public sealed class HelperException(string message, bool notRunning = false, boo
     /// True when the helper does not know the call: a 404 without words
     /// of its own, from a helper that is older than it.
     public bool Older { get; } = older;
+
+    /// True when the helper did not answer in time.
+    public bool Silent { get; } = silent;
 
     /// True when the settings are not the ones the change was made from
     /// any more.
@@ -351,7 +354,7 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new HelperException(Tr.F($"The helper did not answer within {seconds} seconds."));
+            throw new HelperException(Tr.F($"The helper did not answer within {seconds} seconds."), silent: true);
         }
         catch (HttpRequestException e) when (e.InnerException is TimeoutException or IOException or UnauthorizedAccessException)
         {

@@ -17,12 +17,13 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     /// policies each device chooses the tunnels (`OwnTunnels.apart`). 4: some
     /// policies name all their tunnels (PolicyTunnels.all). 5: there are
     /// extensions, which such an app would take out for everyone. 6: the same
-    /// for a policy's content rules. 7: a policy chooses its tunnel by download
-    /// speed, which such an app's helper refuses, with everything else.
-    public static let format = 7
+    /// for a policy's content rules. 7: and for MITM rule lists. 8:
+    /// a policy chooses its tunnel by download speed, which such an app's helper
+    /// refuses, with everything else.
+    public static let format = 8
 
     /// Without these an app that knows only 3 goes on with it.
-    var formatNeeded: Int { policies.contains { ["speed", "balanced"].contains($0.text("selection")) } ? 7 : policies.contains { $0["content"] != nil } ? 6 : !extensions.isEmpty ? 5 : policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
+    var formatNeeded: Int { policies.contains { ["speed", "balanced"].contains($0.text("selection")) } ? 8 : !mitmLists.isEmpty || policies.contains { $0["mitm_lists"] != nil } ? 7 : policies.contains { $0["content"] != nil } ? 6 : !extensions.isEmpty ? 5 : policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
 
     /// A tunnel as far as the others need to know it.
     public struct TunnelName: Codable, Equatable, Sendable {
@@ -36,6 +37,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     var profiles: [SyncFields] = []
     var folders: [SyncFields] = []
     var lists: [SyncFields] = []
+    @NullAsEmpty var mitmLists: [SyncFields] = []
     /// With their code. No two have names that differ only by case.
     @NullAsEmpty var extensions: [SyncFields] = []
     var global: SyncFields = [:]
@@ -49,6 +51,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case format, policies, profiles, folders, lists, extensions, global
+        case mitmLists = "mitm_lists"
         case defaultProfile = "default_profile"
         case tunnels, routers, vault
     }
@@ -56,7 +59,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     public init() {}
 
     /// Nothing to share: a device that was never set up.
-    public var isEmpty: Bool { policies.isEmpty && profiles.isEmpty && folders.isEmpty && lists.isEmpty && extensions.isEmpty && global.isEmpty && vault == nil }
+    public var isEmpty: Bool { policies.isEmpty && profiles.isEmpty && folders.isEmpty && lists.isEmpty && mitmLists.isEmpty && extensions.isEmpty && global.isEmpty && vault == nil }
 
     /// A document as it is stored, or why it cannot be used here.
     public static func read(_ data: Data) throws -> SyncDoc {
@@ -66,11 +69,12 @@ public struct SyncDoc: Codable, Equatable, Sendable {
         func whole(_ list: [SyncFields], _ keys: String...) -> Bool {
             list.allSatisfy { f in keys.allSatisfy { f.text($0)?.trimmingCharacters(in: .whitespaces).isEmpty == false } }
         }
-        guard whole(d.policies, "uid"), whole(d.profiles, "uid", "name"), whole(d.folders, "name"), whole(d.lists, "name"), whole(d.extensions, "name") else { throw SyncError.unreadable }
+        guard whole(d.policies, "uid"), whole(d.profiles, "uid", "name"), whole(d.folders, "name"), whole(d.lists, "name"), whole(d.mitmLists, "name"), whole(d.extensions, "name") else { throw SyncError.unreadable }
         d.policies = d.policies.unique("uid")
         d.profiles = d.profiles.unique("uid")
         d.folders = d.folders.unique("name")
         d.lists = d.lists.unique("name")
+        d.mitmLists = d.mitmLists.unique("name")
         d.extensions = d.extensions.unique("name")
         return d
     }
@@ -149,6 +153,7 @@ struct SyncLocal: Codable, Equatable, Sendable {
     var profiles: [SyncFields] = []
     var folders: [SyncFields] = []
     var lists: [SyncFields] = []
+    @NullAsEmpty var mitmLists: [SyncFields] = []
     @NullAsEmpty var extensions: [SyncFields] = []
     var global: SyncFields = [:]
     var defaultProfile: String?
@@ -166,6 +171,8 @@ struct SyncLocal: Codable, Equatable, Sendable {
         policies = own.map { SyncFields(of: $0).without(["id", "mitm_held"]) }
         folders = c.folders.filter { !brought.folders.contains($0.name) }.map(SyncFields.init(of:))
         lists = c.ruleLists.filter { !brought.lists.contains($0.name) }.map(SyncFields.init(of:))
+        // What waits for a yes, or got a no, is about this device alone.
+        mitmLists = c.mitmLists.map { SyncFields(of: $0).without(["waiting", "skipped"]) }
         extensions = c.extensions.filter { $0.from == nil }.map(SyncFields.init(of:))
         global = c.global.map(SyncFields.init(of:)) ?? [:]
         routers = Set(c.routers.map(\.key))

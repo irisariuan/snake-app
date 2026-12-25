@@ -118,7 +118,7 @@ extension Policy {
     }
 
     /// Something of its MITM tab is set.
-    public var hasMITM: Bool { !mitm.isEmpty || !content.isEmpty }
+    public var hasMITM: Bool { !mitm.isEmpty || !content.isEmpty || !mitmLists.isEmpty }
 
     /// Puts a content rule in the place of `old`; at the end when there is no
     /// old one or it is gone.
@@ -133,7 +133,8 @@ extension Policy {
 
     /// It may open or change something that `old`, the same policy, did not: it
     /// has other rules, or it is for other traffic and they are not only names
-    /// (content rules would change that traffic too).
+    /// (content rules would change that traffic too). Both are given with the
+    /// lines of their lists (withListLines).
     func opensMore(than old: Policy) -> Bool {
         if mitm != old.mitm || content != old.content { return true }
         let same = allTraffic == old.allTraffic && apps == old.apps && excludeApps == old.excludeApps
@@ -175,7 +176,7 @@ extension ClientConfig {
     /// The policies whose rules came from elsewhere and are not used until
     /// the person says yes in their MITM tab.
     public var waitingForYes: [String] {
-        policies.filter { ($0.hasSites || !$0.content.isEmpty) && $0.mitmHeld == true }.map(\.name)
+        policies.filter { ($0.hasSites || !$0.content.isEmpty || !$0.mitmLists.isEmpty) && $0.mitmHeld == true }.map(\.name)
     }
 
     /// The redirect: rules of a policy, those in its rule lists too. With a

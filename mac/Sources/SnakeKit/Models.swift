@@ -137,6 +137,8 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     @NullAsEmpty public var mitm: [String] = []
     /// Its content rules, which that tab has too (interception of its own).
     @NullAsEmpty public var content: [ContentRule] = []
+    /// The MITM rule lists it uses, by name (MITMLists.swift).
+    @NullAsEmpty public var mitmLists: [String] = []
     /// Both came from another device: not used until the person says so.
     public var mitmHeld: Bool?
 
@@ -172,6 +174,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case country = "expected_country"
         case dropMode = "drop_mode"
         case uid, missing, mitm, content
+        case mitmLists = "mitm_lists"
         case mitmHeld = "mitm_held"
     }
 
@@ -515,6 +518,8 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     @NullAsEmpty public var tunnels: [Tunnel] = []
     @NullAsEmpty public var policies: [Policy] = []
     @NullAsEmpty public var ruleLists: [RuleList] = []
+    /// Always sent, also empty, as the extensions below.
+    @NullAsEmpty public var mitmLists: [MITMList] = []
     /// Always sent, also empty: a helper keeps them when an app leaves them out.
     @NullAsEmpty public var extensions: [ExtensionCode] = []
     /// The saved routers of connected mode.
@@ -564,6 +569,7 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case version, mode, tunnels, policies
         case ruleLists = "rule_lists"
+        case mitmLists = "mitm_lists"
         case extensions, routers
         case routerPort = "router_port"
         case router

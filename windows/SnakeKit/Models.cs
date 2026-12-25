@@ -254,7 +254,10 @@ public sealed class Policy
     /// Its content rules, which that tab has too. Sent also when there are
     /// none, for the same reason.
     [JsonPropertyName("content")] public List<ContentRule> Content { get; set => field = value ?? []; } = [];
-    /// Both came from elsewhere: not used until the person says so.
+    /// The MITM rule lists it uses, by name: their rules count like the
+    /// ones above. Sent also when there are none.
+    [JsonPropertyName("mitm_lists")] public List<string> MitmLists { get; set => field = value ?? []; } = [];
+    /// All of them came from elsewhere: not used until the person says so.
     [JsonPropertyName("mitm_held")] public bool? MitmHeld { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
@@ -358,6 +361,9 @@ public sealed class ClientConfig
     [JsonPropertyName("tunnels")] public List<Tunnel> Tunnels { get; set => field = value ?? []; } = [];
     [JsonPropertyName("policies")] public List<Policy> Policies { get; set => field = value ?? []; } = [];
     [JsonPropertyName("rule_lists")] public List<RuleList> RuleLists { get; set => field = value ?? []; } = [];
+    /// The same for the MITM tab. Always sent, also empty: the helper keeps
+    /// them when an app leaves them out.
+    [JsonPropertyName("mitm_lists")] public List<MitmList> MitmLists { get; set => field = value ?? []; } = [];
     /// Always sent, also empty: the helper keeps them when an app leaves them out.
     [JsonPropertyName("extensions")] public List<ExtensionCode> Extensions { get; set => field = value ?? []; } = [];
     /// Whether the device looks for its saved routers on each network, as
