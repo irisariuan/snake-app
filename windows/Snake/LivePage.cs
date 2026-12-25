@@ -18,9 +18,12 @@ public abstract class LivePage : UserControl
     {
         Model = model;
         Content = Ui.Page(body);
+        ActualThemeChanged += (_, _) => { if (FollowsTheme && IsLoaded && built != ActualTheme) Rebuild(); };
         Loaded += (_, _) =>
         {
             Model.Changed += Redraw;
+            // The colours were taken when it was built.
+            if (FollowsTheme && shown is not null && built != ActualTheme) shown = null;
             Redraw();
             if (Back is not null) _ = Look();
             else
@@ -36,6 +39,11 @@ public abstract class LivePage : UserControl
             if (Model.Shown == this) Model.Shown = null;
         };
     }
+
+    /// The page stays for long without being built again, so it is when
+    /// Windows changes between light and dark.
+    public bool FollowsTheme { get; init; }
+    private ElementTheme built;
 
     /// Leaves the page (one of another computer).
     public Action? Back { get; init; }
@@ -100,15 +108,38 @@ public abstract class LivePage : UserControl
         var first = shown is null;
         shown = key;
         if (!first && Update()) return;
+        built = ActualTheme;
+        var keepFocus = Focused();
         body.Children.Clear();
         if (Back is { } back) body.Children.Add(Ui.Button(Tr.T("Back"), "\uE72B", back));
         Build(body);
+        keepFocus?.Invoke();
         // SNAKE_OPEN opens one of the page's dialogs once its data is there (used for screenshots).
         if (!opened && Model.Loaded && Environment.GetEnvironmentVariable("SNAKE_OPEN") is { Length: > 0 } what)
         {
             opened = true;
             DispatcherQueue.TryEnqueue(() => Open(what.Split(':')));
         }
+    }
+
+    /// Puts the keyboard back on the same control of the page after it was
+    /// built again; null when it is not on the page. Not when the page got
+    /// more or fewer controls: it would be another one's.
+    private Action? Focused()
+    {
+        if (XamlRoot is null || Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) is not Control on) return null;
+        var before = Ui.Inside(body).OfType<Control>().ToList();
+        var at = before.IndexOf(on);
+        // Out of sight, the page would jump back to it.
+        if (at < 0 || on.TransformToVisual(Scroller).TransformPoint(default).Y is var top && (top < 0 || top + on.ActualHeight > Scroller.ViewportHeight)) return null;
+        var (how, count) = (on.FocusState, before.Count);
+        return () =>
+        {
+            var now = Ui.Inside(body).OfType<Control>().ToList();
+            if (now.Count != count || now[at].GetType() != on.GetType()) return;
+            body.UpdateLayout();
+            now[at].Focus(how == FocusState.Unfocused ? FocusState.Programmatic : how);
+        };
     }
 
     private static bool opened;

@@ -454,7 +454,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         // Routers: one tab, with the router chosen at the top. "Other
         // routers" is what counts at saved routers without a choice of
         // their own.
-        var which = new ComboBox { Header = Tr.T("Router"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var which = new ComboBox { Header = Tr.T("Router"), HorizontalAlignment = HorizontalAlignment.Stretch, Tag = Editors.Holds.Nothing };
         var places = new Grid();
         var readPlaces = new List<(string key, Func<Place?> read)>();
         foreach (var r in c.Routers)
@@ -833,7 +833,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             unsaved.Visibility = edited ? Visibility.Visible : Visibility.Collapsed;
             if (edited) return;
             // The question comes after the editor: only one dialog shows at a time.
-            dialog.Hide();
+            Editors.Close(dialog);
             await MakeOwn(id);
         };
         await Ui.InTurn(dialog);

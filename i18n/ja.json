@@ -3300,11 +3300,12 @@
   "“{0}” is a new policy from another device. It is switched off here, because this device does not sync which policies are on.": "「{0}」はほかのデバイスから届いた新しいポリシーです。このデバイスはポリシーのオン／オフを同期しないため、ここではオフになっています。",
   "These policies are new from other devices: {0}. They are switched off here, because this device does not sync which policies are on.": "ほかのデバイスから届いた新しいポリシー：{0}。このデバイスはポリシーのオン／オフを同期しないため、ここではオフになっています。",
   "The switches from iCloud could not all be used. Try again later.": "iCloud のオン／オフの状態の一部またはすべてを使用できませんでした。後でもう一度試してください。",
-  "Delete the policy “{0}”?": "ポリシー「{0}」を削除しますか？",
   "Discard the changes?": "変更を破棄しますか？",
   "Discard Changes": "変更を破棄",
-  "Keep Editing": "編集を続ける",
-  "What you changed here is not saved yet.": "ここで変更した内容はまだ保存されていません。"
+  "What you changed here is not saved yet.": "ここで変更した内容はまだ保存されていません。",
+  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "1 件のポリシーがオン。ネットワークアダプター：{0}。ヘルパー {1}。このウィンドウを閉じてもルーティングは続きます。",
+  "Delete the policy “{0}”?": "ポリシー「{0}」を削除しますか？",
+  "Keep Editing": "編集を続ける"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
