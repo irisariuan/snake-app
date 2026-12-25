@@ -298,7 +298,7 @@ internal fun ServerSettingsPage(model: AppModel, there: ComputerModel, place: Co
             }) { typed.applyTo(it) }
             onBack()
         },
-        onBack = onBack,
+        onBack = leaving(model.drafts, "server.settings.${there.computer.value.id}", { listOf(s) }, onBack, listOf(place.first)),
     ) {
         problem?.let { WarningLine(it) }
         SectionTitle(tr("For devices away from home"))

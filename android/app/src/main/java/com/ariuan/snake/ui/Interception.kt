@@ -232,9 +232,9 @@ internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifi
 @Composable
 internal fun InterceptionNotices(model: AppModel, config: Config) {
     val waiting = config.waitingForYes
-    if (waiting.isNotEmpty()) WarningLine(tr("Interception rules wait for your yes in the MITM tab of these policies: {0}.", waiting.joinToString()))
+    if (waiting.isNotEmpty()) NoticeLine(tr("Interception rules wait for your yes in the MITM tab of these policies: {0}.", waiting.joinToString()))
     val updates = config.updatesWaiting
-    if (updates.isNotEmpty()) WarningLine(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {0}.", updates.joinToString { shownListName(it) }))
+    if (updates.isNotEmpty()) NoticeLine(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {0}.", updates.joinToString { shownListName(it) }))
 }
 
 /** The sites whose connections are left alone since a certificate was refused, for the Activity page: one row that opens. */
@@ -359,7 +359,7 @@ internal fun ContentRules(model: AppModel, p: Policy, locked: Boolean, open: (In
 }
 
 /** The names of what a content rule's editor keeps in the drafts. */
-private val contentDrafts = listOf("content", "content.sites", "content.apps")
+private val contentDrafts = listOf("content", "content.sites", "content.apps", "content.first")
 
 /** A content rule of the policy being edited. original null: a new one. save and delete change that policy, which saves them. */
 @Composable
@@ -382,7 +382,7 @@ internal fun ContentRuleEditor(model: AppModel, original: ContentRule?, snackbar
         leave()
     }
 
-    EditorPage(if (original == null) tr("New content rule") else tr("Content rule"), snackbar, canSave = rule.pattern.isNotEmpty(), onSave = done, onBack = leave) {
+    EditorPage(if (original == null) tr("New content rule") else tr("Content rule"), snackbar, canSave = rule.pattern.isNotEmpty(), onSave = done, onBack = leaving(model.drafts, "content", { listOf(rule, sites, apps) }, leave)) {
         complaint?.let { WarningLine(it) }
         OutlinedTextField(
             value = rule.name,

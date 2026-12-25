@@ -3303,7 +3303,9 @@
   "Discard the changes?": "変更を破棄しますか？",
   "Discard Changes": "変更を破棄",
   "What you changed here is not saved yet.": "ここで変更した内容はまだ保存されていません。",
-  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "1 件のポリシーがオン。ネットワークアダプター：{0}。ヘルパー {1}。このウィンドウを閉じてもルーティングは続きます。"
+  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "1 件のポリシーがオン。ネットワークアダプター：{0}。ヘルパー {1}。このウィンドウを閉じてもルーティングは続きます。",
+  "Delete the policy “{0}”?": "ポリシー「{0}」を削除しますか？",
+  "Keep Editing": "編集を続ける"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

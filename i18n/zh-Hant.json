@@ -3303,7 +3303,9 @@
   "Discard the changes?": "要捨棄變更嗎？",
   "Discard Changes": "捨棄變更",
   "What you changed here is not saved yet.": "您在此處所做的變更尚未儲存。",
-  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "已開啟 1 個策略。網路介面卡：{0}。輔助程式 {1}。關閉此視窗後仍會繼續路由。"
+  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "已開啟 1 個策略。網路介面卡：{0}。輔助程式 {1}。關閉此視窗後仍會繼續路由。",
+  "Delete the policy “{0}”?": "要刪除策略「{0}」嗎？",
+  "Keep Editing": "繼續編輯"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
