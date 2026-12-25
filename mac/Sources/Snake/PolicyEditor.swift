@@ -412,8 +412,12 @@ struct PolicyEditor: View {
     /// The same when the editor opened: `base` moves on with a warning.
     @State private var opened: ClientConfig?
     private let isNew: Bool
+    /// A new policy goes before this one (RuleUse).
+    private let before: Int?
 
-    init(policy: Policy, isNew: Bool, tab: Tab = .rules, refused: Bool = false) {
+    /// refused: it opens with a change that is not saved.
+    init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, refused: Bool = false) {
+        self.before = before
         _showsRules = State(initialValue: refused)
         self.isNew = isNew
         first = policy
@@ -948,12 +952,12 @@ struct PolicyEditor: View {
         if let i = c.policies.firstIndex(where: { $0.id == p.id }) {
             c.policies[i] = p
         } else {
-            c.policies.append(p)
+            c.add(p, before: before)
         }
         c.setProfiles(inProfiles, for: p.id)
         c.groupFolders()
         // Shown at once; a refusal is undone with an alert (AppModel.apply).
-        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew), base: base, onSaved: { [sync = model.sync] in
+        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, before: before), base: base, onSaved: { [sync = model.sync] in
             if let saving, let sync { Task { await sync.saveInICloud(saving) } }
         })
         dismiss()

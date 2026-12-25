@@ -548,7 +548,6 @@
   "Copy Invite": "초대 복사",
   "Copy Log": "로그 복사",
   "Copy Policies from a Router": "라우터에서 정책 복사",
-  "Copy Rule for {0}": "{0}의 규칙 복사",
   "Copy from a Router": "라우터에서 복사",
   "Copy invite": "초대 복사",
   "Copy its policies…": "정책 복사…",
@@ -1428,7 +1427,6 @@
   "Paste a configuration": "구성 붙여넣기",
   "Paste a configuration…": "구성 붙여넣기…",
   "Paste a copied rule into a policy's rule list (Policies, Edit, Rules).": "복사한 규칙을 정책의 규칙 목록(정책 > 편집 > 규칙)에 붙여넣으십시오.",
-  "Paste a copied rule into a policy’s rules on the Policies page.": "복사한 규칙을 정책 페이지에서 정책의 규칙에 붙여넣으십시오.",
   "Paste a copied rule into a policy’s rules.": "복사한 규칙을 정책의 규칙에 붙여넣으십시오.",
   "Paste the invite.": "초대를 붙여넣으십시오.",
   "Paste the server’s invite line instead": "대신 서버의 초대 줄 붙여넣기",
@@ -3305,7 +3303,12 @@
   "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "트래픽이 터널을 통과하는 동안 이 정책의 앱(정책에 앱이 없으면 모든 앱)에 적용됩니다. 라우터의 유출 방지가 정책의 기기를 보호하는 것과 같습니다.",
   "How to write commands": "명령 작성 방법",
   "How to Write Commands": "명령 작성 방법",
-  "As the folder or the Default page": "폴더 또는 “기본값” 페이지를 따름"
+  "As the folder or the Default page": "폴더 또는 “기본값” 페이지를 따름",
+  "Add {0} to…": "{0}을(를) 추가할 정책…",
+  "Copy Rule": "규칙 복사",
+  "Copy Rule for {0}": "{0}의 규칙 복사",
+  "New Policy…": "새로운 정책…",
+  "The policy opens with the rule added. Nothing changes until you save it.": "규칙이 추가된 상태로 정책이 열립니다. 저장하기 전에는 아무것도 바뀌지 않습니다."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

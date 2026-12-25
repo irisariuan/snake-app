@@ -197,8 +197,7 @@
 "Copy Invite" = "招待をコピー";
 "Copy Log" = "ログをコピー";
 "Copy Policies from a Router" = "ルーターからポリシーをコピー";
-"Copy Rule for %@" = "%1$@のルールをコピー";
-"Copy Rule for %lld" = "%1$lldのルールをコピー";
+"Copy Rule" = "ルールをコピー";
 "Copy as cURL" = "cURL としてコピー";
 "Could Not Save" = "保存できませんでした";
 "DNS Lookups" = "DNS 検索";
@@ -422,6 +421,7 @@
 "New Folder" = "新規フォルダ";
 "New List…" = "新規リスト…";
 "New MITM Rule List…" = "新規 MITM ルールリスト…";
+"New Policy…" = "新規ポリシー…";
 "New Profile" = "新規プロファイル";
 "New Rule…" = "新規ルール…";
 "New connections from %@ appear here." = "%1$@からの新しい接続がここに表示されます。";
@@ -523,7 +523,6 @@
 "Paste Configuration" = "設定をペースト";
 "Paste Configuration…" = "設定をペースト…";
 "Paste Snakey Invite…" = "Snakey の招待をペースト…";
-"Paste a copied rule into a policy’s rules on the Policies page." = "コピーしたルールを、「ポリシー」ページでポリシーのルールにペーストしてください。";
 "Paste the server’s invite line instead" = "代わりにサーバーの招待をペースト";
 "Path" = "パス";
 "Pause" = "一時停止";
@@ -771,6 +770,7 @@
 "The order of the rules is different, or how often one is there: see the whole new version below." = "ルールの順序か、同じルールの数が違います。下の新しいバージョン全体を確認してください。";
 "The policies keep the order of the Policies page: the first that matches a connection decides." = "ポリシーの順番は「ポリシー」ページと同じです。接続に最初に一致したものが使われます。";
 "The policies stay as they were last, and get no more changes from the router." = "ポリシーは最後の状態のまま残り、ルーターからの変更は届きません。";
+"The policy opens with the rule added. Nothing changes until you save it." = "ルールを追加した状態でポリシーが開きます。保存するまで何も変わりません。";
 "The policy “%@” asks it. Its rule then gets no answer." = "ポリシー「%1$@」がこれに尋ねています。削除すると、そのルールは答えを得られなくなります。";
 "The policy “%lld” asks it. Its rule then gets no answer." = "ポリシー「%1$lld」がこれに尋ねています。削除すると、そのルールは答えを得られなくなります。";
 "The port and UDP or TCP are written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "ポートと UDP／TCP の別は、各デバイスのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのデバイスを削除して追加し直してください。ネットワークを変更できるのは、デバイスがないときだけです。";

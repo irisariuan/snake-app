@@ -26,6 +26,8 @@ struct ActivityPage: View {
     /// leave the list (a search, or the helper dropping old records) while
     /// the details stay.
     @State private var shown: ActivityItem?
+    /// A policy opened with a connection's rule added.
+    @State private var using: RuleUse?
     @State private var traffic = LiveTrafficState()
     @State private var interception = InterceptionState()
     /// False from the moment the details open until they have closed.
@@ -116,7 +118,7 @@ struct ActivityPage: View {
                         switch item {
                         case .connection(let row):
                             ActivityRowView(record: row.record, went: went(row.record), symbol: symbol(row.record))
-                                .contextMenu { CopyRuleButtons(record: row.record) }
+                                .contextMenu { RuleButtons(record: row.record, using: $using) }
                         case .request(let e):
                             RequestRowView(exchange: e)
                         }
@@ -158,7 +160,7 @@ struct ActivityPage: View {
                         case .connection(let row)?:
                             let r = row.record
                             ActivityDetail(record: r, went: went(r), symbol: symbol(r), tunnels: r.verdict.tunnels.map(model.tunnelName),
-                                           requests: ActivityItem.requests(on: r, in: requests), open: { open(.request($0)) })
+                                           requests: ActivityItem.requests(on: r, in: requests), using: $using, open: { open(.request($0)) })
                         case .request(let e)?:
                             ExchangeForm(host: model, exchange: e, policy: policy(of: e), kept: traffic.live.content, again: again) { connection(of: e) }
                                 .id(e.id)
@@ -171,6 +173,7 @@ struct ActivityPage: View {
             }
         }
         .navigationTitle(model.title(.activity))
+        .sheet(item: $using) { PolicyEditor(policy: $0.policy, isNew: $0.isNew, before: $0.before, refused: true) }
         .task {
             // Another computer's page reads all it shows itself.
             while model.computer == nil, !Task.isCancelled {
@@ -377,19 +380,20 @@ private struct RequestRowView: View {
     }
 }
 
-/// "Copy Rule for Safari", "… for github.com": what a policy needs to
-/// take connections like this one.
-private struct CopyRuleButtons: View {
+/// What can be done with a connection's rules. On another computer they
+/// change that computer's policies.
+private struct RuleButtons: View {
+    @Environment(AppModel.self) private var model
     let record: FlowRecord
+    @Binding var using: RuleUse?
 
     var body: some View {
-        ForEach(record.rules) { rule in
-            Button("Copy Rule for \(rule.subject)", systemImage: "doc.on.doc") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(rule.text, forType: .string)
-            }
-            .help(rule.text)
-        }
+        UseInPolicy(record: record, config: model.config, profile: model.shownProfile,
+                    intercepts: model.computer == nil && model.status?.knows("mitm_auto") == true,
+                    ready: model.status != nil) { text in
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+        } open: { using = $0 }
     }
 }
 
@@ -400,6 +404,7 @@ private struct ActivityDetail: View {
     let symbol: String
     let tunnels: [String]
     let requests: [Exchange]
+    @Binding var using: RuleUse?
     let open: (Exchange) -> Void
 
     var body: some View {
@@ -456,11 +461,11 @@ private struct ActivityDetail: View {
             }
             if !record.rules.isEmpty {
                 Section {
-                    CopyRuleButtons(record: record)
+                    RuleButtons(record: record, using: $using)
                 } header: {
                     Text("Use in a Policy")
                 } footer: {
-                    Text("Paste a copied rule into a policy’s rules on the Policies page.")
+                    UseInPolicyNote(record: record)
                 }
             }
         }

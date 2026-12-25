@@ -85,9 +85,9 @@ struct ActivityView: View {
         .sheet(item: $detail) { item in
             switch item {
             case .connection(let row):
-                DetailSheet { RecordForm(record: row.record, went: went(row.record)) { requests(on: row.record) } }
+                DetailSheet { RecordForm(record: row.record, went: went(row.record), using: $0) { requests(on: row.record) } }
             case .request(let e):
-                DetailSheet(large: e.webSocket == true) { form(e) { connection(of: e) } }
+                DetailSheet(large: e.webSocket == true) { using in form(e) { connection(of: e, using: using) } }
             }
         }
         .followsInterception(interception, model.helper, here: false, when: followsInterception)
@@ -140,12 +140,12 @@ struct ActivityView: View {
         }
     }
 
-    private func connection(of e: Exchange) -> some View {
+    private func connection(of e: Exchange, using: Binding<RuleUse?>) -> some View {
         Section("Connection") {
             if let r = ActivityItem.row(of: e, in: ActivityRow.rows(for: model.records))?.record {
                 LabeledContent("Went", value: went(r))
                 LabeledContent("Policy", value: r.verdict.policyName ?? tr("None"))
-                NavigationLink("Show the Connection") { RecordForm(record: r, went: went(r)) { EmptyView() } }
+                NavigationLink("Show the Connection") { RecordForm(record: r, went: went(r), using: using) { EmptyView() } }
             } else {
                 Text("It is no longer in the list.").foregroundStyle(.secondary)
             }
@@ -277,22 +277,26 @@ struct ActivityView: View {
 private struct DetailSheet<Content: View>: View {
     @Environment(\.dismiss) private var dismiss
     @State private var size: PresentationDetent
-    private let content: Content
+    /// A policy opened with a connection's rule added. Here, as the
+    /// connection's own page goes once it has left the list.
+    @State private var using: RuleUse?
+    private let content: (Binding<RuleUse?>) -> Content
 
     /// large: there is much to see, and more comes.
-    init(large: Bool = false, @ViewBuilder content: () -> Content) {
+    init(large: Bool = false, @ViewBuilder content: @escaping (Binding<RuleUse?>) -> Content) {
         // The automatic picture of a new rule needs the row that opens it.
         let pictured = ProcessInfo.processInfo.environment["SNAKE_TEST_NEW_RULE"] == "1"
         _size = State(initialValue: large || pictured ? .large : .medium)
-        self.content = content()
+        self.content = content
     }
 
     var body: some View {
         NavigationStack {
-            content.toolbar {
+            content($using).toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
+        .sheet(item: $using) { PolicyEditor(policy: $0.policy, isNew: $0.isNew, before: $0.before, refused: true) }
         .presentationDetents([.medium, .large], selection: $size)
         .holdsNotices()
     }
@@ -303,6 +307,7 @@ private struct RecordForm<Requests: View>: View {
     @Environment(AppModel.self) private var model
     let record: FlowRecord
     let went: String
+    @Binding var using: RuleUse?
     @ViewBuilder let requests: Requests
 
     var body: some View {
@@ -345,15 +350,15 @@ private struct RecordForm<Requests: View>: View {
             }
             if !record.rules.isEmpty {
                 Section {
-                    ForEach(record.rules) { rule in
-                        Button("Copy Rule for \(rule.subject)", systemImage: "doc.on.doc") {
-                            UIPasteboard.general.string = rule.text
-                        }
-                    }
+                    UseInPolicy(record: record, config: model.config, profile: model.shownProfile,
+                                intercepts: model.computer == nil && model.status?.knows("mitm_auto") == true,
+                                ready: model.ready) {
+                        UIPasteboard.general.string = $0
+                    } open: { using = $0 }
                 } header: {
                     Text("Use in a Policy")
                 } footer: {
-                    Text("Paste a copied rule into a policy’s rules.")
+                    UseInPolicyNote(record: record)
                 }
             }
             if model.computer == nil {

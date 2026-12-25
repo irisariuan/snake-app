@@ -548,7 +548,6 @@
   "Copy Invite": "招待をコピー",
   "Copy Log": "ログをコピー",
   "Copy Policies from a Router": "ルーターからポリシーをコピー",
-  "Copy Rule for {0}": "{0}のルールをコピー",
   "Copy from a Router": "ルーターからコピー",
   "Copy invite": "招待をコピー",
   "Copy its policies…": "ポリシーをコピー…",
@@ -1428,7 +1427,6 @@
   "Paste a configuration": "設定をペースト",
   "Paste a configuration…": "設定をペースト…",
   "Paste a copied rule into a policy's rule list (Policies, Edit, Rules).": "コピーしたルールを、ポリシーのルールリスト（「ポリシー」>「編集」>「ルール」）に貼り付けてください。",
-  "Paste a copied rule into a policy’s rules on the Policies page.": "コピーしたルールを、「ポリシー」ページでポリシーのルールにペーストしてください。",
   "Paste a copied rule into a policy’s rules.": "コピーしたルールを、ポリシーのルールにペーストしてください。",
   "Paste the invite.": "招待を貼り付けてください。",
   "Paste the server’s invite line instead": "代わりにサーバーの招待をペースト",
@@ -3305,7 +3303,12 @@
   "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。",
   "How to write commands": "コマンドの書き方",
   "How to Write Commands": "コマンドの書き方",
-  "As the folder or the Default page": "フォルダまたは「デフォルト」ページに従う"
+  "As the folder or the Default page": "フォルダまたは「デフォルト」ページに従う",
+  "Add {0} to…": "{0}を追加…",
+  "Copy Rule": "ルールをコピー",
+  "Copy Rule for {0}": "{0}のルールをコピー",
+  "New Policy…": "新規ポリシー…",
+  "The policy opens with the rule added. Nothing changes until you save it.": "ルールを追加した状態でポリシーが開きます。保存するまで何も変わりません。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
