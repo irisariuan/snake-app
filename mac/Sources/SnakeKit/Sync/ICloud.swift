@@ -8,18 +8,21 @@ import Foundation
 /// alone, so what is secret is sealed before (SyncSafe).
 public struct ICloud: SyncCloud {
     private static let zone = CKRecordZone.ID(zoneName: "Policies")
-    private static let record = CKRecord.ID(recordName: "policies", zoneID: zone)
     private static let type = "Policies", field = "data", subscription = "policies"
     /// A record holds 1 MB (CKRecord); some of it for what the system adds.
     private static let limit = 900_000
 
     private let container: CKContainer
+    private let id: CKRecord.ID
 
     /// nil: this build is not signed for iCloud. Without that entitlement
     /// CloudKit ends the app, so the build says so in its Info.plist.
-    public init?(bundle: Bundle = .main) {
+    /// - Parameter record: which of the zone's. All are of one type, so that a
+    ///   new one needs nothing in CloudKit's production schema.
+    public init?(record: String = "policies", bundle: Bundle = .main) {
         guard let id = bundle.object(forInfoDictionaryKey: "SnakeICloud") as? String, !id.isEmpty else { return nil }
         container = CKContainer(identifier: id)
+        self.id = CKRecord.ID(recordName: record, zoneID: Self.zone)
     }
 
     public func account() async throws -> String {
@@ -36,7 +39,7 @@ public struct ICloud: SyncCloud {
 
     public func read() async throws -> CloudCopy? {
         do {
-            let r = try await run { try await $0.record(for: Self.record) }
+            let r = try await run { try await $0.record(for: id) }
             guard let packed: Data = r.encryptedValues[Self.field],
                   let data = try? (packed as NSData).decompressed(using: .zlib) as Data else { throw SyncError.unreadable }
             return CloudCopy(data: data, tag: Self.tag(r))
@@ -59,7 +62,7 @@ public struct ICloud: SyncCloud {
     public func write(_ data: Data, over tag: CloudTag?) async throws -> CloudTag {
         let packed = try (data as NSData).compressed(using: .zlib) as Data
         guard packed.count <= Self.limit else { throw CloudError.tooLarge }
-        let r = tag.flatMap { Self.record(of: $0.record) } ?? CKRecord(recordType: Self.type, recordID: Self.record)
+        let r = tag.flatMap { Self.record(of: $0.record) } ?? CKRecord(recordType: Self.type, recordID: id)
         r.encryptedValues[Self.field] = packed
         do {
             return try await save(r)
