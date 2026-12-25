@@ -380,8 +380,8 @@ public final class PolicySync {
 
     /// Syncs again which policies are on, from what the devices have in iCloud.
     /// - Parameter shown: what the person said yes to.
-    /// Returns [] when that is done, or what would change now when that is
-    /// more: then nothing was changed. nil: it could not be done.
+    /// Returns [] when that is done, or what is still to change when that is
+    /// more: the person has to say yes to it first. nil: it could not be done.
     public func takeSwitches(_ shown: [SwitchChange]) async -> [SwitchChange]? {
         for _ in 0..<5 {
             await round?.value

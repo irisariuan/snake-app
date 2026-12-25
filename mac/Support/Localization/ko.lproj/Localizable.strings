@@ -784,7 +784,7 @@
 "The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "이 정책의 규칙은 MITM 탭에서 허용해야 사용되며, 이 규칙도 마찬가지입니다.";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "서버는 소유자가 허용한 기기만 받아들이므로 이 기기 코드를 소유자에게 전달하십시오. snakey 프로그램을 쓰는 서버에서는 소유자가 “snakey device add”를 실행하고, 요청하면 코드를 붙여넣습니다. Snake 라우터나 Snake가 있는 컴퓨터에서는 소유자가 코드로 이 기기를 추가합니다. 그때까지 이 터널은 자동으로 계속 시도합니다.";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "연결이 차례로 거치는 서버입니다. 빠른 홉을 사용하면 Snake가 연결할 수 있는 마지막 서버에 직접 연결하고 그 앞의 서버는 건너뜁니다.";
-"The switches from iCloud could not be used, so nothing was changed. Try again later." = "iCloud의 켬/끔 상태를 사용할 수 없어 아무것도 변경하지 않았습니다. 나중에 다시 시도하십시오.";
+"The switches from iCloud could not all be used. Try again later." = "iCloud의 켬/끔 상태를 모두 사용할 수는 없었습니다. 나중에 다시 시도하십시오.";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트. 이 터널의 키가 들어 있으며, 키는 %1$@에 남습니다.";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트. 이 터널의 키가 들어 있으며, 키는 %1$lld에 남습니다.";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "테스트할 요청이 없습니다. 활동에서 실시간 트래픽을 켜고 사이트의 페이지를 여십시오.";

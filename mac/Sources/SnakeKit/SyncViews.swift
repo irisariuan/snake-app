@@ -166,7 +166,7 @@ private struct SwitchesSection: View {
                     .disabled(looking)
             }
             if failed {
-                Label("The switches from iCloud could not be used, so nothing was changed. Try again later.", systemImage: "exclamationmark.triangle")
+                Label("The switches from iCloud could not all be used. Try again later.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
             }
         } footer: {
