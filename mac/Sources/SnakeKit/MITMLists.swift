@@ -76,11 +76,15 @@ public struct MITMUpdate: Codable, Equatable, Sendable {
 public struct MITMChanges: Equatable, Sendable {
     public var added: [String]
     public var removed: [String]
+    /// What stays is in another order, or there more or less often. The first
+    /// line that fits counts, so this matters too.
+    public var reordered: Bool
 
     init(from old: [String], to new: [String]) {
         let was = Set(old), now = Set(new)
         added = new.filter { !was.contains($0) }
         removed = old.filter { !now.contains($0) }
+        reordered = old.filter { now.contains($0) } != new.filter { was.contains($0) }
     }
 
     /// Sites that were left alone and no longer are.

@@ -3080,7 +3080,7 @@
   "Review…": "檢視…",
   "The address of a text with one MITM rule per line. You see the rules before they are saved.": "一份文字檔的網址，每行一條 MITM 規則。儲存之前你會先看到這些規則。",
   "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change.": "在你做出選擇之前，Snake 會繼續使用現有版本。這些規則決定 Snake 能讀取和更改哪些網站的加密流量。",
-  "Only the order of the rules is different.": "只有規則的順序不同。",
+  "The order of the rules is different, or how often one is there: see the whole new version below.": "規則的順序不同，或某條規則出現的次數不同：請看下方完整的新版本。",
   "Keep Mine": "保留我的版本",
   "Use New Version": "使用新版本",
   "With a web address, Snake looks for a new version about once a day. It is not used until you say so.": "填寫網址後，Snake 大約每天檢查一次有沒有新版本。在你同意之前，新版本不會被使用。",

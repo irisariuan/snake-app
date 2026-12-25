@@ -3080,7 +3080,7 @@
   "Review…": "確認…",
   "The address of a text with one MITM rule per line. You see the rules before they are saved.": "1 行に 1 つ MITM ルールを書いたテキストのアドレスです。保存する前にルールを確認できます。",
   "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change.": "選ぶまで、Snake は今のバージョンを使います。これらのルールで、どのサイトの暗号化された通信を Snake が読み取り、変更できるかが決まります。",
-  "Only the order of the rules is different.": "違うのはルールの順番だけです。",
+  "The order of the rules is different, or how often one is there: see the whole new version below.": "ルールの順序か、同じルールの数が違います。下の新しいバージョン全体を確認してください。",
   "Keep Mine": "今のまま使う",
   "Use New Version": "新しいバージョンを使う",
   "With a web address, Snake looks for a new version about once a day. It is not used until you say so.": "ウェブアドレスがあると、Snake は 1 日に 1 回ほど新しいバージョンを確認します。許可するまで使われません。",

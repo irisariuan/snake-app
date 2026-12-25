@@ -216,7 +216,7 @@ struct MITMUpdateReview: View {
                         Label(tr("It no longer leaves everything alone that your version does: see the removed lines with !."), systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.orange)
                     }
-                    if changes.added.isEmpty, changes.removed.isEmpty { Text("Only the order of the rules is different.") }
+                    if changes.reordered { Text("The order of the rules is different, or how often one is there: see the whole new version below.") }
                     HStack {
                         Button("Use New Version") { answer(true) }.buttonStyle(.borderedProminent)
                         Button("Keep Mine") { answer(false) }.buttonStyle(.bordered)
@@ -224,6 +224,7 @@ struct MITMUpdateReview: View {
                 }
                 lines(tr("Added Lines"), changes.added, "plus.circle.fill", .green)
                 lines(tr("Removed Lines"), changes.removed, "minus.circle.fill", .red)
+                if changes.reordered { lines(tr("Rules"), list.waiting?.lines ?? [], "circle.fill", .secondary) }
             }
             .navigationTitle(list.shownName)
             .toolbar {
