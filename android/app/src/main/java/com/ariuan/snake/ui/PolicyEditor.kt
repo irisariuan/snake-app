@@ -860,6 +860,7 @@ private fun UseFirst(model: AppModel, p: Policy, enabled: Boolean, set: (Policy)
 }
 
 /** What the choice means. listed: its tunnels are shown above, in their order. */
+@Composable
 private fun useFirstNote(model: AppModel, p: Policy, listed: Boolean = true): String {
     val text = when {
         p.ordered -> if (!listed) "" else tr("The tunnels are tried in the order above.")
