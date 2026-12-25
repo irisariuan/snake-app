@@ -61,6 +61,7 @@ import com.ariuan.snake.tryRules
 import com.ariuan.snake.writeFake
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 // A rule made from a request, rules tried on one, and what rules changed.
@@ -192,6 +193,7 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
         outcomeOf {
             var m = model.makeRule(e.id, form)
             m.fake?.let { from -> m = outcomeOf { model.writeFake(answered(from)) }.fold({ m.copy(line = it) }, { m.copy(error = it.reason) }) }
+            ensureActive() // a failure that comes after a change ends here, as an outdated answer does
             made = m
             madeFor = question
             problem = null
@@ -200,9 +202,13 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
                 val lines = own + config.mitmLines(into?.mitmLists.orEmpty())
                 // Without a test the rule can still be saved.
                 outcomeOf { Tried(model.tryRules(e.id, lines, into?.content.orEmpty()), lines, if (own.first() == m.line) 0 else own.lastIndex) }
-                    .onFailure { problem = it.reason }.getOrNull()
+                    .onFailure {
+                        ensureActive()
+                        problem = it.reason
+                    }.getOrNull()
             }
         }.onFailure {
+            ensureActive()
             made = MadeRule()
             tried = null
             problem = it.reason
@@ -319,6 +325,7 @@ private fun RuleTester(model: AppModel, lines: List<String>, content: List<Conte
                 problem = null
             }
             .onFailure {
+                ensureActive()
                 trial = null
                 problem = it.reason
             }
