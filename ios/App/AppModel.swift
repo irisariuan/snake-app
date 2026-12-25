@@ -91,7 +91,7 @@ final class AppModel {
             // The alert goes away first; a sheet cannot open while it does.
             try? await Task.sleep(for: .milliseconds(350))
             if let again {
-                self?.tab = first.there == nil ? again.tab : .settings
+                self?.tab = first.there == nil ? again.tab : .overview
                 self?.reopen = Reopen(draft: again, there: first.there)
                 // The next alert would come in the same moment as the
                 // editor, and one of the two could be lost. Once the

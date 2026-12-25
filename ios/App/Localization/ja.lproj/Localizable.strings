@@ -359,7 +359,6 @@
 "Look Up a Name" = "名前を検索";
 "Look at the Code and Allow It…" = "コードを確認して許可…";
 "Look at the Code…" = "コードを見る…";
-"Look up a name in DNS, and read what Snake did lately." = "DNS で名前を検索したり、Snake の最近の動作を確認したりできます。";
 "Looking on this network…" = "このネットワークで探しています…";
 "MITM" = "MITM";
 "MITM Rule Lists" = "MITM ルールリスト";
@@ -370,7 +369,6 @@
 "Make “%@” your own?" = "「%1$@」を自分のポリシーにしますか？";
 "Make “%lld” your own?" = "「%1$lld」を自分のポリシーにしますか？";
 "Mamba Key" = "Mamba の鍵";
-"Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "ルーターと同じように、同じネットワーク上の Mac、Windows PC、Linux コンピュータの Snake を管理します。";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it." = "ルーターと同じように、同じネットワーク上の Mac、Windows PC、Linux コンピュータの Snake を管理します。まずコンピュータの Snake で「コンピュータ」を開き、ほかのデバイスによる管理の許可をオンにしてください。";
 "Messages" = "メッセージ";
 "Method" = "メソッド";

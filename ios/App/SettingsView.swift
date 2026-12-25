@@ -8,8 +8,6 @@ struct SettingsView: View {
     @State private var resolvers = ""
     @State private var removing = false
     @State private var showGlobal = false
-    @State private var showComputers = false
-    @State private var showDiagnostics = false
     @State private var interception = InterceptionState()
     @State private var shownForTest = false
 
@@ -45,18 +43,6 @@ struct SettingsView: View {
             if let sync = model.sync { PolicySyncSections(sync: sync, config: model.config) { model.apply($0) } }
 
             InterceptionSettings(state: interception)
-
-            Section {
-                NavigationLink("Computers") { ComputersView() }
-            } footer: {
-                Text("Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router.")
-            }
-
-            Section {
-                NavigationLink("Diagnostics") { DiagnosticsView() }
-            } footer: {
-                Text("Look up a name in DNS, and read what Snake did lately.")
-            }
 
             Section {
                 Toggle("Keep Snake On", isOn: $vpn.keepOn)
@@ -116,22 +102,15 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .navigationDestination(isPresented: $showGlobal) { GlobalSettingsView() }
-        .navigationDestination(isPresented: $showComputers) { ComputersView() }
-        .navigationDestination(isPresented: $showDiagnostics) { DiagnosticsView() }
         .followsInterception(interception, model.helper, here: !model.demo, when: model.status?.knows("mitm") == true)
         .task {
-            // SNAKE_OPEN=global opens the global settings, diagnostics and
-            // computers… those pages, interception shows its section (for pictures).
+            // SNAKE_OPEN=global opens the global settings, interception
+            // shows its section (for pictures).
             guard !shownForTest, let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"],
-                  open == "global" || open == "diagnostics" || open.hasPrefix("interception") || open.hasPrefix("computers") else { return }
+                  open == "global" || open.hasPrefix("interception") else { return }
             shownForTest = true
             try? await Task.sleep(for: .seconds(1.5))
-            switch open {
-            case "global": showGlobal = true
-            case "diagnostics": showDiagnostics = true
-            case _ where open.hasPrefix("interception"): scroll.scrollTo(InterceptionSettings.id, anchor: .top)
-            default: showComputers = true
-            }
+            if open == "global" { showGlobal = true } else { scroll.scrollTo(InterceptionSettings.id, anchor: .top) }
         }
         .onAppear { resolvers = vpn.fallbackResolvers.joined(separator: ", ") }
         .confirmationDialog("Remove the VPN configuration?", isPresented: $removing, titleVisibility: .visible) {

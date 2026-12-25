@@ -105,7 +105,7 @@ for open in pair pair-icons; do
 done
 shot global-settings 5 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=global
 shot policy-sync 7 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_TEST_SYNC=1
-shot diagnostics 5 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=diagnostics
+shot diagnostics 5 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=diagnostics
 shot settings-interception 6 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=interception
 shot policy-content-rule 7 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=mitm SIMCTL_CHILD_SNAKE_TEST_RULE=1
 for open in activity-live activity-request activity-picture activity-messages activity-paused activity-answer; do
@@ -113,7 +113,7 @@ for open in activity-live activity-request activity-picture activity-messages ac
 done
 shot activity-rule 10 SIMCTL_CHILD_SNAKE_TAB=activity SIMCTL_CHILD_SNAKE_OPEN=activity-request SIMCTL_CHILD_SNAKE_TEST_NEW_RULE=1
 for open in computers computers-computer computers-policies computers-tunnels computers-activity computers-routers computers-server computers-add computers-pair computers-client; do
-	shot "$open" 7 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=$open
+	shot "$open" 7 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=$open
 done
 # Dark mode: only the part that takes this picture switches.
 if [ $((n % PART_N + 1)) -eq "$PART_I" ]; then
