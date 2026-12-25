@@ -17,7 +17,8 @@ Where the guides differ, each app follows its own platform (see
 
 ## The idea
 
-A person comes with one of three questions. Every page answers one of them.
+A person comes with one of three questions. Every main page answers
+one of them; settings and help stand apart.
 
 ```
    What is happening?          What should happen?         What do I have?
@@ -61,15 +62,17 @@ A person comes with one of three questions. Every page answers one of them.
 13. **Switches are for on and off, now.** Two to five choices are listed,
     more go in a menu. [Win][win-toggle], [HIG][hig-toggle],
     [Win][win-set]
-14. **A setting that cannot be used stays, switched off, with the reason
-    next to it.** [M3][m3-set], [Win][win-set]
+14. **A setting that cannot be used right now is greyed out**, keeps its
+    value and has the reason next to it. What a platform can never do is
+    left out. [M3][m3-set], [Win][win-set]
 
 ## Editing
 
 15. **The common part first, the rest folded**, under a name that says what
     is inside. A folded part shows what is set in it.
     [HIG][hig-disc], [Win][win-exp]
-16. **One sheet or dialog at a time.** [HIG][hig-modal],
+16. **One sheet or dialog at a time.** Only a short question may stand on
+    top. On Windows it is asked inside the open dialog. [HIG][hig-modal],
     [Win][win-dialog]
 17. **Closing with changes asks first.** Without changes it just closes.
     *(Snake)*, [HIG][hig-modal]
@@ -85,7 +88,7 @@ A person comes with one of three questions. Every page answers one of them.
 21. **An action shows its result at once.** If it fails, it goes back and
     says why. *(Snake)*
 22. **Say it where it happened.** A state stands beside its thing. A dialog
-    is for what needs an answer now. [HIG][hig-feed], [Win][win-info]
+    is for what needs an answer now. [HIG][hig-feed], [Win][win-dialog]
 23. **Ask only before what cannot be undone.** For the rest offer Undo.
     [HIG][hig-alert], [M3][m3-snack]
 24. **A button says what it does:** "Delete", not "OK" or "Yes".
@@ -100,7 +103,8 @@ A person comes with one of three questions. Every page answers one of them.
 
 27. **One name for one thing**, from the glossary. *(Snake)*,
     [HIG][hig-write]
-28. **Short, plain and in whole sentences.** The first line says what a
+28. **Short and plain.** Explanations are whole sentences, labels and
+    buttons are not. The first line says what a
     setting does when it is on. Long help is folded or behind a link.
     [HIG][hig-write], [Win][win-write]
 29. **An error says what happened and what to do**, and blames nobody.
@@ -114,12 +118,14 @@ A person comes with one of three questions. Every page answers one of them.
 
 32. **The system's own controls, colours and type sizes.** On Android the
     person's own colours (dynamic colour). [HIG][hig-color],
-    [M3][m3-theme], [Win][win-nav]
+    [HIG][hig-type],
+    [M3][m3-theme], [Win][win-color], [Win][win-nav]
 33. **Colour never says it alone.** A word or symbol is with it. One colour
     has one meaning. [HIG][hig-color], [M3][m3-color]
 34. **Easy to read:** contrast at least 4.5:1 for text and 3:1 for symbols.
     Larger text sizes work. [HIG][hig-acc], [M3][m3-acc]
-35. **Easy to hit:** 44 pt on iPhone, 48 dp on Android, 28 pt on the Mac.
+35. **Easy to hit:** normally 44 pt on iPhone and 28 pt on the Mac, at least
+    48 dp on Android, the standard control's size on Windows.
     [HIG][hig-acc], [M3][m3-acc]
 36. **Nothing works only by swiping, holding or pointing.** A button or menu
     does it too. [HIG][hig-acc], [M3][m3-acc]
@@ -137,14 +143,15 @@ A person comes with one of three questions. Every page answers one of them.
 
 ## Where the platforms differ
 
-Our choice for each app, within its platform's guide.
+Our choice for each app, within its platform's guide. This is the goal: the
+apps do not follow all of it yet.
 
 | | Mac | iPhone | Android | Windows |
 |---|---|---|---|---|
 | Top level | sidebar | tab bar | navigation bar, a rail when wide | navigation pane at the left |
 | Settings | own window, ⌘, | gear at the top | gear in the top bar | last item, at the bottom of the pane |
 | Editor | sheet | full-height sheet | full screen | dialog, or the page itself when long |
-| Undo | Edit menu, ⌘Z | message with Undo | snackbar with Undo | info bar with Undo |
+| Undo | Edit menu, ⌘Z | message with Undo that stays long enough, and shaking | snackbar with Undo | Undo in the page, until closed |
 | Confirm button | right | top right | right | left of Cancel |
 | Commands on a row | right-click and "…" | swipe and "…" | hold and "…" | right-click and "…" |
 
@@ -182,6 +189,7 @@ itself was not read.
 [hig-load]: https://developer.apple.com/design/human-interface-guidelines/loading
 [hig-write]: https://developer.apple.com/design/human-interface-guidelines/writing
 [hig-color]: https://developer.apple.com/design/human-interface-guidelines/color
+[hig-type]: https://developer.apple.com/design/human-interface-guidelines/typography
 [hig-acc]: https://developer.apple.com/design/human-interface-guidelines/accessibility
 [m3-nav]: https://developer.android.com/develop/ui/compose/components/navigation-bar
 [m3-list]: https://developer.android.com/develop/ui/compose/layouts/adaptive/list-detail
@@ -196,5 +204,5 @@ itself was not read.
 [win-toggle]: https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/apps/develop/ui/controls/toggles.md
 [win-exp]: https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/apps/develop/ui/controls/expander.md
 [win-dialog]: https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/apps/develop/ui/controls/dialogs-and-flyouts/dialogs.md
-[win-info]: https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/apps/develop/ui/controls/infobar.md
+[win-color]: https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/apps/design/signature-experiences/color.md
 [win-write]: https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/apps/design/style/writing-style.md
