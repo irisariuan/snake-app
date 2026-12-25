@@ -93,13 +93,18 @@ struct PoliciesView: View {
                                                                   set: { setClosed(name, !$0) })) {
                                             if let router { following = router } else { settings = SettingsTarget(folder: name) }
                                         }
-                                        .deleteDisabled(true)
                                     case .policy(let id):
                                         if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
                                             let policy = model.config.policies[i]
                                             PolicyRow(number: i + 1, policy: policy) { editing = Draft(policy: policy, isNew: false) }
-                                                // The router's: it would come back.
-                                                .deleteDisabled(policy.from != nil)
+                                                // Not onDelete: its row is gone before the question is
+                                                // answered. No destructive role for the same reason.
+                                                .swipeActions(allowsFullSwipe: false) {
+                                                    // The router's: it would come back.
+                                                    if policy.from == nil {
+                                                        Button("Delete", systemImage: "trash") { deleting = [policy] }.tint(.red)
+                                                    }
+                                                }
                                         }
                                     }
                                 }
@@ -108,13 +113,6 @@ struct PoliciesView: View {
                                 .padding(.leading, CGFloat(s.depth) * 20)
                                 .moveDisabled(tree.stays(s.row))
                                 .contextMenu { moveMenu(s.row, stays: tree.stays(s.row)) }
-                            }
-                            .onDelete { offsets in
-                                let ids = offsets.compactMap { i -> Int? in
-                                    if case .policy(let id) = rows[i] { return id }
-                                    return nil
-                                }
-                                deleting = model.config.policies.filter { ids.contains($0.id) }
                             }
                             .onMove { from, to in
                                 guard let f = from.first else { return }
@@ -258,6 +256,9 @@ struct PoliciesView: View {
                     Button(name) { moveToEnd(row, of: name) }
                 }
             }
+        }
+        if case .policy(let id) = row, let policy = model.config.policies.first(where: { $0.id == id }), policy.from == nil {
+            Button("Delete…", systemImage: "trash", role: .destructive) { deleting = [policy] }
         }
     }
 
