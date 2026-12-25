@@ -93,7 +93,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
             traffic.keepContent(true)
             if (test == "activity-paused") traffic.hold(listOf("example.com"))
             traffic.read()
-            request = traffic.live.events.firstOrNull { it.id == TRAFFIC_TESTS.indexOf(test).toLong() }
+            request = traffic.live.events.firstOrNull { it.id == if (test == "activity-rule") 1L else TRAFFIC_TESTS.indexOf(test).toLong() }
         }
     }
     shown?.let { r ->
@@ -104,7 +104,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
     }
     request?.let { e ->
         val on = records.firstOrNull { e.conn != 0L && it.conn == e.conn }
-        ExchangeDetails(model, e, traffic.on, on?.let { wentText(it, config) }, onConnection = {
+        ExchangeDetails(model, e, traffic.on, on?.let { wentText(it, config) }, on?.let { r -> config.policies.firstOrNull { it.name == r.policyName }?.id }, test == "activity-rule", onConnection = {
             request = null
             shown = on
         }, onSave = {
@@ -190,7 +190,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
 }
 
 /** The pictures of CI: the switch on, and the request with this number open. */
-private val TRAFFIC_TESTS = listOf("activity-live", "activity-request", "activity-picture", "activity-blocked", "activity-messages", "activity-paused")
+private val TRAFFIC_TESTS = listOf("activity-live", "activity-request", "activity-picture", "activity-blocked", "activity-messages", "activity-paused", "activity-rule")
 
 private fun matches(e: Exchange, q: String, model: AppModel): Boolean =
     listOf(e.method, e.address, e.app, if (e.app.isNotEmpty()) model.label(e.app) else "", e.outcome).any { it.lowercase().contains(q) }

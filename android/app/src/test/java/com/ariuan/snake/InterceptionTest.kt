@@ -256,4 +256,38 @@ class InterceptionTest {
         val c = Config(policies = listOf(p, Policy(id = 2, name = "Rules", content = listOf(ContentRule(pattern = "x")), mitmHeld = true), p.copy(name = "Only a note", mitm = listOf("# why")), p.copy(name = "Used", mitmHeld = false)))
         assertEquals(listOf("Sites", "Rules"), c.waitingForYes)
     }
+
+    /** The names are the core's (sitelist.Make, tryrule). */
+    @Test
+    fun aRuleFromARequest() {
+        val f = RuleForm(kind = RuleForm.CHANGE, what = RuleForm.FIELD, direction = CONTENT_UPLOAD, method = "GET")
+        val said = f.toJson()
+        assertEquals(listOf("change", "field", "upload", "GET"), listOf("do", "what", "in", "method").map(said::getString))
+        assertTrue(f.isIncomplete && !f.copy(find = "a").isIncomplete && f.copy(what = RuleForm.HEADER, find = "a").isIncomplete && !RuleForm().isIncomplete)
+        val made = MadeRule.parse("""{"line":"drop:a.example","wider":true,"fake":{"site":"a.example","status":404}}""")
+        assertTrue(made.line == "drop:a.example" && made.wider && made.fake?.status == 404)
+
+        val c = Config(policies = listOf(Policy(id = 1, name = "A", mitm = listOf("a.example"), mitmHeld = true), Policy(id = 2, name = "B")))
+        val new = c.addingRule("drop:b.example", 1)!!
+        assertTrue(new.policies[0].mitm == listOf("a.example", "drop:b.example") && new.policies[0].mitmHeld && new.policies[1] == c.policies[1])
+        assertEquals(null, c.addingRule("x", 3))
+        // The first fake: line that fits answers.
+        assertEquals(listOf("fake:b.example", "a.example"), addingRule("fake:b.example", listOf("a.example")))
+    }
+
+    @Test
+    fun whatRulesWouldHaveDone() {
+        val t = RuleTrial.parse(
+            """{"opened":true,"no_answer":true,"lines":[{"state":"opens"},{"state":"matched","count":2},{"state":"other"},{"state":"wrong","error":"no"},{"state":"untried"}],
+              "changes":[{"of":"request","part":"headers","cut":true,"lines":[{"kind":"old","pieces":[{"text":"a"},{"text":"b","changed":true}]},{"kind":"skip","n":3}]}]}""",
+        )
+        assertEquals("This would change:", t.outcome)
+        assertEquals("Matches 2 times", t.lines[1].words)
+        assertTrue(t.lines[0].counts && !t.lines[2].counts && t.lines[3].isWrong && t.notes.size == 2)
+        val change = t.changes.single()
+        assertTrue(change.title == "Request headers" && change.cut && change.lines[1].n == 3)
+        assertEquals(listOf(false, true), change.lines[0].pieces.map { it.changed })
+        assertEquals("The answer would be blocked.", RuleTrial(opened = true, blocked = "download").outcome)
+        assertEquals("Snake would not open this site: no rule here lists it.", RuleTrial().outcome)
+    }
 }

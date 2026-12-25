@@ -23,6 +23,7 @@ import com.ariuan.snake.AppModel
 import com.ariuan.snake.CONTENT_UPLOAD
 import com.ariuan.snake.ContentRule
 import com.ariuan.snake.FakeForm
+import com.ariuan.snake.FakeResponse
 import com.ariuan.snake.RULES_APPS
 import com.ariuan.snake.RuleCheck
 import com.ariuan.snake.controlsShown
@@ -67,14 +68,14 @@ internal fun FakeResponses(model: AppModel, text: String, locked: Boolean, onCha
     Note(if (known) tr("Snake answers these requests itself, also when the site is down or does not exist. Only secure pages (https) can be answered.") else olderText())
     form?.let { f ->
         Dialog(onDismissRequest = { form = null }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-            FakeResponseEditor(model, f, set = { form = it }, onDone = { form = null }) { line -> onChange(puttingFake(line, f.old, text)) }
+            FakeResponseEditor(model, f, set = { form = it }, onDone = { form = null }) { line, _ -> onChange(puttingFake(line, f.old, text)) }
         }
     }
 }
 
-/** The form of a fake response. It gives back a line for the box. */
+/** The form of a fake response. It gives back a line for the box, and what the line says. */
 @Composable
-private fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) -> Unit, onDone: () -> Unit, put: (String) -> Unit) {
+internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) -> Unit, onDone: () -> Unit, put: (String, FakeResponse) -> Unit) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var check by remember { mutableStateOf<RuleCheck?>(null) }
@@ -89,7 +90,7 @@ private fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) 
         scope.launch {
             outcomeOf { model.writeFake(read) }
                 .onSuccess {
-                    put(it)
+                    put(it, read)
                     onDone()
                 }
                 .onFailure { complaint = it.reason }

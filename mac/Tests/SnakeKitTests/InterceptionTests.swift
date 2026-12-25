@@ -400,6 +400,7 @@ import Testing
         #expect(t.lines.map(\.state) == ["opens", "matched"] && t.content.count == 1 && t.changes.first?.title == "Answer Body")
         #expect(t.outcome == "This would change:" && t.notes.isEmpty)
         #expect(try await demo.tryRules(on: 1, lines: ["drop:news.example"], content: []).outcome == "The request would be blocked.")
+        _ = try await demo.keepContent(true)
         #expect(try await demo.exchange(1).parsed?.changes.first?.lines.contains { $0.kind == "new" } == true)
     }
 

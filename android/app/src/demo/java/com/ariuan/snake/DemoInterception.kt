@@ -62,6 +62,8 @@ class DemoInterception {
             "/messages/" in what -> JSONObject(MESSAGES[(what.substringAfterLast('/').toIntOrNull() ?: 1).coerceIn(1, 4) - 1])
             what.endsWith("/body") -> JSONObject().put("data", "c2FtcGxl").put("size", 6)
             what == "/fake" -> fake(body)
+            what == "/rule" -> rule(body.optLong("id"), body.getJSONObject("make"))
+            what == "/try" -> trial(body.getJSONArray("lines"), body.optJSONArray("content") ?: JSONArray())
             else -> exchange(what.substringAfterLast('/').toIntOrNull() ?: 1, content)
         }
         return ApiResult(200, out.toString())
@@ -93,8 +95,44 @@ class DemoInterception {
         )
     }
 
+    // Not as fine as the core, which knows what a line can say.
+    private fun rule(id: Long, make: JSONObject): JSONObject {
+        val site = (if (id == 5L) "example.com/cart" else "news.example/api/front").let { if (make.optBoolean("whole")) it.substringBefore('/') else it }
+        val kind = make.optString("do")
+        val method = make.optString("method")
+        val options = listOfNotNull(if (kind == "change") "in=" + make.optString("in") else null, if (method.isEmpty()) null else "method=$method")
+        val head = (if (options.isEmpty()) "" else options.joinToString(";", "[", "]")) + ":" + site
+        fun quoted(name: String) = make.optString(name).let { s -> if (s.all { it.isLetterOrDigit() || it == '-' }) s else JSONObject.quote(s) }
+        val remove = make.optBoolean("remove")
+        val out = JSONObject()
+        return when {
+            kind == "block" -> out.put("line", "drop$head")
+            kind == "fake" -> out.put("fake", FakeResponse(site = site, methods = listOfNotNull(method.ifEmpty { null }), type = "application/json", body = "{\"title\":\"Hello\",\"ads\":false}").toJson())
+            !remove && make.optString("to").isEmpty() -> out.put("error", "write what to put there, or choose to remove it")
+            make.optString("what") == "header" -> out.put("line", "header$head" + if (remove) ";delete:" + quoted("name") else ";set:" + JSONObject.quote(make.optString("name") + ": " + make.optString("to")))
+            else -> out.put("line", (if (remove) "remove" else "replace") + head + ";" + make.optString("what") + ":" + quoted("find") + if (remove) "" else ";to:" + quoted("to"))
+        }
+    }
+
+    // The first line with a command changes the sample answer, always the same way.
+    private fun trial(lines: JSONArray, content: JSONArray): JSONObject {
+        val all = (0 until lines.length()).map { lines.getString(it) }
+        val commands = all.map { l -> l.takeWhile { it != ':' && it != '[' } }
+        val first = commands.indexOfFirst { it in listOf("drop", "fake", "replace", "remove", "header") }
+        val states = all.mapIndexed { i, l -> if (i == first) "matched" else if (l.isBlank()) "blank" else if (':' in l) "other" else "opens" }
+        val out = JSONObject().put("opened", all.any { it.isNotBlank() })
+            .put("lines", JSONArray(states.map { JSONObject().put("state", it) }))
+            .put("content", JSONArray(List(content.length()) { JSONObject().put("state", "none") }))
+        when {
+            first < 0 -> {}
+            commands[first] == "drop" -> out.put("blocked", "upload")
+            else -> out.put("changes", JSONArray(CHANGED)).put("faked", commands[first] == "fake")
+        }
+        return out
+    }
+
     private fun exchange(id: Int, content: Boolean): JSONObject {
-        val e = JSONObject().put("id", id).put("time", Instant.now().toString()).put("conn", if (id == 3) 2 else 1).put("app", JSONObject().put("id", "com.android.chrome")).put("sent", 0).put("done", id != 4 && (id != 5 || held != "waiting"))
+        val e = JSONObject().put("id", id).put("time", Instant.now().toString()).put("conn", if (id == 3) 2 else 1).put("app", JSONObject().put("id", "com.android.chrome")).put("sent", 0).put("done", id != 4 && (id != 5 || held != "waiting")).put("has_content", this.content)
         fun matched(rule: String, count: Int) = e.put("matches", JSONArray().put(JSONObject().put("rule", rule).put("count", count)))
         when (id) {
             1 -> matched("No ads", 2).put("host", "news.example").put("method", "GET").put("path", "/api/front?page=1&lang=en").put("status", 200).put("received", 95).put("edited", true)
@@ -105,6 +143,7 @@ class DemoInterception {
             else -> matched("No tracking", 1).put("host", "example.com").put("method", "POST").put("path", "/track?id=7").put("blocked", "upload")
         }
         if (content) JSONObject(listOf(NEWS, PICTURE, BLOCKED, TALK, WAITING, NEWS)[id.coerceIn(1, 6) - 1]).let { more -> more.keys().forEach { e.put(it, more.get(it)) } }
+        if (id == 1) e.optJSONObject("parsed")?.put("changes", JSONArray(CHANGED))
         return e
     }
 
@@ -121,6 +160,9 @@ class DemoInterception {
             """{"parsed":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"type\""},{"text":": "},{"kind":"string","text":"\"typing\"\n"},{"text":"}"}]],"raw":["{\"type\":\"typing\"}"]}}""",
             """{"parsed":{"kind":"text","blocks":[[{"text":"00000000  0a 05 53 6e 61 6b 65 10  2a 1a 03 01 02 03 00 ff  |..Snake.*.......|\n"}]],"raw":["00000000  0a 05 53 6e 61 6b 65 10  2a 1a 03 01 02 03 00 ff  |..Snake.*.......|\n"],"cut":true}}""",
         )
+
+        // What the rule "No ads" did.
+        private const val CHANGED = """[{"of":"answer","part":"body","lines":[{"pieces":[{"text":"{"}]},{"pieces":[{"text":"  \"title\": \"Hello\","}]},{"kind":"old","pieces":[{"text":"  \"ads\": "},{"text":"true","changed":true},{"text":","}]},{"kind":"new","pieces":[{"text":"  \"ads\": "},{"text":"false","changed":true},{"text":","}]},{"pieces":[{"text":"  \"stories\": ["}]},{"pieces":[{"text":"    {"}]},{"kind":"skip","n":9}]}]"""
 
         // Two answers as the core gives them.
         private const val NEWS = """{"req_headers":["accept: application/json","cookie: session=7f3a; theme=dark"],"resp_headers":["cache-control: private, max-age=60","content-type: application/json"],"resp_whole":{"size":2411724},"resp_body":"{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}","parsed":{"query":[{"name":"page","value":"1"},{"name":"lang","value":"en"}],"req_headers":[{"name":"Accept","value":"application/json"},{"name":"Cookie","value":"session=7f3a; theme=dark","parts":[{"name":"session","value":"7f3a"},{"name":"theme","value":"dark"}]}],"resp_headers":[{"name":"Cache-Control","value":"private, max-age=60","parts":[{"name":"private"},{"name":"max-age","value":"60"}]},{"name":"Content-Type","value":"application/json"}],"resp_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"title\""},{"text":": "},{"kind":"string","text":"\"Hello\""},{"text":",\n  "},{"kind":"key","text":"\"ads\""},{"text":": "},{"kind":"word","text":"false"},{"text":",\n  "},{"kind":"key","text":"\"stories\""},{"text":": [\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"1"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"number","text":"4.5"},{"text":",\n      "},{"kind":"key","text":"\"by\""},{"text":": "},{"kind":"string","text":"\"Ada\"\n    "},{"text":"},\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"2"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"word","text":"null\n    "},{"text":"}\n  ]\n}"}]],"raw":["{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}"]}}}"""

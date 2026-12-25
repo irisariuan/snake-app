@@ -2,6 +2,7 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.FEATURE_TRY
 import com.ariuan.snake.withPolicyIn
 import com.ariuan.snake.profilesForNewPolicy
 import com.ariuan.snake.profilesUsing
@@ -350,6 +351,8 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     RuleEditor(model = model, text = text, onChange = onChange, mode = RULES_INTERCEPT, label = tr("Sites to intercept"), placeholder = "example.com", onCheck = onCheck, readOnly = !known || locked)
     FakeResponses(model, text, locked = !known || locked, onChange = onChange)
     ContentRules(model, p, locked, openRule, set)
+    // Kept requests are this phone's own.
+    if (model.there == null && knows(model, FEATURE_TRY)) TryRules(model, text, p.content)
     Note(
         if (p.takesNothing) tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
         else tr("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself."),
