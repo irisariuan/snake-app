@@ -28,19 +28,6 @@ public sealed partial class AppModel
     /// Makes a followed policy the person's own, instead of the router's or (keep) beside it.
     public Task<string?> MakeOwn(int id, bool keep) => Called(null, c => c.MakeOwn(id, keep), () => Helper.MakeOwnAsync(id, keep));
 
-    /// Puts the list of sites for all connections into the policies. The list
-    /// goes from the screen at once, and comes back when that is refused.
-    public async Task<(MovedSites? moved, string? why)> MoveSites()
-    {
-        MovedSites? moved = null;
-        var why = await Called(null, c => c.Intercept(m => m.Moved()), async () =>
-        {
-            moved = await Helper.MoveSitesAsync(Tr.T("Intercepted sites"));
-            return await Helper.StatusAsync();
-        });
-        return (moved, why);
-    }
-
     public Task<string?> BringBack(string router, int id) => Called(null, null, () => Helper.BringBackAsync(router, id));
 
     /// guess and change make what is shown of it at once.

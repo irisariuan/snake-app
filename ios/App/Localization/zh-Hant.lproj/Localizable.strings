@@ -222,7 +222,6 @@
 "Download" = "下載";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "每個方案都單獨記錄各策略的開關：切換方案也會切換下面的策略。所有方案的編號順序相同。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "每個方案都單獨記錄各策略的開關：切換方案也會切換策略。策略列表中的開關更改的是當前執行的方案。";
-"Earlier Rules for All Policies" = "先前對所有策略生效的規則";
 "Edit" = "編輯";
 "Edit Again" = "再次編輯";
 "Edit Blocked DNS Servers…" = "編輯被阻擋的 DNS 伺服器…";
@@ -373,7 +372,6 @@
 "Move Down" = "下移";
 "Move To" = "移到";
 "Move Up" = "上移";
-"Move into Policies" = "移入策略";
 "Must Come Out In" = "出口必須在";
 "My Routers" = "我的路由器";
 "My Tunnels" = "我的通道";

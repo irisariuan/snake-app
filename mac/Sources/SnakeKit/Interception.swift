@@ -11,12 +11,6 @@ import Security
 public struct Interception: Codable, Equatable, Sendable {
     /// Left out when off, as the helper does.
     public var on: Bool?
-    /// Names; each covers its subdomains, "*" is every site, "!name" is
-    /// left alone whatever else is listed.
-    @NullAsEmpty public var domains: [String] = []
-    /// The whole list when it needs more than names: rules, as in a policy,
-    /// and what is done with a site's traffic (shared/sitelist in the core).
-    public var siteRules: [String]?
     /// Only sites whose name can be hidden are opened: an earlier setting,
     /// which can only be taken back.
     public var echOnly: Bool?
@@ -28,13 +22,9 @@ public struct Interception: Codable, Equatable, Sendable {
     /// How much of one body live traffic keeps, in bytes: `KeptBodies`.
     /// Sent also as 0: without the field the helper keeps the one it has.
     public var keepBodies: Int64?
-    /// Content rules for all connections, from before each policy had its own
-    /// (Policy.content). They count until they are moved there.
-    @NullAsEmpty public var rules: [ContentRule] = []
 
     enum CodingKeys: String, CodingKey {
-        case on, domains, rules
-        case siteRules = "site_rules"
+        case on
         case echOnly = "ech_only"
         case echAsSent = "ech_as_sent"
         case openECH = "open_ech"
@@ -79,30 +69,6 @@ public struct Interception: Codable, Equatable, Sendable {
     var keptChoices: [(value: Int64, name: String)] {
         let all: [(value: Int64, name: String)] = [(0, tr("The start (64 KB)")), (1 << 20, "1 MB"), (10 << 20, "10 MB"), (100 << 20, "100 MB"), (1 << 30, "1 GB"), (-1, tr("Unlimited"))]
         return all.contains { $0.value == kept } ? all : all + [(kept, Exchange.size(kept))]
-    }
-
-    /// The list for all connections, from before each policy had its own
-    /// (Policy.mitm). It counts until it is moved there.
-    public var list: [String] { domains + (siteRules ?? []) }
-
-    /// What was for all connections is in the policies.
-    mutating func moved() { (domains, siteRules, rules) = ([], [], []) }
-
-    /// What is still for all connections, in lines to read.
-    var earlier: [String] {
-        var out: [String] = []
-        if !list.isEmpty { out.append(sitesText + ": " + list.joined(separator: ", ")) }
-        if !rules.isEmpty { out.append(tr("Content Rules") + ": " + rules.map(\.title).joined(separator: ", ")) }
-        return out
-    }
-
-    /// "3 sites", "4 rules", "Every site".
-    public var sitesText: String {
-        let lines = list.filter { !$0.hasPrefix("#") }
-        if lines.contains("*") || lines.contains("**") { return tr("Every site") }
-        if siteRules?.isEmpty == false { return lines.count == 1 ? tr("1 rule") : tr("\(lines.count) rules") }
-        let n = lines.filter { !$0.hasPrefix("!") }.count
-        return n == 1 ? tr("1 site") : tr("\(n) sites")
     }
 }
 
@@ -149,23 +115,6 @@ extension Policy {
     public var hasSites: Bool { mitm.contains { !$0.hasPrefix("#") } }
 }
 
-/// Where the list for all connections went (POST /v1/mitm/move).
-public struct MovedSites: Codable, Equatable, Sendable {
-    @NullAsEmpty public var policies: [String] = []
-    /// A new policy for the connections that no other one takes.
-    public var added: String?
-    /// Those of `policies` whose rules wait (Policy.mitmHeld).
-    public var waiting: [String]?
-
-    public var text: String {
-        var said: [String] = []
-        if !policies.isEmpty { said.append(tr("The rules are now in the MITM tab of: \(policies.joined(separator: ", ")).")) }
-        if let added { said.append(tr("“\(added)” is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes.")) }
-        if let waiting, !waiting.isEmpty { said.append(tr("These wait for your yes in that tab: \(waiting.joined(separator: ", ")).")) }
-        return said.isEmpty ? tr("There was nothing to move.") : said.joined(separator: " ")
-    }
-}
-
 extension ClientConfig {
     /// The interception settings; none are kept while they are empty.
     public var intercepts: Interception {
@@ -200,7 +149,8 @@ extension SettingsWord {
 public struct ContentRule: Codable, Equatable, Sendable {
     public var name: String?
     public var disabled: Bool?
-    /// As in Interception.domains, each optionally with a path.
+    /// Names; each covers its subdomains, "*" is every site, "!name" is left
+    /// out. Each optionally with a path.
     @NullAsEmpty public var sites: [String] = []
     /// App rules, as in a policy (empty: every app).
     @NullAsEmpty public var apps: [String] = []
@@ -766,9 +716,6 @@ extension HelperAPI {
     public func interception() async throws -> InterceptionStatus { try await askInterception("GET", "") }
     /// The authority; it is made when interception is first switched on.
     public func authority() async throws -> Authority { try await askInterception("GET", "/ca") }
-    /// Puts the list for all connections into the policies. name: of a new
-    /// policy, when one is needed.
-    public func moveSites(name: String) async throws -> MovedSites { try await askInterception("POST", "/move", JSONEncoder().encode(["name": name])) }
     func fakeCall(_ body: Data) async throws -> FakeLine { try await askInterception("POST", "/fake", body) }
     public func newAuthority() async throws -> Authority { try await askInterception("POST", "/ca") }
     /// Tries again the apps and sites that were left alone.

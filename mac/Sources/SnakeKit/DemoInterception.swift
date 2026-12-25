@@ -45,21 +45,6 @@ extension DemoHelper {
             json = ##"{"doh_domains":["# Google","dns.google","# Cloudflare","cloudflare-dns.com","one.one.one.one"],"doh_addresses":["8.8.8.8","8.8.4.4","1.1.1.1","1.0.0.1"],"canary_domains":["use-application-dns.net","mask.icloud.com","mask-h2.icloud.com","mask-api.icloud.com"]}"##
         case ("POST", "/v1/dns/lists"):
             return body ?? Data("{}".utf8)
-        case ("POST", "/v1/mitm/move"):
-            // Not as fine as the helper, which looks at what each can take.
-            var new = Policy(id: cfg.nextPolicyID, name: body.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }?["name"] ?? "")
-            new.awayAction = .direct
-            (new.mitm, new.content) = (cfg.intercepts.list, cfg.intercepts.rules)
-            for i in cfg.policies.indices {
-                cfg.policies[i].mitm += new.mitm.filter { !cfg.policies[i].mitm.contains($0) }
-                cfg.policies[i].content += new.content.filter { !cfg.policies[i].content.contains($0) }
-            }
-            let said = MovedSites(policies: cfg.policies.map(\.name), added: new.name)
-            cfg.policies.append(new)
-            for i in cfg.profiles.indices { cfg.profiles[i].policies.append(new.id) }
-            cfg.intercepts.moved()
-            revision += 1
-            return try JSONEncoder().encode(said)
         case ("POST", "/v1/mitm/lists/read"):
             let text = body.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }?["text"] ?? ""
             return try JSONEncoder().encode(MITMListImport(list: MITMList(name: "", lines: Lines.split(text)), mark: "\(text.hashValue)"))

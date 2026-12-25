@@ -466,27 +466,12 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         SaveQueue.CallEnd.Undone -> SaveQueue.UNDONE_WITH_EARLIER
     }
 
-    /**
-     * Puts the list of sites for all connections into the policies. The list
-     * goes from the screen at once; ended hears where it went, or why it is
-     * back.
-     */
-    fun moveSites(ended: (MovedSites?, String?) -> Unit) {
-        var moved: MovedSites? = null
-        followThen(
-            "/mitm/move", JSONObject().put("name", tr("Intercepted sites")), { it },
-            { it.intercepting(it.intercepts.moved()) },
-            read = { moved = MovedSites.parse(it); null }, older = tr("The Snake that runs the policies is older and would not keep this. Update it first."),
-        ) { end -> ended(moved, complaint(end)) }
-    }
-
     /** How many calls about followed routers have ended: what was read of them before is old. */
     val followCalls = MutableStateFlow(0)
 
-    /** read: the status in the answer, when it has one. */
     private fun followThen(
         path: String, body: JSONObject, expected: (Status) -> Status, change: ((Config) -> Config)?,
-        read: (String) -> Status? = Status::parse, older: String = NO_FOLLOWING, ended: (SaveQueue.CallEnd) -> Unit,
+        ended: (SaveQueue.CallEnd) -> Unit,
     ) {
         val mark = statusLine.begin(expected)
         val call = saves.addCall(change)
@@ -501,11 +486,11 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                             val r = calls.raw("POST", path, body.toString())
                             when {
                                 r.ok -> {
-                                    answer = runCatching { read(r.body) }.getOrNull()
+                                    answer = runCatching { Status.parse(r.body) }.getOrNull()
                                     null
                                 }
                                 // A plain "404 page not found": the route does not exist there.
-                                r.status == 404 && !r.body.trimStart().startsWith("{") -> older
+                                r.status == 404 && !r.body.trimStart().startsWith("{") -> NO_FOLLOWING
                                 else -> apiError(r.body)
                             }
                         } catch (e: Throwable) {

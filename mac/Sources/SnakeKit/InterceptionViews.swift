@@ -602,81 +602,26 @@ private struct FollowsInterception: ViewModifier {
     }
 }
 
-/// Moving the rules that count for every connection, from before each
-/// policy had its own, into the policies. The page keeps it.
-@MainActor @Observable
-public final class RulesMove {
-    fileprivate private(set) var moved: MovedSites?
-    fileprivate private(set) var refused: String?
-    fileprivate private(set) var moving = false
-
-    public init() {}
-
-    /// The person left the page: what came of it was read.
-    public func left() {
-        if !moving { (moved, refused) = (nil, nil) }
-    }
-
-    fileprivate func start(_ host: any FollowHost) {
-        let helper = host.helper, name = tr("Intercepted Sites"), result = Answer()
-        (moving, refused) = (true, nil)
-        Task {
-            refused = await host.follow({ _ in }, { $0.intercepts.moved() }) {
-                await result.set(try await helper.moveSites(name: name))
-                return try await helper.status()
-            }
-            moved = await result.value
-            moving = false
-        }
-    }
-
-    private actor Answer {
-        var value: MovedSites?
-        func set(_ v: MovedSites) { value = v }
-    }
-}
-
 /// What the Policies page says about interception rules that need the
 /// person: rows that are there only until that is done.
 public struct InterceptionNotices: View {
     let host: any FollowHost
-    let move: RulesMove
 
-    public init(host: any FollowHost, move: RulesMove) {
-        self.host = host
-        self.move = move
-    }
+    public init(host: any FollowHost) { self.host = host }
 
     /// There is something to say.
-    public static func any(_ config: ClientConfig, _ move: RulesMove) -> Bool {
-        !config.intercepts.earlier.isEmpty || !config.waitingForYes.isEmpty || !config.updatesWaiting.isEmpty || move.moved != nil || move.refused != nil
+    public static func any(_ config: ClientConfig) -> Bool {
+        !config.waitingForYes.isEmpty || !config.updatesWaiting.isEmpty
     }
 
     public var body: some View {
-        let m = host.config.intercepts, waiting = host.config.waitingForYes
+        let waiting = host.config.waitingForYes
         if !waiting.isEmpty {
             Label(tr("Interception rules wait for your yes in the MITM tab of these policies: \(waiting.joined(separator: ", "))."), systemImage: "hand.raised")
         }
         let updates = host.config.updatesWaiting
         if !updates.isEmpty {
             Label(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: \(updates.map { MITMList(name: $0).shownName }.joined(separator: ", "))."), systemImage: "hand.raised")
-        }
-        if !m.earlier.isEmpty { earlier(m) }
-        if let moved = move.moved { Text(verbatim: moved.text).foregroundStyle(.secondary) }
-        if let refused = move.refused { Label(said(refused), systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
-    }
-
-    private func earlier(_ m: Interception) -> some View {
-        let known = host.status.map { $0.knows("mitm_move") && (m.rules.isEmpty || $0.knows("policy_content")) } ?? true
-        return VStack(alignment: .leading, spacing: 8) {
-            Text("Earlier Rules for All Policies").fontWeight(.medium)
-            Text(verbatim: m.earlier.joined(separator: "\n")).lineLimit(8).font(.callout)
-            Text(known ? tr("From before each policy had its own rules. They still count for every connection. Moving them opens no other site and does not change where anything goes.")
-                : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Move into Policies") { move.start(host) }.disabled(!known || move.moving)
         }
     }
 }

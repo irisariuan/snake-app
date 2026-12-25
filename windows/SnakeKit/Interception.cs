@@ -12,13 +12,6 @@ public sealed class Interception
 {
     /// Null when off, as the helper leaves it out.
     [JsonPropertyName("on")] public bool? On { get; set; }
-    /// Names; each covers its subdomains, "*" is every site, "!name" is
-    /// left alone whatever else is listed.
-    [JsonPropertyName("domains")] public List<string> Domains { get; set => field = value ?? []; } = [];
-    /// The whole list when it needs more than names: rules, as in a policy,
-    /// and what is done with a site's traffic (shared/sitelist in the core).
-    /// Null: the helper has none, or does not know the field.
-    [JsonPropertyName("site_rules")] public List<string>? SiteRules { get; set; }
     /// Only sites whose name can be hidden (ECH) are opened: an earlier
     /// setting, which can only be taken back.
     [JsonPropertyName("ech_only")] public bool? EchOnly { get; set; }
@@ -30,7 +23,6 @@ public sealed class Interception
     /// Refuse the connections of programs that do not accept the
     /// certificate, instead of leaving them alone.
     [JsonPropertyName("block_refused")] public bool? BlockRefused { get; set; }
-    [JsonPropertyName("rules")] public List<ContentRule> Rules { get; set => field = value ?? []; } = [];
     /// How much of one body live traffic keeps, in bytes: 0 the start, below
     /// 0 all. Sent also as 0: without the field the helper keeps the one it has.
     [JsonPropertyName("keep_bodies")] public long? KeepBodies { get; set; }
@@ -49,41 +41,7 @@ public sealed class Interception
         }
     }
 
-    [JsonIgnore] public bool IsEmpty => KeepBodies is null && On != true && EchOnly != true && EchAsSent != true && OpenEch != true && BlockRefused != true && Domains.Count == 0 && SiteRules is null && Rules.Count == 0 && Extra is not { Count: > 0 };
-
-    /// The list for all connections, from before each policy had its own
-    /// (Policy.Mitm). It counts until it is moved there.
-    [JsonIgnore] public IEnumerable<string> Entries => Domains.Concat(SiteRules ?? []);
-
-    /// What is still for all connections, in lines to read.
-    [JsonIgnore]
-    public List<string> Earlier
-    {
-        get
-        {
-            List<string> all = [];
-            if (Entries.Any()) all.Add(SitesText + ": " + string.Join(", ", Entries));
-            if (Rules.Count > 0) all.Add(Tr.T("Content rules") + ": " + string.Join(", ", Rules.Select(r => r.Title)));
-            return all;
-        }
-    }
-
-    /// What was for all connections is in the policies.
-    public void Moved() => (Domains, SiteRules, Rules) = ([], [], []);
-
-    /// "3 sites", "4 rules", "Every site".
-    [JsonIgnore]
-    public string SitesText
-    {
-        get
-        {
-            var lines = Entries.Where(d => !d.StartsWith('#')).ToList();
-            if (lines.Contains("*") || lines.Contains("**")) return Tr.T("Every site");
-            if (SiteRules is { Count: > 0 }) return lines.Count == 1 ? Tr.T("1 rule") : Tr.F($"{lines.Count} rules");
-            var n = lines.Count(d => !d.StartsWith('!'));
-            return n == 1 ? Tr.T("1 site") : Tr.F($"{n} sites");
-        }
-    }
+    [JsonIgnore] public bool IsEmpty => KeepBodies is null && On != true && EchOnly != true && EchAsSent != true && OpenEch != true && BlockRefused != true && Extra is not { Count: > 0 };
 
     /// The lines of a text box (WinUI ends them with \r, Shift+Enter with \v) that hold something.
     public static List<string> Lines(string text) =>
@@ -192,29 +150,6 @@ public static class PolicySites
     /// It names no traffic: its MITM rules count for the connections that no policy takes.
     public static bool TakesNothing(this Policy p) =>
         p.AllTraffic != true && p.Apps.Count + p.ExcludeApps.Count + p.Domains.Count + p.Asns.Count + p.Cidrs.Count + p.Lists.Count == 0;
-}
-
-/// Where the list for all connections went (POST /v1/mitm/move).
-public sealed class MovedSites
-{
-    [JsonPropertyName("policies")] public List<string> Policies { get; set => field = value ?? []; } = [];
-    /// A new policy for the connections that no other one takes.
-    [JsonPropertyName("added")] public string? Added { get; set; }
-    /// Those of Policies whose rules wait (Policy.MitmHeld).
-    [JsonPropertyName("waiting")] public List<string> Waiting { get; set => field = value ?? []; } = [];
-
-    [JsonIgnore]
-    public string Text
-    {
-        get
-        {
-            var said = new List<string>();
-            if (Policies.Count > 0) said.Add(Tr.F($"The rules are now in the MITM tab of: {string.Join(", ", Policies)}."));
-            if (!string.IsNullOrEmpty(Added)) said.Add(Tr.F($"\u201c{Added}\u201d is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes."));
-            if (Waiting.Count > 0) said.Add(Tr.F($"These wait for your yes in that tab: {string.Join(", ", Waiting)}."));
-            return said.Count == 0 ? Tr.T("There was nothing to move.") : string.Join(" ", said);
-        }
-    }
 }
 
 /// What the helper says about interception (GET /v1/mitm).
@@ -678,9 +613,6 @@ public partial interface IHelperApi
     Task<CurlCommand> CurlAsync(long id, CancellationToken ct = default);
     /// A HAR file of this request (null: of all).
     Task<string> HarAsync(long? id, bool logins, CancellationToken ct = default);
-    /// Puts the list for all connections into the policies. name: of a new
-    /// policy, when one is needed.
-    Task<MovedSites> MoveSitesAsync(string name, CancellationToken ct = default);
     Task<InterceptionStatus> InterceptionAsync(CancellationToken ct = default);
     /// The parts of a fake: line (Fake is null: it cannot be read).
     Task<FakeLine> ReadFakeAsync(string line, CancellationToken ct = default);
@@ -711,9 +643,6 @@ public sealed partial class HelperClient
 {
     private Task<T> Mitm<T>(HttpMethod method, string path, string? body, CancellationToken ct) where T : class =>
         Known(Call<T>(method, "/v1/mitm" + path, body, 15, ct), Tr.T("the running helper is older and cannot intercept HTTPS; update Snake there"));
-
-    public Task<MovedSites> MoveSitesAsync(string name, CancellationToken ct = default) =>
-        Known(Call<MovedSites>(HttpMethod.Post, "/v1/mitm/move", Json.Write(new { name }), 90, ct), Tr.T("The Snake that runs the policies is older and would not keep this. Update it first."));
 
     public Task<InterceptionStatus> InterceptionAsync(CancellationToken ct = default) => Mitm<InterceptionStatus>(HttpMethod.Get, "", null, ct);
 

@@ -13,15 +13,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         Model.Problem, Model.Config.Policies, Model.Config.Folders, Model.Config.Profiles, rp = Model.Status?.Profile?.Id, Model.Config.Global, Model.Config.Routers,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(), Model.Status?.Stopped, home = Model.Status?.Home?.Key,
         ways = Model.Status?.Policies?.Select(w => w.Text).ToList(), paused = Model.Status?.Paused is not null,
-        own = KnowsOwn, updates = Model.Config.UpdatesWaiting(), Model.Config.Mitm, KnowsMove, moving, moved, moveRefused,
+        own = KnowsOwn, updates = Model.Config.UpdatesWaiting(),
     });
-
-    /// The rules for all connections, from before each policy had its own,
-    /// go into the policies, and what came of it.
-    private bool moving;
-    private MovedSites? moved;
-    private string? moveRefused;
-    private bool KnowsMove => Model.Status is not { } s || s.Knows("mitm_move") && (Model.Config.Mitm is not { Rules.Count: > 0 } || s.Knows("policy_content"));
 
     /// What interception rules need of the person: only there until that is done.
     private void Notices(StackPanel page)
@@ -30,26 +23,6 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "", Tr.F($"Interception rules wait for your yes in the MITM tab of these policies: {string.Join(", ", waiting)}.")));
         if (Model.Config.UpdatesWaiting() is { Count: > 0 } updates)
             page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "", Tr.F($"These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {string.Join(", ", updates.Select(MitmLists.Shown))}.")));
-        if (Model.Config.Mitm?.Earlier is { Count: > 0 } earlier)
-        {
-            var move = Ui.Button(Tr.T("Move into policies"), null, () => _ = MoveRules());
-            move.IsEnabled = KnowsMove && !moving;
-            page.Children.Add(Ui.Card(
-                Ui.Row(Ui.Label(Tr.T("Earlier rules for all policies"), string.Join("\n", earlier)), move),
-                KnowsMove ? Ui.Note(Tr.T("From before each policy had its own rules. They still count for every connection. Moving them opens no other site and does not change where anything goes.")) : Editors.Older(false)));
-        }
-        if (moveRefused is not null) page.Children.Add(Ui.Info(InfoBarSeverity.Error, "", moveRefused));
-        else if (moved is not null) page.Children.Add(Ui.Info(InfoBarSeverity.Success, "", moved.Text));
-    }
-
-    private async Task MoveRules()
-    {
-        moving = true;
-        moveRefused = null;
-        Redraw();
-        (moved, moveRefused) = await Model.MoveSites();
-        moving = false;
-        Redraw();
     }
 
     /// A followed policy can be made the person's own.

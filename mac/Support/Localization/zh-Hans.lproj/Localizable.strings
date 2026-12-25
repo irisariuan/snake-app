@@ -235,7 +235,6 @@
 "Double-click a profile to choose its policies and routers. A policy can be in several profiles." = "双击方案即可选择其策略和路由器。一个策略可以属于多个方案。";
 "Download" = "下载";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "每个方案都单独记录各策略的开关：切换方案也会切换策略。策略列表中的开关更改的是当前运行的方案。";
-"Earlier Rules for All Policies" = "以前对所有策略生效的规则";
 "Edit Again" = "再次编辑";
 "Edit Blocked DNS Servers…" = "编辑被拦截的 DNS 服务器…";
 "Edit Computer" = "编辑电脑";
@@ -398,7 +397,6 @@
 "More" = "更多";
 "Move Down" = "下移";
 "Move Up" = "上移";
-"Move into Policies" = "移入策略";
 "Must Come Out In" = "出口必须在";
 "My Routers" = "我的路由器";
 "My Tunnels" = "我的隧道";

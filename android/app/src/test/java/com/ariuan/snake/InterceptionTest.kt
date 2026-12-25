@@ -18,8 +18,7 @@ class InterceptionTest {
 
     @Test
     fun settingsKeepWhatTheyDoNotKnow() {
-        val text = """{"mode":"isolated","mitm":{"on":true,"domains":["example.com"],"open_ech":true,"later":{"a":1},
-            "rules":[{"direction":"upload","where":"url","pattern":"/track","action":"block","new":[2]}]}}"""
+        val text = """{"mode":"isolated","mitm":{"on":true,"open_ech":true,"later":{"a":1}}}"""
         val c = Config.parse(text)
         assertTrue(c.rest.isEmpty())
         assertTrue(c.intercepts.openEch)
@@ -76,20 +75,6 @@ class InterceptionTest {
         assertTrue(p.sameOnRouter(p.withSites("")))
         assertEquals(p.mitm, Config(policies = listOf(p.withSites(""))).savingOwn(p, p.withSites(""), emptySet(), emptySet()).policies[0].mitm)
         assertEquals(RuleText.Kind.Site, RuleText.parse("app:x", RULES_INTERCEPT).single().kind)
-    }
-
-    @Test
-    fun earlierList() {
-        assertNull(Interception.from(JSONObject("{}")).siteRules)
-        assertEquals("1 site", Interception(domains = listOf("a.example", "!b.a.example")).sitesText)
-        assertEquals("Every site", Interception(domains = listOf("*")).sitesText)
-        assertEquals("2 rules", Interception(siteRules = listOf("a.example", "# why", "drop:b.example/ads")).sitesText)
-        val all = Interception(on = true, domains = listOf("a.example"), rules = listOf(ContentRule(pattern = "p")))
-        assertEquals(listOf("1 site: a.example", "Content rules: p"), all.earlier)
-        assertEquals(Interception(on = true, siteRules = emptyList()), all.moved())
-        val moved = MovedSites.parse("""{"policies":["A","B"],"added":"New"}""")
-        assertTrue(moved.text.contains("A, B") && moved.text.contains("New"))
-        assertEquals("There was nothing to move.", MovedSites().text)
     }
 
     @Test

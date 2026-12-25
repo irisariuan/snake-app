@@ -15,7 +15,6 @@ struct PoliciesPage: View {
     @State private var path: ShownPath?
     @State private var newFolder = false
     @State private var folderName = ""
-    @State private var rulesMove = RulesMove()
     /// The global settings (name nil) or a folder open in the settings editor.
     struct FolderDraft: Identifiable {
         var name: String?
@@ -37,8 +36,8 @@ struct PoliciesPage: View {
     var body: some View {
         VStack(spacing: 0) {
             // Interception is only this Mac's own.
-            if model.status != nil, model.computer == nil, InterceptionNotices.any(model.config, rulesMove) {
-                VStack(alignment: .leading, spacing: 10) { InterceptionNotices(host: model, move: rulesMove) }
+            if model.status != nil, model.computer == nil, InterceptionNotices.any(model.config) {
+                VStack(alignment: .leading, spacing: 10) { InterceptionNotices(host: model) }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
                 Divider()

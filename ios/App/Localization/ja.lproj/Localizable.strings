@@ -222,7 +222,6 @@
 "Download" = "ダウンロード";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "各ポリシーのオン／オフはプロファイルごとに保存されます。プロファイルを切り替えると、下のポリシーも切り替わります。番号の順序はすべてのプロファイルで共通です。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "各ポリシーのオン／オフはプロファイルごとに保存されます。プロファイルを切り替えると、ポリシーも切り替わります。ポリシー一覧のスイッチは、今実行中のプロファイルを変更します。";
-"Earlier Rules for All Policies" = "すべてのポリシーに適用される以前のルール";
 "Edit" = "編集";
 "Edit Again" = "もう一度編集";
 "Edit Blocked DNS Servers…" = "ブロックする DNS サーバーを編集…";
@@ -373,7 +372,6 @@
 "Move Down" = "下へ移動";
 "Move To" = "移動";
 "Move Up" = "上へ移動";
-"Move into Policies" = "ポリシーに移す";
 "Must Come Out In" = "出口の国";
 "My Routers" = "自分のルーター";
 "My Tunnels" = "自分のトンネル";

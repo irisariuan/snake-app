@@ -5,11 +5,10 @@ import Testing
 
 @Suite struct InterceptionTests {
     @Test func settings() throws {
-        let json = #"{"version":1,"mode":"isolated","tunnels":[],"policies":[],"mitm":{"on":true,"domains":["a.example"],"ech_only":true,"block_refused":true,"rules":[{"name":"n","disabled":true,"sites":["a.example/x"],"apps":["name:curl"],"direction":"upload","where":"url","pattern":"p","regex":true,"action":"replace","replace":"r"}]}}"#
+        let json = #"{"version":1,"mode":"isolated","tunnels":[],"policies":[],"mitm":{"on":true,"ech_only":true,"block_refused":true}}"#
         var c = try ClientConfig.answer(Data(json.utf8))
         #expect(!c.newer && c.intercepts.isOn && c.intercepts.hiddenOnly && c.intercepts.blocksRefused)
         #expect(try ClientConfig.answer(JSONEncoder().encode(c)) == c)
-        #expect(c.intercepts.rules[0].title == "n" && !c.intercepts.rules[0].isOn)
         c.intercepts.isOn = false
         c.intercepts.hiddenOnly = false
         // On unless it was switched off.
@@ -23,8 +22,6 @@ import Testing
         #expect(try ClientConfig.answer(JSONEncoder().encode(c)) == c)
         c.intercepts.opensECH = false
         c.intercepts.blocksRefused = false
-        c.intercepts.domains = []
-        c.intercepts.rules = []
         #expect(c.mitm == nil)
         #expect(try !String(decoding: JSONEncoder().encode(c), as: UTF8.self).contains("\"mitm\":"))
     }
@@ -77,25 +74,6 @@ import Testing
         #expect(p.mitmHeld == nil)
         p.mitm = ["# why"]
         #expect(!p.hasSites)
-    }
-
-    @Test func earlierList() async throws {
-        var m = Interception()
-        m.domains = ["a.example", "!b.a.example"]
-        #expect(m.sitesText == "1 site")
-        m.domains.append("*")
-        #expect(m.sitesText == "Every site")
-        (m.domains, m.siteRules) = ([], ["a.example", "# why", "drop:b.example/ads"])
-        #expect(m.sitesText == "2 rules")
-        let demo = DemoHelper()
-        var c = try await demo.config()
-        c.intercepts.domains = ["a.example"]
-        c.intercepts.rules = DemoHelper.sampleContentRules()
-        #expect(c.intercepts.earlier == ["1 site: a.example", "Content Rules: No Ads, No Tracking"])
-        _ = try await demo.setConfig(c)
-        let moved = try await demo.moveSites(name: "New"), now = try await demo.config()
-        #expect(moved.added == "New" && now.intercepts.earlier.isEmpty && now.policies.last?.content.count == 2 && now.policies.last?.mitm == ["a.example"])
-        #expect(moved.text.contains("“New”") && MovedSites().text == "There was nothing to move.")
     }
 
     @Test func ruleCheck() {
