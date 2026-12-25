@@ -921,6 +921,14 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     suspend fun lookup(q: LookupQuestion): LookupAnswer =
         LookupAnswer.parse(asked("POST", "/lookup", q.toJson(), tr("the running helper is older and cannot look up a name; update Snake there")))
 
+    /** The built-in lists of encrypted DNS servers. */
+    suspend fun presetDnsLists(): DnsLists = DnsLists.from(JSONObject(asked("GET", "/dns/lists", null, olderLists)))
+
+    /** The lists as the settings keep them: checked, and without those that are the built-in ones. Nothing is saved. */
+    suspend fun checkDnsLists(l: DnsLists): DnsLists = DnsLists.from(JSONObject(asked("POST", "/dns/lists", l.toJson(), olderLists)))
+
+    private val olderLists: String get() = tr("The Snake that runs the policies is older and would not keep this. Update it first.")
+
     /** The extensions of this phone. */
     val extensions = ExtensionWork { method, path, body ->
         asked(method, "/extensions$path", body, tr("The Snake that runs the policies is older and has no extensions. Update it first."))

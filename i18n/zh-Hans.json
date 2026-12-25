@@ -3133,7 +3133,30 @@
   "Use new version": "使用新版本",
   "Keep mine": "保留我的版本",
   "Added lines": "新增的行",
-  "Removed lines": "移除的行"
+  "Removed lines": "移除的行",
+  "The list of these names is empty, so this does nothing.": "这些名称的列表为空，因此这个开关不起作用。",
+  "Edit Blocked DNS Servers…": "编辑被拦截的 DNS 服务器…",
+  "List": "列表",
+  "Use Built-In List": "使用内置列表",
+  "A line that starts with # is off. The built-in list is updated with Snake; a list you changed stays as you wrote it.": "以 # 开头的行不生效。内置列表会随 Snake 更新；你改过的列表会保持你写的样子。",
+  "Blocked DNS Servers": "被拦截的 DNS 服务器",
+  "Server Names": "服务器名称",
+  "Server Addresses": "服务器地址",
+  "Turn-Off Names": "关闭用名称",
+  "Host names of DNS over HTTPS servers, one per line. Names below them count too.": "DNS over HTTPS 服务器的主机名，每行一个。其下级名称也算在内。",
+  "Addresses and ranges of servers that answer DNS over HTTPS, one per line, such as 1.1.1.1 or 9.9.9.0/24. Do not add addresses that websites use as well: they would stop working.": "应答 DNS over HTTPS 的服务器的地址和地址范围，每行一个，例如 1.1.1.1 或 9.9.9.0/24。不要加入网站也在使用的地址，否则这些网站会无法访问。",
+  "Browsers and systems turn their own encrypted DNS off when these names do not exist. They are answered “no such name” while that switch is on. One per line.": "当这些名称不存在时，浏览器和系统会关闭自己的加密 DNS。该开关打开时，对它们应答“没有这个名称”。每行一个。",
+  "Built-in list. Entries: {0}": "内置列表。条目数：{0}",
+  "Your own list. Entries: {0}": "你自己的列表。条目数：{0}",
+  "Saving the blocked DNS servers": "保存被拦截的 DNS 服务器",
+  "This list is too long to edit here.": "此列表太长，无法在这里编辑。",
+  "One per line": "每行一个",
+  "Edit the blocked DNS servers…": "编辑被拦截的 DNS 服务器…",
+  "Use the built-in list": "使用内置列表",
+  "Blocked DNS servers": "被拦截的 DNS 服务器",
+  "Server names": "服务器名称",
+  "Server addresses": "服务器地址",
+  "Turn-off names": "关闭用名称"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
@@ -4152,6 +4175,11 @@
   "the patterns in this list are too much work: use fewer or shorter ones (*, regular expressions)": "此列表中的匹配模式运算量过大：请减少数量或缩短（*、正则表达式）",
   "there is no MITM rule in it": "其中没有 MITM 规则",
   "this does not look like a list of MITM rules: most of its lines are none": "这不像是 MITM 规则列表：大多数行都不是规则",
-  "line {0} leaves a site alone and cannot be read, so the list is not used: {1}": "第 {0} 行是要排除的网站，但无法读取，因此不使用此列表：{1}"
+  "line {0} leaves a site alone and cannot be read, so the list is not used: {1}": "第 {0} 行是要排除的网站，但无法读取，因此不使用此列表：{1}",
+  "server names: \"{0}\" is not a host name": "服务器名称：“{0}”不是主机名",
+  "server addresses: \"{0}\" is not an address or range": "服务器地址：“{0}”不是地址或地址范围",
+  "turn-off names: \"{0}\" is not a host name": "关闭用名称：“{0}”不是主机名",
+  "a list of DNS servers has more than {0} lines": "DNS 服务器列表超过 {0} 行",
+  "a line in a list of DNS servers is longer than {0} bytes": "DNS 服务器列表中有一行超过 {0} 字节"
  }
 }

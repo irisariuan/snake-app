@@ -72,7 +72,9 @@ internal fun EditorOf(
 
             Editing.OfDiagnostics -> DiagnosticsPage(model, config, snackbar, onDone = back)
 
-            Editing.OfSettings -> SettingsEditor(model, config, snackbar, atInterception = atInterception, onFolder = { open(Editing.OfFolder(it, true)) }, onDone = back)
+            Editing.OfSettings -> SettingsEditor(model, config, snackbar, atInterception = atInterception, onFolder = { open(Editing.OfFolder(it, true)) }, onDnsLists = { open(Editing.OfDnsLists) }, onDone = back)
+
+            Editing.OfDnsLists -> DnsListsEditor(model, config, snackbar, onDone = back)
 
             is Editing.OfFolder -> key(e) {
                 // The folder of a router's policies has no settings of its

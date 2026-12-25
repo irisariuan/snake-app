@@ -125,13 +125,18 @@ public sealed class SettingsPage : LivePage
         };
         var knowsNames = Model.Status?.Knows("sniff_sni") ?? true;
         var names = new ToggleSwitch { Header = Tr.T("Recognise sites by server name"), IsOn = c.SniffSni == true, IsEnabled = knowsNames, OnContent = Tr.T("On"), OffContent = Tr.T("Off") };
+        var knowsLists = Model.Status?.Knows("dns_lists") ?? true;
+        var lists = new Button { Content = Tr.T("Edit the blocked DNS servers\u2026"), IsEnabled = knowsLists };
+        lists.Click += (_, _) => _ = DnsListsDialog.Show(Root, Model);
+        var blocked = Ui.Stack(6, lists);
+        if (!knowsLists) blocked.Children.Add(Editors.Older(false));
         var otherDns = new ComboBox { Header = Tr.T("Other lookups go"), HorizontalAlignment = HorizontalAlignment.Stretch };
         otherDns.Items.Add(Tr.T("Directly"));
         foreach (var t in c.Tunnels) otherDns.Items.Add(Tr.F($"Through {t.Label}"));
         otherDns.SelectedIndex = Math.Max(0, c.Tunnels.FindIndex(t => t.Id == c.OtherDns) + 1);
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Tunnels")), Ui.Note(Tr.T("For policies that choose none.")), tunnels, kill)));
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Leak protection")), leak)));
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Encrypted DNS")), Ui.Note(Tr.F($"On {Model.Here}, for every app, or left to each policy's leak protection. A choice made in a policy or folder wins over these.")), dot, doh, canary, names,
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Encrypted DNS")), Ui.Note(Tr.F($"On {Model.Here}, for every app, or left to each policy's leak protection. A choice made in a policy or folder wins over these.")), dot, doh, canary, blocked, names,
             knowsNames ? Ui.Note(Tr.T("For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443). Sites that hide their name (ECH) are not recognised.")) : Editors.Older(false))));
         var lookups = Ui.Stack(14, Ui.Heading(Tr.T("DNS lookups")), otherDns,
             Ui.Note(Tr.T("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, except where a saved router carries the traffic; if that tunnel can't answer, they go out directly.")));
