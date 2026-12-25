@@ -3,6 +3,8 @@
 package com.ariuan.snake.ui
 
 import com.ariuan.snake.FEATURE_TRY
+import com.ariuan.snake.RuleUse
+import com.ariuan.snake.adding
 import com.ariuan.snake.withPolicyIn
 import com.ariuan.snake.profilesForNewPolicy
 import com.ariuan.snake.profilesUsing
@@ -124,6 +126,14 @@ val policyTabs = listOf(mark("Rules"), mark("Away"), mark("Routers"), mark("Leak
 private const val LEAK_TAB = 3
 private const val MITM_TAB = 4
 
+private const val POLICY_USE = "policy.use"
+
+/** Opens a policy's editor with a rule added that is not saved yet. edit opens an editor, and empties the drafts. */
+internal fun openWith(use: RuleUse, drafts: Drafts, edit: (Editing) -> Unit) {
+    edit(Editing.OfPolicy(use.policy.id.takeUnless { use.isNew }))
+    drafts.state<RuleUse?>(POLICY_USE) { use }
+}
+
 @Composable
 fun PolicyEditor(
     model: AppModel,
@@ -140,7 +150,9 @@ fun PolicyEditor(
 ) {
     // What is typed lives in model.drafts: it outlives a rotation.
     val drafts = model.drafts
-    var p by rememberDraft(drafts, "policy") { original ?: config.newPolicy(intercepts = model.there == null) }
+    // From Activity: with a connection's rule added.
+    val use by rememberDraft<RuleUse?>(drafts, POLICY_USE) { null }
+    var p by rememberDraft(drafts, "policy") { use?.policy ?: original ?: config.newPolicy(intercepts = model.there == null) }
     var dns by rememberDraft(drafts, "policy.dns") { DnsDraft.of(if (p.from == null) p.leak else p.leak.withoutAnnounced()) }
     // The profiles it is in; a new policy joins the running profile, else the default.
     var inProfiles by rememberDraft(drafts, "policy.profiles") { if (original != null) config.profilesUsing(original.id) else config.profilesForNewPolicy(status.profile) }
@@ -238,13 +250,15 @@ fun PolicyEditor(
             onDone()
             return@save
         }
-        val policies = if (has == null) now.policies + out else now.policies.map { if (it.id == out.id) out else it }
+        val policies = if (has == null) now.adding(out, use?.before) else now.policies.map { if (it.id == out.id) out else it }
         // Shown at once; a refusal undoes it with a message (AppModel.save).
         model.save(now.copy(policies = policies).withPolicyIn(out.id, inProfiles), edit = Editing.OfPolicy(has?.id))
         onDone()
     }
 
-    val leave = leaving(drafts, "policy", { listOf(p, dns, inProfiles, appsText, sitesText, opens) }, onDone)
+    val leave = leaving(drafts, "policy", { listOf(p, dns, inProfiles, appsText, sitesText, opens) }, onDone,
+        // The added rule is not saved yet.
+        first = use?.let { emptyList<Any?>() })
     val at = editingRule
     if (at != null) {
         ContentRuleEditor(
