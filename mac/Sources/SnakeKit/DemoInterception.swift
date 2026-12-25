@@ -41,6 +41,10 @@ extension DemoHelper {
                 {"app":{"path":"/Applications/Bank.app/Contents/MacOS/Bank"},"name":"api.example.com","until":"\(until)","reason":"the app does not accept Snake's certificate"\(cfg.intercepts.blocksRefused ? ",\"blocked\":true" : "")}
                 """ : ""
             json = "{\"on\":\(cfg.intercepts.isOn),\"ca\":\(info),\"intercepted\":128,\"hidden\":41,\"list\":[\(passed)]}"
+        case ("GET", "/v1/dns/lists"):
+            json = ##"{"doh_domains":["# Google","dns.google","# Cloudflare","cloudflare-dns.com","one.one.one.one"],"doh_addresses":["8.8.8.8","8.8.4.4","1.1.1.1","1.0.0.1"],"canary_domains":["use-application-dns.net","mask.icloud.com","mask-h2.icloud.com","mask-api.icloud.com"]}"##
+        case ("POST", "/v1/dns/lists"):
+            return body ?? Data("{}".utf8)
         case ("POST", "/v1/mitm/move"):
             // Not as fine as the helper, which looks at what each can take.
             var new = Policy(id: cfg.nextPolicyID, name: body.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }?["name"] ?? "")

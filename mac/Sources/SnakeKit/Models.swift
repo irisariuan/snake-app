@@ -534,6 +534,8 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     public var blockDoH: String?
     /// Canary names answered "no such name" (nil: on).
     public var dohCanary: Bool?
+    /// The lists the two settings above go by (nil: the built-in ones).
+    public var dnsLists: DNSLists?
     /// Connections whose address was not looked up here go by the server
     /// name they begin with (nil: off).
     public var sniffSNI: Bool?
@@ -576,6 +578,7 @@ public struct ClientConfig: Codable, Equatable, Sendable {
         case blockDoT = "block_dot"
         case blockDoH = "block_doh"
         case dohCanary = "doh_canary"
+        case dnsLists = "dns_lists"
         case sniffSNI = "sniff_sni"
         case mitm
         case quotedSites = "quoted_sites"

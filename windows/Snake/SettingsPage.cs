@@ -44,7 +44,7 @@ public sealed class SettingsPage : LivePage
 
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.OtherDns, Model.Config.SniffSni, Model.Status?.Features,
+        Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.DnsLists, Model.Config.OtherDns, Model.Config.SniffSni, Model.Status?.Features,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(),
     });
 
@@ -118,20 +118,34 @@ public sealed class SettingsPage : LivePage
         string? Word(ComboBox b) => b.SelectedIndex switch { 1 => Words.Always, 2 => Words.Never, _ => null };
         var dot = Wide(Tr.T("DNS over TLS (port 853)"), c.BlockDot);
         var doh = Wide(Tr.T("Well-known DNS over HTTPS servers"), c.BlockDoh);
+        // The person's own names may not be those of Firefox and iCloud.
+        var own = c.DnsLists?.OwnCanary;
+        var ownNames = own is null ? "" : string.Join(", ", own.Take(4)) + (own.Count > 4 ? "\u2026" : "");
         var canary = new ToggleSwitch
         {
             Header = Tr.T("Ask browsers to turn their own encrypted DNS off"), IsOn = c.DohCanary != false,
-            OnContent = Tr.T("On: the names Firefox and iCloud Private Relay check are answered \"no such name\""), OffContent = Tr.T("Off"),
+            OnContent = own is null ? Tr.T("On: the names Firefox and iCloud Private Relay check are answered \"no such name\"") : Tr.T("On"), OffContent = Tr.T("Off"),
         };
         var knowsNames = Model.Status?.Knows("sniff_sni") ?? true;
         var names = new ToggleSwitch { Header = Tr.T("Recognise sites by server name"), IsOn = c.SniffSni == true, IsEnabled = knowsNames, OnContent = Tr.T("On"), OffContent = Tr.T("Off") };
+        var knowsLists = Model.Status?.Knows("dns_lists") ?? true;
+        var lists = new Button { Content = Tr.T("Edit the blocked DNS servers\u2026"), IsEnabled = knowsLists };
+        lists.Click += async (_, _) =>
+        {
+            lists.IsEnabled = false; // a second click while it is read opens no second one
+            try { await DnsListsDialog.Show(Root, Model); }
+            finally { lists.IsEnabled = knowsLists; }
+        };
+        var blocked = Ui.Stack(6, lists);
+        if (own is not null) blocked.Children.Insert(0, Ui.Note(own.Count == 0 ? Tr.T("The list of these names is empty, so this does nothing.") : Tr.F($"Answers {ownNames} with \"no such name\".")));
+        if (!knowsLists) blocked.Children.Add(Editors.Older(false));
         var otherDns = new ComboBox { Header = Tr.T("Other lookups go"), HorizontalAlignment = HorizontalAlignment.Stretch };
         otherDns.Items.Add(Tr.T("Directly"));
         foreach (var t in c.Tunnels) otherDns.Items.Add(Tr.F($"Through {t.Label}"));
         otherDns.SelectedIndex = Math.Max(0, c.Tunnels.FindIndex(t => t.Id == c.OtherDns) + 1);
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Tunnels")), Ui.Note(Tr.T("For policies that choose none.")), tunnels, kill)));
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Leak protection")), leak)));
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Encrypted DNS")), Ui.Note(Tr.F($"On {Model.Here}, for every app, or left to each policy's leak protection. A choice made in a policy or folder wins over these.")), dot, doh, canary, names,
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Encrypted DNS")), Ui.Note(Tr.F($"On {Model.Here}, for every app, or left to each policy's leak protection. A choice made in a policy or folder wins over these.")), dot, doh, canary, blocked, names,
             knowsNames ? Ui.Note(Tr.T("For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443). Sites that hide their name (ECH) are not recognised.")) : Editors.Older(false))));
         var lookups = Ui.Stack(14, Ui.Heading(Tr.T("DNS lookups")), otherDns,
             Ui.Note(Tr.T("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, except where a saved router carries the traffic; if that tunnel can't answer, they go out directly.")));

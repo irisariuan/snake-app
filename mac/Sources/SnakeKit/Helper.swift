@@ -54,7 +54,8 @@ public protocol HelperAPI: ComputersAPI {
     func lookup(_ question: LookupQuestion) async throws -> LookupAnswer
     /// What the helper reported after a line of its log (0: all it has).
     func logs(after seq: Int64) async throws -> [LogLine]
-    /// A call under /v1/mitm (Interception.swift), and its answer.
+    /// A call under /v1/mitm (Interception.swift) or /v1/dns
+    /// (DNSLists.swift), and its answer.
     func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data
     /// A call under /v1/follow (Follow.swift), and its answer.
     func followCall(_ method: String, _ path: String, body: Data?) async throws -> Data

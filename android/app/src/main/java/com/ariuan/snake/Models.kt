@@ -745,6 +745,8 @@ data class Config(
     val blockDoh: String = "",
     /** Answer the canary names so browsers turn their own encrypted DNS off. null: on. */
     val dohCanary: Boolean? = null,
+    /** The lists that the two settings above go by. */
+    val dnsLists: DnsLists = DnsLists(),
     /** Recognise sites by the server name a secure connection begins with. */
     val sniffSni: Boolean = false,
     /** HTTPS interception (null: never set; see intercepts). */
@@ -782,6 +784,7 @@ data class Config(
         if (blockDot.isNotEmpty()) put("block_dot", blockDot)
         if (blockDoh.isNotEmpty()) put("block_doh", blockDoh)
         dohCanary?.let { put("doh_canary", it) }
+        if (!dnsLists.isEmpty) put("dns_lists", dnsLists.toJson())
         if (sniffSni) put("sniff_sni", true)
         mitm?.let { put("mitm", it.toJson()) }
         if (otherDns.isNotEmpty()) put("other_dns", otherDns)
@@ -922,7 +925,7 @@ data class Config(
     companion object {
         private val known = setOf(
             "version", "mode", "tunnels", "policies", "rule_lists", "mitm_lists", "extensions", "routers", "router_port", "router", "block_dot", "block_doh",
-            "doh_canary", "sniff_sni", "mitm", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
+            "doh_canary", "dns_lists", "sniff_sni", "mitm", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
             "revision",
         )
 
@@ -948,6 +951,7 @@ data class Config(
                 blockDot = o.optString("block_dot"),
                 blockDoh = o.optString("block_doh"),
                 dohCanary = o.optBool("doh_canary"),
+                dnsLists = DnsLists.from(o.optJSONObject("dns_lists")),
                 sniffSni = o.optBoolean("sniff_sni"),
                 mitm = o.optJSONObject("mitm")?.let(Interception::from),
                 otherDns = o.optString("other_dns"),

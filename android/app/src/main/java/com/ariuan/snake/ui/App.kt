@@ -231,7 +231,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                         e is Editing.OfProfile -> Editing.OfProfiles
                         e is Editing.OfList || e is Editing.OfMitmList || e is Editing.OfMitmUpdate -> Editing.OfLists
                         e is Editing.OfExtension || e is Editing.OfExtensionYes -> Editing.OfExtensions
-                        e is Editing.OfFolder && e.fromSettings -> Editing.OfSettings
+                        e is Editing.OfFolder && e.fromSettings || e == Editing.OfDnsLists -> Editing.OfSettings
                         else -> null
                     },
                 )
@@ -413,6 +413,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             // pairAtOnce (CI pictures) is left out: a restored editor never connects by itself.
             is Editing.OfTunnel -> listOfNotNull("tunnel", e.from, e.id)
             Editing.OfSettings -> listOf("settings")
+            Editing.OfDnsLists -> listOf("dns-lists")
             is Editing.OfFolder -> listOfNotNull("folder", e.fromSettings.toString(), e.name)
             is Editing.OfRouter -> listOf("router", e.key)
             is Editing.OfFollow -> listOf("follow", e.key)
@@ -434,6 +435,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             "policy" -> Editing.OfPolicy(l.getOrNull(1)?.toIntOrNull())
             "tunnel" -> Editing.OfTunnel(l.getOrNull(2), from = l.getOrNull(1)?.takeIf { it == "pair" || it == "invite" } ?: "file")
             "settings" -> Editing.OfSettings
+            "dns-lists" -> Editing.OfDnsLists
             "folder" -> Editing.OfFolder(l.getOrNull(2), fromSettings = l.getOrNull(1) == "true")
             "router" -> l.getOrNull(1)?.let { Editing.OfRouter(it) }
             "follow" -> l.getOrNull(1)?.let { Editing.OfFollow(it) }

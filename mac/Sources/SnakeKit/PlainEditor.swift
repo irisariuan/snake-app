@@ -65,6 +65,7 @@ extension PlainEditor: UIViewRepresentable {
 
     func updateUIView(_ tv: UITextView, context: Context) {
         context.coordinator.text = $text
+        if tv.isEditable != context.environment.isEnabled { tv.isEditable = context.environment.isEnabled }
         if tv.text != text {
             tv.text = text
             context.coordinator.unmarked()
@@ -119,6 +120,7 @@ extension PlainEditor: NSViewRepresentable {
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.text = $text
         guard let tv = scroll.documentView as? NSTextView else { return }
+        if tv.isEditable != context.environment.isEnabled { tv.isEditable = context.environment.isEnabled }
         if tv.string != text {
             tv.string = text
             context.coordinator.unmarked()

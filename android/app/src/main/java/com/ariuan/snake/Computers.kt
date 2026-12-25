@@ -142,7 +142,7 @@ class ComputersModel(
         val over = when {
             editing is Editing.OfProfile -> Editing.OfProfiles
             editing is Editing.OfList || editing is Editing.OfMitmList -> Editing.OfLists
-            editing is Editing.OfFolder && editing.fromSettings -> Editing.OfSettings
+            editing is Editing.OfFolder && editing.fromSettings || editing == Editing.OfDnsLists -> Editing.OfSettings
             else -> null
         }
         show(listOfNotNull(ComputerPlace.Of(id), ComputerPlace.Page(id, page), over?.let { ComputerPlace.Editor(id, it) }, ComputerPlace.Editor(id, editing)))

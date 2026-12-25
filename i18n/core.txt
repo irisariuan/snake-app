@@ -1186,6 +1186,11 @@ it does not keep up
 a message or an answer is lost: {0}
 the notes of an extension have at most 64 KB
 write it as in network.send({ url: "https://example.com/" })
+server names: "{0}" is not a host name
+server addresses: "{0}" is not an address or range
+turn-off names: "{0}" is not a host name
+a list of DNS servers has more than {0} lines
+a line in a list of DNS servers is longer than {0} bytes
 another device has a newer version of Snake: update Snake on this device
 what extensions stored in iCloud cannot be read
 there is no iCloud on this device

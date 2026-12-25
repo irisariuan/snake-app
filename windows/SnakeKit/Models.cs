@@ -381,6 +381,8 @@ public sealed class ClientConfig
     [JsonPropertyName("block_doh")] public string? BlockDoh { get; set; }
     /// Tells browsers to turn their own encrypted DNS off; unset: on.
     [JsonPropertyName("doh_canary")] public bool? DohCanary { get; set; }
+    /// The lists the two settings above go by; null: the built-in ones.
+    [JsonPropertyName("dns_lists")] public DnsLists? DnsLists { get; set; }
     /// Recognise sites by the server name a secure connection begins with;
     /// unset: off.
     [JsonPropertyName("sniff_sni")] public bool? SniffSni { get; set; }

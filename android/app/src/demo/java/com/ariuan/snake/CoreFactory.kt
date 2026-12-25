@@ -128,6 +128,7 @@ private class DemoCore : CoreApi {
             DemoPath.answer(path.removePrefix("/v1/path?"), Config.parse(config), JSONObject(status()).optJSONArray("policies") ?: JSONArray())
         method == "GET" && path.startsWith("/v1/logs") -> DemoDiagnostics.logs(path)
         method == "POST" && path == "/v1/lookup" -> DemoDiagnostics.lookup(body ?: "{}")
+        path == "/v1/dns/lists" -> ApiResult(200, if (method == "POST") body ?: "{}" else DNS_LISTS)
         method == "POST" && path.startsWith("/v1/lists/") -> DemoLists.answer(path.removePrefix("/v1/lists/"), body ?: "{}")
         method == "POST" && path == "/v1/rules/check" -> ApiResult(200, DemoRules.check(body ?: "{}"))
         method == "POST" && path == "/v1/snakey/import" -> {
@@ -279,7 +280,7 @@ private class DemoCore : CoreApi {
             .also { o -> if (changes > 0) o.put("config_revision", "demo-$changes") }
             .put("follows", follow.status())
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
-            .put("features", JSONArray(listOf("country", "selection", "selection_speed", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_move", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "keep_bodies", "all_private", "path", "extensions", "policy_content", "mitm_lists", "mitm_try")))
+            .put("features", JSONArray(listOf("country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_move", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "keep_bodies", "all_private", "path", "extensions", "policy_content", "mitm_lists", "mitm_try")))
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
             .put("policies", demoWays(parsed, running?.first?.id, connected && on))
             .put(
@@ -317,3 +318,7 @@ private class DemoCore : CoreApi {
     override fun setOnline(online: Boolean) {}
     override fun setMetered(metered: Boolean) {}
 }
+
+/** Sample lists of encrypted DNS servers. */
+private const val DNS_LISTS =
+    """{"doh_domains":["# Google","dns.google","# Cloudflare","cloudflare-dns.com","one.one.one.one"],"doh_addresses":["8.8.8.8","8.8.4.4","1.1.1.1","1.0.0.1"],"canary_domains":["use-application-dns.net","mask.icloud.com","mask-h2.icloud.com","mask-api.icloud.com"]}"""

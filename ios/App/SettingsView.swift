@@ -224,8 +224,9 @@ struct GlobalSettingsView: View {
                 dnsPicker(tr("Known DNS over HTTPS"), \.dohMode)
                 Toggle(isOn: config(\.canaryOn)) {
                     Text("Ask Firefox and iCloud Private Relay to Use Plain DNS")
-                    Text("Answers \(EncryptedDNS.canaryNames.joined(separator: ", ")) with \"no such name\".")
+                    CanaryNote(current)
                 }
+                DNSListsButton(host: model) { AnyView($0.holdsNotices()) }
                 let known = model.status?.knows("sniff_sni") ?? true
                 Toggle(isOn: config(\.readsServerNames)) {
                     Text("Recognise Sites by Server Name")
