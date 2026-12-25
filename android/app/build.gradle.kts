@@ -17,8 +17,10 @@ android {
         // "best network" callback the VPN service follows.
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // A published build gets both from .github/workflows/android-apk.yml:
+        // Android installs an update only over a lower versionCode.
+        versionCode = providers.gradleProperty("snakeVersionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("snakeVersionName").orNull ?: "0.1.0"
     }
 
     // full: with the routing core (app/libs/snakecore.aar, built from
