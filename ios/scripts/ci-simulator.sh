@@ -106,7 +106,7 @@ done
 shot global-settings 5 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=global
 shot policy-sync 7 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_TEST_SYNC=1
 shot diagnostics 5 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=diagnostics
-shot interception 6 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=interception
+shot settings-interception 6 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=interception
 shot policy-content-rule 7 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=mitm SIMCTL_CHILD_SNAKE_TEST_RULE=1
 for open in activity-live activity-request activity-picture activity-messages activity-paused activity-answer; do
 	shot "$open" 9 SIMCTL_CHILD_SNAKE_TAB=activity SIMCTL_CHILD_SNAKE_OPEN=$open

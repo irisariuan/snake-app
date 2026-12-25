@@ -90,7 +90,7 @@ shot computers-pair --es page router --es screen computers-pair
 shot computers-client --es page router --es screen computers-client
 shot overview-paused --es page overview --ez on true --ei pause 30
 shot diagnostics --es page overview --ez on true --es screen diagnostics
-shot interception --es page overview --ez on true --es screen interception
+shot settings-interception --es page overview --ez on true --es screen interception
 shot activity-live --es page activity --ez on true --es screen activity-live
 shot activity-request --es page activity --ez on true --es screen activity-request
 shot activity-picture --es page activity --ez on true --es screen activity-picture

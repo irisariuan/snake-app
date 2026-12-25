@@ -172,6 +172,12 @@ extension ClientConfig {
         set { mitm = newValue == Interception() ? nil : newValue }
     }
 
+    /// The policies whose rules came from elsewhere and are not used until
+    /// the person says yes in their MITM tab.
+    public var waitingForYes: [String] {
+        policies.filter { ($0.hasSites || !$0.content.isEmpty) && $0.mitmHeld == true }.map(\.name)
+    }
+
     /// The redirect: rules of a policy, those in its rule lists too. With a
     /// yes to its MITM rules Snake shows where these lead under the old name.
     public func redirects(of p: Policy) -> [String] {

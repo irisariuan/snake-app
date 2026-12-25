@@ -84,12 +84,14 @@ struct SnakeMenu: View {
     }
 }
 
-/// The app's settings window: whether the menu bar item is shown.
+/// The app's settings window: whether the menu bar item is shown, HTTPS
+/// interception, sync and notifications.
 /// Apple's guidance is to let people decide that in the settings.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(MenuBarSetting.key) private var showMenuBarExtra = true
     @AppStorage(QuitSetting.key) private var askBeforeQuitting = true
+    @State private var interception = InterceptionState()
 
     var body: some View {
         Form {
@@ -101,6 +103,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Ask Before Quitting", isOn: $askBeforeQuitting)
             }
+            InterceptionSettings(state: interception)
             if let sync = model.sync { PolicySyncSections(sync: sync, config: model.config) { model.apply($0) } }
             if let notifier = ProblemNotifier.shared {
                 ProblemSettings(notifier: notifier)
@@ -108,7 +111,10 @@ struct SettingsView: View {
             UpdateSettings()
         }
         .formStyle(.grouped)
-        .frame(width: 440)
+        // It scrolls: with everything in it, it is taller than some screens.
+        .frame(width: 480, height: 620)
+        .showsNotices(inSettings: true)
+        .followsInterception(interception, model.helper, here: !model.demo, when: model.status?.knows("mitm") == true)
     }
 }
 

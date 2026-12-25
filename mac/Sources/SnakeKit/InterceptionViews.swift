@@ -1,7 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 
-// The parts of the HTTPS Interception page that are the same on the Mac
+// The parts of HTTPS interception that are the same on the Mac
 // and the iPhone (the first helpers also serve FollowViews.swift).
 
 extension View {
@@ -98,7 +98,10 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
                 } else if elsewhere {
                     Text("These rules can be changed only on \(host.here) itself.")
                 } else if !host.config.intercepts.isOn {
-                    Text("HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception.")
+                    Text("HTTPS interception is off, so these rules are not used yet. Switch it on in Settings.")
+                    #if os(macOS)
+                    SettingsLink { Text("Open Settings…") }
+                    #endif
                 }
                 Text(takesNothing
                     ? tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
@@ -501,8 +504,9 @@ public struct ContentRuleEditor<Apps: View>: View {
     }
 }
 
-/// The apps and sites that are left alone since a certificate was refused.
-public struct LeftAloneSection: View {
+/// The sites whose connections are left alone since a certificate was
+/// refused, for the Activity page: one row that opens.
+public struct LeftAloneGroup: View {
     let state: InterceptionState
     let askAgain: () -> Void
 
@@ -513,7 +517,7 @@ public struct LeftAloneSection: View {
 
     public var body: some View {
         if let list = state.status?.list, !list.isEmpty {
-            Section {
+            DisclosureGroup {
                 ForEach(list) { p in
                     LabeledContent {
                         Text(p.blocked == true ? tr("Blocked") : tr("Left alone"))
@@ -522,57 +526,63 @@ public struct LeftAloneSection: View {
                         Text(said(p.reason))
                     }
                 }
-                Button("Ask Again", action: askAgain)
-            } header: {
-                Text("Not Intercepted")
-            } footer: {
-                Text("Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while.")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Ask Again", action: askAgain).buttonStyle(.borderless)
+                }
+            } label: {
+                LabeledContent("Not Intercepted") { Text(verbatim: "\(list.count)") }
             }
         }
     }
 }
 
-/// How the sites are treated: what is saved with the settings.
-public struct InterceptionSettings: View {
-    let config: Interception
-    /// Changes the settings; what: for the alert when it is refused.
-    let change: (_ what: String, _ edit: (inout Interception) -> Void) -> Void
-    let host: any FollowHost
-    @State private var moved: MovedSites?
-    @State private var refused: String?
-    @State private var moving = false
-
-    public init(config: Interception, host: any FollowHost, change: @escaping (String, (inout Interception) -> Void) -> Void) {
-        self.config = config
-        self.change = change
-        self.host = host
+extension View {
+    /// Reads every two seconds what interception does, while the page is
+    /// open and `when` holds.
+    public func followsInterception(_ state: InterceptionState, _ helper: any HelperAPI, here: Bool, when: Bool) -> some View {
+        modifier(FollowsInterception(state: state, helper: helper, here: here, when: when))
     }
+}
 
-    private func toggle(_ what: String, _ path: WritableKeyPath<Interception, Bool>) -> Binding<Bool> {
-        Binding(get: { config[keyPath: path] }, set: { on in change(what) { $0[keyPath: path] = on } })
-    }
+private struct FollowsInterception: ViewModifier {
+    @Environment(\.scenePhase) private var phase
+    let state: InterceptionState
+    let helper: any HelperAPI
+    let here: Bool
+    let when: Bool
 
-    private var waiting: [String] { host.config.policies.filter { ($0.hasSites || !$0.content.isEmpty) && $0.mitmHeld == true }.map(\.name) }
-    private var knowsECH: Bool { host.status?.knows("mitm_ech") ?? true }
-    private var knowsOpenECH: Bool { host.status?.knows("open_ech") ?? true }
-    private var knowsKept: Bool { host.status?.knows("keep_bodies") ?? true }
-    private var names: [String] { host.config.policies.filter(\.hasSites).map(\.name) }
-
-    /// The list and the content rules for all connections, from before.
-    private var earlier: some View {
-        let known = host.status.map { $0.knows("mitm_move") && (config.rules.isEmpty || $0.knows("policy_content")) } ?? true
-        return LabeledContent {
-            Button("Move into Policies", action: move).disabled(!known || moving)
-        } label: {
-            Text("Earlier Rules for All Policies")
-            Text(verbatim: config.earlier.joined(separator: "\n")).lineLimit(8)
-            Text(known ? tr("From before each policy had its own rules. They still count for every connection. Moving them opens no other site and does not change where anything goes.")
-                : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+    func body(content: Content) -> some View {
+        content.task(id: when && phase != .background) {
+            guard when, phase != .background else { return }
+            while !Task.isCancelled {
+                await state.read(helper, here: here)
+                try? await Task.sleep(for: .seconds(2))
+            }
         }
     }
+}
 
-    private func move() {
-        let host = host, helper = host.helper, name = tr("Intercepted Sites"), result = Answer()
+/// Moving the rules that count for every connection, from before each
+/// policy had its own, into the policies. The page keeps it.
+@MainActor @Observable
+public final class RulesMove {
+    fileprivate private(set) var moved: MovedSites?
+    fileprivate private(set) var refused: String?
+    fileprivate private(set) var moving = false
+
+    public init() {}
+
+    /// The person left the page: what came of it was read.
+    public func left() {
+        if !moving { (moved, refused) = (nil, nil) }
+    }
+
+    fileprivate func start(_ host: any FollowHost) {
+        let helper = host.helper, name = tr("Intercepted Sites"), result = Answer()
         (moving, refused) = (true, nil)
         Task {
             refused = await host.follow({ _ in }, { $0.intercepts.moved() }) {
@@ -588,65 +598,105 @@ public struct InterceptionSettings: View {
         var value: MovedSites?
         func set(_ v: MovedSites) { value = v }
     }
+}
+
+/// What the Policies page says about interception rules that need the
+/// person: rows that are there only until that is done.
+public struct InterceptionNotices: View {
+    let host: any FollowHost
+    let move: RulesMove
+
+    public init(host: any FollowHost, move: RulesMove) {
+        self.host = host
+        self.move = move
+    }
+
+    /// There is something to say.
+    public static func any(_ config: ClientConfig, _ move: RulesMove) -> Bool {
+        !config.intercepts.earlier.isEmpty || !config.waitingForYes.isEmpty || move.moved != nil || move.refused != nil
+    }
 
     public var body: some View {
-        Section {
-            LabeledContent {
-                Text(verbatim: names.isEmpty ? tr("None") : names.joined(separator: ", ")).multilineTextAlignment(.trailing)
-            } label: {
-                Text("Policies with Rules")
-                Text("The MITM tab of a policy says which sites are opened, and has its content rules.")
-            }
-            if !waiting.isEmpty {
-                Label(tr("These wait for your yes in that tab: \(waiting.joined(separator: ", "))."), systemImage: "hand.raised")
-            }
-            if !config.earlier.isEmpty { earlier }
-            if let moved { Text(verbatim: moved.text).foregroundStyle(.secondary) }
-            if let refused { Label(said(refused), systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
-            if config.hiddenOnly {
-                Label(tr("Snake opens only sites whose name can be hidden, because of an earlier setting. All listed sites can be opened now."), systemImage: "info.circle")
-                Button("Open All Listed Sites") { change(tr("Opening all listed sites")) { $0.hiddenOnly = false } }
-            }
-            Toggle(isOn: toggle(tr("Upgrade Connections to ECH"), \.upgradesECH)) {
-                Text("Upgrade Connections to ECH")
-                Text("Snake hides the site’s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened.")
-                if !knowsECH { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
-            }
-            .disabled(!knowsECH || config.hiddenOnly)
-            Toggle(isOn: toggle(tr("Open Sites That Apps Hide"), \.opensECH)) {
-                Text("Open Sites That Apps Hide (Experimental)")
-                Text("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes.")
-                #if os(iOS)
-                Text("On iPhone and iPad this does not work in a browser that uses its own encrypted DNS.")
-                #else
-                Text("A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts.")
-                #endif
-                if !knowsOpenECH { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
-            }
-            .disabled(!knowsOpenECH)
-            Toggle(isOn: toggle(tr("Block Apps That Refuse the Certificate"), \.blocksRefused)) {
-                Text("Block Apps That Refuse the Certificate")
-                Text("Off: their connections to the site go on unopened.")
-            }
-        } header: {
-            Text("What Is Opened")
+        let m = host.config.intercepts, waiting = host.config.waitingForYes
+        if !waiting.isEmpty {
+            Label(tr("Interception rules wait for your yes in the MITM tab of these policies: \(waiting.joined(separator: ", "))."), systemImage: "hand.raised")
         }
-        Section {
-            Picker(selection: Binding(get: { config.kept }, set: { most in change(tr("Changing how much is kept")) { $0.kept = most } })) {
-                ForEach(config.keptChoices, id: \.value) { Text(verbatim: $0.name).tag($0.value) }
-            } label: {
-                Text("Keep of Each Body")
-                Text(verbatim: knowsKept ? tr("How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.") : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
-            }
-            .disabled(!knowsKept)
-        } header: {
-            Text("Live Traffic")
-        } footer: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("The requests to these sites are in Activity, with Live Traffic switched on there.")
-                if config.kept != 0 { Text("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free.") }
-            }
+        if !m.earlier.isEmpty { earlier(m) }
+        if let moved = move.moved { Text(verbatim: moved.text).foregroundStyle(.secondary) }
+        if let refused = move.refused { Label(said(refused), systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+    }
+
+    private func earlier(_ m: Interception) -> some View {
+        let known = host.status.map { $0.knows("mitm_move") && (m.rules.isEmpty || $0.knows("policy_content")) } ?? true
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Earlier Rules for All Policies").fontWeight(.medium)
+            Text(verbatim: m.earlier.joined(separator: "\n")).lineLimit(8).font(.callout)
+            Text(known ? tr("From before each policy had its own rules. They still count for every connection. Moving them opens no other site and does not change where anything goes.")
+                : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Move into Policies") { move.start(host) }.disabled(!known || move.moving)
         }
+    }
+}
+
+/// How interception works, for the section with its switch on the
+/// settings page.
+public struct InterceptionOptions: View {
+    let config: Interception
+    let status: HelperStatus?
+    /// Changes the settings; what: for the alert when it is refused.
+    let change: (_ what: String, _ edit: (inout Interception) -> Void) -> Void
+
+    public init(config: Interception, status: HelperStatus?, change: @escaping (String, (inout Interception) -> Void) -> Void) {
+        self.config = config
+        self.status = status
+        self.change = change
+    }
+
+    private func toggle(_ what: String, _ path: WritableKeyPath<Interception, Bool>) -> Binding<Bool> {
+        Binding(get: { config[keyPath: path] }, set: { on in change(what) { $0[keyPath: path] = on } })
+    }
+
+    private func knows(_ word: String) -> Bool { status?.knows(word) ?? true }
+
+    public var body: some View {
+        let (knowsECH, knowsOpenECH, knowsKept) = (knows("mitm_ech"), knows("open_ech"), knows("keep_bodies"))
+        if config.hiddenOnly {
+            Label(tr("Snake opens only sites whose name can be hidden, because of an earlier setting. All listed sites can be opened now."), systemImage: "info.circle")
+            Button("Open All Listed Sites") { change(tr("Opening all listed sites")) { $0.hiddenOnly = false } }
+        }
+        Toggle(isOn: toggle(tr("Upgrade Connections to ECH"), \.upgradesECH)) {
+            Text("Upgrade Connections to ECH")
+            Text("Snake hides the site’s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened.")
+            if !knowsECH { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
+        }
+        .disabled(!knowsECH || config.hiddenOnly)
+        Toggle(isOn: toggle(tr("Open Sites That Apps Hide"), \.opensECH)) {
+            Text("Open Sites That Apps Hide (Experimental)")
+            Text("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes.")
+            #if os(iOS)
+            Text("On iPhone and iPad this does not work in a browser that uses its own encrypted DNS.")
+            #else
+            Text("A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts.")
+            #endif
+            if !knowsOpenECH { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
+        }
+        .disabled(!knowsOpenECH)
+        Toggle(isOn: toggle(tr("Block Apps That Refuse the Certificate"), \.blocksRefused)) {
+            Text("Block Apps That Refuse the Certificate")
+            Text("Off: their connections to the site go on unopened.")
+        }
+        Picker(selection: Binding(get: { config.kept }, set: { most in change(tr("Changing how much is kept")) { $0.kept = most } })) {
+            ForEach(config.keptChoices, id: \.value) { Text(verbatim: $0.name).tag($0.value) }
+        } label: {
+            Text("Keep of Each Body")
+            Text("The requests to these sites are in Activity, with Live Traffic switched on there.")
+            Text(verbatim: knowsKept ? tr("How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.") : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+            if config.kept != 0 { Text("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free.") }
+        }
+        .disabled(!knowsKept)
     }
 }
 #endif

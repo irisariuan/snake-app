@@ -6,6 +6,7 @@ struct ActivityView: View {
     @State private var search = ""
     @State private var detail: ActivityItem?
     @State private var traffic = LiveTrafficState()
+    @State private var interception = InterceptionState()
     @AppStorage("activityShowsLookups") private var showsLookups = true
 
     /// Newest first. A row keeps its name as new records come in, so the
@@ -28,6 +29,9 @@ struct ActivityView: View {
         LiveTrafficBar.unable(known: model.status?.knows("mitm_activity") ?? true, running: model.routing)
     }
 
+    /// The sites that are left alone are only this device's own too.
+    private var followsInterception: Bool { model.computer == nil && model.config.intercepts.isOn && model.status?.knows("mitm") == true }
+
     private var again: Bool { model.status?.canSendAgain ?? true }
 
     private var items: [ActivityItem] {
@@ -45,6 +49,11 @@ struct ActivityView: View {
                 List {
                     if showsTraffic {
                         LiveTrafficBar(state: traffic, helper: model.helper, unable: unable, again: again, answers: model.status?.canPauseAnswers ?? true) { model.alert = $0.sentence }
+                    }
+                    if followsInterception {
+                        LeftAloneGroup(state: interception) {
+                            Task { if let why = await interception.askAgain(model.helper) { model.alert = why.sentence } }
+                        }
                     }
                     ForEach(items) { item in
                         ZStack {
@@ -82,6 +91,7 @@ struct ActivityView: View {
                 DetailSheet(large: e.webSocket == true) { form(e) { connection(of: e) } }
             }
         }
+        .followsInterception(interception, model.helper, here: false, when: followsInterception)
         .followsLiveTraffic(traffic, model.helper, when: showsTraffic && unable == nil && model.status != nil)
         .onDisappear { traffic.forget() }
         .task {

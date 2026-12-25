@@ -124,6 +124,7 @@
 "Cannot Reach %lld" = "无法连接到%1$lld";
 "Certificate" = "证书";
 "Certificate Name" = "证书名称";
+"Certificate for HTTPS Interception" = "HTTPS 拦截证书";
 "Change Answer" = "更改应答";
 "Change and Pass On…" = "更改并转交…";
 "Change and Send…" = "更改并发送…";
@@ -265,7 +266,7 @@
 "Group" = "分组";
 "HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS 拦截";
-"HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception." = "HTTPS 拦截已关闭，因此这些规则尚未生效。请在“HTTPS 拦截”中打开它。";
+"HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS 拦截已关闭，因此这些规则尚未生效。请在“设置”中打开它。";
 "Headers" = "标头";
 "Hidden" = "已隐藏";
 "If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "如果打开的不是 Safari 而是其他浏览器，请改为通过电子邮件将描述文件共享给自己，然后在“邮件”中打开它。";
@@ -425,6 +426,7 @@
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一条规则，与策略中相同：example.com 表示网站及其子域名，asn:13335 表示一个网络，cidr:203.0.113.0/24 或直接写地址表示地址段，# 表示注释。";
 "Only on This Device" = "仅在此设备上";
 "Open All Listed Sites" = "打开所有列出的网站";
+"Open Settings…" = "打开设置…";
 "Open Sites That Apps Hide (Experimental)" = "打开 App 隐藏的网站（实验性）";
 "Open Snake to do this." = "请打开 Snake 进行此操作。";
 "Open a File…" = "打开文件…";
@@ -432,7 +434,6 @@
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "请在设备的 %1$lld App 中打开该文件。它包含设备的密钥，请私下传送，用完后删除。Snake 不保留副本，请立即保存。";
 "Open the router's Snake page, go to Policies and allow “%@” if it shows the same code." = "打开路由器的 Snake 页面，进入“策略”，如果显示的代码相同，就允许“%1$@”。";
 "Open the router's Snake page, go to Policies and allow “%lld” if it shows the same code." = "打开路由器的 Snake 页面，进入“策略”，如果显示的代码相同，就允许“%1$lld”。";
-"Open the secure connections to sites you list, to look into them and change them." = "打开与你列出的网站之间的安全连接，查看并更改其内容。";
 "OpenVPN Server" = "OpenVPN 服务器";
 "Optional" = "可选";
 "Or Enter Its Address" = "或输入其地址";
@@ -470,7 +471,6 @@
 "Policies of %@" = "%1$@的策略";
 "Policies of %lld" = "%1$lld的策略";
 "Policies that name these follow their kill switch at home: blocked when it is on, sent out without a tunnel when it is off." = "使用这些名称的策略在家时遵循各自的断网保护：开启时拦截，关闭时不经隧道发出。";
-"Policies with Rules" = "有规则的策略";
 "Policy" = "策略";
 "Policy's Tunnels" = "策略的隧道";
 "Port" = "端口";
@@ -640,7 +640,6 @@
 "Text to Look For" = "要查找的文本";
 "The Body Is Base64" = "正文是 base64";
 "The Fastest" = "最快的隧道";
-"The MITM tab of a policy says which sites are opened, and has its content rules." = "策略的 MITM 标签页决定打开哪些网站，也包含它的内容规则。";
 "The Router's Tunnels Here" = "路由器的隧道在这里对应";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "运行策略的 Snake 版本较旧，不会保留此设置。请先更新它。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "运行策略的 Snake 版本较旧：开启此项后，专用网络仍在隧道之外，已保存的规则也仍然生效。更新它即可改变这一点。";
@@ -771,7 +770,6 @@
 "Web Address (Optional)" = "网址（可选）";
 "Went" = "去向";
 "What Happens" = "会发生什么";
-"What Is Opened" = "打开的内容";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %@." = "所有策略在自身或文件夹没有另行设置时遵循的内容，以及整台%1$@的加密 DNS。";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %lld." = "所有策略在自身或文件夹没有另行设置时遵循的内容，以及整台%1$lld的加密 DNS。";
 "What is in it stays, one level up." = "其中的内容会保留，并上移一级。";

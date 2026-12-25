@@ -27,6 +27,7 @@ struct ActivityPage: View {
     /// the details stay.
     @State private var shown: ActivityItem?
     @State private var traffic = LiveTrafficState()
+    @State private var interception = InterceptionState()
     /// False from the moment the details open until they have closed.
     @State private var detailsAway = true
 
@@ -49,6 +50,9 @@ struct ActivityPage: View {
     private var unable: String? {
         LiveTrafficBar.unable(known: model.status?.knows("mitm_activity") ?? true, running: model.status?.stopped != true)
     }
+
+    /// The sites that are left alone are only this Mac's own too.
+    private var followsInterception: Bool { model.computer == nil && model.config.intercepts.isOn && model.status?.knows("mitm") == true }
 
     private var again: Bool { model.status?.canSendAgain ?? true }
 
@@ -81,6 +85,12 @@ struct ActivityPage: View {
                     if showsTraffic {
                         LiveTrafficBar(state: traffic, helper: model.helper, unable: unable, again: again, answers: model.status?.canPauseAnswers ?? true) { model.tell($0) }
                             .selectionDisabled()
+                    }
+                    if followsInterception {
+                        LeftAloneGroup(state: interception) {
+                            Task { if let why = await interception.askAgain(model.helper) { model.tell(why) } }
+                        }
+                        .selectionDisabled()
                     }
                     ForEach(items) { item in
                         switch item {
@@ -156,6 +166,7 @@ struct ActivityPage: View {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
+        .followsInterception(interception, model.helper, here: false, when: followsInterception)
         .followsLiveTraffic(traffic, model.helper, when: showsTraffic && unable == nil && model.status != nil)
         .task {
             if model.demo, let e = await traffic.openForTest(model.helper) { open(.request(e)) }

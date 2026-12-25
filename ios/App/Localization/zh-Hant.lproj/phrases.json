@@ -219,6 +219,7 @@
 "In the network settings of a TV or a games console, enter these two by hand. Any device on that network may use them. ": "在電視或遊戲機的網路設定中，手動輸入這兩項。那個網路中的任何裝置都可以使用它們。",
 "Inherit ({0})": "繼承（{0}）",
 "Intercepted Sites": "攔截的網站",
+"Interception rules wait for your yes in the MITM tab of these policies: {0}.": "以下策略的攔截規則需要你在其 MITM 分頁中同意後才會使用：{0}。",
 "It answers in the site’s place. The site gets nothing.": "它代替網站作出回應。網站不會收到任何內容。",
 "It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in.": "它可以讀取並更改 MITM 規則交給它的全部請求和回應，包括密碼和保持你登入狀態的資訊。",
 "It changes nothing.": "它沒有更改任何內容。",

@@ -109,14 +109,14 @@ internal sealed class ContentForm
             var places = ContentRule.Places(Picked(direction));
             Fill(where, places, ContentRule.WhereText, places.Contains(Picked(where)) ? Picked(where) : ContentRule.Body);
         };
-        var pattern = InterceptionPage.Typed(Tr.T("Text to look for"), r.Pattern);
+        var pattern = Ui.Typed(Tr.T("Text to look for"), r.Pattern);
         var regex = new CheckBox { Content = Tr.T("Regular expression"), IsChecked = r.Regex == true };
         var regexNote = Ui.Note("");
         void ShowRegex() => regexNote.Text = regex.IsChecked == true ? Tr.T("As in Go (RE2). (?i) at the start ignores upper and lower case.") : Tr.T("Upper and lower case count the same.");
         regex.Click += (_, _) => ShowRegex();
         ShowRegex();
         var action = Choice(Tr.T("When it is found"), ContentRule.Actions, ContentRule.ActionText, r.Action.Length > 0 ? r.Action : ContentRule.Record);
-        var replace = InterceptionPage.Typed(Tr.T("Replace with"), r.Replacement ?? "");
+        var replace = Ui.Typed(Tr.T("Replace with"), r.Replacement ?? "");
         var actionNote = Ui.Note("");
         void ShowAction()
         {
@@ -130,7 +130,7 @@ internal sealed class ContentForm
         }
         action.SelectionChanged += (_, _) => ShowAction();
         ShowAction();
-        var sites = InterceptionPage.Typed(Tr.T("Sites"), string.Join("\r", r.Sites), "example.com/shop", 70);
+        var sites = Ui.Typed(Tr.T("Sites"), string.Join("\r", r.Sites), "example.com/shop", 70);
         var apps = new RuleEditor(model.Helper, RulesText.ModeApps, Tr.T("Apps"), r.AppsText, @"app:C:\Program Files\App\app.exe");
         Button? done = null;
         done = Ui.Button(Tr.T("Put in the rules"), null, () => _ = Finish(), accent: true);

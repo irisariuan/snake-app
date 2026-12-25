@@ -79,6 +79,11 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
     val requests = if (own) traffic.live.events else emptyList()
     val showsTraffic = own && (config.intercepts.on || requests.isNotEmpty())
     if (showsTraffic && routing) Polling(1000) { traffic.read() }
+    val interception = remember { InterceptionState(model, looksInStore = false) }
+    val intercepts = own && config.intercepts.on
+    if (intercepts) Polling(2000) { interception.read() }
+    var showsLeft by rememberSaveable { mutableStateOf(false) }
+    val left = intercepts && !interception.status?.list.isNullOrEmpty()
     var saving by remember { mutableStateOf<Long?>(null) } // 0: all requests
     var saveProblem by remember(request?.id) { mutableStateOf<String?>(null) }
     SavesHAR(model, saving, onDone = { saving = null }) { id, why ->
@@ -137,7 +142,10 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
-        if (showsTraffic && rows.isEmpty()) LiveTrafficBar(traffic, routing, scope) { saving = 0L }
+        if (rows.isEmpty()) {
+            if (showsTraffic) LiveTrafficBar(traffic, routing, scope) { saving = 0L }
+            if (left) LeftAlone(model, interception, showsLeft) { showsLeft = it }
+        }
         when {
             rows.isNotEmpty() -> {
                 // The keys hold the rows in place while the person reads
@@ -145,7 +153,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
                 // the newest rows show (without this, the keys would hold
                 // the row that was first).
                 val list = rememberLazyListState()
-                DisposableEffect(rows.first().key, showsTraffic) {
+                DisposableEffect(rows.first().key, showsTraffic, left) {
                     if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0 && !list.isScrollInProgress) {
                         list.requestScrollToItem(0)
                     }
@@ -157,6 +165,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
                     if (showsTraffic) item(key = "live") { LiveTrafficBar(traffic, routing, scope) { saving = 0L } }
+                    if (left) item(key = "left") { LeftAlone(model, interception, showsLeft) { showsLeft = it } }
                     items(rows, key = { it.key }) {
                         when (it) {
                             is ActivityItem.Connection -> RecordRow(it.record, model, config) { shown = it.record }

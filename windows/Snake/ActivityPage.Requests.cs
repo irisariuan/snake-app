@@ -11,6 +11,7 @@ namespace Snake;
 public sealed partial class ActivityPage
 {
     private readonly LiveTraffic live = new();
+    private readonly InterceptionState interception;
     private string? trafficProblem;
     /// What the person chose and the helper has not answered yet.
     private bool? wanted;
