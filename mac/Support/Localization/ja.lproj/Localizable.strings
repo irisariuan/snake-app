@@ -309,6 +309,7 @@
 "Helper Not Running" = "ヘルパーが動作していません";
 "Helper Version" = "ヘルパーのバージョン";
 "Home" = "自宅";
+"How to Write Commands" = "コマンドの書き方";
 "Identifier" = "識別子";
 "Import File…" = "ファイルを読み込む…";
 "Import WireGuard or OpenVPN File…" = "WireGuard または OpenVPN ファイルを読み込む…";

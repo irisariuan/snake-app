@@ -410,20 +410,22 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
         else tr("These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves."),
     )
     Note(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
-    Note(tr("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open."))
-    if (known && knows(model, "mitm_edit")) {
-        Note(tr("Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers."))
+    Folded(tr("How to write commands")) {
+        Note(tr("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open."))
+        if (known && knows(model, "mitm_edit")) {
+            Note(tr("Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers."))
+        }
+        if (known && knows(model, "mitm_where")) {
+            Note(tr("The brackets also limit a line to some requests: param=\"id=1\" to those with this in the address, reqheader=\"X-Test: 1\" to those with this header, and respheader=\"Content-Type: text/html*\" to answers with this header. * is any text."))
+        }
+        if (known && knows(model, "mitm_rewrite")) {
+            Note(tr("rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address."))
+        }
+        if (known && knows(model, "mitm_rewrite_site")) {
+            Note(tr("rewrite:example.com/v1;to:example.net/v2 asks another site instead, by the same tunnel. Cookies and sign-in headers of the first site are left out. Lead only to sites you trust: to the app, the answer comes from the first site."))
+        }
+        Note(tr("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash."))
     }
-    if (known && knows(model, "mitm_where")) {
-        Note(tr("The brackets also limit a line to some requests: param=\"id=1\" to those with this in the address, reqheader=\"X-Test: 1\" to those with this header, and respheader=\"Content-Type: text/html*\" to answers with this header. * is any text."))
-    }
-    if (known && knows(model, "mitm_rewrite")) {
-        Note(tr("rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address."))
-    }
-    if (known && knows(model, "mitm_rewrite_site")) {
-        Note(tr("rewrite:example.com/v1;to:example.net/v2 asks another site instead, by the same tunnel. Cookies and sign-in headers of the first site are left out. Lead only to sites you trust: to the app, the answer comes from the first site."))
-    }
-    Note(tr("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash."))
 }
 
 /** A switch with its explanation beside it. */

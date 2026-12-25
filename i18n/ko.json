@@ -3303,7 +3303,9 @@
   "As the Folder": "폴더와 동일",
   "As the Default Page": "“기본값” 페이지와 동일",
   "These apply while this policy's traffic goes through a tunnel, like the router's leak protection.": "이 정책의 트래픽이 터널을 통과하는 동안 적용되며, 라우터의 유출 방지와 같습니다.",
-  "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "트래픽이 터널을 통과하는 동안 이 정책의 앱(정책에 앱이 없으면 모든 앱)에 적용됩니다. 라우터의 유출 방지가 정책의 기기를 보호하는 것과 같습니다."
+  "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "트래픽이 터널을 통과하는 동안 이 정책의 앱(정책에 앱이 없으면 모든 앱)에 적용됩니다. 라우터의 유출 방지가 정책의 기기를 보호하는 것과 같습니다.",
+  "How to write commands": "명령 작성 방법",
+  "How to Write Commands": "명령 작성 방법"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

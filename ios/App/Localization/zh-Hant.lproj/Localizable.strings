@@ -289,6 +289,7 @@
 "HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS 攔截已關閉，因此這些規則尚未生效。請在「設定」中開啟它。";
 "Headers" = "標頭";
 "Hidden" = "已隱藏";
+"How to Write Commands" = "如何編寫命令";
 "If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "如果開啟的不是 Safari 而是其他瀏覽器，請改為透過電子郵件將描述檔分享給自己，然後在「郵件」中打開它。";
 "Import a File" = "匯入檔案";
 "Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a Snakey server by entering the icons it shows. Its keys stay on %@." = "匯入 WireGuard（.conf）或 OpenVPN（.ovpn）檔案，或透過輸入 Snakey 伺服器顯示的圖示與它配對。它的金鑰保留在%1$@上。";

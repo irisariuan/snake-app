@@ -435,6 +435,7 @@
 "Home": "집",
 "Host names of DNS over HTTPS servers, one per line. Names below them count too.": "DNS over HTTPS 서버의 호스트 이름을 한 줄에 하나씩 적습니다. 그 하위 이름도 포함됩니다.",
 "How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.": "실시간 트래픽이 켜져 있는 동안 각 요청과 응답을 얼마나 보관할지 정합니다. 작은 이미지는 전체를 보관합니다.",
+"How to write commands": "명령 작성 방법",
 "Import a file": "파일 가져오기",
 "In no other profile": "다른 프로필에 없음",
 "In the network settings of a TV or a games console, enter these two by hand. Any device on that network may use them. ": "TV나 게임 콘솔의 네트워크 설정에 이 두 가지를 직접 입력하십시오. 해당 네트워크의 모든 기기가 사용할 수 있습니다. ",

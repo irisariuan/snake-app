@@ -448,6 +448,7 @@
 "How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.": "ライブトラフィックがオンの間、各リクエストと応答をどれだけ保持するか。小さな画像は全体を保持します。",
 "How this computer works": "このコンピュータの動作",
 "How to write app rules": "アプリのルールの書き方",
+"How to write commands": "コマンドの書き方",
 "Import a WireGuard or OpenVPN profile on the Tunnels page.": "「トンネル」ページで WireGuard または OpenVPN のプロファイルを読み込んでください。",
 "Import a file…": "ファイルを読み込む…",
 "Import profile…": "プロファイルを読み込む…",
