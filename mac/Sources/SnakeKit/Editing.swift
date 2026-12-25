@@ -50,9 +50,11 @@ extension ClientConfig {
 
     /// A new, empty policy. Its kill switch starts on: traffic of a
     /// tunnel policy should not leave without a tunnel unless the
-    /// person chooses so.
-    public func newPolicy() -> Policy {
+    /// person chooses so. intercepts: the sites that need interception are
+    /// opened by themselves, which only the device itself may set.
+    public func newPolicy(intercepts: Bool = false) -> Policy {
         var p = Policy(id: nextPolicyID, name: "")
+        p.mitmAuto = intercepts
         p.killSwitch = true
         // As the router's new policies: DNS over TLS and known DNS over
         // HTTPS refused, so programs fall back to plain DNS, and calls

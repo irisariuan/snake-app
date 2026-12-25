@@ -48,6 +48,14 @@ extension DemoHelper {
         case ("POST", "/v1/mitm/lists/read"):
             let text = body.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }?["text"] ?? ""
             return try JSONEncoder().encode(MITMListImport(list: MITMList(name: "", lines: Lines.split(text)), mark: "\(text.hashValue)"))
+        case ("POST", "/v1/mitm/needs"):
+            // Only plain names.
+            guard let p = body.flatMap({ try? JSONDecoder().decode([String: Policy].self, from: $0) })?["policy"] else { return Data("[]".utf8) }
+            return try JSONEncoder().encode(cfg.redirects(of: p).map { rule in
+                let site = String(rule.split(separator: ":", maxSplits: 1).last?.prefix { $0 != ";" } ?? "")
+                let state = p.mitm.contains("!" + site) ? "left_out" : p.mitm.contains(site) ? "listed" : p.mitmAuto ? "auto" : "needed"
+                return NeededSite(rule: rule, site: site, state: ["left_out", "needed"].contains(state) ? state : p.mitmHeld == true ? "held" : cfg.intercepts.isOn ? state : "off")
+            })
         case ("POST", "/v1/mitm/fake"):
             // Only the site, status and body.
             var said = FakeLine()

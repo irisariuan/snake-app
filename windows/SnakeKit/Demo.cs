@@ -73,7 +73,7 @@ public sealed partial class DemoHelper : IHelperApi
                     Apps = [@"children:C:\Program Files\Google\Chrome\Application", "name:msedge"],
                     Mitm = ["example.com", "!bank.example.com", "news.example", "drop:news.example/ads"], Content = SampleContent(), MitmLists = ["No Ads in Pages"],
                 },
-                new Policy { Id = 2, Name = "Work sites", Folder = "Work", Tunnels = ["office"], KillSwitch = false, Domains = ["example.org", "*.example.net"], Cidrs = ["10.20.0.0/16"], Asns = [64500], Lists = ["Video sites"] },
+                new Policy { Id = 2, Name = "Work sites", Folder = "Work", Tunnels = ["office"], KillSwitch = false, MitmAuto = true, Domains = ["example.org", "*.example.net", "redirect:old.example.com;to:new.example.com"], Cidrs = ["10.20.0.0/16"], Asns = [64500], Lists = ["Video sites"] },
                 new Policy { Id = 4, Name = "Work tools", Folder = "Meetings", Action = Words.Via, Via = RouterKey, ViaFallback = Words.FallbackBlock, Apps = ["name:/^teams.*$/"] },
                 new Policy { Id = 3, Name = "No updates on hotspot", Enabled = false, Action = Words.Block, Apps = ["name:MoUsoCoreWorker"] },
                 new Policy { Id = 5, Name = "Everything else", Tunnels = ["home"], AllTraffic = true, Cidrs = ["192.168.50.0/24"] },
@@ -118,7 +118,7 @@ public sealed partial class DemoHelper : IHelperApi
     {
         // First: it can add a profile.
         Follows = Follows(),
-        Version = "demo", Features = ["country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "mitm_again", "mitm_answers", "keep_bodies", "all_private", "path", "follow_router", "follow_own", "extensions", "policy_content", "mitm_lists", "mitm_try"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
+        Version = "demo", Features = ["country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "mitm_again", "mitm_answers", "keep_bodies", "all_private", "path", "follow_router", "follow_own", "extensions", "policy_content", "mitm_lists", "mitm_try", "mitm_auto"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
         Paused = stopped || paused?.Until < DateTimeOffset.Now ? null : paused,
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {

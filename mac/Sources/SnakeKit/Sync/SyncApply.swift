@@ -117,9 +117,12 @@ extension SyncRound {
             // What it opens here now changes only when the person says so.
             let old = f.text("uid").flatMap { before[$0] }
             let all = c.withListLines(p)
-            if p.hasMITM, old.map({ $0.mitmHeld == true || all.opensMore(than: config.withListLines($0)) }) ?? true { p.mitmHeld = true }
-            // Nor where a redirect: rule leads a site that it opens.
-            if !all.mitm.isEmpty, !Set(c.redirects(of: p)).isSubset(of: old.map { config.redirects(of: $0) } ?? []) { p.mitmHeld = true }
+            if p.hasMITMRules, old.map({ $0.mitmHeld == true || all.opensMore(than: config.withListLines($0)) }) ?? true { p.mitmHeld = true }
+            // Nor where a redirect: rule leads a site that it opens, or what
+            // it opens by itself because of such a rule.
+            let leads = Set(c.redirects(of: p)), led = Set(old.map { config.redirects(of: $0) } ?? [])
+            if !all.mitm.isEmpty || p.mitmAuto, !leads.isSubset(of: led) { p.mitmHeld = true }
+            if p.mitmAuto, !leads.isEmpty, old?.mitmAuto != true || old?.mitmHeld == true { p.mitmHeld = true }
             if id == next { next += 1 }
             return p
         }[...]

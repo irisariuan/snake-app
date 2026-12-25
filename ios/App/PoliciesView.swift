@@ -222,7 +222,7 @@ struct PoliciesView: View {
 
 
     private func add() {
-        editing = Draft(policy: model.config.newPolicy(), isNew: true)
+        editing = Draft(policy: model.config.newPolicy(intercepts: model.computer == nil && model.status?.knows("mitm_auto") == true), isNew: true)
     }
 
     /// "Move To" in a row's menu: to the end of a folder, or of the

@@ -972,6 +972,16 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
     }
 
+    /** The sites of a policy, maybe one that is not saved, that need interception; null when the core does not say. */
+    suspend fun neededSites(p: Policy): List<NeededSite>? = withContext(Dispatchers.IO) {
+        try {
+            val r = calls.raw("POST", "/mitm/needs", JSONObject().put("policy", p.toJson()).toString())
+            if (r.ok) NeededSite.parse(r.body) else null
+        } catch (e: Throwable) {
+            null
+        }
+    }
+
     /** Where a connection would go. app: the package name here, the program's path on a computer. */
     suspend fun test(app: String, name: String, address: String): Result<Verdict> = withContext(Dispatchers.IO) {
         try {

@@ -92,6 +92,36 @@ public class InterceptionTests
     }
 
     [Fact]
+    public async Task OpenedByItself()
+    {
+        // Sent also when it is off: without the field the helper keeps it.
+        Assert.Contains("\"mitm_auto\":false", Json.Write(new ClientConfig().NewPolicy()));
+        var p = new ClientConfig().NewPolicy(true);
+        Assert.True(p.Copy().MitmAuto && p.HasMitm());
+        p.MitmHeld = true;
+        p.SetSites("");
+        var led = p.Copy();
+        (led.Name, led.Domains) = ("Led", ["redirect:a.example;to:b.example"]);
+        // They wait only where a rule leads a site.
+        Assert.Equal(["Led"], new ClientConfig { Policies = [p, led] }.WaitingForYes());
+        // It is this computer's, also of a router's policy.
+        var was = p.Copy();
+        (was.MitmAuto, was.MitmHeld) = (false, null);
+        Assert.True(p.SameOnRouter(was) && !p.SameSites(was));
+        var c = new ClientConfig { Policies = [was] };
+        c.SaveOwn(p, was, [], []);
+        Assert.True(c.Policies[0].MitmAuto && c.Policies[0].MitmHeld == true);
+
+        NeededSite S(string site, string state, string rule = "r") => new() { Rule = rule, Site = site, State = state };
+        var shown = NeededSite.Shown([S("a", "auto"), S("b", "needed"), S("a", "auto", "other"), S("", "later")]);
+        Assert.Equal(["b", "r", "a"], shown.Select(s => s.Title));
+        Assert.Equal("later", shown[1].Detail);
+        var demo = new DemoHelper();
+        led.MitmHeld = null;
+        Assert.Equal("auto", (await demo.NeededSitesAsync(led)).Single().State);
+    }
+
+    [Fact]
     public void ContentRulesOfAPolicy()
     {
         ContentRule R(string pattern, bool? off = null) => new() { Pattern = pattern, Disabled = off };

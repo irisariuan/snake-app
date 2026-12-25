@@ -98,9 +98,11 @@ public static class Editing
 
     /// A new, empty policy. Its kill switch is on, DNS over TLS and known DNS
     /// over HTTPS are refused so that programs fall back to plain DNS, and
-    /// calls go its way. The same in every app and on the router.
-    public static Policy NewPolicy(this ClientConfig c) =>
-        new() { Id = c.NextPolicyId(), Name = "", KillSwitch = true, Leak = new Leak { BlockDot = true, BlockDoh = true, WebRtc = true } };
+    /// calls go its way. The same in every app and on the router. intercepts: the
+    /// sites that need interception are opened by themselves, which only the
+    /// computer itself may set.
+    public static Policy NewPolicy(this ClientConfig c, bool intercepts = false) =>
+        new() { MitmAuto = intercepts, Id = c.NextPolicyId(), Name = "", KillSwitch = true, Leak = new Leak { BlockDot = true, BlockDoh = true, WebRtc = true } };
 
     public static Folder? FolderOf(this ClientConfig c, Policy p) =>
         string.IsNullOrEmpty(p.Folder) ? null : c.Folders.FirstOrDefault(f => f.Name == p.Folder);

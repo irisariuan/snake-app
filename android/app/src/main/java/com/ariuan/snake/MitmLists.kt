@@ -148,7 +148,7 @@ val Policy.hasMitm: Boolean get() = hasSites || content.isNotEmpty() || mitmList
 
 fun Policy.usingMitm(list: String, on: Boolean): Policy {
     val p = copy(mitmLists = mitmLists - list + if (on) listOf(list) else emptyList())
-    return if (p.hasMitm) p else p.copy(mitmHeld = false)
+    return if (p.hasMitm || p.mitmAuto) p else p.copy(mitmHeld = false)
 }
 
 /** Why a list cannot be saved in the place of the one named old (null: as a new one), or null. */

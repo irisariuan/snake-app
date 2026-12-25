@@ -257,7 +257,10 @@ public sealed class Policy
     /// The MITM rule lists it uses, by name: their rules count like the
     /// ones above. Sent also when there are none.
     [JsonPropertyName("mitm_lists")] public List<string> MitmLists { get; set => field = value ?? []; } = [];
-    /// All of them came from elsewhere: not used until the person says so.
+    /// Snake also opens the sites of its other rules that need interception
+    /// (NeededSite). Sent also when it is off.
+    [JsonPropertyName("mitm_auto")] public bool MitmAuto { get; set; }
+    /// All of these came from elsewhere: not used until the person says so.
     [JsonPropertyName("mitm_held")] public bool? MitmHeld { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 

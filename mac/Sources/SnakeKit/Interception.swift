@@ -84,7 +84,10 @@ extension Policy {
     }
 
     /// Something of its MITM tab is set.
-    public var hasMITM: Bool { !mitm.isEmpty || !content.isEmpty || !mitmLists.isEmpty }
+    public var hasMITM: Bool { hasMITMRules || mitmAuto }
+
+    /// The tab has rules, its own or those of lists.
+    var hasMITMRules: Bool { !mitm.isEmpty || !content.isEmpty || !mitmLists.isEmpty }
 
     /// Puts a content rule in the place of `old`; at the end when there is no
     /// old one or it is gone.
@@ -125,7 +128,7 @@ extension ClientConfig {
     /// The policies whose rules came from elsewhere and are not used until
     /// the person says yes in their MITM tab.
     public var waitingForYes: [String] {
-        policies.filter { ($0.hasSites || !$0.content.isEmpty || !$0.mitmLists.isEmpty) && $0.mitmHeld == true }.map(\.name)
+        policies.filter { $0.mitmHeld == true && ($0.hasSites || !$0.content.isEmpty || !$0.mitmLists.isEmpty || $0.mitmAuto && !redirects(of: $0).isEmpty) }.map(\.name)
     }
 
     /// The redirect: rules of a policy, those in its rule lists too. With a
@@ -133,6 +136,45 @@ extension ClientConfig {
     public func redirects(of p: Policy) -> [String] {
         (p.domains + p.lists.flatMap { name in ruleLists.first { $0.name == name }?.domains ?? [] })
             .filter { $0.range(of: #"redirect\s*[:\[]"#, options: [.regularExpression, .caseInsensitive]) != nil }
+    }
+}
+
+/// A site of a policy's rules that needs interception, and whether it is
+/// intercepted (config.NeedSite): a redirect: rule shows another site under
+/// its name, for which that one has no certificate.
+public struct NeededSite: Codable, Equatable, Sendable {
+    public var rule: String
+    public var site: String
+    /// A state of a newer helper has no text here.
+    public var state: String
+
+    public init(rule: String, site: String, state: String) {
+        (self.rule, self.site, self.state) = (rule, site, state)
+    }
+
+    var isIntercepted: Bool { state == "listed" || state == "auto" }
+
+    /// Another device may have written it.
+    var title: String { String((site.isEmpty ? rule : site).prefix(200)).escapingControls }
+
+    var detail: String {
+        switch state {
+        case "listed": tr("Intercepted: a rule of this tab names it")
+        case "auto": tr("Intercepted by itself")
+        case "needed": tr("Not intercepted: the browser will warn that the page is not secure")
+        case "left_out": tr("Not intercepted: a rule of this tab leaves it out")
+        case "address": tr("Not intercepted: this is an address, and Snake intercepts sites by name")
+        case "held": tr("Not intercepted until you use the rules that came from elsewhere")
+        case "off": tr("Not intercepted: HTTPS interception is off")
+        default: state.escapingControls
+        }
+    }
+
+    /// Those that need something of the person first, each once.
+    static func shown(_ all: [NeededSite]) -> [NeededSite] {
+        var seen = Set<[String]>()
+        let once = all.filter { seen.insert([$0.title, $0.state]).inserted }
+        return once.filter { !$0.isIntercepted } + once.filter(\.isIntercepted)
     }
 }
 
@@ -717,6 +759,8 @@ extension HelperAPI {
     public func interception() async throws -> InterceptionStatus { try await askInterception("GET", "") }
     /// The authority; it is made when interception is first switched on.
     public func authority() async throws -> Authority { try await askInterception("GET", "/ca") }
+    /// The sites of a policy, maybe one that is not saved, that need interception.
+    func neededSites(_ p: Policy) async throws -> [NeededSite] { try await askInterception("POST", "/needs", JSONEncoder().encode(["policy": p])) }
     func fakeCall(_ body: Data) async throws -> FakeLine { try await askInterception("POST", "/fake", body) }
     public func newAuthority() async throws -> Authority { try await askInterception("POST", "/ca") }
     /// Tries again the apps and sites that were left alone.

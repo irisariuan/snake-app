@@ -38,6 +38,20 @@ public sealed partial class DemoHelper
     private static readonly System.Text.Json.JsonSerializerOptions Plain = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     // Only the site, status and body.
+    /// Only for plain names.
+    public Task<List<NeededSite>> NeededSitesAsync(Policy policy, CancellationToken ct = default) =>
+        Task.FromResult(cfg.Redirects(policy).ConvertAll(rule =>
+        {
+            var site = rule[(rule.IndexOf(':') + 1)..].Split(';')[0];
+            var listed = policy.Mitm.Contains(site);
+            return new NeededSite
+            {
+                Rule = rule, Site = site,
+                State = policy.Mitm.Contains("!" + site) ? "left_out" : !listed && !policy.MitmAuto ? "needed"
+                    : policy.MitmHeld == true ? "held" : cfg.Mitm?.On != true ? "off" : listed ? "listed" : "auto",
+            };
+        }));
+
     public Task<FakeLine> ReadFakeAsync(string line, CancellationToken ct = default)
     {
         var m = System.Text.RegularExpressions.Regex.Match(line, @"^fake(?:\[status=(\d+)\])?:([^;]+)(?:;body:("".*""))?$");

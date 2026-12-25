@@ -28,6 +28,30 @@ extension KeyedDecodingContainer {
     }
 }
 
+/// A switch that is off where the settings do not say.
+@propertyWrapper
+public struct MissingAsOff: Codable, Equatable, Sendable {
+    public var wrappedValue: Bool
+
+    public init(wrappedValue: Bool = false) { self.wrappedValue = wrappedValue }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        wrappedValue = c.decodeNil() ? false : try c.decode(Bool.self)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(wrappedValue)
+    }
+}
+
+extension KeyedDecodingContainer {
+    public func decode(_ type: MissingAsOff.Type, forKey key: Key) throws -> MissingAsOff {
+        try decodeIfPresent(type, forKey: key) ?? MissingAsOff()
+    }
+}
+
 public enum Mode {
     public static let isolated = "isolated"
     public static let connected = "connected"
@@ -139,7 +163,11 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     @NullAsEmpty public var content: [ContentRule] = []
     /// The MITM rule lists it uses, by name (MITMLists.swift).
     @NullAsEmpty public var mitmLists: [String] = []
-    /// Both came from another device: not used until the person says so.
+    /// Snake also opens the sites of its other rules that need interception
+    /// (NeededSite). Sent also when off: without it the helper keeps the one
+    /// it has.
+    @MissingAsOff public var mitmAuto: Bool = false
+    /// All of these came from another device: not used until the person says so.
     public var mitmHeld: Bool?
 
     /// Blocked connections stay silent (dropMode).
@@ -175,6 +203,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case dropMode = "drop_mode"
         case uid, missing, mitm, content
         case mitmLists = "mitm_lists"
+        case mitmAuto = "mitm_auto"
         case mitmHeld = "mitm_held"
     }
 

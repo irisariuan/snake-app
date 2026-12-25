@@ -699,6 +699,7 @@ the app does not know Snake's certificate
 the app hung up several times: it seems not to accept Snake's certificate
 Snake could not verify the site
 Snake could not reach the site
+the site to which the redirect: rule leads could not be reached under its name
 the site asks for a client certificate
 the connection to the site has ended
 blocked by a content rule

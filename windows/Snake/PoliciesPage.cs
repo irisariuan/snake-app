@@ -283,7 +283,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     private async Task Edit(int? id, int tab = 0, bool tryRules = false, bool openRule = false)
     {
         var c = Model.Config;
-        var p = id is null ? c.NewPolicy() : c.Copy().Policies.FirstOrDefault(x => x.Id == id);
+        var p = id is null ? c.NewPolicy(Model.Computer is null && Model.Status?.Knows("mitm_auto") == true) : c.Copy().Policies.FirstOrDefault(x => x.Id == id);
         if (p is null) return;
         if (p.From is not null)
         {
@@ -386,7 +386,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             ? Ui.Note(Tr.T("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com."))
             : Editors.Older(false));
         rulesTab.Children.Add(Ui.Note(Tr.T("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")));
-        rulesTab.Children.Add(Ui.Note(Tr.T("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name, or the old site in the MITM tab with HTTPS interception on: then Snake gives its own.")));
+        rulesTab.Children.Add(Ui.Note(Tr.T("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it.")));
         rulesTab.Children.Add(Ui.Note(Tr.T("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone.")));
         if (profileBoxes.Count > 0)
         {
@@ -500,7 +500,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         // What it opens
         var rulesSeen = false;
         var mitm = new SitesTab(Model, p, () => !rulesSeen ? p.TakesNothing()
-            : all.IsChecked != true && string.IsNullOrWhiteSpace(apps.Text() + SitesText()) && !listBoxes.Any(x => x.box.IsChecked == true));
+            : all.IsChecked != true && string.IsNullOrWhiteSpace(apps.Text() + SitesText()) && !listBoxes.Any(x => x.box.IsChecked == true), () =>
+            {
+                var q = p.Copy();
+                if (!rulesSeen) return q;
+                // The apps do not count here. A line with a mistake leaves the rules as they were.
+                Rule.Apply(q, [.. RulesText.Read("", SitesText()), .. listBoxes.Where(x => x.box.IsChecked == true).Select(x => new Rule(RuleKind.List, x.Name))]);
+                q.AllTraffic = all.IsChecked == true;
+                return q;
+            });
 
         var tabs = new SelectorBar();
         (string, UIElement)[] panes = [(Tr.T("Rules"), rulesTab), (Tr.T("Away"), awayTab), (Tr.T("Routers"), routersTab), (Tr.T("Leak protection"), leak), (Tr.T("MITM"), mitm.View)];
@@ -625,7 +633,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var changed = Model.Watch(x =>
         {
             if (x.Policies.Find(y => y.Id == id)?.Copy() is not { } q) return null;
-            (q.Enabled, q.Folder, q.Mitm, q.Content, q.MitmLists, q.MitmHeld) = (true, null, [], [], [], null);
+            (q.Enabled, q.Folder, q.Mitm, q.Content, q.MitmLists, q.MitmAuto, q.MitmHeld) = (true, null, [], [], [], false, null);
             return q;
         });
 
@@ -718,11 +726,20 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         tabs.Items.Add(new SelectorBarItem { Text = Tr.T("Rules") });
         tabs.Items.Add(new SelectorBarItem { Text = Tr.T("Leak protection") });
         tabs.Items.Add(new SelectorBarItem { Text = Tr.T("MITM") });
-        var mitm = new SitesTab(Model, p, p.TakesNothing);
+        var rulesSeen = false;
+        var mitm = new SitesTab(Model, p, p.TakesNothing, () =>
+        {
+            var q = opened.Copy();
+            // Unchanged, the router's rules stay as they are written there.
+            if (rulesSeen && sites?.Text() is { } text && text != savedSites.Replace("\r\n", "\n")) Rule.Apply(q, RulesText.Read("", text));
+            if (rulesSeen) q.Lists = [.. listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name)];
+            return q;
+        });
         void ShowTab()
         {
             var at = tabs.Items.IndexOf(tabs.SelectedItem);
             rulesTab.Visibility = at < 1 ? Visibility.Visible : Visibility.Collapsed;
+            rulesSeen |= at < 1;
             mitm.View.Visibility = at == 2 ? Visibility.Visible : Visibility.Collapsed;
             if (at == 2) mitm.Shown();
             optionsTab.Visibility = at == 1 ? Visibility.Visible : Visibility.Collapsed;

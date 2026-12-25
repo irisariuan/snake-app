@@ -63,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ariuan.snake.ACTION_BLOCK
 import com.ariuan.snake.ACTION_DIRECT
@@ -79,6 +80,7 @@ import com.ariuan.snake.FollowDetail
 import com.ariuan.snake.InstalledApp
 import com.ariuan.snake.Leak
 import com.ariuan.snake.MODE_CONNECTED
+import com.ariuan.snake.NeededSite
 import com.ariuan.snake.Policy
 import com.ariuan.snake.Rule
 import com.ariuan.snake.RuleKind
@@ -100,6 +102,7 @@ import com.ariuan.snake.RULES_INTERCEPT
 import com.ariuan.snake.RULES_SITES
 import com.ariuan.snake.RuleCheck
 import com.ariuan.snake.RuleText
+import com.ariuan.snake.hasMitm
 import com.ariuan.snake.intercepts
 import com.ariuan.snake.takesNothing
 import com.ariuan.snake.typedRule
@@ -136,7 +139,7 @@ fun PolicyEditor(
 ) {
     // What is typed lives in model.drafts: it outlives a rotation.
     val drafts = model.drafts
-    var p by rememberDraft(drafts, "policy") { original ?: config.newPolicy() }
+    var p by rememberDraft(drafts, "policy") { original ?: config.newPolicy(intercepts = model.there == null) }
     var dns by rememberDraft(drafts, "policy.dns") { DnsDraft.of(if (p.from == null) p.leak else p.leak.withoutAnnounced()) }
     // The profiles it is in; a new policy joins the running profile, else the default.
     var inProfiles by rememberDraft(drafts, "policy.profiles") { if (original != null) config.profilesUsing(original.id) else config.profilesForNewPolicy(status.profile) }
@@ -328,6 +331,44 @@ private fun Leads(led: List<String>) {
     if (led.size > 20) Note(tr("and {0} more", led.size - 20))
 }
 
+/** The switch for what the policy opens by itself, and the sites that need it. */
+@Composable
+private fun NeededSites(model: AppModel, config: Config, p: Policy, led: List<String>, locked: Boolean, set: (Policy) -> Unit) {
+    val known = knows(model, "mitm_auto")
+    var needed by remember { mutableStateOf<List<NeededSite>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(known, config, p) {
+        if (!known) return@LaunchedEffect
+        // Typing: a moment after the last key.
+        if (needed != null) delay(300)
+        // While a line is not finished the last answer stays.
+        val new = model.neededSites(p)
+        if (new != null) needed = new else failed = true
+    }
+    SectionTitle(tr("Sites that need interception"))
+    Note(tr("A redirect: rule shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate."))
+    SwitchRow(
+        title = tr("Intercept sites that need it"),
+        text = if (known) tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the rules below still leaves a site alone.") else olderText(),
+        checked = p.mitmAuto,
+        enabled = known && !locked,
+    ) { set(p.copy(mitmAuto = it)) }
+    val sites = needed
+    when {
+        sites == null -> if ((!known || failed) && !p.mitmHeld) Leads(led) // else they stand above
+        sites.isEmpty() -> Note(tr("No site of this policy needs it now."))
+        else -> {
+            sites.take(20).forEach { s ->
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).semantics(mergeDescendants = true) {}) {
+                    Text(s.title, style = MaterialTheme.typography.bodyMedium)
+                    Text(s.detail, style = MaterialTheme.typography.bodySmall, color = if (s.intercepted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+                }
+            }
+            if (sites.size > 20) Note(tr("and {0} more", sites.size - 20))
+        }
+    }
+}
+
 /** What Snake opens of the connections the policy takes. Another computer takes this only from itself. */
 @Composable
 private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, onChange: (String) -> Unit, onCheck: (RuleCheck?) -> Unit, openRule: (Int?) -> Unit, set: (Policy) -> Unit) {
@@ -335,14 +376,14 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     val locked = LocalLocked.current
     // Rule lists can be long.
     val led = remember(config, p.domains, p.lists) { config.redirects(p) }
-    if (p.mitmHeld) {
+    // Without rules, and with only the switch, there is nothing to say yes to.
+    if (p.mitmHeld && (p.hasMitm || led.isNotEmpty())) {
         WarningLine(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."))
         Leads(led)
         if (p.mitmLists.isNotEmpty()) Note(tr("The rule lists chosen below count too. Read them on the Rule Lists page."))
         OutlinedButton(enabled = !locked, onClick = { set(p.copy(mitmHeld = false)) }) { Text(tr("Use these rules here")) }
-    } else {
-        Leads(led)
     }
+    NeededSites(model, config, p, led, locked, set)
     if (!known) {
         Note(olderText())
     } else if (locked) {
@@ -358,7 +399,7 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     if (model.there == null && knows(model, FEATURE_TRY)) TryRules(model, text, config.mitmLines(p.mitmLists), p.content)
     Note(
         if (p.takesNothing) tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
-        else tr("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself."),
+        else tr("These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves."),
     )
     Note(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
     Note(tr("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open."))
@@ -580,7 +621,7 @@ private fun RulesTab(
         if (knowsDrop) tr("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.") else olderText(),
     )
     Note(tr("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com."))
-    Note(tr("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name, or the old site in the MITM tab with HTTPS interception on: then Snake gives its own."))
+    Note(tr("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it."))
     Note(tr("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone."))
 
     if (addingFolder) {

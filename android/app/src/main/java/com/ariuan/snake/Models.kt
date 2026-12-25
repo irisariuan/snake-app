@@ -318,7 +318,9 @@ data class Policy(
     val content: List<ContentRule> = emptyList(),
     /** The MITM rule lists it uses, by name: their rules count like the ones above. */
     val mitmLists: List<String> = emptyList(),
-    /** All of them came from elsewhere: not used until the person says so. */
+    /** Snake also opens the sites of its other rules that need interception (NeededSite). */
+    val mitmAuto: Boolean = false,
+    /** All of these came from elsewhere: not used until the person says so. */
     val mitmHeld: Boolean = false,
     val rest: Map<String, String> = emptyMap(),
 ) {
@@ -402,14 +404,15 @@ data class Policy(
         put("mitm", JSONArray(mitm))
         put("content", JSONArray().also { a -> content.forEach { a.put(it.toJson()) } })
         put("mitm_lists", JSONArray(mitmLists))
-        if (mitmHeld && (mitm.isNotEmpty() || content.isNotEmpty() || mitmLists.isNotEmpty())) put("mitm_held", true)
+        put("mitm_auto", mitmAuto)
+        if (mitmHeld && (mitm.isNotEmpty() || content.isNotEmpty() || mitmLists.isNotEmpty() || mitmAuto)) put("mitm_held", true)
     }
 
     companion object {
         private val known = setOf(
             "id", "name", "enabled", "action", "via", "via_fallback", "at_routers", "other_routers", "tunnels", "router_policy",
             "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder", "drop_mode", "selection",
-            "expected_country", "all_traffic_rules", "from", "mitm", "content", "mitm_lists", "mitm_held",
+            "expected_country", "all_traffic_rules", "from", "mitm", "content", "mitm_lists", "mitm_auto", "mitm_held",
         )
 
         fun from(o: JSONObject) = Policy(
@@ -442,6 +445,7 @@ data class Policy(
             mitm = o.strings("mitm"),
             content = o.objects("content").map(ContentRule::from),
             mitmLists = o.strings("mitm_lists"),
+            mitmAuto = o.optBoolean("mitm_auto"),
             mitmHeld = o.optBoolean("mitm_held"),
             rest = o.rest(known),
         )
@@ -903,12 +907,14 @@ data class Config(
     /**
      * A new, empty policy. Its kill switch is on, DNS over TLS and known DNS over HTTPS are refused so
      * that apps fall back to plain DNS, and calls go its way. The same in every app and on the router.
+     * intercepts: the sites that need interception are opened by themselves, which only the device itself may set.
      */
-    fun newPolicy(): Policy = Policy(
+    fun newPolicy(intercepts: Boolean = false): Policy = Policy(
         id = (policies.maxOfOrNull { it.id } ?: 0) + 1,
         name = "",
         killSwitch = true,
         leak = Leak(blockDot = true, blockDoh = true, webRtc = true),
+        mitmAuto = intercepts,
     )
 
     /** An id for a new tunnel, from its name: lower case letters, digits and dashes. */

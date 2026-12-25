@@ -78,7 +78,7 @@ public typealias SyncFields = [String: SyncValue]
 
 extension SyncFields {
     /// Off is the same as not said (Go's omitempty on a plain bool).
-    private static let offIsNothing: Set<String> = ["all_traffic", "off", "own_dot", "own_doh"]
+    private static let offIsNothing: Set<String> = ["all_traffic", "off", "own_dot", "own_doh", "mitm_auto"]
 
     var tidied: SyncFields {
         var out: SyncFields = [:]

@@ -251,6 +251,26 @@ import Testing
         #expect(b["Uno"].mitmHeld == true)
     }
 
+    /// What a policy opens by itself waits too, once a redirect: rule leads
+    /// one of its sites; without one there is nothing to say yes to.
+    @Test func openedByItselfWaits() throws {
+        var (a, b, cloud) = try pair { $0["One"].mitmAuto = true }
+        func step() throws { try a.sync(&cloud); try b.sync(&cloud) }
+        #expect(b["One"].mitmAuto && b["One"].mitmHeld == nil && !b["Two"].mitmAuto)
+        a["One"].domains = ["redirect:one.example;to:other.example"]
+        a["Two"].domains = ["redirect:two.example;to:other.example"]
+        try step()
+        #expect(b["One"].mitmHeld == true && b["Two"].mitmHeld == nil && a["One"].mitmHeld == nil && b.config.waitingForYes == ["One"])
+        b["One"].mitmHeld = nil
+        a["One"].name = "Uno"
+        a["Two"].mitmAuto = true
+        try step()
+        #expect(b["Uno"].mitmHeld == nil && b["Two"].mitmAuto && b["Two"].mitmHeld == true)
+        a["Two"].mitmAuto = false
+        try step()
+        #expect(!b["Two"].mitmAuto && b["Two"].mitmHeld == nil)
+    }
+
     /// Two devices with "Home" and "Work", in step.
     func pair(_ edit: (inout Device) -> Void = { _ in }) throws -> (Device, Device, SyncDoc?) {
         var cloud: SyncDoc?
