@@ -145,7 +145,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.screen == "pair-icons" -> Editing.OfTunnel(null, from = "pair", pairAtOnce = "192.168.50.1:7445")
             open.screen == "profiles" -> Editing.OfProfiles
             open.screen == "diagnostics" -> Editing.OfDiagnostics
-            open.screen == "interception" -> Editing.OfInterception
+            open.screen == "interception" -> Editing.OfSettings
             open.screen == "extensions" -> Editing.OfExtensions
             open.screen == "extension-allow" -> config.extensions.lastOrNull()?.let { Editing.OfExtensionYes(it.name) }
             open.screen == "extension" || open.screen == "extension-try" -> config.extensions.firstOrNull()?.let { Editing.OfExtension(it.name) }
@@ -235,6 +235,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 )
             },
             startTab = startPolicyTab,
+            atInterception = open?.screen == "interception",
             startRouter = open?.router ?: "",
             // Demo pictures: rules with a mistake and a half-typed app; on the MITM tab, a content rule.
             sampleRules = model.demo && open?.rules == true && e == Editing.OfPolicy(open.policy),
@@ -315,7 +316,6 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     onCheck = { id, name -> model.checkTunnel(id, name) },
                     onPath = { id, name -> path = ShownPath.ofTunnel(id, name) },
                     onDiagnostics = { edit(Editing.OfDiagnostics) },
-                    onInterception = { edit(Editing.OfInterception) },
                     onVpnSettings = {
                         // The system's VPN page, where always-on and
                         // "Block connections without VPN" are.
@@ -420,7 +420,6 @@ private val EditingSaver = listSaver<Editing?, String>(
             is Editing.OfExtension -> listOfNotNull("extension", e.name)
             is Editing.OfExtensionYes -> listOf("extension-allow", e.name)
             Editing.OfDiagnostics -> listOf("diagnostics")
-            Editing.OfInterception -> listOf("interception")
             is Editing.OfList -> listOfNotNull("list", e.name)
             Editing.OfComputers -> listOf("computers")
             is Editing.OfProfile -> listOfNotNull("profile", e.id?.toString())
@@ -440,7 +439,6 @@ private val EditingSaver = listSaver<Editing?, String>(
             "extension" -> Editing.OfExtension(l.getOrNull(1))
             "extension-allow" -> l.getOrNull(1)?.let { Editing.OfExtensionYes(it) }
             "diagnostics" -> Editing.OfDiagnostics
-            "interception" -> Editing.OfInterception
             "list" -> Editing.OfList(l.getOrNull(1))
             "computers" -> Editing.OfComputers
             "profile" -> Editing.OfProfile(l.getOrNull(1)?.toIntOrNull())

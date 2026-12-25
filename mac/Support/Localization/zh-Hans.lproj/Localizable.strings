@@ -98,7 +98,7 @@
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "立即生效。你的其他设备可以获得这条隧道及其密钥、用户名和密码，此设备也会获得保存在 iCloud 中的隧道。";
 "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "立即生效。你的其他设备会获得这条隧道及其密钥、用户名和密码。关闭后，它会从 iCloud 中移除，各设备保留已有的隧道。";
 "Apps" = "App";
-"Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox reads what macOS trusts only when it starts: quit it and open it again. If it still refuses, choose Ask Again." = "在 macOS 信任此证书之前，App 会拒绝被拦截的网站。它的密钥绝不会离开这台 Mac。不再使用拦截时，请停止信任它。Firefox 只在启动时读取 macOS 信任的证书：请退出并重新打开它。如果它仍然拒绝，请选择“重新尝试”。";
+"Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox reads what macOS trusts only when it starts: quit it and open it again. If it still refuses, choose Ask Again under Not Intercepted in Activity." = "在 macOS 信任此证书之前，App 会拒绝被拦截的网站。它的密钥绝不会离开这台 Mac。不再使用拦截时，请停止信任它。Firefox 只在启动时读取 macOS 信任的证书：请退出并重新打开它。如果它仍然拒绝，请在“活动”的“未拦截”中选择“重新尝试”。";
 "Ask Again" = "重新尝试";
 "Ask Before Quitting" = "退出前询问";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "要求 Firefox 和 iCloud 专用代理使用普通 DNS";
@@ -113,7 +113,7 @@
 "Away from My Routers" = "不在我的路由器网络时";
 "Away from This Router" = "不在此路由器的网络时";
 "Be the Router for Devices Without an App" = "为没有 App 的设备充当路由器";
-"Before you remove it, stop trusting its certificate on the HTTPS Interception page." = "移除之前，请先在“HTTPS 拦截”页面停止信任它的证书。";
+"Before you remove it, stop trusting its certificate in the settings of Snake." = "移除之前，请先在 Snake 的设置中停止信任它的证书。";
 "Begin With" = "起始代码";
 "Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked." = "App 与 Snake 之间的连接由只有这台 Mac 拥有的证书保护，Snake 与网站之间的连接由网站自己的证书保护。Snake 会用 macOS 信任的证书检查网站的证书，但检查比浏览器少：不会查询它是否已被吊销。";
 "Block" = "拦截";
@@ -136,6 +136,7 @@
 "Cannot Reach %lld" = "无法连接到%1$lld";
 "Certificate" = "证书";
 "Certificate Name" = "证书名称";
+"Certificate for HTTPS Interception" = "HTTPS 拦截证书";
 "Change and Send…" = "更改并发送…";
 "Changed on Two Devices" = "在两台设备上都有更改";
 "Changes from Here" = "从这里更改";
@@ -280,7 +281,8 @@
 "Getting ready…" = "正在准备…";
 "Group" = "分组";
 "HTTPS" = "HTTPS";
-"HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception." = "HTTPS 拦截已关闭，因此这些规则尚未生效。请在“HTTPS 拦截”中打开它。";
+"HTTPS Interception" = "HTTPS 拦截";
+"HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS 拦截已关闭，因此这些规则尚未生效。请在“设置”中打开它。";
 "Headers" = "标头";
 "Helper" = "辅助程序";
 "Helper Not Running" = "辅助程序未运行";
@@ -449,6 +451,7 @@
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "仅限你在这里配对的设备，且仅限同一网络。它们几乎可以做你在这里能做的一切：查看你的活动和隧道密钥，并更改所有设置。它们不能停止辅助程序，也不能选择谁来管理这台 Mac。按住 Control 键点按设备即可移除。";
 "Only on This Device" = "仅在此设备上";
 "Open All Listed Sites" = "打开所有列出的网站";
+"Open Settings…" = "打开设置…";
 "Open Sites That Apps Hide (Experimental)" = "打开 App 隐藏的网站（实验性）";
 "Open Snake" = "打开 Snake";
 "Open a File…" = "打开文件…";
@@ -498,7 +501,6 @@
 "Policies of %@" = "%1$@的策略";
 "Policies of %lld" = "%1$lld的策略";
 "Policies that name these follow their kill switch here: blocked when it is on, sent out without a tunnel when it is off." = "使用这些名称的策略在这里遵循各自的断网保护：开启时拦截，关闭时不经隧道发出。";
-"Policies with Rules" = "有规则的策略";
 "Policy" = "策略";
 "Port" = "端口";
 "Port (UDP)" = "端口（UDP）";
@@ -663,7 +665,6 @@
 "Text to Look For" = "要查找的文本";
 "The Body Is Base64" = "正文是 base64";
 "The Fastest" = "最快的隧道";
-"The MITM tab of a policy says which sites are opened, and has its content rules." = "策略的 MITM 标签页决定打开哪些网站，也包含它的内容规则。";
 "The Router's Tunnels Here" = "路由器的隧道在这里对应";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "运行策略的 Snake 版本较旧，不会保留此设置。请先更新它。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "运行策略的 Snake 版本较旧：开启此项后，专用网络仍在隧道之外，已保存的规则也仍然生效。更新它即可改变这一点。";
@@ -705,7 +706,6 @@
 "The port is written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "端口会写入每个设备的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些设备并重新添加。只有在没有设备时才能更改网络。";
 "The request is marked in the live traffic. Nothing is changed." = "该请求会在实时流量中标出。不会更改任何内容。";
 "The request is stopped, and the app gets an answer that says so." = "该请求会被阻止，App 会收到说明此事的应答。";
-"The requests to these sites are in Activity, with Live Traffic switched on there." = "发往这些网站的请求显示在“活动”中，请在那里打开“实时流量”。";
 "The router has no policy for this device." = "路由器没有适用于此设备的策略。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\"." = "路由器尚未提供策略。在路由器的 Snake 页面编辑策略，并开启“Offer to the Snake App on devices”。";
 "The router “%@” is then not followed any more, and its policies go with the profile." = "之后将不再跟随路由器“%1$@”，它的策略会随此方案一起删除。";
@@ -811,7 +811,6 @@
 "Web Address" = "网址";
 "Went" = "去向";
 "What Happens" = "会发生什么";
-"What Is Opened" = "打开的内容";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "辅助程序最近做了什么，最新的在最前。日志只保存在内存中。分享前请先看一遍：其中可能有你的隧道、服务器、策略和设备的名称以及地址。";
 "When It Is Found" = "找到时";
 "When No Profile Runs" = "没有方案运行时";

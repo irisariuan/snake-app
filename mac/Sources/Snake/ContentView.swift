@@ -7,6 +7,7 @@ import SwiftUI
 // navigation and controls and the content stays plain.
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         @Bindable var model = model
@@ -30,7 +31,6 @@ struct ContentView: View {
             case .router: RouterPage().pageMinimum(searchField: true)
             case .server: ServerPage().pageMinimum()
             case .computers: ComputersPage().pageMinimum()
-            case .interception: InterceptionPage().pageMinimum()
             case .extensions: ExtensionsPage().pageMinimum()
             case .activity: ActivityPage()
             case .diagnostics: DiagnosticsPage().pageMinimum()
@@ -51,7 +51,11 @@ struct ContentView: View {
             // sentence with a capital.
             Text(notice.text.prefix(1).uppercased() + notice.text.dropFirst())
         }
-        .task { model.start() }
+        .task {
+            model.start()
+            // SNAKE_TEST_EDIT=settings opens the settings window, for a picture.
+            if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "settings" { openSettings() }
+        }
     }
 }
 
