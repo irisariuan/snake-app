@@ -325,7 +325,7 @@
 "Not Running": "停止中",
 "Not Used: the App Connected Another Way": "未使用：アプリは別の方法で接続しました",
 "Not checked yet.": "まだ確認していません。",
-"Not kept. Snake keeps only texts, and a few pictures that are not too large.": "保持されていません。Snake が保持するのは、テキストと、大きすぎない少数の画像だけです。",
+"Not kept. Snake keeps only texts, Protobuf, and a few pictures that are not too large.": "保持されていません。Snake が保持するのは、テキストと Protobuf、大きすぎない少数の画像だけです。",
 "Not paired. ": "ペアリングされていません。",
 "Not paired: {0}": "ペアリングされていません：{0}",
 "Not paired: {0}.": "ペアリングされていません：{0}。",
