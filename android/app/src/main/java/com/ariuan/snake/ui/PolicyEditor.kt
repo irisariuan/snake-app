@@ -371,6 +371,9 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     if (known && knows(model, "mitm_rewrite")) {
         Note(tr("rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address."))
     }
+    if (known && knows(model, "mitm_rewrite_site")) {
+        Note(tr("rewrite:example.com/v1;to:example.net/v2 asks another site instead, by the same tunnel. Cookies and sign-in headers of the first site are left out. Lead only to sites you trust: to the app, the answer comes from the first site."))
+    }
     Note(tr("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash."))
 }
 
