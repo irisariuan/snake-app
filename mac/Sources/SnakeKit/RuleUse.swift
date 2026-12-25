@@ -30,10 +30,13 @@ extension ClientConfig {
     /// - where one more rule would narrow what they take: sites in a policy
     ///   for whole apps, or the other way round;
     /// - that take all traffic, or belong to a router.
-    public func uses(of rule: RecordRule, taker: Int?, profile: Int?) -> [RuleUse] {
+    /// all: every rule of the connection, as an exception for its address
+    /// counts for its site too.
+    public func uses(of rule: RecordRule, all: [RecordRule] = [], taker: Int?, profile: Int?) -> [RuleUse] {
         guard let line = PolicyRules.parse(rule.text).first, line.problem == nil else { return [] }
-        return policies[..<firstTaker(of: line, taker: taker, profile: profile)].compactMap { p in
-            guard p.from == nil, p.allTraffic != true, runs(p, in: profile), !p.leavesOut(line) else { return nil }
+        let lines = Self.lines(rule, all)
+        return policies[..<firstTaker(of: lines, taker: taker, profile: profile)].compactMap { p in
+            guard p.from == nil, p.allTraffic != true, runs(p, in: profile), !leaves(p, out: lines) else { return nil }
             var changed = p
             switch line.kind {
             case .app:
@@ -49,21 +52,31 @@ extension ClientConfig {
     }
 
     /// A new policy with only this rule.
-    public func newUse(of rule: RecordRule, taker: Int?, profile: Int?, intercepts: Bool) -> RuleUse {
+    public func newUse(of rule: RecordRule, all: [RecordRule] = [], taker: Int?, profile: Int?, intercepts: Bool) -> RuleUse {
         var p = newPolicy(intercepts: intercepts)
         p.name = rule.subject
-        let lines = PolicyRules.parse(rule.text)
-        _ = PolicyRules.apply(lines, to: &p)
-        let at = lines.first.map { firstTaker(of: $0, taker: taker, profile: profile) } ?? policies.count
+        _ = PolicyRules.apply(PolicyRules.parse(rule.text), to: &p)
+        let at = firstTaker(of: Self.lines(rule, all), taker: taker, profile: profile)
         return RuleUse(rule: rule, policy: p, isNew: true, before: at < policies.count ? policies[at].id : nil)
     }
 
     /// The place of the policy that takes such a connection now: the one that
     /// took it (taker), or one before it that has got a rule for it since.
-    private func firstTaker(of line: PolicyRules.Line, taker: Int?, profile: Int?) -> Int {
+    private func firstTaker(of lines: [PolicyRules.Line], taker: Int?, profile: Int?) -> Int {
         policies.firstIndex { p in
-            p.id == taker || runs(p, in: profile) && p.takes(line) && !p.leavesOut(line)
+            p.id == taker || runs(p, in: profile) && lines.contains { p.takes($0) } && !leaves(p, out: lines)
         } ?? policies.count
+    }
+
+    private static func lines(_ rule: RecordRule, _ all: [RecordRule]) -> [PolicyRules.Line] {
+        ([rule] + all).compactMap { PolicyRules.parse($0.text).first }
+    }
+
+    /// The policy, or a rule list it uses, leaves such a connection out.
+    private func leaves(_ p: Policy, out lines: [PolicyRules.Line]) -> Bool {
+        let sites = p.domains + p.lists.flatMap { name in ruleLists.first { $0.name == name }?.domains ?? [] }
+        let exceptions = sites.filter { $0.hasPrefix("!") }
+        return lines.contains { p.leavesOut($0, exceptions) }
     }
 
     private func runs(_ p: Policy, in profile: Int?) -> Bool { folderOn(p) && isOn(p.id, in: profile) }
@@ -124,10 +137,9 @@ extension Policy {
 
     /// It leaves this out, or may: an exception that is no plain name or
     /// address is not read, and counts too.
-    fileprivate func leavesOut(_ line: PolicyRules.Line) -> Bool {
+    fileprivate func leavesOut(_ line: PolicyRules.Line, _ exceptions: [String]) -> Bool {
         if line.kind == .app { return !excludeApps.isEmpty }
-        return domains.contains { rule in
-            guard rule.hasPrefix("!") else { return false }
+        return exceptions.contains { rule in
             var out = rule.dropFirst().trimmingCharacters(in: .whitespaces)
             for word in ["cidr:", "ip:"] where out.hasPrefix(word) { out.removeFirst(word.count) }
             if PolicyRules.isAddress(out) { return line.kind == .address && PolicyRules.range(out, contains: line.value) }

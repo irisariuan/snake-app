@@ -117,6 +117,9 @@ import Testing
         for e in ["!203.0.113.9", "!cidr:203.0.113.9/32", "!203.0.113.0/24", "!ip:203.0.113.9"] { #expect(!offered(address, e)) }
         #expect(offered(address, "!198.51.100.0/24"))
         #expect(offered(address, "!github.com"))
+        // An exception for the other part of the same connection.
+        let c = config([policy(1) { $0.domains = ["example.org", "!github.com"] }])
+        #expect(c.uses(of: address, all: [site, address], taker: nil, profile: nil).isEmpty)
     }
 
     @Test func ranges() {
@@ -135,5 +138,13 @@ import Testing
         c.add(policy(4) { $0.folder = "Work" }, before: 3)
         c.groupFolders()
         #expect(c.policies.map(\.id) == [1, 4, 2, 3])
+    }
+
+    @Test func aListsExceptionsCount() throws {
+        var c = config([policy(1) { $0.lists = ["L"] }])
+        let list = #"{"name":"L","domains":["example.org","!github.com"]}"#
+        c.ruleLists = [try JSONDecoder().decode(RuleList.self, from: Data(list.utf8))]
+        #expect(c.uses(of: site, taker: nil, profile: nil).isEmpty)
+        #expect(c.uses(of: address, taker: nil, profile: nil).map(\.policy.id) == [1])
     }
 }

@@ -44,12 +44,13 @@ public struct UseInPolicy: View {
         var body: some View {
             let taker = menu.record.verdict.policy
             Group {
-                ForEach(menu.config.uses(of: rule, taker: taker, profile: menu.profile)) { use in
+                ForEach(menu.config.uses(of: rule, all: menu.record.rules, taker: taker, profile: menu.profile)) { use in
                     Button(use.policy.name.isEmpty ? tr("Unnamed") : use.policy.name) { menu.open(use) }
                 }
                 Divider()
                 Button("New Policy…") {
-                    menu.open(menu.config.newUse(of: rule, taker: taker, profile: menu.profile, intercepts: menu.intercepts))
+                    menu.open(menu.config.newUse(of: rule, all: menu.record.rules, taker: taker, profile: menu.profile,
+                                               intercepts: menu.intercepts))
                 }
             }
             .disabled(!menu.ready)
