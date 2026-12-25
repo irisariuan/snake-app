@@ -376,35 +376,50 @@ public static class Editors
     {
         dialog.PrimaryButtonClick += (sender, args) => _ = Run(dialog, problem, args, save);
         string? first = null;
-        var sure = false;
         dialog.Opened += (_, _) =>
         {
             // "Edit again" shows the same dialog: what counts is how it was at first.
             first ??= Typed(dialog.Content);
-            sure = false;
+            dialog.Tag = null;
         };
         dialog.Closing += (_, args) =>
         {
-            if (sure || args.Result != ContentDialogResult.None || first is null || Typed(dialog.Content) == first) return;
+            // Cancelled already: Esc only closed a part of the dialog.
+            if (args.Cancel || ReferenceEquals(dialog.Tag, sure) || args.Result != ContentDialogResult.None || first is null || Typed(dialog.Content) == first) return;
             args.Cancel = true;
             // A dialog cannot open another one, so the question is in this one.
             problem.Tag ??= problem.Title;
             problem.Severity = InfoBarSeverity.Warning;
             problem.Title = Tr.T("Discard the changes?");
             problem.Message = Tr.T("What you changed here is not saved yet.");
-            problem.ActionButton = Ui.Button(Tr.T("Discard Changes"), null, () =>
-            {
-                sure = true;
-                dialog.Hide();
-            });
+            problem.ActionButton = Ui.Button(Tr.T("Discard Changes"), null, () => Close(dialog));
             problem.IsOpen = true;
             problem.StartBringIntoView();
         };
     }
 
-    /// What the controls in a dialog hold, as text: tells whether something was changed.
-    private static string Typed(object? content) => string.Join("\u001f", Ui.Inside(content).Select(c => c switch
+    private static readonly object sure = new();
+
+    /// Closes a dialog without the question about changes.
+    public static void Close(ContentDialog dialog)
     {
+        dialog.Tag = sure;
+        dialog.Hide();
+    }
+
+    /// In the Tag of an element in a dialog: what it and everything in it
+    /// hold, in place of its controls' own values. A control that only
+    /// chooses what is shown holds nothing.
+    public sealed class Holds(Func<string?> now)
+    {
+        public static Holds Nothing { get; } = new(() => null);
+        public string? Now => now();
+    }
+
+    /// What the controls in a dialog hold, as text: tells whether something was changed.
+    private static string Typed(object? content) => string.Join("\u001f", Ui.Inside(content, e => e.Tag is Holds).Select(c => c switch
+    {
+        { Tag: Holds h } => h.Now,
         TextBox { IsReadOnly: false } t => t.Text.Replace("\r\n", "\r").Replace('\n', '\r'),
         PasswordBox p => p.Password,
         ComboBox b => b.SelectedIndex.ToString(),
@@ -415,7 +430,8 @@ public static class Editors
         _ => null,
     }).OfType<string>());
 
-    private static void Say(InfoBar problem, string? why)
+    /// Says why in the dialog's bar, or closes the bar (null).
+    internal static void Say(InfoBar problem, string? why)
     {
         problem.Severity = InfoBarSeverity.Error;
         // The question took the title's place.

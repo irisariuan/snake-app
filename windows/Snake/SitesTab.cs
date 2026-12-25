@@ -46,6 +46,7 @@ internal sealed class SitesTab
         if (known && here) sites = new RuleEditor(model.Helper, RulesText.ModeIntercept, Tr.T("Sites to intercept"), string.Join("\n", p.Mitm), "example.com");
         lists = [.. p.MitmLists];
         View = Ui.Stack(12);
+        View.Tag = new Editors.Holds(() => Edited ? "edited" : null);
         if (held)
         {
             waits = Ui.Stack(8, Ui.Info(InfoBarSeverity.Warning, "", Tr.T("These rules came from elsewhere, such as another of your devices. They are not used here until you say so.")));

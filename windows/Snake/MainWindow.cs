@@ -39,15 +39,15 @@ public sealed class MainWindow : Window
 
         pages = new()
         {
-            ["overview"] = () => new OverviewPage(model, Show),
-            ["policies"] = () => new PoliciesPage(model, this),
-            ["tunnels"] = () => new TunnelsPage(model, this),
+            ["overview"] = () => new OverviewPage(model, Show) { FollowsTheme = true },
+            ["policies"] = () => new PoliciesPage(model, this) { FollowsTheme = true },
+            ["tunnels"] = () => new TunnelsPage(model, this) { FollowsTheme = true },
             ["router"] = () => new RouterPage(model),
             ["server"] = () => new ServerPage(model, this),
             ["computers"] = () => new ComputersPage(model, ShowComputer),
-            ["lists"] = () => new RuleListsPage(model, this),
-            ["profiles"] = () => new ProfilesPage(model),
-            ["activity"] = () => new ActivityPage(model),
+            ["lists"] = () => new RuleListsPage(model, this) { FollowsTheme = true },
+            ["profiles"] = () => new ProfilesPage(model) { FollowsTheme = true },
+            ["activity"] = () => new ActivityPage(model) { FollowsTheme = true },
             ["settings"] = () => new SettingsPage(model),
             ["diagnostics"] = () => new DiagnosticsPage(model),
             ["extensions"] = () => new ExtensionsPage(model, this),

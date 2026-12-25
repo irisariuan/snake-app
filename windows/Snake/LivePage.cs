@@ -18,9 +18,12 @@ public abstract class LivePage : UserControl
     {
         Model = model;
         Content = Ui.Page(body);
+        ActualThemeChanged += (_, _) => { if (FollowsTheme && IsLoaded && built != ActualTheme) Rebuild(); };
         Loaded += (_, _) =>
         {
             Model.Changed += Redraw;
+            // The colours were taken when it was built.
+            if (FollowsTheme && shown is not null && built != ActualTheme) shown = null;
             Redraw();
             if (Back is not null) _ = Look();
             else
@@ -36,6 +39,11 @@ public abstract class LivePage : UserControl
             if (Model.Shown == this) Model.Shown = null;
         };
     }
+
+    /// The page stays for long without being built again, so it is when
+    /// Windows changes between light and dark.
+    public bool FollowsTheme { get; init; }
+    private ElementTheme built;
 
     /// Leaves the page (one of another computer).
     public Action? Back { get; init; }
@@ -100,6 +108,7 @@ public abstract class LivePage : UserControl
         var first = shown is null;
         shown = key;
         if (!first && Update()) return;
+        built = ActualTheme;
         var keepFocus = Focused();
         body.Children.Clear();
         if (Back is { } back) body.Children.Add(Ui.Button(Tr.T("Back"), "\uE72B", back));
@@ -121,7 +130,8 @@ public abstract class LivePage : UserControl
         if (XamlRoot is null || Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) is not Control on) return null;
         var before = Ui.Inside(body).OfType<Control>().ToList();
         var at = before.IndexOf(on);
-        if (at < 0) return null;
+        // Out of sight, the page would jump back to it.
+        if (at < 0 || on.TransformToVisual(Scroller).TransformPoint(default).Y is var top && (top < 0 || top + on.ActualHeight > Scroller.ViewportHeight)) return null;
         var (how, count) = (on.FocusState, before.Count);
         return () =>
         {
