@@ -133,8 +133,8 @@ class ModelsTest {
             assertEquals(name, pb?.length() ?: 0, pa.length())
             for (i in 0 until pa.length()) {
                 val keys = pb!!.getJSONObject(i).keys().asSequence().toSet()
-                // The interception rules are always sent, so that emptying them counts.
-                assertEquals("$name policy $i", keys + "mitm" + "content", pa.getJSONObject(i).keys().asSequence().toSet())
+                // The interception rules and lists are always sent, so that emptying them counts.
+                assertEquals("$name policy $i", keys + "mitm" + "content" + "mitm_lists", pa.getJSONObject(i).keys().asSequence().toSet())
             }
             val tb = before.optJSONArray("tunnels")
             val ta = after.getJSONArray("tunnels")

@@ -203,6 +203,7 @@
 "Delete" = "삭제";
 "Delete Folder" = "폴더 삭제";
 "Delete Profile…" = "프로필 삭제…";
+"Delete everything in this storage?" = "이 저장 공간의 모든 내용을 삭제하겠습니까?";
 "Delete the extension “%@”?" = "확장 기능 ‘%1$@’을(를) 삭제하겠습니까?";
 "Delete the extension “%lld”?" = "확장 기능 ‘%1$lld’을(를) 삭제하겠습니까?";
 "Delete the profile “%@”?" = "프로필 “%1$@”을(를) 삭제하시겠습니까?";
@@ -230,6 +231,8 @@
 "Edit Again" = "다시 편집";
 "Edit Computer" = "컴퓨터 편집";
 "Edit…" = "편집…";
+"Empty" = "비우기";
+"Empty…" = "비우기…";
 "Encrypted DNS" = "암호화된 DNS";
 "Ends a pause: your policies apply again." = "일시 정지를 끝내고 정책을 다시 적용합니다.";
 "Enter These Icons on the Device" = "기기에서 이 아이콘을 입력하십시오";
@@ -315,7 +318,10 @@
 "Is Snake Policy On" = "Snake 정책이 켜져 있는지";
 "Is Snake Tunnel Connected" = "Snake 터널이 연결되어 있는지";
 "Is Tunnel Connected" = "터널이 연결되어 있는지";
+"It also asks for this. It runs without it too, so switch on only what you want:" = "다음도 요청합니다. 없어도 실행되므로 원하는 것만 켜십시오.";
 "It can no longer manage this Mac, until you pair it again." = "다시 페어링할 때까지 더 이상 이 Mac을 관리할 수 없습니다.";
+"It could know more by now than you were told, so it reaches no site and changes no page. Look at its permissions again." = "이제 안내받은 것보다 더 많이 알 수 있으므로 사이트에 접근하거나 페이지를 바꾸지 않습니다. 권한을 다시 확인하십시오.";
+"It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here." = "안내받은 것보다 더 많이 알 수 있어 지금은 차단되어 있습니다. 저장하면 여기에 표시된 내용으로 허용합니다.";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$@에 연결할 수 없습니다.";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$lld에 연결할 수 없습니다.";
 "It is no longer in the list." = "더 이상 목록에 없습니다.";
@@ -459,6 +465,8 @@
 "One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "정책의 MITM 탭과 마찬가지로 한 줄에 규칙 하나입니다. !name은 이 목록을 쓰는 모든 정책에서 그 사이트를 건드리지 않게 합니다. 웹에서 가져온 목록은 저장하기 전에 읽어 보십시오. 그 규칙이 Snake가 어느 사이트의 암호화된 트래픽을 읽고 바꿀 수 있는지를 정합니다.";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "여기에서 페어링한 기기만, 같은 네트워크에서만 가능합니다. 여기에서 할 수 있는 거의 모든 것을 할 수 있습니다. 활동과 터널 키를 보고 모든 설정을 변경할 수 있습니다. 도우미를 중지하거나 누가 이 Mac을 관리할지 선택할 수는 없습니다. 기기를 Control-클릭하여 제거하십시오.";
 "Only on This Device" = "이 기기에만 있음";
+"Only the first %@ are shown." = "처음 %1$@개만 표시됩니다.";
+"Only the first %lld are shown." = "처음 %1$lld개만 표시됩니다.";
 "Open All Listed Sites" = "목록의 모든 사이트 열기";
 "Open Settings…" = "설정 열기…";
 "Open Sites That Apps Hide (Experimental)" = "앱이 숨기는 사이트 열기(실험적)";
@@ -504,6 +512,7 @@
 "Pause Routing There" = "그곳의 라우팅 일시 정지";
 "Pause Snake" = "Snake 일시 정지";
 "Pause Snake for ${length}" = "Snake를 ${length} 동안 일시 정지";
+"Permissions…" = "권한…";
 "Picture" = "이미지";
 "Pin" = "핀";
 "Policies" = "정책";
@@ -667,6 +676,7 @@
 "Stop following “%@”?" = "“%1$@” 따르기를 중지하시겠습니까?";
 "Stop following “%lld”?" = "“%1$lld” 따르기를 중지하시겠습니까?";
 "Stops routing, as quitting does, but Snake stays open. Nothing is routed or blocked until it is on again." = "종료할 때처럼 라우팅을 중지하지만 Snake는 열려 있습니다. 다시 켤 때까지 아무것도 라우팅되거나 차단되지 않습니다.";
+"Storage…" = "저장 공간…";
 "Switch Profile" = "프로필 전환";
 "Switch Snake Profile" = "Snake 프로필 전환";
 "Switch Snake to ${profile}" = "Snake를 ${profile}(으)로 전환";
@@ -819,7 +829,7 @@
 "Use an invite line instead" = "대신 초대 줄 사용";
 "Use in a Policy" = "정책에서 사용";
 "Use macOS’s Network Extension" = "macOS의 네트워크 확장 프로그램 사용";
-"Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files or the network. It runs only after you have allowed its code on this device, and again after each change." = "정책에서는 extension:NAME, 정책의 MITM 탭에서는 extension:example.com;run:NAME 규칙으로 사용합니다. 확장 기능은 파일이나 네트워크에 접근할 수 없습니다. 이 기기에서 코드를 허용한 후에만 실행되며, 코드가 바뀔 때마다 다시 허용해야 합니다.";
+"Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change." = "정책에서는 extension:NAME, 정책의 MITM 탭에서는 extension:example.com;run:NAME 규칙으로 사용합니다. 확장 기능은 파일에 접근할 수 없습니다. 저장 공간이나 네트워크처럼 그 밖에 필요한 것은 코드가 요청하며 하나씩 켤 수 있습니다. 이 기기에서 코드를 허용한 후에만 실행되며, 코드가 바뀔 때마다 다시 허용해야 합니다.";
 "Use the Other Routers Setting Here" = "여기에 기타 라우터 설정 사용";
 "Used by policies that choose no tunnels of their own." = "자체 터널을 선택하지 않은 정책에 사용됩니다.";
 "User Name" = "사용자 이름";
