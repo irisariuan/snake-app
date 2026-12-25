@@ -2,7 +2,7 @@ import SnakeMobile
 import SwiftUI
 import UIKit
 
-/// The computers this device manages (Settings > Computers). The core
+/// The computers this device manages (Overview > More > Computers). The core
 /// keeps the keys and makes the calls; each computer has a model of its
 /// own on them.
 @MainActor

@@ -66,7 +66,7 @@ Server, as a router is: a Snakey server (pair a device by icons),
 gateway mode for devices without an app, and an OpenVPN and a WireGuard
 server that hand out profiles.
 
-The Computers page (Mac and Windows; Settings > Computers on the iPhone,
+The Computers page (Mac and Windows; Overview > More > Computers on the iPhone,
 Router > Computers on Android) manages Snake on other computers of the
 same network, after pairing by icons: their Snake Server page, pause, policies,
 profiles, tunnels, routers and activity, as on the computer itself. On a

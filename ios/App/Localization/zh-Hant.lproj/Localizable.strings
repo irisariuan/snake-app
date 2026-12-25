@@ -359,7 +359,6 @@
 "Look Up a Name" = "查詢網域名稱";
 "Look at the Code and Allow It…" = "檢視程式碼並允許…";
 "Look at the Code…" = "查看程式碼…";
-"Look up a name in DNS, and read what Snake did lately." = "在 DNS 中查詢網域名稱，並查看 Snake 最近做了什麼。";
 "Looking on this network…" = "正在此網路中尋找…";
 "MITM" = "MITM";
 "MITM Rule Lists" = "MITM 規則列表";
@@ -370,7 +369,6 @@
 "Make “%@” your own?" = "將「%1$@」變為你自己的策略？";
 "Make “%lld” your own?" = "將「%1$lld」變為你自己的策略？";
 "Mamba Key" = "Mamba 金鑰";
-"Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "像管理路由器一樣，管理同一網路中的 Mac、Windows PC 或 Linux 電腦上的 Snake。";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it." = "像管理路由器一樣，管理同一網路中的 Mac、Windows PC 或 Linux 電腦上的 Snake。請先在電腦的 Snake 中打開「電腦」，允許其他裝置管理它。";
 "Messages" = "訊息";
 "Method" = "方法";
