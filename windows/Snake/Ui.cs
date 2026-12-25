@@ -74,6 +74,19 @@ public static class Ui
         return g;
     }
 
+    /// A box for names, addresses and patterns: nothing typed is changed.
+    internal static TextBox Typed(string header, string text, string placeholder = "", double height = 0)
+    {
+        var box = new TextBox
+        {
+            Header = header, PlaceholderText = placeholder, IsSpellCheckEnabled = false, IsTextPredictionEnabled = false,
+            AcceptsReturn = height > 0, MinHeight = height, FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"),
+        };
+        // After AcceptsReturn: a box for one line cuts the text at its first line.
+        box.Text = text;
+        return box;
+    }
+
     public static StackPanel Stack(double spacing, params UIElement[] children)
     {
         var s = new StackPanel { Spacing = spacing };

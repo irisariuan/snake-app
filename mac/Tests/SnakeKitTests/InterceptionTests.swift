@@ -367,4 +367,20 @@ import Testing
         #expect(form.read().problem != nil)
         #expect(try JSONDecoder().decode(FakeResponse.self, from: Data(#"{"site":"a","status":200,"headers":null}"#.utf8)).headers.isEmpty)
     }
+
+    /// The Policies page names the policies whose rules wait for a yes.
+    @Test func waitingForYes() {
+        var c = ClientConfig()
+        var p = Policy(id: 1, name: "Sites")
+        p.mitm = ["a.example"]
+        p.mitmHeld = true
+        var q = Policy(id: 2, name: "Rules")
+        q.content = [ContentRule(pattern: "x")]
+        q.mitmHeld = true
+        var only = p, used = p
+        (only.name, only.mitm) = ("Only a note", ["# why"])
+        (used.name, used.mitmHeld) = ("Used", nil)
+        c.policies = [p, q, only, used]
+        #expect(c.waitingForYes == ["Sites", "Rules"])
+    }
 }

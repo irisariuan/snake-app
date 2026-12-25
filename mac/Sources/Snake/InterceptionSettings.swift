@@ -1,12 +1,13 @@
 import SnakeKit
 import SwiftUI
 
-/// HTTPS interception on this Mac: the switch and the certificate. Which sites
-/// are opened and the content rules are in the policies, and what goes through
-/// is on the Activity page.
-struct InterceptionPage: View {
+/// HTTPS interception on this Mac, in the settings: the switch, how it works
+/// and the certificate. Which sites are opened and the content rules are in
+/// the policies, and what goes through is on the Activity page. The window
+/// reads the state.
+struct InterceptionSettings: View {
     @Environment(AppModel.self) private var model
-    @State private var state = InterceptionState()
+    let state: InterceptionState
     @State private var renewing = false
     /// macOS is asking for the password.
     @State private var asking = false
@@ -15,49 +16,26 @@ struct InterceptionPage: View {
     private var settings: Interception { model.config.intercepts }
 
     var body: some View {
-        Group {
-            if model.status == nil {
-                HelperMissing()
-            } else {
-                form
+        Section {
+            Toggle(isOn: Binding(get: { settings.isOn }, set: { on in change(tr("Switching HTTPS interception")) { $0.isOn = on } })) {
+                Text("Intercept HTTPS")
+                Text(known ? tr("Snake opens the secure connections to the sites in the MITM tabs of your policies, so that you can look into them and change them.")
+                     : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
             }
-        }
-        .navigationTitle(model.title(.interception))
-        .task {
-            while !Task.isCancelled {
-                if known, model.status != nil { await state.read(model.helper, here: !model.demo) }
-                try? await Task.sleep(for: .seconds(2))
+            if let problem = state.status?.problem ?? state.problem, known, model.status != nil {
+                Label(said(problem), systemImage: "exclamationmark.triangle").foregroundStyle(.red)
             }
-        }
-        .confirmationDialog("Make a new certificate?", isPresented: $renewing) {
-            Button("Make a New Certificate") { renew() }
-        } message: {
-            Text("The one there is stops working at once. macOS has to trust the new one before sites open again.")
-        }
-    }
-
-    private var form: some View {
-        Form {
-            Section {
-                Toggle(isOn: Binding(get: { settings.isOn }, set: { on in change(tr("Switching HTTPS interception")) { $0.isOn = on } })) {
-                    Text("Intercept HTTPS")
-                    Text(known ? tr("Snake opens the secure connections to the sites in the MITM tabs of your policies, so that you can look into them and change them.")
-                         : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
-                }
-                if let problem = state.status?.problem ?? state.problem, known {
-                    Label(said(problem), systemImage: "exclamationmark.triangle").foregroundStyle(.red)
-                }
-            } footer: {
+            if settings.isOn { InterceptionOptions(config: settings, status: model.status, change: change) }
+        } header: {
+            Text("HTTPS Interception")
+        } footer: {
+            if settings.isOn {
                 Text("Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked.")
             }
-            if let a = state.authority { certificate(a) }
-            InterceptionSettings(config: settings, host: model, change: change)
-            LeftAloneSection(state: state) {
-                Task { if let why = await state.askAgain(model.helper) { model.tell(why) } }
-            }
         }
-        .formStyle(.grouped)
-        .disabled(!known)
+        .disabled(!known || model.status == nil)
+        // Off, there is only something to do while macOS still trusts it.
+        if let a = state.authority, settings.isOn || state.trusted == true || asking { certificate(a) }
     }
 
     private func certificate(_ a: Authority) -> some View {
@@ -81,10 +59,15 @@ struct InterceptionPage: View {
             LabeledContent("Valid Until") { Text(a.info.notAfter, format: .dateTime.year().month().day()) }
             Button("New Certificate…") { renewing = true }
                 .disabled(asking || state.renewing)
+                .confirmationDialog("Make a new certificate?", isPresented: $renewing) {
+                    Button("Make a New Certificate") { renew() }
+                } message: {
+                    Text("The one there is stops working at once. macOS has to trust the new one before sites open again.")
+                }
         } header: {
-            Text("Certificate")
+            Text("Certificate for HTTPS Interception")
         } footer: {
-            Text("Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox reads what macOS trusts only when it starts: quit it and open it again. If it still refuses, choose Ask Again.")
+            Text("Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox reads what macOS trusts only when it starts: quit it and open it again. If it still refuses, choose Ask Again under Not Intercepted in Activity.")
         }
     }
 

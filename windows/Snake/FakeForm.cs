@@ -83,15 +83,15 @@ internal sealed class FakeForm
         Say(null);
         shown = f;
         sites.Locked = true; // the form's line is put back there
-        var site = InterceptionPage.Typed(Tr.T("Site"), f.Site, "example.com/api");
-        var methods = InterceptionPage.Typed(Tr.T("Methods (empty: all)"), string.Join(", ", f.Methods), "GET");
+        var site = Ui.Typed(Tr.T("Site"), f.Site, "example.com/api");
+        var methods = Ui.Typed(Tr.T("Methods (empty: all)"), string.Join(", ", f.Methods), "GET");
         var conditions = model.Status?.Knows("mitm_where") ?? true ? Visibility.Visible : Visibility.Collapsed;
-        var parameters = InterceptionPage.Typed(Tr.T("URL parameters (optional)"), string.Join('\r', f.Params), "id=1", 60);
-        var asked = InterceptionPage.Typed(Tr.T("Request headers (optional)"), string.Join('\r', f.ReqHeaders), "X-Test: 1", 60);
+        var parameters = Ui.Typed(Tr.T("URL parameters (optional)"), string.Join('\r', f.Params), "id=1", 60);
+        var asked = Ui.Typed(Tr.T("Request headers (optional)"), string.Join('\r', f.ReqHeaders), "X-Test: 1", 60);
         var parametersNote = Condition("id=1");
         var askedNote = Condition("X-Test: 1");
         parameters.Visibility = asked.Visibility = parametersNote.Visibility = askedNote.Visibility = conditions;
-        var text = InterceptionPage.Typed(Tr.T("Text to look for (optional)"), f.Text ?? "");
+        var text = Ui.Typed(Tr.T("Text to look for (optional)"), f.Text ?? "");
         var part = new ComboBox { Header = Tr.T("Part"), HorizontalAlignment = HorizontalAlignment.Stretch };
         foreach (var w in new[] { "" }.Concat(ContentRule.Places(ContentRule.Upload)))
             part.Items.Add(new ComboBoxItem { Content = w.Length == 0 ? Tr.T("Anywhere") : ContentRule.WhereText(w), Tag = w });
@@ -106,11 +106,11 @@ internal sealed class FakeForm
         text.TextChanged += (_, _) => ShowText();
         regex.Click += (_, _) => ShowText();
         ShowText();
-        var status = InterceptionPage.Typed(Tr.T("Status"), f.Status.ToString(System.Globalization.CultureInfo.InvariantCulture), "200");
-        var type = InterceptionPage.Typed(Tr.T("Content type (empty: automatic)"), f.Type ?? "", "text/html");
-        var delay = InterceptionPage.Typed(Tr.T("Delay in seconds"), f.DelayText, "0");
-        var headers = InterceptionPage.Typed(Tr.T("Headers"), f.HeadersText.Replace('\n', '\r'), "X-Test: 1", 60);
-        var body = InterceptionPage.Typed(Tr.T("Body"), f.BodyText, "", 100);
+        var status = Ui.Typed(Tr.T("Status"), f.Status.ToString(System.Globalization.CultureInfo.InvariantCulture), "200");
+        var type = Ui.Typed(Tr.T("Content type (empty: automatic)"), f.Type ?? "", "text/html");
+        var delay = Ui.Typed(Tr.T("Delay in seconds"), f.DelayText, "0");
+        var headers = Ui.Typed(Tr.T("Headers"), f.HeadersText.Replace('\n', '\r'), "X-Test: 1", 60);
+        var body = Ui.Typed(Tr.T("Body"), f.BodyText, "", 100);
         var binary = new CheckBox { Content = Tr.T("The body is base64"), IsChecked = f.Binary == true };
         var vars = new CheckBox { Content = Tr.T("Fill in parts of the request"), IsChecked = f.Vars == true };
         var apps = new RuleEditor(model.Helper, RulesText.ModeApps, Tr.T("Apps"), f.AppsText, @"app:C:\Program Files\App\app.exe");

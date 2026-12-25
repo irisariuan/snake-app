@@ -98,7 +98,7 @@
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "바로 적용됩니다. 다른 기기가 이 터널을 키, 사용자 이름, 암호와 함께 받을 수 있고, 이 기기는 iCloud에 저장된 터널을 받습니다.";
 "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "바로 적용됩니다. 다른 기기가 이 터널을 키, 사용자 이름, 암호와 함께 받습니다. 끄면 iCloud에서 제거되고, 각 기기에 있는 터널은 그대로 유지됩니다.";
 "Apps" = "앱";
-"Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox reads what macOS trusts only when it starts: quit it and open it again. If it still refuses, choose Ask Again." = "macOS가 이 인증서를 신뢰할 때까지 앱은 가로챈 사이트를 거부합니다. 인증서의 키는 이 Mac을 절대 벗어나지 않습니다. 가로채기를 더 이상 사용하지 않으면 신뢰를 중단하십시오. Firefox는 macOS가 신뢰하는 인증서를 시작할 때만 읽습니다. 종료한 다음 다시 여십시오. 그래도 거부하면 “다시 시도”을(를) 선택하십시오.";
+"Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox reads what macOS trusts only when it starts: quit it and open it again. If it still refuses, choose Ask Again under Not Intercepted in Activity." = "macOS가 이 인증서를 신뢰할 때까지 앱은 가로챈 사이트를 거부합니다. 인증서의 키는 이 Mac을 절대 벗어나지 않습니다. 가로채기를 더 이상 사용하지 않으면 신뢰를 중단하십시오. Firefox는 macOS가 신뢰하는 인증서를 시작할 때만 읽습니다. 종료한 다음 다시 여십시오. 그래도 거부하면 “활동”의 “가로채지 않음”에서 “다시 시도”을(를) 선택하십시오.";
 "Ask Again" = "다시 시도";
 "Ask Before Quitting" = "종료하기 전에 묻기";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "Firefox와 iCloud 비공개 릴레이에 일반 DNS를 사용하도록 요청";
@@ -113,7 +113,7 @@
 "Away from My Routers" = "내 라우터에서 벗어났을 때";
 "Away from This Router" = "이 라우터에서 벗어났을 때";
 "Be the Router for Devices Without an App" = "앱이 없는 기기의 라우터 역할";
-"Before you remove it, stop trusting its certificate on the HTTPS Interception page." = "제거하기 전에 “HTTPS 가로채기” 페이지에서 인증서 신뢰를 중단하십시오.";
+"Before you remove it, stop trusting its certificate in the settings of Snake." = "제거하기 전에 Snake 설정에서 인증서 신뢰를 중단하십시오.";
 "Begin With" = "시작 코드";
 "Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked." = "앱과 Snake 사이의 연결은 이 Mac에만 있는 인증서로 보호되고, Snake와 사이트 사이의 연결은 사이트 자체의 인증서로 보호됩니다. Snake는 사이트의 인증서를 macOS가 신뢰하는 인증서로 확인하지만 브라우저만큼 확인하지는 않습니다. 해지되었는지는 조회하지 않습니다.";
 "Block" = "차단";
@@ -136,6 +136,7 @@
 "Cannot Reach %lld" = "%1$lld에 연결할 수 없음";
 "Certificate" = "인증서";
 "Certificate Name" = "인증서 이름";
+"Certificate for HTTPS Interception" = "HTTPS 가로채기 인증서";
 "Change and Send…" = "변경하여 보내기…";
 "Changed on Two Devices" = "두 기기에서 변경됨";
 "Changes from Here" = "여기에서 변경";
@@ -280,7 +281,8 @@
 "Getting ready…" = "준비 중…";
 "Group" = "그룹";
 "HTTPS" = "HTTPS";
-"HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception." = "HTTPS 가로채기가 꺼져 있어 이 규칙은 아직 사용되지 않습니다. ‘HTTPS 가로채기’에서 켜세요.";
+"HTTPS Interception" = "HTTPS 가로채기";
+"HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS 가로채기가 꺼져 있어 이 규칙은 아직 사용되지 않습니다. ‘설정’에서 켜세요.";
 "Headers" = "헤더";
 "Helper" = "도우미";
 "Helper Not Running" = "도우미가 실행 중이 아님";
@@ -449,6 +451,7 @@
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "여기에서 페어링한 기기만, 같은 네트워크에서만 가능합니다. 여기에서 할 수 있는 거의 모든 것을 할 수 있습니다. 활동과 터널 키를 보고 모든 설정을 변경할 수 있습니다. 도우미를 중지하거나 누가 이 Mac을 관리할지 선택할 수는 없습니다. 기기를 Control-클릭하여 제거하십시오.";
 "Only on This Device" = "이 기기에만 있음";
 "Open All Listed Sites" = "목록의 모든 사이트 열기";
+"Open Settings…" = "설정 열기…";
 "Open Sites That Apps Hide (Experimental)" = "앱이 숨기는 사이트 열기(실험적)";
 "Open Snake" = "Snake 열기";
 "Open a File…" = "파일 열기…";
@@ -498,7 +501,6 @@
 "Policies of %@" = "%1$@의 정책";
 "Policies of %lld" = "%1$lld의 정책";
 "Policies that name these follow their kill switch here: blocked when it is on, sent out without a tunnel when it is off." = "이를 지정한 정책은 여기에서 자체 킬 스위치를 따릅니다. 켜져 있으면 차단하고, 꺼져 있으면 터널 없이 보냅니다.";
-"Policies with Rules" = "규칙이 있는 정책";
 "Policy" = "정책";
 "Port" = "포트";
 "Port (UDP)" = "포트(UDP)";
@@ -663,7 +665,6 @@
 "Text to Look For" = "찾을 텍스트";
 "The Body Is Base64" = "본문이 base64임";
 "The Fastest" = "가장 빠른 터널";
-"The MITM tab of a policy says which sites are opened, and has its content rules." = "어떤 사이트를 열지는 정책의 MITM 탭에서 정하며, 콘텐츠 규칙도 그 탭에 있습니다.";
 "The Router's Tunnels Here" = "여기에서의 라우터 터널";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "정책을 실행하는 Snake가 오래되어 이 설정을 저장하지 않습니다. 먼저 업데이트하십시오.";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "정책을 실행하는 Snake가 오래되었습니다. 이 항목을 켜도 사설 네트워크는 터널 밖에 있고 저장된 규칙도 계속 적용됩니다. 바꾸려면 업데이트하십시오.";
@@ -811,7 +812,6 @@
 "Web Address" = "웹 주소";
 "Went" = "경로";
 "What Happens" = "어떻게 되나요";
-"What Is Opened" = "여는 대상";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "도우미가 최근에 한 일이며 최신 항목이 먼저 나옵니다. 로그는 메모리에만 보관됩니다. 공유하기 전에 읽어 보십시오. 터널, 서버, 정책, 기기의 이름과 주소가 들어 있을 수 있습니다.";
 "When It Is Found" = "찾았을 때";
 "When No Profile Runs" = "실행 중인 프로필이 없을 때";

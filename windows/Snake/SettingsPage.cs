@@ -12,6 +12,8 @@ namespace Snake;
 public sealed class SettingsPage : LivePage
 {
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer timer;
+    private readonly InterceptionState interception;
+    private InterceptionSettings? intercepts;
     private Func<(string? form, Action<ClientConfig>? apply, string? problem)>? read;
     private string? saved, seen;
     private DateTime seenAt;
@@ -19,6 +21,7 @@ public sealed class SettingsPage : LivePage
 
     public SettingsPage(AppModel model) : base(model)
     {
+        interception = new(model);
         timer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
         timer.Interval = TimeSpan.FromMilliseconds(200);
         timer.Tick += (_, _) => _ = Tick();
@@ -44,6 +47,18 @@ public sealed class SettingsPage : LivePage
         Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.OtherDns, Model.Config.SniffSni, Model.Status?.Features,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(),
     });
+
+    /// interception: the page starts there.
+    protected override void Open(string[] what)
+    {
+        if (what[0] == "interception") _ = ShowInterception();
+    }
+
+    private async Task ShowInterception()
+    {
+        await Task.Delay(1000); // read and laid out first
+        intercepts?.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = false });
+    }
 
     /// Looks at the form; once it has stayed the same for 0.8 s and
     /// differs from what was saved, saves it.
@@ -123,7 +138,12 @@ public sealed class SettingsPage : LivePage
         if (Model.Computer is null)
             lookups.Children.Add(Ui.Note(Tr.T("On Windows most programs don't ask themselves: they hand names to the system's DNS Client service, which runs as svchost.exe, so their lookups count as the system's and follow this choice. Programs that ask a DNS server directly, such as a browser with its own DNS, follow their policy.")));
         page.Children.Add(Ui.Card(lookups));
-        if (Model.Computer is null) ThisApp(page);
+        if (Model.Computer is null)
+        {
+            // Saves by itself, apart from the form above.
+            page.Children.Add(intercepts = new InterceptionSettings(Model, interception));
+            ThisApp(page);
+        }
         read = () =>
         {
             var (l, problem) = readLeak();

@@ -216,6 +216,7 @@
 "In the network settings of a TV or a games console, enter these two by hand. Any device on that network may use them. ": "テレビやゲーム機のネットワーク設定で、この 2 つを手動で入力してください。そのネットワークのどのデバイスでも使えます。",
 "Inherit ({0})": "継承（{0}）",
 "Intercepted Sites": "傍受サイト",
+"Interception rules wait for your yes in the MITM tab of these policies: {0}.": "次のポリシーの傍受ルールは、その「MITM」タブで許可するまで使われません: {0}。",
 "It answers in the site’s place. The site gets nothing.": "サイトの代わりに応答します。サイトには何も届きません。",
 "It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in.": "MITM ルールが渡すリクエストと応答のすべてを読み取り、変更できます。パスワードやログイン状態を保つ情報も含まれます。",
 "It changes nothing.": "何も変更しません。",

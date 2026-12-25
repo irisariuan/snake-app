@@ -10,12 +10,16 @@ struct SettingsView: View {
     @State private var showGlobal = false
     @State private var showComputers = false
     @State private var showDiagnostics = false
-    @State private var showInterception = false
+    @State private var interception = InterceptionState()
     @State private var shownForTest = false
 
     var body: some View {
+        ScrollViewReader { form($0) }
+    }
+
+    private func form(_ scroll: ScrollViewProxy) -> some View {
         @Bindable var vpn = vpn
-        Form {
+        return Form {
             Section {
                 Picker("This \(deviceName) Works", selection: mode) {
                     Text("Alone").tag(Mode.isolated)
@@ -39,17 +43,12 @@ struct SettingsView: View {
 
             if let sync = model.sync { PolicySyncSections(sync: sync, config: model.config) { model.apply($0) } }
 
+            InterceptionSettings(state: interception)
+
             Section {
                 NavigationLink("Computers") { ComputersView() }
             } footer: {
                 Text("Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router.")
-            }
-
-            Section {
-                NavigationLink("HTTPS Interception") { InterceptionView() }
-                    .disabled(model.status == nil)
-            } footer: {
-                Text("Open the secure connections to sites you list, to look into them and change them.")
             }
 
             Section {
@@ -118,10 +117,10 @@ struct SettingsView: View {
         .navigationDestination(isPresented: $showGlobal) { GlobalSettingsView() }
         .navigationDestination(isPresented: $showComputers) { ComputersView() }
         .navigationDestination(isPresented: $showDiagnostics) { DiagnosticsView() }
-        .navigationDestination(isPresented: $showInterception) { InterceptionView() }
+        .followsInterception(interception, model.helper, here: !model.demo, when: model.status?.knows("mitm") == true)
         .task {
             // SNAKE_OPEN=global opens the global settings, diagnostics and
-            // interception… and computers… those pages (for pictures).
+            // computers… those pages, interception shows its section (for pictures).
             guard !shownForTest, let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"],
                   open == "global" || open == "diagnostics" || open.hasPrefix("interception") || open.hasPrefix("computers") else { return }
             shownForTest = true
@@ -129,7 +128,7 @@ struct SettingsView: View {
             switch open {
             case "global": showGlobal = true
             case "diagnostics": showDiagnostics = true
-            case _ where open.hasPrefix("interception"): showInterception = true
+            case _ where open.hasPrefix("interception"): scroll.scrollTo(InterceptionSettings.id, anchor: .top)
             default: showComputers = true
             }
         }
