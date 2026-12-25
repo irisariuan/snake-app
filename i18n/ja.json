@@ -3125,7 +3125,8 @@
   "Use new version": "新しいバージョンを使う",
   "Keep mine": "今のまま使う",
   "Added lines": "追加される行",
-  "Removed lines": "削除される行"
+  "Removed lines": "削除される行",
+  "Show the rules": "ルールを表示"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

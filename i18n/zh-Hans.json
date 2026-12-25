@@ -3125,7 +3125,8 @@
   "Use new version": "使用新版本",
   "Keep mine": "保留我的版本",
   "Added lines": "新增的行",
-  "Removed lines": "移除的行"
+  "Removed lines": "移除的行",
+  "Show the rules": "显示规则"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

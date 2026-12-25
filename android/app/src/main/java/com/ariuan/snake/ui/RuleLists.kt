@@ -59,11 +59,12 @@ internal fun rulesText(n: Int): String = if (n == 1) tr("1 rule") else tr("{0} r
 
 /**
  * The rule lists: sets of site rules that several policies can use, typed
- * here, read from a file or downloaded from the web. onList opens one's
- * editor (null: of a new one).
+ * here, read from a file or downloaded from the web, and the same for MITM
+ * rules. open shows an editor.
  */
 @Composable
-internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHostState, onList: (String?) -> Unit, onDone: () -> Unit) {
+internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHostState, open: (Editing) -> Unit, onDone: () -> Unit) {
+    val onList: (String?) -> Unit = { open(Editing.OfList(it)) }
     val lists = model.lists
     val reading by lists.reading.collectAsStateWithLifecycle()
     val refreshing by lists.refreshing.collectAsStateWithLifecycle()
@@ -97,12 +98,20 @@ internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHo
     }
 
     // A list that was read opens once nothing else is.
-    val busy = asking || deleting != null || exporting != null
-    LaunchedEffect(ready, busy) {
+    val mitmReady by model.mitmLists.ready.collectAsStateWithLifecycle()
+    var mitmAsks by rememberSaveable { mutableStateOf(false) }
+    val busy = asking || deleting != null || exporting != null || mitmAsks
+    LaunchedEffect(ready, mitmReady, busy) {
+        if (busy) return@LaunchedEffect
         val next = ready.firstOrNull()
-        if (busy || next == null) return@LaunchedEffect
-        lists.open(next)
-        onList(null)
+        val nextMitm = mitmReady.firstOrNull()
+        if (next != null) {
+            lists.open(next)
+            onList(null)
+        } else if (nextMitm != null) {
+            model.mitmLists.open(nextMitm)
+            open(Editing.OfMitmList(null))
+        }
     }
 
     EditorPage(title = model.title(tr("Rule lists")), snackbar = snackbar, canSave = false, onSave = null, onBack = onDone) {
@@ -153,6 +162,7 @@ internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHo
             OutlinedButton(onClick = { files { pick.launch(arrayOf("*/*")) } }) { Text(tr("Import a file")) }
             OutlinedButton(onClick = { asking = true }) { Text(tr("Add from the web")) }
         }
+        MitmListsSection(model, config, open) { mitmAsks = it }
     }
 
     if (asking) {
@@ -212,7 +222,11 @@ private fun ListMenu(list: RuleList, refresh: Boolean, delete: Boolean, onRefres
 
 /** Asks for the web address of a list. */
 @Composable
-private fun AddressDialog(onDismiss: () -> Unit, onDownload: (java.net.URL) -> Unit) {
+internal fun AddressDialog(
+    onDismiss: () -> Unit,
+    explained: String = tr("The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format."),
+    onDownload: (java.net.URL) -> Unit,
+) {
     var text by rememberSaveable { mutableStateOf("") }
     val url = RuleListDownload.address(text)
     AlertDialog(
@@ -230,7 +244,7 @@ private fun AddressDialog(onDismiss: () -> Unit, onDownload: (java.net.URL) -> U
                 supportingText = {
                     Text(
                         if (text.length > "https://".length && url == null) tr("The web address must start with https://.")
-                        else tr("The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format."),
+                        else explained,
                     )
                 },
             )

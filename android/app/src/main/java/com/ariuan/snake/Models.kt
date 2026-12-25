@@ -316,7 +316,9 @@ data class Policy(
     val mitm: List<String> = emptyList(),
     /** Its content rules, which that tab has too. */
     val content: List<ContentRule> = emptyList(),
-    /** Both came from elsewhere: not used until the person says so. */
+    /** The MITM rule lists it uses, by name: their rules count like the ones above. */
+    val mitmLists: List<String> = emptyList(),
+    /** All of them came from elsewhere: not used until the person says so. */
     val mitmHeld: Boolean = false,
     val rest: Map<String, String> = emptyMap(),
 ) {
@@ -401,14 +403,15 @@ data class Policy(
         // Also when they are empty: without the field the core keeps the rules.
         put("mitm", JSONArray(mitm))
         put("content", JSONArray().also { a -> content.forEach { a.put(it.toJson()) } })
-        if (mitmHeld && (mitm.isNotEmpty() || content.isNotEmpty())) put("mitm_held", true)
+        put("mitm_lists", JSONArray(mitmLists))
+        if (mitmHeld && (mitm.isNotEmpty() || content.isNotEmpty() || mitmLists.isNotEmpty())) put("mitm_held", true)
     }
 
     companion object {
         private val known = setOf(
             "id", "name", "enabled", "action", "via", "via_fallback", "at_routers", "other_routers", "tunnels", "router_policy",
             "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder", "drop_mode", "selection",
-            "expected_country", "all_traffic_rules", "from", "mitm", "content", "mitm_held",
+            "expected_country", "all_traffic_rules", "from", "mitm", "content", "mitm_lists", "mitm_held",
         )
 
         fun from(o: JSONObject) = Policy(
@@ -440,6 +443,7 @@ data class Policy(
             from = Origin.of(o),
             mitm = o.strings("mitm"),
             content = o.objects("content").map(ContentRule::from),
+            mitmLists = o.strings("mitm_lists"),
             mitmHeld = o.optBoolean("mitm_held"),
             rest = o.rest(known),
         )
@@ -730,6 +734,8 @@ data class Config(
     val policies: List<Policy> = emptyList(),
     /** Named sets of site rules that several policies can use. */
     val ruleLists: List<RuleList> = emptyList(),
+    /** The same for the MITM tab. Always sent, also empty: the core keeps them when an app leaves them out. */
+    val mitmLists: List<MitmList> = emptyList(),
     /** Always sent, also empty: the core keeps them when an app leaves them out. */
     val extensions: List<ExtensionCode> = emptyList(),
     /** The saved routers. */
@@ -771,6 +777,7 @@ data class Config(
         put("tunnels", JSONArray().also { a -> tunnels.forEach { a.put(it.toJson()) } })
         put("policies", JSONArray().also { a -> policies.forEach { a.put(it.toJson()) } })
         put("rule_lists", JSONArray().also { a -> ruleLists.forEach { a.put(it.toJson()) } })
+        put("mitm_lists", JSONArray().also { a -> mitmLists.forEach { a.put(it.toJson()) } })
         put("extensions", JSONArray().also { a -> extensions.forEach { a.put(it.toJson()) } })
         if (routers.isNotEmpty()) put("routers", JSONArray().also { a -> routers.forEach { a.put(it.toJson()) } })
         if (routerPort != 0) put("router_port", routerPort)
@@ -916,7 +923,7 @@ data class Config(
 
     companion object {
         private val known = setOf(
-            "version", "mode", "tunnels", "policies", "rule_lists", "extensions", "routers", "router_port", "router", "block_dot", "block_doh",
+            "version", "mode", "tunnels", "policies", "rule_lists", "mitm_lists", "extensions", "routers", "router_port", "router", "block_dot", "block_doh",
             "doh_canary", "sniff_sni", "mitm", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
             "revision",
         )
@@ -936,6 +943,7 @@ data class Config(
                 tunnels = o.objects("tunnels").map(Tunnel::from),
                 policies = o.objects("policies").map { Policy.from(it) },
                 ruleLists = o.objects("rule_lists").map { RuleList.from(it) },
+                mitmLists = o.objects("mitm_lists").map(MitmList::from),
                 extensions = o.objects("extensions").map(ExtensionCode::from),
                 routers = routers,
                 routerPort = o.optInt("router_port").takeIf { it != 0 } ?: (old?.port ?: 0),

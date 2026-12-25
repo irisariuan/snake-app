@@ -141,7 +141,7 @@ class ComputersModel(
         }
         val over = when {
             editing is Editing.OfProfile -> Editing.OfProfiles
-            editing is Editing.OfList -> Editing.OfLists
+            editing is Editing.OfList || editing is Editing.OfMitmList -> Editing.OfLists
             editing is Editing.OfFolder && editing.fromSettings -> Editing.OfSettings
             else -> null
         }
