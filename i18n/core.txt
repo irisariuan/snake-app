@@ -710,6 +710,19 @@ HTTPS interception can only be changed on the computer itself
 HTTPS interception: more than {0} sites
 HTTPS interception: more than {0} content rules
 the policy "{0}" would have more than {1} content rules: delete some first
+# config/mitmlist.go
+a list of MITM rules has no name
+MITM rule list "{0}" exists twice
+MITM rule list "{0}": {1}
+policy "{0}": unknown MITM rule list "{1}"
+policy "{0}": its MITM rules are too many together with the list "{1}": {2}
+more than {0} sites
+more than {0} lines
+a list cannot use your extensions: write the line in the policy itself
+the patterns in this list are too much work: use fewer or shorter ones (*, regular expressions)
+there is no MITM rule in it
+this does not look like a list of MITM rules: most of its lines are none
+line {0} leaves a site alone and cannot be read, so the list is not used: {1}
 HTTPS interception: "{0}" is not the name of a site
 "{0}" is not the name of a site
 "{0}": the path is too long or has spaces in it

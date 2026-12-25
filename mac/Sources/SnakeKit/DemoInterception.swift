@@ -19,6 +19,13 @@ extension DemoHelper {
         return [ads, track]
     }
 
+    static var sampleMITMLists: [MITMList] {
+        var ads = MITMList(name: "No Ads in Pages", lines: ["# Made by example.org", "drop:news.example/ads", "remove:video.example;text:promoted", "!bank.example.com"])
+        ads.source = "https://lists.example.org/pages.txt"
+        ads.waiting = MITMUpdate(lines: ["# Made by example.org", "drop:news.example/ads", "drop:shop.example/track", "!bank.example.com"], mark: "sample")
+        return [ads, MITMList(name: "Test Servers", lines: ["test.example", "header:test.example;set:\"X-Test: 1\""])]
+    }
+
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
         if method == "POST", path == "/v1/mitm/ca" { sampleAuthority += 1 }
         let info = """
@@ -49,6 +56,9 @@ extension DemoHelper {
             cfg.intercepts.moved()
             revision += 1
             return try JSONEncoder().encode(said)
+        case ("POST", "/v1/mitm/lists/read"):
+            let text = body.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }?["text"] ?? ""
+            return try JSONEncoder().encode(MITMListImport(list: MITMList(name: "", lines: Lines.split(text)), mark: "\(text.hashValue)"))
         case ("POST", "/v1/mitm/fake"):
             // Only the site, status and body.
             var said = FakeLine()

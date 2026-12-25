@@ -32,13 +32,13 @@
 "A helper update is ready" = "輔助程式有可用更新";
 "A lookup follows the policy of the app that asked and the name it asked for%@. Lookups no policy takes, and those the system makes for itself, go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "DNS 查詢遵循發起查詢的 App 和所查名稱對應的策略%1$@。除由已儲存的路由器承載流量的情況外，沒有策略接管的查詢以及系統自身的查詢會走你在這裡選擇的路徑。如果該通道無法回應，查詢會直接發出。";
 "A lookup follows the policy of the app that asked and the name it asked for%lld. Lookups no policy takes, and those the system makes for itself, go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "DNS 查詢遵循發起查詢的 App 和所查名稱對應的策略%1$lld。除由已儲存的路由器承載流量的情況外，沒有策略接管的查詢以及系統自身的查詢會走你在這裡選擇的路徑。如果該通道無法回應，查詢會直接發出。";
+"A new version waits for your yes on the Rule Lists page." = "有新版本，需要你在「規則列表」頁面中同意。";
 "A policy sends chosen apps, sites or addresses through a tunnel, directly, or blocks them. Everything else goes out directly." = "策略會讓所選的 App、網站或位址透過通道或直接發出，或將其阻擋。其餘流量全部直接連線。";
 "A policy's own setting wins over its folder's, and a folder's over the Default page." = "策略自己的設定優先於所在資料夾，資料夾的設定優先於「預設」頁面。";
 "A router is in one group, for sorting the list. Groups do not change where traffic goes." = "一台路由器屬於一個群組，用於整理列表。群組不會改變流量的去向。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "一台路由器只能關聯一個方案。在這裡關聯會解除它與其他方案的關聯。";
 "A router not saved on %@" = "未在%1$@上儲存的路由器";
 "A router not saved on %lld" = "未在%1$lld上儲存的路由器";
-"A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "規則列表是一組網站和位址，可供多個策略共用，例如網路上的阻擋列表。";
 "A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device." = "有已開啟的策略使用通道時，通道就會連線。按兩下通道可以重新命名、編輯設定檔、設定使用者名稱和密碼，或檢視 snakey 裝置的指紋。";
 "A tunnel not on %@" = "%1$@上沒有的通道";
 "A tunnel not on %lld" = "%1$lld上沒有的通道";
@@ -61,6 +61,7 @@
 "Add a Device by Code" = "用代碼新增裝置";
 "Add a Device…" = "新增裝置…";
 "Add a List from the Web" = "從網路新增列表";
+"Add a MITM Rule List from the Web…" = "從網路新增 MITM 規則列表…";
 "Add from the Web…" = "從網路新增…";
 "Address" = "位址";
 "Address for Devices" = "供裝置使用的位址";
@@ -323,6 +324,7 @@
 "Keep %lld Awake" = "保持%1$lld喚醒";
 "Keep Both" = "兩個都保留";
 "Keep Its Policies as My Own" = "保留其策略作為我自己的";
+"Keep Mine" = "保留我的版本";
 "Keep Only on This Device" = "僅保留在此裝置上";
 "Keep in iCloud" = "保留在 iCloud";
 "Keep of Each Body" = "每個本文保留";
@@ -358,6 +360,7 @@
 "Look at the Code…" = "查看程式碼…";
 "Look for a Newer Snake Every Day" = "每天檢查是否有新版 Snake";
 "MITM" = "MITM";
+"MITM Rule Lists" = "MITM 規則列表";
 "Made Your Own" = "已變為你自己的";
 "Make It Your Own…" = "變為我自己的…";
 "Make a New Certificate" = "產生新憑證";
@@ -392,15 +395,14 @@
 "New Certificate…" = "新憑證…";
 "New Extension…" = "新增擴充功能…";
 "New Folder" = "新建資料夾";
-"New List" = "新建列表";
 "New List…" = "新建列表…";
+"New MITM Rule List…" = "新建 MITM 規則列表…";
 "New Profile" = "新建方案";
 "New connections from %@ appear here." = "來自%1$@的新連線會顯示在這裡。";
 "New connections from %lld appear here." = "來自%1$lld的新連線會顯示在這裡。";
 "Newest first. Choose a message to see all of it." = "最新的在最前面。選擇一則訊息可查看其全部內容。";
 "No Connections Yet" = "暫無連線";
 "No Policies" = "沒有策略";
-"No Rule Lists" = "沒有規則列表";
 "No Tunnels" = "沒有通道";
 "No computer yet." = "還沒有電腦。";
 "No connections yet. Open a site, then come back." = "尚無連線。請打開一個網站，然後返回。";
@@ -411,6 +413,7 @@
 "No profiles yet: every policy runs. Add a profile to run only some policies, for example one set at home and another away." = "還沒有方案：所有策略都會執行。新增方案可以只執行部分策略，例如在家一套、外出另一套。";
 "No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "沒有保留的請求。請在「活動」頁面開啟即時流量並打開一個被攔截的網站，然後返回。";
 "No router saved yet. On the network of a Snake router, compare its fingerprint and choose Save This Router." = "還沒有儲存路由器。在 Snake 路由器的網路中，核對其指紋，然後選擇「儲存此路由器」。";
+"No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "還沒有規則列表。規則列表是一組網站和位址，可供多個策略共用，例如網路上的阻擋列表。";
 "No saved router matches “%@”." = "沒有與「%1$@」符合的已儲存路由器。";
 "No saved router matches “%lld”." = "沒有與「%1$lld」符合的已儲存路由器。";
 "No saved routers. Save one on the Routers page to switch profiles by network." = "沒有已儲存的路由器。在「路由器」頁面儲存一台路由器，即可按網路切換方案。";
@@ -450,6 +453,7 @@
 "One per line, as Name: value. Snake adds the site and the length of the body." = "每行一個，格式為 Name: value。Snake 會加上網站和本文長度。";
 "One per line, as in X-Test: 1." = "每行一個，例如 X-Test: 1。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
+"One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "每行一條規則，與策略的 MITM 分頁中相同。!name 表示在使用此列表的每個策略中都不處理該網站。來自網路的列表請在儲存前先看一遍：其中的規則決定 Snake 能讀取和更改哪些網站的加密流量。";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "僅限你在這裡配對的裝置，且僅限同一網路。它們幾乎可以做你在這裡能做的一切：檢視你的活動和通道金鑰，並更改所有設定。它們不能停止輔助程式，也不能選擇誰來管理這台 Mac。按住 Control 鍵點一下裝置即可移除。";
 "Only on This Device" = "僅在此裝置上";
 "Open All Listed Sites" = "開啟所有列出的網站";
@@ -556,6 +560,7 @@
 "Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "傳回策略在執行的方案中是否已開啟，且 Snake 已開啟並未暫停。開啟不代表已連線：它的通道可能已中斷。";
 "Returns whether a tunnel is connected now." = "傳回通道目前是否已連線。";
 "Reverse DNS Name" = "反向 DNS 名稱";
+"Review…" = "檢視…";
 "Room at the Meeting Point" = "會合點中的房間";
 "Route All Traffic" = "路由所有流量";
 "Router" = "路由器";
@@ -567,6 +572,7 @@
 "Rule Lists" = "規則列表";
 "Rules" = "規則";
 "Rules Not Applied" = "未應用的規則";
+"Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so." = "供多個策略共用的 MITM 分頁規則。請在該分頁中選用。有網址的列表會在本應用程式開啟期間大約每天檢查一次。在你同意之前，新版本不會被使用。";
 "Running" = "正在執行";
 "Running Apps" = "正在執行的 App";
 "Running Now" = "正在執行";
@@ -605,6 +611,8 @@
 "Set by Each Policy" = "由各策略決定";
 "Set…" = "設定…";
 "Show" = "顯示";
+"Show All (%@)" = "全部顯示（%1$@）";
+"Show All (%lld)" = "全部顯示（%1$lld）";
 "Show Contents" = "內容的顯示方式";
 "Show DNS Lookups" = "顯示 DNS 查詢";
 "Show Details" = "顯示詳細資訊";
@@ -614,6 +622,7 @@
 "Show QR Code" = "顯示 QR Code";
 "Show Snake in the Menu Bar" = "在選單欄中顯示 Snake";
 "Show the Connection" = "顯示連線";
+"Show the Rules" = "顯示規則";
 "Sign-In" = "登入";
 "Site" = "網站";
 "Sites" = "網站";
@@ -635,6 +644,7 @@
 "Snake is on." = "Snake 已開啟。";
 "Snake routes traffic with a small helper that runs in the background. %@" = "Snake 透過在後台執行的小型輔助程式來路由流量。%1$@";
 "Snake routes traffic with a small helper that runs in the background. %lld" = "Snake 透過在後台執行的小型輔助程式來路由流量。%1$lld";
+"Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "在你做出選擇之前，Snake 會繼續使用現有版本。這些規則決定 Snake 能讀取和更改哪些網站的加密流量。";
 "Snake: %@" = "Snake：%1$@";
 "Snake: %lld" = "Snake：%1$lld";
 "Snakey Invite" = "Snakey 邀請";
@@ -673,6 +683,7 @@
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "執行策略的 Snake 版本較舊：開啟此項後，私人網路仍在通道之外，已儲存的規則也仍然生效。更新它即可改變這一點。";
 "The Top One" = "最上面的通道";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
+"The address of a text with one MITM rule per line. You see the rules before they are saved." = "一份文字檔的網址，每行一條 MITM 規則。儲存之前你會先看到這些規則。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "裝置在此網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";
 "The answer has more than this." = "回應中還有更多內容。";
 "The app gets what is written here, not what the site sent." = "App 收到的是此處所寫的內容，而不是網站傳送的內容。";
@@ -703,6 +714,7 @@
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "裝置用來連線%1$lld的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，或在外面只透過 Krait 連線，請留空：你配對的裝置會使用%2$@在該網路中的位址。";
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "裝置用來連線%1$lld的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，或在外面只透過 Krait 連線，請留空：你配對的裝置會使用%2$lld在該網路中的位址。";
 "The one there is stops working at once. macOS has to trust the new one before sites open again." = "現有憑證會立即失效。macOS 信任新憑證後，網站才能重新開啟。";
+"The order of the rules is different, or how often one is there: see the whole new version below." = "規則的順序不同，或某條規則出現的次數不同：請看下方完整的新版本。";
 "The policies keep the order of the Policies page: the first that matches a connection decides." = "策略保持「策略」頁面中的順序：第一個符合連線的策略說了算。";
 "The policies stay as they were last, and get no more changes from the router." = "策略保持最後的狀態，不再接收路由器的更改。";
 "The policy “%@” asks it. Its rule then gets no answer." = "策略「%1$@」會詢問它。刪除後，該策略的規則將得不到回答。";
@@ -719,6 +731,7 @@
 "The router's owner sees this name and allows the device on the router's Snake page, under Policies. The device must be on the router's network, or have a tunnel to the router." = "路由器的主人會看到這個名稱，並在路由器 Snake 頁面的「策略」中允許此裝置。此裝置必須在該路由器的網路中，或有通往該路由器的通道。";
 "The router's policies become a profile here. You choose when it runs." = "路由器的策略會成為這裡的一個方案。何時執行由你決定。";
 "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly." = "路由器的通道金鑰不會被拷貝，而是使用這裡的同名通道；如果沒有，流量會經由路由器或被阻擋，絕不會直接連線。";
+"The rule lists chosen below count too. Read them on the Rule Lists page." = "下方選擇的規則列表也會生效。請在「規則列表」頁面查看其內容。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的規則就像寫在此策略裡一樣生效。要更改列表本身，請前往「規則列表」。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "伺服器只接受其所有者允許的裝置，所以請把此裝置代碼交給所有者。如果伺服器使用 snakey 程式，所有者執行「snakey device add」，並在提示時貼上代碼。如果是 Snake 路由器或裝有 Snake 的電腦，所有者用代碼加入此裝置。在此之前，通道會自動不斷重試。";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "您的連線依序經過的伺服器。啟用快速直達後，Snake 會直接連線到能連上的最後一台，並略過它前面的伺服器。";
@@ -798,6 +811,7 @@
 "Upgrade Connections to ECH" = "將連線升級為 ECH";
 "Use First" = "優先使用";
 "Use My Tunnels Below" = "使用下面的「我的通道」";
+"Use New Version" = "使用新版本";
 "Use Now" = "立即使用";
 "Use These Rules Here" = "在此使用這些規則";
 "Use an invite line instead" = "改用邀請";
@@ -815,6 +829,7 @@
 "Via a Router Not Saved Here" = "經由未在此處儲存的路由器";
 "Waiting for a device…" = "正在等待裝置…";
 "Web Address" = "網址";
+"Web Address (Optional)" = "網址（選填）";
 "Went" = "去向";
 "What Happens" = "會發生什麼";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "輔助程式最近做了什麼，最新的在最前。日誌只保存在記憶體中。分享前請先看一遍：其中可能有你的通道、伺服器、策略和裝置的名稱以及位址。";
@@ -833,6 +848,7 @@
 "With My Router" = "與我的路由器協作";
 "With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it." = "寫了路徑，就只針對該路徑之下的網址。方法如 GET、POST。寫了文字，就只針對包含該文字的請求。";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
+"With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "填寫網址後，Snake 大約每天檢查一次有沒有新版本。在你同意之前，新版本不會被使用。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "顯示選單欄圖示時，關閉視窗會讓 Snake 從Dock消失並留在選單欄。不顯示時，關閉視窗會結束 Snake。結束 Snake 會停止路由，直到再次打開 Snake。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會被加入；輸錯會結束等待，並需要新的圖示。";
 "Works For" = "代表";
