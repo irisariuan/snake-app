@@ -161,7 +161,7 @@ struct PoliciesPage: View {
     }
 
     private func add() {
-        editing = Draft(policy: model.config.newPolicy(), isNew: true)
+        editing = Draft(policy: model.config.newPolicy(intercepts: model.computer == nil && model.status?.knows("mitm_auto") == true), isNew: true)
     }
 
     /// Closed folders, kept between launches (their names, one per line).

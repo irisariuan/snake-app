@@ -79,7 +79,7 @@ val Policy.takesNothing: Boolean get() = !allTraffic && rules.isEmpty()
 val Config.intercepts: Interception get() = mitm ?: Interception()
 
 /** The policies whose rules came from elsewhere and are not used until the person says yes in their MITM tab. */
-val Config.waitingForYes: List<String> get() = policies.filter { it.hasMitm && it.mitmHeld }.map { it.name }
+val Config.waitingForYes: List<String> get() = policies.filter { it.mitmHeld && (it.hasMitm || it.mitmAuto && redirects(it).isNotEmpty()) }.map { it.name }
 
 /**
  * The redirect: rules of a policy, those in its rule lists too. With a yes to
@@ -90,6 +90,39 @@ fun Config.redirects(p: Policy): List<String> =
         .filter { REDIRECT.containsMatchIn(it) }
 
 private val REDIRECT = Regex("""redirect\s*[:\[]""", RegexOption.IGNORE_CASE)
+
+/**
+ * A site of a policy's rules that needs interception, and whether it is
+ * intercepted (config.NeedSite): a redirect: rule shows another site under its
+ * name, for which that one has no certificate.
+ */
+data class NeededSite(val title: String, val state: String) {
+    val intercepted: Boolean get() = state == "listed" || state == "auto"
+
+    /** What a newer core says shows as it is. */
+    val detail: String
+        get() = when (state) {
+            "listed" -> tr("Intercepted: a rule of this tab names it")
+            "auto" -> tr("Intercepted by itself")
+            "needed" -> tr("Not intercepted: the browser will warn that the page is not secure")
+            "left_out" -> tr("Not intercepted: a rule of this tab leaves it out")
+            "address" -> tr("Not intercepted: this is an address, and Snake intercepts sites by name")
+            "held" -> tr("Not intercepted until you use the rules that came from elsewhere")
+            "off" -> tr("Not intercepted: HTTPS interception is off")
+            else -> state.controlsShown()
+        }
+
+    companion object {
+        /** Those that need something of the person first, each once. */
+        fun parse(text: String): List<NeededSite> {
+            val all = JSONArray(text)
+            return (0 until all.length()).map { all.getJSONObject(it) }
+                // Short: another device may have written them.
+                .map { NeededSite(it.optString("site").ifEmpty { it.optString("rule") }.take(200).controlsShown(), it.optString("state")) }
+                .distinct().sortedBy { it.intercepted }
+        }
+    }
+}
 
 /** With these; none are kept while they are empty. */
 fun Config.intercepting(m: Interception): Config = copy(mitm = m.takeUnless { it == Interception() })

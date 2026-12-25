@@ -39,7 +39,7 @@ private class DemoCore : CoreApi {
           {"id":"office","name":"Office","type":"wireguard","enabled":true,"conf":"[Interface]\nPrivateKey = (sample)\nAddress = 10.20.0.7/32\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 10.20.0.0/16\nEndpoint = vpn.example.com:51820\n"},
           {"id":"home-vps","name":"Home VPS","type":"snakey","enabled":true,"conf":"__SNAKEY__"}],
          "policies":[
-          {"id":1,"name":"Browsers","enabled":true,"tunnels":["tokyo","office"],"kill_switch":true,"apps":["id:com.android.chrome","id:org.mozilla.firefox"],"exclude_apps":["id:com.android.vending"],"domains":["example.jp"],"asns":[13335],"mitm":["example.com","!bank.example.com","news.example","drop:news.example/ads"],"mitm_lists":["No Ads in Pages"],"content":${DemoInterception.CONTENT},
+          {"id":1,"name":"Browsers","enabled":true,"tunnels":["tokyo","office"],"kill_switch":true,"apps":["id:com.android.chrome","id:org.mozilla.firefox"],"exclude_apps":["id:com.android.vending"],"domains":["example.jp","redirect:old.example.com;to:new.example.com"],"asns":[13335],"mitm":["example.com","!bank.example.com","news.example","drop:news.example/ads"],"mitm_lists":["No Ads in Pages"],"mitm_auto":true,"content":${DemoInterception.CONTENT},
            "at_routers":{"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=":{"action":"router_policy","router_policy":"Tokyo apps"}},"leak":{"block_quic":true,"ipv6":"block"}},
           {"id":2,"name":"Work","enabled":true,"folder":"Office","domains":["corp.example.com","*.internal.example.com"],"cidrs":["10.20.0.0/16"]},
           {"id":3,"name":"Work chat","enabled":true,"folder":"Chat","apps":["id:com.example.chat"],"action":"via","via":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","via_fallback":"block"},
@@ -98,6 +98,7 @@ private class DemoCore : CoreApi {
         path.startsWith("/v1/follow") -> follow.call(method, path.removePrefix("/v1/follow"), JSONObject(body ?: "{}"), followed(), ::changed, ::status)
         path.startsWith("/v1/computers") || path.startsWith("/v1/remote/") -> computers.call(method, path, JSONObject(body ?: "{}"))
         path.startsWith("/v1/extensions") -> extensions.call(method, path.removePrefix("/v1/extensions"), JSONObject(body ?: "{}"), Config.parse(config).extensions)
+        path == "/v1/mitm/needs" -> interception.needs(Policy.from(JSONObject(body ?: "{}").optJSONObject("policy") ?: JSONObject()), Config.parse(config))
         path.startsWith("/v1/mitm") -> interception.call(method, path.removePrefix("/v1/mitm"), JSONObject(body ?: "{}"), Config.parse(config).intercepts)
         method == "GET" && path == "/v1/config" -> ApiResult(200, config)
         method == "POST" && path == "/v1/pause" -> {
@@ -280,7 +281,7 @@ private class DemoCore : CoreApi {
             .also { o -> if (changes > 0) o.put("config_revision", "demo-$changes") }
             .put("follows", follow.status())
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
-            .put("features", JSONArray(listOf("country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "keep_bodies", "all_private", "path", "extensions", "policy_content", "mitm_lists", "mitm_try")))
+            .put("features", JSONArray(listOf("country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "keep_bodies", "all_private", "path", "extensions", "policy_content", "mitm_lists", "mitm_try", "mitm_auto")))
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
             .put("policies", demoWays(parsed, running?.first?.id, connected && on))
             .put(

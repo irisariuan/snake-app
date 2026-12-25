@@ -594,7 +594,7 @@ struct PolicyEditor: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.")
                 Text("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")
-                Text("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name, or the old site in the MITM tab with HTTPS interception on: then Snake gives its own.")
+                Text("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it.")
                 Text(tr("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone."))
             }
         }
@@ -805,7 +805,7 @@ struct PolicyEditor: View {
 
     private var mitmTab: some View {
         let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return PolicySitesTab(host: model, policy: $policy, sites: $sites, takesNothing: !named, elsewhere: model.computer != nil, redirects: { model.config.redirects(of: policy) }) {
+        return PolicySitesTab(host: model, policy: $policy, sites: $sites, takesNothing: !named, elsewhere: model.computer != nil, draft: { typed }) {
             RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com")
         } apps: { apps in
             Section {
@@ -828,6 +828,15 @@ struct PolicyEditor: View {
         } footer: {
             Text("These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says.")
         }
+    }
+
+    /// The policy with the rules as they are typed. While one of them has a
+    /// problem, with those that it had.
+    private var typed: Policy {
+        var p = policy
+        if p.from == nil || rules != PolicyRules.sitesText(of: policy) { _ = PolicyRules.apply(appLines + lines, to: &p) }
+        p.setSites(sites)
+        return p
     }
 
     /// - Parameter saving: the answer about tunnels added here: those to save

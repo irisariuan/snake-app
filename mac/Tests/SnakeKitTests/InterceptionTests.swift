@@ -76,6 +76,32 @@ import Testing
         #expect(!p.hasSites)
     }
 
+    @Test func openedByItself() throws {
+        var p = ClientConfig().newPolicy()
+        // Sent also when it is off: without the field the helper keeps it.
+        #expect(try !p.mitmAuto && String(decoding: JSONEncoder().encode(p), as: UTF8.self).contains(#""mitm_auto":false"#))
+        #expect(try !JSONDecoder().decode(Policy.self, from: Data(#"{"id":1,"name":"P","enabled":true}"#.utf8)).mitmAuto)
+        p = ClientConfig().newPolicy(intercepts: true)
+        #expect(try p.mitmAuto && p.hasMITM && !p.hasMITMRules && JSONDecoder().decode(Policy.self, from: JSONEncoder().encode(p)) == p)
+        // It waits with the rules, and is this device's own, also of a router's policy.
+        p.mitmHeld = true
+        p.setSites("")
+        var c = ClientConfig()
+        c.policies = [p]
+        #expect(p.mitmHeld == true && c.waitingForYes.isEmpty)
+        var was = p
+        (was.mitmAuto, was.mitmHeld) = (false, nil)
+        #expect(p.sameOnRouter(as: was))
+        c.policies = [was]
+        c.saveOwn(p, opened: was, profiles: [], were: [])
+        #expect(c.policies[0].mitmAuto && c.policies[0].mitmHeld == true)
+        #expect(c.routersPart(of: p.id).policies.first?.mitmAuto == false)
+
+        func s(_ site: String, _ state: String, rule: String = "r") -> NeededSite { NeededSite(rule: rule, site: site, state: state) }
+        let shown = NeededSite.shown([s("a", "auto"), s("b", "needed"), s("a", "auto", rule: "other"), s("", "later"), s("c", "listed")])
+        #expect(shown.map(\.title) == ["b", "r", "a", "c"] && shown[1].detail == "later")
+    }
+
     @Test func ruleCheck() {
         let r = RuleCheck.local("app:x\nreplace:a.example;text:old text;to:new\na b", mode: .intercept, cursor: 0)
         #expect(r.lines.map(\.kind) == ["site", "site", "site"] && r.errors == 1)

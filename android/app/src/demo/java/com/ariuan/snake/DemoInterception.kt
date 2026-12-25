@@ -20,6 +20,24 @@ class DemoInterception {
 
     private val ca get() = JSONObject().put("subject", "Snake CA 3F2A").put("fingerprint", (if (made % 2 == 0) "3F:2A" else "9C:41") + ":7B:10:55:E8:0D:C4").put("not_after", "2036-11-28T10:00:00Z")
 
+    /** Only for plain names. */
+    fun needs(p: Policy, c: Config): ApiResult = ApiResult(
+        200,
+        JSONArray(
+            c.redirects(p).map { rule ->
+                val site = rule.substringAfter(':').substringBefore(';')
+                val state = when {
+                    "!$site" in p.mitm -> "left_out"
+                    site !in p.mitm && !p.mitmAuto -> "needed"
+                    p.mitmHeld -> "held"
+                    !c.intercepts.on -> "off"
+                    else -> if (site in p.mitm) "listed" else "auto"
+                }
+                JSONObject().put("rule", rule).put("site", site).put("state", state)
+            },
+        ).toString(),
+    )
+
     fun call(method: String, path: String, body: JSONObject, settings: Interception): ApiResult {
         val what = path.substringBefore('?')
         val out = when {

@@ -65,7 +65,8 @@ public actor DemoHelper: HelperAPI {
         var work = Policy(id: 2, name: "Work Sites")
         work.tunnels = ["home"]
         work.killSwitch = false
-        work.domains = ["example.org", "*.example.net"]
+        work.domains = ["example.org", "*.example.net", "redirect:old.example.com;to:new.example.com"]
+        work.mitmAuto = true
         work.cidrs = ["10.20.0.0/16"]
         work.folder = "Work"
         var games = Policy(id: 3, name: "No Updates on Hotspot", enabled: false)
@@ -375,7 +376,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["country","selection","selection_speed","dns_protocol","own_dns","dns_lists","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","policy_mitm","mitm_ech","open_ech","fake","mitm_edit","mitm_where","mitm_rewrite","mitm_again","mitm_answers","keep_bodies","all_private","missing","follow_router","follow_own","extensions","extensions_cloud","policy_content","mitm_lists","mitm_try"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country","selection","selection_speed","dns_protocol","own_dns","dns_lists","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","policy_mitm","mitm_ech","open_ech","fake","mitm_edit","mitm_where","mitm_rewrite","mitm_again","mitm_answers","keep_bodies","all_private","missing","follow_router","follow_own","extensions","extensions_cloud","policy_content","mitm_lists","mitm_try","mitm_auto"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))

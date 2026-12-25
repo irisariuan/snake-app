@@ -35,27 +35,29 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     private let takesNothing: Bool
     /// This is about another computer, which takes this only from itself.
     private let elsewhere: Bool
-    /// The policy's redirect: rules (ClientConfig.redirects).
-    private let redirects: () -> [String]
-    /// They are looked for once, as rule lists can be long.
+    /// The policy as it would be saved now.
+    private let draft: () -> Policy
+    /// Its redirect: rules. They are looked for once, as rule lists can be long.
     @State private var led: [String] = []
     @State private var pictured: ContentRuleDraft?
     private let editor: () -> Editor
     private let apps: (Binding<String>) -> Apps
 
-    public init(host: any FollowHost, policy: Binding<Policy>, sites: Binding<String>, takesNothing: Bool, elsewhere: Bool, redirects: @escaping () -> [String],
+    public init(host: any FollowHost, policy: Binding<Policy>, sites: Binding<String>, takesNothing: Bool, elsewhere: Bool, draft: @escaping () -> Policy,
                 @ViewBuilder editor: @escaping () -> Editor, @ViewBuilder apps: @escaping (Binding<String>) -> Apps) {
         self.host = host
         _policy = policy
         self.takesNothing = takesNothing
         self.elsewhere = elsewhere
-        self.redirects = redirects
+        self.draft = draft
         self.editor = editor
         self.apps = apps
         _sites = sites
     }
 
     private var known: Bool { host.status?.knows("policy_mitm") ?? true }
+
+    private func look() { led = host.config.redirects(of: draft()) }
 
     @ViewBuilder private var leads: some View {
         if !led.isEmpty {
@@ -70,18 +72,18 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
         if policy.mitmHeld == true {
             Section {
                 Label(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."), systemImage: "hand.raised")
-                    .onAppear { led = redirects() } // the row below may not be on the screen yet
+                    .onAppear(perform: look) // the row below may not be on the screen yet
                 leads
                 if !policy.mitmLists.isEmpty { Text("The rule lists chosen below count too. Read them on the Rule Lists page.") }
                 Button("Use These Rules Here") { policy.mitmHeld = nil }
                     .disabled(elsewhere)
             }
         }
-        if policy.mitmHeld != true, !led.isEmpty { Section { leads } }
+        NeededSitesSection(host: host, policy: $policy, sites: sites, elsewhere: elsewhere, draft: draft) { leads }
         Section {
             editor().disabled(!known || elsewhere)
-                .onAppear { led = redirects() }
-                .onChange(of: policy.lists) { led = redirects() }
+                .onAppear(perform: look)
+                .onChange(of: policy.lists) { look() }
                 .task {
                     // SNAKE_TEST_RULE=1 opens the first content rule, for
                     // pictures: its own row may not be on the screen.
@@ -106,7 +108,7 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
                 }
                 Text(takesNothing
                     ? tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
-                    : tr("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself."))
+                    : tr("These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves."))
                 Text(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
                 Text(tr("A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open."))
                 if known, host.status?.knows("mitm_edit") ?? true {
@@ -127,9 +129,86 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
             .disabled(elsewhere)
         ContentRulesSection(policy: $policy, known: host.status?.knows("policy_content") ?? true, apps: apps)
             .disabled(elsewhere)
-        if !elsewhere, policy.hasMITM || !sites.isEmpty {
+        if !elsewhere, policy.hasMITMRules || !sites.isEmpty {
             TryRulesButton(host: host, text: sites, lists: policy.mitmLists, content: policy.content)
         }
+    }
+}
+
+/// The switch for what a policy opens by itself, and the sites that need it.
+/// `leads` stands in for the list where the helper cannot make it.
+private struct NeededSitesSection<Leads: View>: View {
+    let host: any FollowHost
+    @Binding var policy: Policy
+    let sites: String
+    let elsewhere: Bool
+    let draft: () -> Policy
+    @ViewBuilder let leads: () -> Leads
+    /// nil: the helper did not say yet.
+    @State private var needed: [NeededSite]?
+    @State private var failed = false
+
+    /// What the answer depends on, but for the policy's other tabs: they are
+    /// not on the screen with this one.
+    private struct Question: Equatable {
+        var sites: String
+        var lists: [String], mitmLists: [String]
+        var auto: Bool, held: Bool?, on: Bool
+        var revision: String?
+    }
+
+    private var question: Question {
+        Question(sites: sites, lists: policy.lists, mitmLists: policy.mitmLists, auto: policy.mitmAuto, held: policy.mitmHeld,
+                 on: host.config.intercepts.isOn, revision: host.config.revision)
+    }
+
+    var body: some View {
+        let known = host.status?.knows("mitm_auto") ?? true
+        Section {
+            Toggle("Intercept Sites That Need It", isOn: $policy.mitmAuto)
+                .disabled(!known || elsewhere)
+                .task(id: question) { await ask(known) }
+            if let needed {
+                ForEach(Array(needed.prefix(20).enumerated()), id: \.offset) { _, s in
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: s.title).monospaced().lineLimit(2)
+                            Text(verbatim: s.detail).font(.caption).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: s.isIntercepted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(s.isIntercepted ? .green : .orange)
+                            .accessibilityHidden(true)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                if needed.count > 20 { Text(tr("and \(needed.count - 20) more")) }
+            } else if !known || failed, policy.mitmHeld != true { // else they stand above
+                leads()
+            }
+        } header: {
+            Text("Sites That Need Interception")
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                if !known { Text(verbatim: tr("The Snake that runs the policies is older and would not keep this. Update it first.")) }
+                Text(tr("A redirect: rule shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate."))
+                Text(tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the rules below still leaves a site alone."))
+                if needed?.isEmpty == true { Text(tr("No site of this policy needs it now.")) }
+            }
+        }
+    }
+
+    private func ask(_ known: Bool) async {
+        guard known else { return }
+        // Typing: a moment after the last key.
+        if needed != nil {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+        }
+        // While a line is not finished the last answer stays.
+        let new = try? await host.helper.neededSites(draft())
+        guard !Task.isCancelled else { return }
+        if let new { needed = NeededSite.shown(new) } else { failed = true }
     }
 }
 

@@ -78,6 +78,26 @@ class InterceptionTest {
     }
 
     @Test
+    fun openedByItself() {
+        // Sent also when it is off: without the field the core keeps it.
+        assertTrue(!Config().newPolicy().toJson().getBoolean("mitm_auto"))
+        val p = Config().newPolicy(intercepts = true).copy(mitmHeld = true)
+        assertEquals(p, Policy.from(p.toJson()))
+        assertEquals(p, p.usingMitm("gone", false))
+        // They wait only where a rule leads a site.
+        val led = p.copy(name = "Led", domains = listOf("redirect:a.example;to:b.example"))
+        assertEquals(listOf("Led"), Config(policies = listOf(p, led)).waitingForYes)
+        // It is this device's, also of a router's policy.
+        val was = p.copy(mitmAuto = false, mitmHeld = false)
+        assertTrue(p.sameOnRouter(was))
+        assertEquals(p, Config(policies = listOf(was)).savingOwn(p, was, emptySet(), emptySet()).policies[0])
+        val sites = NeededSite.parse("""[{"rule":"r","site":"a","state":"auto"},{"rule":"r","site":"b","state":"needed"},{"rule":"x","site":"a","state":"auto"},{"rule":"r","site":"","state":"later"}]""")
+        assertEquals(listOf("b", "r", "a"), sites.map { it.title })
+        assertEquals("later", sites[1].detail)
+        assertEquals(emptyList<NeededSite>(), NeededSite.parse("[]"))
+    }
+
+    @Test
     fun ruleTakesItsPlace() {
         val a = ContentRule(pattern = "a")
         val b = ContentRule(pattern = "b")

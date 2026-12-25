@@ -17,16 +17,27 @@ internal sealed class SitesTab
     /// The text of a box that was never on the screen is not read back.
     private bool seen;
     private bool held;
+    private bool auto;
+    private readonly AppModel model;
+    private readonly Func<Policy> typed;
+    private readonly bool knowsAuto;
+    private readonly StackPanel needed = Ui.Stack(8);
+    private readonly StackPanel leads = Ui.Stack(8);
+    /// Counts the questions about the sites that need interception.
+    private int asked;
     private readonly List<string> lists;
 
     public StackPanel View { get; }
 
-    /// takesNothing: the policy's other tabs name no traffic.
-    public SitesTab(AppModel model, Policy p, Func<bool> takesNothing)
+    /// takesNothing: the policy's other tabs name no traffic. typed: the
+    /// policy with the rules as they are in those now.
+    public SitesTab(AppModel model, Policy p, Func<bool> takesNothing, Func<Policy> typed)
     {
-        this.takesNothing = takesNothing;
+        (this.model, this.takesNothing, this.typed) = (model, takesNothing, typed);
         opened = p.Copy();
         held = p.MitmHeld == true;
+        auto = p.MitmAuto;
+        knowsAuto = model.Status?.Knows("mitm_auto") ?? true;
         var known = model.Status?.Knows("policy_mitm") ?? true;
         // Another computer takes this only from itself.
         var here = model.Computer is null;
@@ -40,6 +51,7 @@ internal sealed class SitesTab
             {
                 held = false;
                 waits.Visibility = Visibility.Collapsed;
+                Ask();
             });
             use.IsEnabled = here;
             if (lists.Count > 0) waits.Children.Add(Ui.Note(Tr.T("The rule lists chosen below count too. Read them on the Rule Lists page.")));
@@ -48,11 +60,25 @@ internal sealed class SitesTab
         }
         if (model.Config.Redirects(p) is { Count: > 0 } led)
         {
-            View.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", Tr.T("This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.")));
+            leads.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", Tr.T("This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.")));
             // Short: another device may have written them.
-            View.Children.Add(Ui.Note(string.Join("\n", led.Take(20).Select(l => (l.Length > 200 ? l[..200] : l).ControlsShown()))));
-            if (led.Count > 20) View.Children.Add(Ui.Note(Tr.F($"and {led.Count - 20} more")));
+            leads.Children.Add(Ui.Note(string.Join("\n", led.Take(20).Select(l => (l.Length > 200 ? l[..200] : l).ControlsShown()))));
+            if (led.Count > 20) leads.Children.Add(Ui.Note(Tr.F($"and {led.Count - 20} more")));
         }
+        // With the rules that wait they are always told; else only where the
+        // helper cannot say which sites need interception.
+        if (!held && knowsAuto) leads.Visibility = Visibility.Collapsed;
+        View.Children.Add(leads);
+        View.Children.Add(Ui.Heading(Tr.T("Sites that need interception")));
+        var itself = new CheckBox { Content = Tr.T("Intercept sites that need it"), IsChecked = auto, IsEnabled = knowsAuto && here };
+        itself.Checked += (_, _) => { auto = true; Ask(); };
+        itself.Unchecked += (_, _) => { auto = false; Ask(); };
+        View.Children.Add(itself);
+        if (!knowsAuto) View.Children.Add(Editors.Older(false));
+        View.Children.Add(Ui.Note(Tr.T("A redirect: rule shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate.")));
+        View.Children.Add(Ui.Note(Tr.T("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the rules below still leaves a site alone.")));
+        View.Children.Add(needed);
+        if (sites is not null) sites.Checked += () => { if (seen) Ask(); };
         if (!known) View.Children.Add(Editors.Older(false));
         else if (!here) View.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {model.Computer!.Name} itself.")));
         else if (model.Config.Mitm?.On != true) View.Children.Add(Ui.Note(Tr.T("HTTPS interception is off, so these rules are not used yet. Switch it on in Default.")));
@@ -88,8 +114,8 @@ internal sealed class SitesTab
             var box = new CheckBox { IsChecked = lists.Contains(name), IsEnabled = known && here, Content = Ui.Label(MitmLists.Shown(name),
                 list is null ? Tr.T("No longer saved") : list.Waiting is not null ? Tr.T("A new version waits for your yes on the Rule Lists page.") : list.Count == 1 ? Tr.T("1 rule") : Tr.F($"{list.Count} rules")) };
             AutomationProperties.SetName(box, MitmLists.Shown(name));
-            box.Checked += (_, _) => { if (!lists.Contains(name)) lists.Add(name); };
-            box.Unchecked += (_, _) => lists.Remove(name);
+            box.Checked += (_, _) => { if (!lists.Contains(name)) lists.Add(name); Ask(); };
+            box.Unchecked += (_, _) => { lists.Remove(name); Ask(); };
             View.Children.Add(box);
         }
         View.Children.Add(!known ? Editors.Older(false)
@@ -104,9 +130,36 @@ internal sealed class SitesTab
     {
         seen = true;
         fakes?.List();
+        Ask();
         about.Text = takesNothing()
             ? Tr.T("This policy names no traffic, so these rules count for the connections that no other policy takes.")
-            : Tr.T("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself.");
+            : Tr.T("These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves.");
+    }
+
+    /// Shows the sites that need interception, as the policy would be saved now.
+    private async void Ask()
+    {
+        if (!knowsAuto) return;
+        var mine = ++asked;
+        List<NeededSite> all;
+        try
+        {
+            var p = typed();
+            Apply(p);
+            all = NeededSite.Shown(await model.Helper.NeededSitesAsync(p));
+        }
+        catch (Exception)
+        {
+            // While a line is not finished the last answer stays.
+            if (needed.Children.Count == 0) leads.Visibility = Visibility.Visible;
+            return;
+        }
+        if (mine != asked) return;
+        if (!held) leads.Visibility = Visibility.Collapsed;
+        needed.Children.Clear();
+        foreach (var s in all.Take(20)) needed.Children.Add(Ui.Label(s.Title, s.Intercepted ? s.Detail : null, more: s.Intercepted ? null : s.Detail, bad: true));
+        if (all.Count > 20) needed.Children.Add(Ui.Note(Tr.F($"and {all.Count - 20} more")));
+        if (all.Count == 0) needed.Children.Add(Ui.Note(Tr.T("No site of this policy needs it now.")));
     }
 
     public async Task<string?> Problem() =>
@@ -117,7 +170,7 @@ internal sealed class SitesTab
     /// Puts what the tab says into the policy.
     public void Apply(Policy p)
     {
-        (p.Mitm, p.Content, p.MitmLists, p.MitmHeld) = ([.. opened.Mitm], Json.Read<List<ContentRule>>(Json.Write(content.Rules)), [.. lists], held ? true : null);
+        (p.Mitm, p.Content, p.MitmLists, p.MitmAuto, p.MitmHeld) = ([.. opened.Mitm], Json.Read<List<ContentRule>>(Json.Write(content.Rules)), [.. lists], auto, held ? true : null);
         if (sites is not null && seen) p.SetSites(sites.Text());
         if (!p.HasMitm()) p.MitmHeld = null;
     }

@@ -130,17 +130,17 @@ public static class PolicySites
         if (!p.HasMitm()) p.MitmHeld = null;
     }
 
-    public static bool SameSites(this Policy a, Policy b) => a.Mitm.SequenceEqual(b.Mitm) && Json.Write(a.Content) == Json.Write(b.Content) && a.MitmLists.SequenceEqual(b.MitmLists) && a.MitmHeld == true == (b.MitmHeld == true);
+    public static bool SameSites(this Policy a, Policy b) => a.Mitm.SequenceEqual(b.Mitm) && Json.Write(a.Content) == Json.Write(b.Content) && a.MitmLists.SequenceEqual(b.MitmLists) && a.MitmAuto == b.MitmAuto && a.MitmHeld == true == (b.MitmHeld == true);
 
     /// Something of its MITM tab is set.
-    public static bool HasMitm(this Policy p) => p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0;
+    public static bool HasMitm(this Policy p) => p.MitmAuto || p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0;
 
     public static bool HasSites(this Policy p) => p.Mitm.Exists(l => !l.StartsWith('#'));
 
     /// The policies whose rules came from elsewhere and are not used until
     /// the person says yes in their MITM tab.
     public static List<string> WaitingForYes(this ClientConfig c) =>
-        [.. c.Policies.Where(p => (p.HasSites() || p.Content.Count + p.MitmLists.Count > 0) && p.MitmHeld == true).Select(p => p.Name)];
+        [.. c.Policies.Where(p => p.MitmHeld == true && (p.HasSites() || p.Content.Count + p.MitmLists.Count > 0 || p.MitmAuto && c.Redirects(p).Count > 0)).Select(p => p.Name)];
 
     /// The redirect: rules of a policy, those in its rule lists too. With a yes to its MITM rules
     /// Snake shows where these lead under the old name.
@@ -151,6 +151,46 @@ public static class PolicySites
     /// It names no traffic: its MITM rules count for the connections that no policy takes.
     public static bool TakesNothing(this Policy p) =>
         p.AllTraffic != true && p.Apps.Count + p.ExcludeApps.Count + p.Domains.Count + p.Asns.Count + p.Cidrs.Count + p.Lists.Count == 0;
+}
+
+/// A site of a policy's rules that needs interception, and whether it is
+/// intercepted (config.NeedSite): a redirect: rule shows another site under
+/// its name, for which that one has no certificate.
+public sealed class NeededSite
+{
+    [JsonPropertyName("rule")] public string Rule { get; set; } = "";
+    [JsonPropertyName("site")] public string Site { get; set; } = "";
+    [JsonPropertyName("state")] public string State { get; set; } = "";
+
+    [JsonIgnore] public bool Intercepted => State is "listed" or "auto";
+
+    /// Another device may have written it.
+    [JsonIgnore]
+    public string Title
+    {
+        get
+        {
+            var s = Site.Length > 0 ? Site : Rule;
+            return (s.Length > 200 ? s[..200] : s).ControlsShown();
+        }
+    }
+
+    /// What a newer helper says shows as it is.
+    [JsonIgnore]
+    public string Detail => State switch
+    {
+        "listed" => Tr.T("Intercepted: a rule of this tab names it"),
+        "auto" => Tr.T("Intercepted by itself"),
+        "needed" => Tr.T("Not intercepted: the browser will warn that the page is not secure"),
+        "left_out" => Tr.T("Not intercepted: a rule of this tab leaves it out"),
+        "address" => Tr.T("Not intercepted: this is an address, and Snake intercepts sites by name"),
+        "held" => Tr.T("Not intercepted until you use the rules that came from elsewhere"),
+        "off" => Tr.T("Not intercepted: HTTPS interception is off"),
+        _ => State.ControlsShown(),
+    };
+
+    /// Those that need something of the person first, each once.
+    public static List<NeededSite> Shown(IEnumerable<NeededSite> all) => [.. all.DistinctBy(s => (s.Title, s.State)).OrderBy(s => s.Intercepted)];
 }
 
 /// What the helper says about interception (GET /v1/mitm).
@@ -615,6 +655,8 @@ public partial interface IHelperApi
     /// A HAR file of this request (null: of all).
     Task<string> HarAsync(long? id, bool logins, CancellationToken ct = default);
     Task<InterceptionStatus> InterceptionAsync(CancellationToken ct = default);
+    /// The sites of a policy, maybe one that is not saved, that need interception.
+    Task<List<NeededSite>> NeededSitesAsync(Policy policy, CancellationToken ct = default);
     /// The parts of a fake: line (Fake is null: it cannot be read).
     Task<FakeLine> ReadFakeAsync(string line, CancellationToken ct = default);
     /// The line of a fake response, or in Error what is wrong with it.
@@ -646,6 +688,8 @@ public sealed partial class HelperClient
         Known(Call<T>(method, "/v1/mitm" + path, body, 15, ct), Tr.T("the running helper is older and cannot intercept HTTPS; update Snake there"));
 
     public Task<InterceptionStatus> InterceptionAsync(CancellationToken ct = default) => Mitm<InterceptionStatus>(HttpMethod.Get, "", null, ct);
+
+    public Task<List<NeededSite>> NeededSitesAsync(Policy policy, CancellationToken ct = default) => Mitm<List<NeededSite>>(HttpMethod.Post, "/needs", Json.Write(new { policy }), ct);
 
     public Task<FakeLine> ReadFakeAsync(string line, CancellationToken ct = default) => Mitm<FakeLine>(HttpMethod.Post, "/fake", Json.Write(new { line }), ct);
 

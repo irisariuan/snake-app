@@ -294,7 +294,7 @@ fun Config.stopFollowing(router: String, remove: Boolean): Config {
 }
 
 /** With what of a policy is the person's: the switch, the folder and the MITM tab. */
-fun Policy.keepingOwn(of: Policy): Policy = copy(enabled = of.enabled, folder = of.folder, mitm = of.mitm, content = of.content, mitmLists = of.mitmLists, mitmHeld = of.mitmHeld)
+fun Policy.keepingOwn(of: Policy): Policy = copy(enabled = of.enabled, folder = of.folder, mitm = of.mitm, content = of.content, mitmLists = of.mitmLists, mitmAuto = of.mitmAuto, mitmHeld = of.mitmHeld)
 
 /** What an editor changes on the router is the same: all but what is the person's. */
 fun Policy.sameOnRouter(other: Policy): Boolean = keepingOwn(other) == other
@@ -308,7 +308,7 @@ fun Policy.sameOnRouter(other: Policy): Boolean = keepingOwn(other) == other
 fun Config.savingOwn(p: Policy, opened: Policy, profiles: Set<Int>, were: Set<Int>): Config {
     val c = copy(
         policies = policies.map {
-            val sites = if (p.mitm != opened.mitm || p.content != opened.content || p.mitmLists != opened.mitmLists || p.mitmHeld != opened.mitmHeld) p else it
+            val sites = if (p.mitm != opened.mitm || p.content != opened.content || p.mitmLists != opened.mitmLists || p.mitmAuto != opened.mitmAuto || p.mitmHeld != opened.mitmHeld) p else it
             if (it.id != p.id) it
             else it.copy(
                 enabled = if (p.enabled != opened.enabled) p.enabled else it.enabled,
@@ -316,6 +316,7 @@ fun Config.savingOwn(p: Policy, opened: Policy, profiles: Set<Int>, were: Set<In
                 mitm = sites.mitm,
                 content = sites.content,
                 mitmLists = sites.mitmLists,
+                mitmAuto = sites.mitmAuto,
                 mitmHeld = sites.mitmHeld,
             )
         },
