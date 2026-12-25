@@ -151,6 +151,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.screen == "extension" || open.screen == "extension-try" -> config.extensions.firstOrNull()?.let { Editing.OfExtension(it.name) }
             open.screen == "lists" -> Editing.OfLists
             open.screen == "list" -> config.ruleLists.firstOrNull()?.let { Editing.OfList(it.name) }
+            open.screen == "mitm-update" -> config.updatesWaiting.firstOrNull()?.let { Editing.OfMitmUpdate(it) }
             open.screen == "profile" -> config.profiles.firstOrNull()?.let { Editing.OfProfile(it.id) }
             open.tunnel.isNotEmpty() -> Editing.OfTunnel(open.tunnel)
             else -> null
@@ -227,7 +228,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 edit(
                     when {
                         e is Editing.OfProfile -> Editing.OfProfiles
-                        e is Editing.OfList -> Editing.OfLists
+                        e is Editing.OfList || e is Editing.OfMitmList || e is Editing.OfMitmUpdate -> Editing.OfLists
                         e is Editing.OfExtension || e is Editing.OfExtensionYes -> Editing.OfExtensions
                         e is Editing.OfFolder && e.fromSettings -> Editing.OfSettings
                         else -> null
@@ -421,6 +422,8 @@ private val EditingSaver = listSaver<Editing?, String>(
             is Editing.OfExtensionYes -> listOf("extension-allow", e.name)
             Editing.OfDiagnostics -> listOf("diagnostics")
             is Editing.OfList -> listOfNotNull("list", e.name)
+            is Editing.OfMitmList -> listOfNotNull("mitm-list", e.name)
+            is Editing.OfMitmUpdate -> listOf("mitm-update", e.name)
             Editing.OfComputers -> listOf("computers")
             is Editing.OfProfile -> listOfNotNull("profile", e.id?.toString())
         }
@@ -440,6 +443,8 @@ private val EditingSaver = listSaver<Editing?, String>(
             "extension-allow" -> l.getOrNull(1)?.let { Editing.OfExtensionYes(it) }
             "diagnostics" -> Editing.OfDiagnostics
             "list" -> Editing.OfList(l.getOrNull(1))
+            "mitm-list" -> Editing.OfMitmList(l.getOrNull(1))
+            "mitm-update" -> l.getOrNull(1)?.let { Editing.OfMitmUpdate(it) }
             "computers" -> Editing.OfComputers
             "profile" -> Editing.OfProfile(l.getOrNull(1)?.toIntOrNull())
             else -> null

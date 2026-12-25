@@ -236,6 +236,8 @@ internal fun InterceptionNotices(model: AppModel, config: Config) {
     val m = config.intercepts
     val waiting = config.waitingForYes
     if (waiting.isNotEmpty()) WarningLine(tr("Interception rules wait for your yes in the MITM tab of these policies: {0}.", waiting.joinToString()))
+    val updates = config.updatesWaiting
+    if (updates.isNotEmpty()) WarningLine(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {0}.", updates.joinToString { shownListName(it) }))
     if (m.earlier.isNotEmpty()) {
         Group { GroupItem(index = 0, count = 1, title = tr("Earlier rules for all policies"), supporting = m.earlier.joinToString("\n")) }
         Note(tr("From before each policy had its own rules. They still count for every connection. Moving them opens no other site and does not change where anything goes."))
