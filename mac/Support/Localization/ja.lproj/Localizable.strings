@@ -205,6 +205,7 @@
 "Delete" = "削除";
 "Delete Folder" = "フォルダを削除";
 "Delete Profile…" = "プロファイルを削除…";
+"Delete everything in this storage?" = "このストレージの内容をすべて削除しますか？";
 "Delete the extension “%@”?" = "拡張機能「%1$@」を削除しますか？";
 "Delete the extension “%lld”?" = "拡張機能「%1$lld」を削除しますか？";
 "Delete the profile “%@”?" = "プロファイル「%1$@」を削除しますか？";
@@ -233,6 +234,8 @@
 "Edit Blocked DNS Servers…" = "ブロックする DNS サーバーを編集…";
 "Edit Computer" = "コンピュータを編集";
 "Edit…" = "編集…";
+"Empty" = "空にする";
+"Empty…" = "空にする…";
 "Encrypted DNS" = "暗号化 DNS";
 "Ends a pause: your policies apply again." = "一時停止を終了し、ポリシーが再び適用されます。";
 "Enter These Icons on the Device" = "デバイスでこれらのアイコンを入力";
@@ -318,7 +321,10 @@
 "Is Snake Policy On" = "Snake のポリシーがオンか";
 "Is Snake Tunnel Connected" = "Snake のトンネルが接続中か";
 "Is Tunnel Connected" = "トンネルが接続中か";
+"It also asks for this. It runs without it too, so switch on only what you want:" = "次のことも求めています。なくても動作するので、必要なものだけをオンにしてください：";
 "It can no longer manage this Mac, until you pair it again." = "もう一度ペアリングするまで、そのデバイスはこの Mac を管理できなくなります。";
+"It could know more by now than you were told, so it reaches no site and changes no page. Look at its permissions again." = "以前お知らせした以上のことを今は知っている可能性があるため、サイトへのアクセスもページの変更も行いません。許可をもう一度確認してください。";
+"It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here." = "お知らせした以上のことを知る可能性があるため、現在は遮断されています。保存すると、ここに示した内容で許可します。";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$@に接続できなくなります。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$lldに接続できなくなります。";
 "It is no longer in the list." = "もうリストにありません。";
@@ -463,6 +469,8 @@
 "One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "ポリシーの「MITM」タブと同じく、1 行に 1 ルールです。!name と書くと、このリストを使うすべてのポリシーで、そのサイトには手を触れません。ウェブのリストは、保存する前に読んでください。そのルールで、どのサイトの暗号化された通信を Snake が読み取り、変更できるかが決まります。";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "ここでペアリングしたデバイスだけが、同じネットワーク上でのみ管理できます。ここでできることのほとんどができます。アクティビティやトンネルの鍵を見たり、すべての設定を変更したりできます。ヘルパーを停止したり、この Mac を管理できる相手を選んだりすることはできません。デバイスを Control キーを押しながらクリックすると削除できます。";
 "Only on This Device" = "このデバイスにのみあるもの";
+"Only the first %@ are shown." = "最初の %1$@ 個だけを表示しています。";
+"Only the first %lld are shown." = "最初の %1$lld 個だけを表示しています。";
 "Open All Listed Sites" = "リストのすべてのサイトを開く";
 "Open Settings…" = "設定を開く…";
 "Open Sites That Apps Hide (Experimental)" = "アプリが隠すサイトを開く（試験的）";
@@ -508,6 +516,7 @@
 "Pause Routing There" = "相手のルーティングを一時停止";
 "Pause Snake" = "Snake を一時停止";
 "Pause Snake for ${length}" = "Snake を${length}一時停止";
+"Permissions…" = "許可…";
 "Picture" = "画像";
 "Pin" = "ピン";
 "Policies" = "ポリシー";
@@ -671,6 +680,7 @@
 "Stop following “%@”?" = "「%1$@」のフォローをやめますか？";
 "Stop following “%lld”?" = "「%1$lld」のフォローをやめますか？";
 "Stops routing, as quitting does, but Snake stays open. Nothing is routed or blocked until it is on again." = "終了時と同じようにルーティングを停止しますが、Snake は開いたままです。再びオンにするまで、ルーティングもブロックも行われません。";
+"Storage…" = "ストレージ…";
 "Switch Profile" = "プロファイルを切り替え";
 "Switch Snake Profile" = "Snake のプロファイルを切り替え";
 "Switch Snake to ${profile}" = "Snake を${profile}に切り替え";
@@ -825,7 +835,7 @@
 "Use an invite line instead" = "代わりに招待を使う";
 "Use in a Policy" = "ポリシーで使用";
 "Use macOS’s Network Extension" = "macOS のネットワーク機能拡張を使う";
-"Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files or the network. It runs only after you have allowed its code on this device, and again after each change." = "ポリシーでは extension:NAME、ポリシーの MITM タブでは extension:example.com;run:NAME というルールで使います。拡張機能はファイルにもネットワークにもアクセスできません。このデバイスでコードを許可した後にだけ動作し、コードを変更するたびに再び許可が必要です。";
+"Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change." = "ポリシーでは extension:NAME、ポリシーの MITM タブでは extension:example.com;run:NAME というルールで使います。拡張機能はファイルにアクセスできません。ストレージやネットワークなど、ほかに必要なものはコードが求め、あなたが 1 つずつオンにします。このデバイスでコードを許可した後にだけ動作し、コードを変更するたびに再び許可が必要です。";
 "Use the Other Routers Setting Here" = "ここでは「ほかのルーター」の設定を使う";
 "Used by policies that choose no tunnels of their own." = "独自のトンネルを選んでいないポリシーで使われます。";
 "User Name" = "ユーザー名";

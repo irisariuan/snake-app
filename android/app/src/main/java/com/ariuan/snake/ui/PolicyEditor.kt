@@ -336,6 +336,7 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     if (p.mitmHeld) {
         WarningLine(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."))
         Leads(led)
+        if (p.mitmLists.isNotEmpty()) Note(tr("The rule lists chosen below count too. Read them on the Rule Lists page."))
         OutlinedButton(enabled = !locked, onClick = { set(p.copy(mitmHeld = false)) }) { Text(tr("Use these rules here")) }
     } else {
         Leads(led)
@@ -350,6 +351,7 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     RuleEditor(model = model, text = text, onChange = onChange, mode = RULES_INTERCEPT, label = tr("Sites to intercept"), placeholder = "example.com", onCheck = onCheck, readOnly = !known || locked)
     FakeResponses(model, text, locked = !known || locked, onChange = onChange)
     ContentRules(model, p, locked, openRule, set)
+    MitmListPicks(model, config, p, locked, set)
     Note(
         if (p.takesNothing) tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
         else tr("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself."),

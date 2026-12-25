@@ -141,7 +141,7 @@ data class MovedSites(
 val Config.intercepts: Interception get() = mitm ?: Interception()
 
 /** The policies whose rules came from elsewhere and are not used until the person says yes in their MITM tab. */
-val Config.waitingForYes: List<String> get() = policies.filter { (it.hasSites || it.content.isNotEmpty()) && it.mitmHeld }.map { it.name }
+val Config.waitingForYes: List<String> get() = policies.filter { it.hasMitm && it.mitmHeld }.map { it.name }
 
 /**
  * The redirect: rules of a policy, those in its rule lists too. With a yes to

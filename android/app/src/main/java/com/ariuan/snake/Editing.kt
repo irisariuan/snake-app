@@ -35,6 +35,12 @@ sealed interface Editing {
     /** name null: a new list (RuleListWork.opening, when it was read from somewhere). */
     data class OfList(val name: String?) : Editing
 
+    /** name null: a new MITM rule list (MitmListWork.opening, when it was read from the web). */
+    data class OfMitmList(val name: String?) : Editing
+
+    /** A MITM rule list's new version, for the person's yes. */
+    data class OfMitmUpdate(val name: String) : Editing
+
     /** The extensions, on this phone only: a computer is asked on itself. */
     data object OfExtensions : Editing
 
@@ -63,5 +69,7 @@ fun Editing.existsIn(config: Config): Boolean = when (this) {
     is Editing.OfRouter -> config.savedRouter(key) != null
     is Editing.OfFollow -> config.savedRouter(key) != null
     is Editing.OfList -> name == null || config.ruleList(name) != null
+    is Editing.OfMitmList -> name == null || config.mitmList(name) != null
+    is Editing.OfMitmUpdate -> config.mitmList(name)?.waiting != null
     is Editing.OfProfile -> id == null || config.profile(id) != null
 }

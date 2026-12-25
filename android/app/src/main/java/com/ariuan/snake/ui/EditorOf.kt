@@ -60,9 +60,13 @@ internal fun EditorOf(
 
             is Editing.OfProfile -> key(e) { ProfileEditor(model, config, e.id, snackbar, onDone = back) }
 
-            Editing.OfLists -> RuleListsPage(model, config, snackbar, onList = { open(Editing.OfList(it)) }, onDone = back)
+            Editing.OfLists -> RuleListsPage(model, config, snackbar, open = open, onDone = back)
 
             is Editing.OfList -> key(e) { RuleListEditor(model, config, e.name, snackbar, onDone = back) }
+
+            is Editing.OfMitmList -> key(e) { MitmListEditor(model, config, e.name, snackbar, onDone = back) }
+
+            is Editing.OfMitmUpdate -> key(e) { MitmUpdatePage(model, config, e.name, snackbar, onDone = back) }
 
             Editing.OfExtensions -> ExtensionsPage(model, config, snackbar, open = open, onDone = back)
 
