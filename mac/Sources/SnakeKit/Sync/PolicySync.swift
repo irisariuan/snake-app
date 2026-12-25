@@ -223,8 +223,9 @@ public final class PolicySync {
                     failed(error)
                 }
                 save()
+                // In here: whoever asks for a round meanwhile gets one.
+                await writing?.value
             } while again && isOn
-            await writing?.value
         }
         round = task
         await task.value

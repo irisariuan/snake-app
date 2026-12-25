@@ -151,6 +151,25 @@ import Testing
         #expect(await cloud.written == 2)
     }
 
+    /// Asked for while the round before it writes its state to disk.
+    @Test func aRoundAskedForAtTheEndOfAnotherRuns() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cloud = MemoryCloud()
+        let mac = Device(cloud, file: file)
+        _ = await mac.sync.turnOn()
+        for n in 1...20 {
+            let last = mac.sync.last
+            mac.add("A\(n)")
+            let first = Task { await mac.sync.sync() }
+            while mac.sync.last == last { await Task.yield() }
+            mac.add("B\(n)")
+            await mac.sync.sync()
+            #expect(try await SyncDoc.read(#require(cloud.read()).data).policies.count == 2 * n)
+            await first.value
+        }
+    }
+
     @Test func itGoesOffAgainWithoutAnAccount() async {
         let cloud = MemoryCloud()
         await cloud.set(failure: .noAccount)
