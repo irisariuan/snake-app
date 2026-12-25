@@ -313,7 +313,7 @@
 "Keep Snake On" = "让 Snake 保持开启";
 "Keep in iCloud" = "保留在 iCloud 中";
 "Keep of Each Body" = "每个正文保留";
-"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "让策略、文件夹、规则列表、扩展和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已打开。每台设备在运行扩展之前都会先询问。使用哪个方案由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。";
+"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "让策略、文件夹、规则列表、扩展和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已打开。每台设备在运行扩展之前都会先询问。扩展存储在 iCloud 中的内容也会同步，仅限你已允许的设备。使用哪个方案由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。";
 "Key Fingerprint" = "密钥指纹";
 "Kill Switch" = "断网保护";
 "Kind" = "类型";
@@ -519,6 +519,7 @@
 "Remove “%lld”?" = "要移除“%1$lld”吗？";
 "Replace With" = "替换为";
 "Replace the Router's Here" = "在此替换路由器的策略";
+"Replace what extensions stored in iCloud?" = "要替换扩展存储在 iCloud 中的内容吗？";
 "Request" = "请求";
 "Requests" = "请求";
 "Resolvers" = "解析器";
@@ -633,6 +634,8 @@
 "Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes." = "有些浏览器会隐藏所连接的网站（ECH），Snake 不会干预这些连接。开启后，策略的 MITM 标签页中的网站在这种情况下也会打开，并由 Snake 对网络隐藏它们的域名。Snake 不会查看其他网站的内容，它们的域名仍然隐藏。偶尔某个网站可能会有几分钟无法加载。";
 "Spare Resolvers" = "备用解析器";
 "Start Again" = "重新开始";
+"Start Over" = "重新开始";
+"Start Over in iCloud…" = "在 iCloud 中重新开始…";
 "State" = "状态";
 "Status" = "状态";
 "Staying On" = "保持开启";
@@ -799,6 +802,7 @@
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %@." = "所有策略在自身或文件夹没有另行设置时遵循的内容，以及整台%1$@的加密 DNS。";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %lld." = "所有策略在自身或文件夹没有另行设置时遵循的内容，以及整台%1$lld的加密 DNS。";
 "What is in it stays, one level up." = "其中的内容会保留，并上移一级。";
+"What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "此设备上的内容会存入 iCloud 来代替它。你的其他设备会在下次同步时加入各自的内容。";
 "What to Pause" = "暂停的内容";
 "When It Is Found" = "找到时";
 "When No Profile Runs" = "没有方案运行时";

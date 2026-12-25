@@ -313,7 +313,7 @@
 "Keep Snake On" = "Snake をオンのままにする";
 "Keep in iCloud" = "iCloud に残す";
 "Keep of Each Body" = "各本文の保持量";
-"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、拡張機能、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。拡張機能を実行する前に、デバイスごとに確認があります。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
+"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、拡張機能、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。拡張機能を実行する前に、デバイスごとに確認があります。拡張機能が iCloud に保存した内容も、許可したデバイスの間で同期されます。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
 "Kill Switch" = "キルスイッチ";
 "Kind" = "種類";
@@ -519,6 +519,7 @@
 "Remove “%lld”?" = "「%1$lld」を削除しますか？";
 "Replace With" = "置き換え後";
 "Replace the Router's Here" = "ここではルーターのものを置き換える";
+"Replace what extensions stored in iCloud?" = "拡張機能が iCloud に保存した内容を置き換えますか？";
 "Request" = "リクエスト";
 "Requests" = "リクエスト";
 "Resolvers" = "リゾルバ";
@@ -633,6 +634,8 @@
 "Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes." = "接続先のサイトを隠すブラウザがあり（ECH）、Snake はその接続に手を加えません。オンにすると、その場合もポリシーの MITM タブにあるサイトを開き、サイトの名前は Snake がネットワークから隠します。ほかのサイトの中身を Snake が見ることはなく、名前も隠されたままです。まれに、サイトが数分間読み込めないことがあります。";
 "Spare Resolvers" = "予備のリゾルバ";
 "Start Again" = "もう一度始める";
+"Start Over" = "やり直す";
+"Start Over in iCloud…" = "iCloud でやり直す…";
 "State" = "状態";
 "Status" = "ステータス";
 "Staying On" = "オンの維持";
@@ -799,6 +802,7 @@
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %@." = "ポリシー自身やフォルダで別に設定していない場合に従う内容と、%1$@全体の暗号化 DNS。";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %lld." = "ポリシー自身やフォルダで別に設定していない場合に従う内容と、%1$lld全体の暗号化 DNS。";
 "What is in it stays, one level up." = "中身は 1 つ上の階層に残ります。";
+"What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "代わりに、このデバイスにある内容が iCloud に入ります。ほかのデバイスは、次に同期するときにそれぞれの内容を加えます。";
 "What to Pause" = "一時停止する対象";
 "When It Is Found" = "見つかったとき";
 "When No Profile Runs" = "プロファイルが動いていないとき";

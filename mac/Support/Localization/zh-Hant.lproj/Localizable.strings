@@ -334,7 +334,7 @@
 "Keep Only on This Device" = "僅保留在此裝置上";
 "Keep in iCloud" = "保留在 iCloud";
 "Keep of Each Body" = "每個本文保留";
-"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "讓策略、資料夾、規則清單、擴充功能和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。每部裝置在執行擴充功能之前都會先詢問。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。";
+"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "讓策略、資料夾、規則清單、擴充功能和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。每部裝置在執行擴充功能之前都會先詢問。擴充功能儲存在 iCloud 中的內容也會同步，僅限你已允許的裝置。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。";
 "Key Fingerprint" = "金鑰指紋";
 "Kill Switch" = "斷網保護";
 "Kind" = "類型";
@@ -556,6 +556,7 @@
 "Remove…" = "移除…";
 "Replace With" = "取代為";
 "Replace the Router's Here" = "在此取代路由器的策略";
+"Replace what extensions stored in iCloud?" = "要取代擴充功能儲存在 iCloud 中的內容嗎？";
 "Request" = "請求";
 "Requests" = "請求";
 "Restart" = "重新啟動";
@@ -663,6 +664,8 @@
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "有些 App 只接受自己網站的憑證，因此無法開啟它們的連線。Snake 過一段時間會再次嘗試。";
 "Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes." = "有些瀏覽器會隱藏所連線的網站（ECH），Snake 不會干預這些連線。開啟此選項後，策略的 MITM 分頁中的網站在這種情況下也會開啟，並由 Snake 對網路隱藏它們的網域名稱。Snake 不會查看其他網站的內容，它們的網域名稱仍然隱藏。偶爾某個網站可能會有幾分鐘無法載入。";
 "Start Again" = "重新開始";
+"Start Over" = "重新開始";
+"Start Over in iCloud…" = "在 iCloud 中重新開始…";
 "Start Routing" = "開始路由";
 "Starts routing, so this Mac's traffic follows your policies." = "開始路由，讓這台 Mac 的流量遵循你的策略。";
 "State" = "狀態";
@@ -843,6 +846,7 @@
 "Went" = "去向";
 "What Happens" = "會發生什麼";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "輔助程式最近做了什麼，最新的在最前。日誌只保存在記憶體中。分享前請先看一遍：其中可能有你的通道、伺服器、策略和裝置的名稱以及位址。";
+"What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "此裝置上的內容會存入 iCloud 來代替它。你的其他裝置會在下次同步時加入各自的內容。";
 "What to Pause" = "暫停的內容";
 "When It Is Found" = "找到時";
 "When No Profile Runs" = "沒有方案執行時";

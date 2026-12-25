@@ -3069,7 +3069,6 @@
   "This is too long to edit here. Open it as a file.": "內容過長，無法在此編輯。請將它作為檔案打開。",
   "Not now": "暫時不要",
   "Open a file…": "打開檔案…",
-  "Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.": "讓策略、資料夾、規則清單、擴充功能和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。每部裝置在執行擴充功能之前都會先詢問。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。",
   "The policies, rule lists and extensions are too large for iCloud. Remove what you do not need, or use an address for a long list.": "策略、規則清單和擴充功能對 iCloud 來說太大。請移除不需要的內容，或為較長的清單改用網址。",
   "The extension “{0}” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “{1}”.": "擴充功能「{0}」在兩部裝置上同時被更改。現在使用 iCloud 中的版本，此裝置的版本已保留為「{1}」。",
   "The extensions of your devices together are too many or too large (64 extensions and 1 MB are the most). Remove some to sync again.": "你的各部裝置上的擴充功能加起來太多或太大（最多 64 個擴充功能，共 1 MB）。請移除一些，才能再次同步。",
@@ -3148,7 +3147,16 @@
   "Storage…": "儲存空間…",
   "Empty…": "清空…",
   "It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here.": "它目前已被關閉，因為它可能知道的比你被告知的更多。儲存即表示允許它知道此處列出的內容。",
-  "Could not empty the storage of “{0}”": "無法清空「{0}」的儲存空間"
+  "Could not empty the storage of “{0}”": "無法清空「{0}」的儲存空間",
+  "Start Over in iCloud…": "在 iCloud 中重新開始…",
+  "Replace what extensions stored in iCloud?": "要取代擴充功能儲存在 iCloud 中的內容嗎？",
+  "Start Over": "重新開始",
+  "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next.": "此裝置上的內容會存入 iCloud 來代替它。你的其他裝置會在下次同步時加入各自的內容。",
+  "Shared storage “{0}” in iCloud": "iCloud 中的共用儲存空間「{0}」",
+  "Its own storage in iCloud": "它自己在 iCloud 中的儲存空間",
+  "This device cannot open what your extensions stored in iCloud: its key has not come here yet. Check on all devices that Passwords and Keychain is on in the iCloud settings. If it never comes, start over: iCloud then has what is on your devices.": "此裝置無法開啟你的擴充功能儲存在 iCloud 中的內容：其金鑰尚未送達此裝置。請在所有裝置的 iCloud 設定中確認「密碼與鑰匙圈」已開啟。如果金鑰一直沒有送達，請重新開始：之後 iCloud 中會是你各裝置上的內容。",
+  "Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.": "讓策略、資料夾、規則清單、擴充功能和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。每部裝置在執行擴充功能之前都會先詢問。擴充功能儲存在 iCloud 中的內容也會同步，僅限你已允許的裝置。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。",
+  "While the sync with iCloud is on, it is emptied on your other devices too.": "iCloud 同步開啟時，你的其他裝置上也會被清空。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
@@ -4169,10 +4177,8 @@
   "this does not look like a list of MITM rules: most of its lines are none": "這不像是 MITM 規則列表：大多數行都不是規則",
   "line {0} leaves a site alone and cannot be read, so the list is not used: {1}": "第 {0} 行是要排除的網站，但無法讀取，因此不使用此列表：{1}",
   "Keep its own values on this device": "在此裝置上儲存它自己的值",
-  "Keep its own values in your iCloud, for all your Apple devices": "在你的 iCloud 中儲存它自己的值，供你的所有 Apple 裝置使用",
   "Keep its own values. It asks for iCloud, but here they stay on this device": "儲存它自己的值。它要求使用 iCloud，但在這裡這些值只留在此裝置上",
   "Read and write the shared storage “{0}” on this device": "讀寫此裝置上的共用儲存空間「{0}」",
-  "Read and write the shared storage “{0}” in your iCloud, for all your Apple devices": "讀寫你的 iCloud 中的共用儲存空間「{0}」，供你的所有 Apple 裝置使用",
   "Read and write the shared storage “{0}”. It asks for iCloud, but here it stays on this device": "讀寫共用儲存空間「{0}」。它要求使用 iCloud，但在這裡內容只留在此裝置上",
   "Have Snake fetch {0} every hour": "讓 Snake 每小時取得一次 {0}",
   "Have Snake fetch {0} every {1} hours": "讓 Snake 每 {1} 小時取得一次 {0}",
@@ -4261,6 +4267,11 @@
   "it does not keep up": "它處理不過來",
   "a message or an answer is lost: {0}": "有一則訊息或應答遺失：{0}",
   "the notes of an extension have at most 64 KB": "一個擴充功能的筆記最多 64 KB",
-  "write it as in network.send({ url: \"https://example.com/\" })": "請寫成 network.send({ url: \"https://example.com/\" }) 這樣的形式"
+  "write it as in network.send({ url: \"https://example.com/\" })": "請寫成 network.send({ url: \"https://example.com/\" }) 這樣的形式",
+  "Keep its own values in your iCloud, for all your Apple devices, while the sync with iCloud is on": "在你的 iCloud 中儲存它自己的值，供你的所有 Apple 裝置使用（iCloud 同步開啟時）",
+  "Read and write the shared storage “{0}” in your iCloud, for all your Apple devices, while the sync with iCloud is on": "讀寫你的 iCloud 中的共用儲存空間「{0}」，供你的所有 Apple 裝置使用（iCloud 同步開啟時）",
+  "another device has a newer version of Snake: update Snake on this device": "另一部裝置上的 Snake 版本較新：請更新此裝置上的 Snake",
+  "what extensions stored in iCloud cannot be read": "無法讀取擴充功能儲存在 iCloud 中的內容",
+  "there is no iCloud on this device": "此裝置上沒有 iCloud"
  }
 }
