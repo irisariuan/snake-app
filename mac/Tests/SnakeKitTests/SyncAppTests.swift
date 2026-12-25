@@ -152,7 +152,7 @@ import Testing
     }
 
     /// Asked for while the round before it writes its state to disk.
-    @Test func aRoundAskedForAtTheEndOfAnotherRuns() async throws {
+    @Test(.timeLimit(.minutes(1))) func aRoundAskedForAtTheEndOfAnotherRuns() async throws {
         let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: file) }
         let cloud = MemoryCloud()

@@ -218,7 +218,6 @@ public final class PolicySync {
                     if isOn { await syncStorages() }
                 } catch is NotYet {
                     changed()
-                    continue
                 } catch {
                     failed(error)
                 }
