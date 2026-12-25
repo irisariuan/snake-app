@@ -1336,7 +1336,7 @@
 "policy “{0}”": "策略「{0}」",
 "refuse": "拒絕",
 "rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address.": "rewrite:example.com/v1;to:/v2 向同一網站請求另一個路徑：/v1/a 變成 /v2/a，App 中的網址保持不變。",
-"rewrite:example.com/v1;to:example.net/v2 asks another site instead, by the same tunnel. Cookies and sign-in headers of the first site are left out. Lead only to sites you trust: to the app, the answer comes from the first site.": "rewrite:example.com/v1;to:example.net/v2 則改向另一個網站請求，走同一條通道。第一個網站的 Cookie 和登入標頭不會送出。請只指向您信任的網站：對 App 來說，回應來自第一個網站。",
+"rewrite:example.com/v1;to:example.net/v2 asks another site instead, by the same tunnel. Cookies and sign-in headers of the first site are left out. Lead only to sites you trust: to the app, the answer comes from the first site.": "rewrite:example.com/v1;to:example.net/v2 則改向另一個網站請求，走同一條通道。第一個網站的 Cookie 和登入標頭不會送出。請只指向你信任的網站：對 App 來說，回應來自第一個網站。",
 "runs on ": "執行於",
 "sent by you": "由您傳送",
 "server": "伺服器",

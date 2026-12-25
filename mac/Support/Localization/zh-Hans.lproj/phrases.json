@@ -855,7 +855,7 @@
 "restarting the helper is not available here": "此处不支持重新启动辅助程序",
 "restarting…": "正在重新启动…",
 "rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address.": "rewrite:example.com/v1;to:/v2 向同一网站请求另一个路径：/v1/a 变成 /v2/a，应用中的地址保持不变。",
-"rewrite:example.com/v1;to:example.net/v2 asks another site instead, by the same tunnel. Cookies and sign-in headers of the first site are left out. Lead only to sites you trust: to the app, the answer comes from the first site.": "rewrite:example.com/v1;to:example.net/v2 则改向另一个网站请求，走同一条隧道。第一个网站的 Cookie 和登录标头不会发送。请只指向您信任的网站：对应用来说，应答来自第一个网站。",
+"rewrite:example.com/v1;to:example.net/v2 asks another site instead, by the same tunnel. Cookies and sign-in headers of the first site are left out. Lead only to sites you trust: to the app, the answer comes from the first site.": "rewrite:example.com/v1;to:example.net/v2 则改向另一个网站请求，走同一条隧道。第一个网站的 Cookie 和登录标头不会发送。请只指向你信任的网站：对应用来说，应答来自第一个网站。",
 "sent by you": "由您发送",
 "server": "服务器",
 "serving other devices is not available here": "此处不支持为其他设备提供服务",
