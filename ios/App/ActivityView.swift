@@ -109,7 +109,8 @@ struct ActivityView: View {
     }
 
     private func form(_ e: Exchange, @ViewBuilder connection: () -> some View) -> some View {
-        ExchangeForm(helper: model.helper, exchange: e, kept: traffic.live.content, again: again, connection: connection)
+        ExchangeForm(host: model, exchange: e, policy: e.conn.flatMap { conn in model.records.last { $0.conn == conn }?.verdict.policy },
+                     kept: traffic.live.content, again: again, connection: connection)
             .navigationTitle(e.shownHost)
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -266,7 +267,9 @@ private struct DetailSheet<Content: View>: View {
 
     /// large: there is much to see, and more comes.
     init(large: Bool = false, @ViewBuilder content: () -> Content) {
-        _size = State(initialValue: large ? .large : .medium)
+        // The automatic picture of a new rule needs the row that opens it.
+        let pictured = ProcessInfo.processInfo.environment["SNAKE_TEST_NEW_RULE"] == "1"
+        _size = State(initialValue: large || pictured ? .large : .medium)
         self.content = content()
     }
 

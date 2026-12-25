@@ -36,9 +36,11 @@ public struct ParsedExchange: Codable, Equatable, Sendable {
     @NullAsEmpty public var answerHeaders: [Field] = []
     public var requestBody: Body?
     public var answerBody: Body?
+    /// What was changed on the way: came and passed on are not the same.
+    @NullAsEmpty public var changes: [MessageChange] = []
 
     enum CodingKeys: String, CodingKey {
-        case query
+        case query, changes
         case requestHeaders = "req_headers"
         case answerHeaders = "resp_headers"
         case requestBody = "req_body"

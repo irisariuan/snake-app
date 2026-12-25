@@ -14,6 +14,8 @@ class ParsedExchange(
     val answerHeaders: List<Field>,
     val requestBody: Body?,
     val answerBody: Body?,
+    /** What rules, extensions or the person changed of it. */
+    val changes: List<MessageChange> = emptyList(),
 ) {
     /** parts: what a header's value consists of (cookies), if it is a list. */
     class Field(val name: String, val value: String, val parts: List<Field>) {
@@ -66,6 +68,7 @@ class ParsedExchange(
             answerHeaders = o.objects("resp_headers").map(Field::from),
             requestBody = o.optJSONObject("req_body")?.let(Body::from),
             answerBody = o.optJSONObject("resp_body")?.let(Body::from),
+            changes = o.objects("changes").map(MessageChange::from),
         )
     }
 }

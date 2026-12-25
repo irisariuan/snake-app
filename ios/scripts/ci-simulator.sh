@@ -111,6 +111,7 @@ shot policy-content-rule 7 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OP
 for open in activity-live activity-request activity-picture activity-messages activity-paused activity-answer; do
 	shot "$open" 9 SIMCTL_CHILD_SNAKE_TAB=activity SIMCTL_CHILD_SNAKE_OPEN=$open
 done
+shot activity-rule 10 SIMCTL_CHILD_SNAKE_TAB=activity SIMCTL_CHILD_SNAKE_OPEN=activity-request SIMCTL_CHILD_SNAKE_TEST_NEW_RULE=1
 for open in computers computers-computer computers-policies computers-tunnels computers-activity computers-routers computers-server computers-add computers-pair computers-client; do
 	shot "$open" 7 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=$open
 done

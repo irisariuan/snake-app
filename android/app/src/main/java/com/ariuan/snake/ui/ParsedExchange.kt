@@ -83,6 +83,7 @@ internal fun LazyListScope.exchangeContents(e: Exchange, model: AppModel, read: 
         }
     }
     socketMessages(e, read, dark, raw, messages)
+    Keyed(this, "changes").changes(parsed.changes, dark)
     Keyed(this, "contents").contents(e, model, parsed, requestHeaders, answerHeaders, dark, raw)
 }
 
@@ -125,7 +126,7 @@ internal class MessagesShown {
  * Gives the items keys that begin with name. By their place alone, what is on
  * the screen would move with each message that comes in above it.
  */
-private class Keyed(private val to: LazyListScope, private val name: String) : LazyListScope {
+internal class Keyed(private val to: LazyListScope, private val name: String) : LazyListScope {
     private var count = 0
 
     override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) =

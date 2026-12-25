@@ -23,6 +23,7 @@ import com.ariuan.snake.AppModel
 import com.ariuan.snake.CONTENT_UPLOAD
 import com.ariuan.snake.ContentRule
 import com.ariuan.snake.FakeForm
+import com.ariuan.snake.FakeResponse
 import com.ariuan.snake.RULES_APPS
 import com.ariuan.snake.RuleCheck
 import com.ariuan.snake.controlsShown
@@ -67,14 +68,14 @@ internal fun FakeResponses(model: AppModel, text: String, locked: Boolean, onCha
     Note(if (known) tr("Snake answers these requests itself, also when the site is down or does not exist. Only secure pages (https) can be answered.") else olderText())
     form?.let { f ->
         Dialog(onDismissRequest = { form = null }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-            FakeResponseEditor(model, f, set = { form = it }, onDone = { form = null }) { line -> onChange(puttingFake(line, f.old, text)) }
+            FakeResponseEditor(model, f, set = { form = it }, onDone = { form = null }) { line, _ -> onChange(puttingFake(line, f.old, text)) }
         }
     }
 }
 
-/** The form of a fake response. It gives back a line for the box. */
+/** The form of a fake response. It gives back a line for the box, and what the line says. onlyAnswer: which requests it is for is chosen elsewhere. */
 @Composable
-private fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) -> Unit, onDone: () -> Unit, put: (String) -> Unit) {
+internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) -> Unit, onDone: () -> Unit, onlyAnswer: Boolean = false, put: (String, FakeResponse) -> Unit) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var check by remember { mutableStateOf<RuleCheck?>(null) }
@@ -89,7 +90,7 @@ private fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) 
         scope.launch {
             outcomeOf { model.writeFake(read) }
                 .onSuccess {
-                    put(it)
+                    put(it, read)
                     onDone()
                 }
                 .onFailure { complaint = it.reason }
@@ -98,25 +99,27 @@ private fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) 
     }
     EditorPage(if (form.old == null) tr("New fake response") else tr("Fake response"), snackbar, canSave = fake.site.isNotBlank() && !asking, onSave = save, onBack = onDone) {
         complaint?.let { WarningLine(it) }
-        SectionTitle(tr("Which requests"))
-        TypedField(tr("Site"), fake.site, "example.com/api") { set(form.copy(fake = fake.copy(site = it))) }
-        TypedField(tr("Methods (empty: all)"), form.methods, "GET") { set(form.copy(methods = it)) }
-        TypedField(tr("Text to look for (optional)"), fake.text) { set(form.copy(fake = fake.copy(text = it))) }
-        if (fake.text.isNotEmpty()) {
-            Choice(listOf("" to tr("Anywhere")) + ContentRule.places(CONTENT_UPLOAD).map { it to ContentRule.whereText(it) }, fake.part) { set(form.copy(fake = fake.copy(part = it))) }
-            SwitchRow(
-                tr("Regular expression"),
-                if (fake.regex) tr("As in Go (RE2). (?i) at the start ignores upper and lower case.") else tr("Upper and lower case count the same."),
-                fake.regex,
-            ) { set(form.copy(fake = fake.copy(regex = it))) }
-        }
-        Note(tr("With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it."))
+        if (!onlyAnswer) {
+            SectionTitle(tr("Which requests"))
+            TypedField(tr("Site"), fake.site, "example.com/api") { set(form.copy(fake = fake.copy(site = it))) }
+            TypedField(tr("Methods (empty: all)"), form.methods, "GET") { set(form.copy(methods = it)) }
+            TypedField(tr("Text to look for (optional)"), fake.text) { set(form.copy(fake = fake.copy(text = it))) }
+            if (fake.text.isNotEmpty()) {
+                Choice(listOf("" to tr("Anywhere")) + ContentRule.places(CONTENT_UPLOAD).map { it to ContentRule.whereText(it) }, fake.part) { set(form.copy(fake = fake.copy(part = it))) }
+                SwitchRow(
+                    tr("Regular expression"),
+                    if (fake.regex) tr("As in Go (RE2). (?i) at the start ignores upper and lower case.") else tr("Upper and lower case count the same."),
+                    fake.regex,
+                ) { set(form.copy(fake = fake.copy(regex = it))) }
+            }
+            Note(tr("With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it."))
 
-        if (knows(model, "mitm_where")) {
-            TypedField(tr("URL parameters (optional)"), form.params, "id=1", lines = 2) { set(form.copy(params = it)) }
-            Note(tr("One per line, as in {0}. With only the name any value will do, and * is any text. A request needs all of them.", "id=1"))
-            TypedField(tr("Request headers (optional)"), form.reqHeaders, "X-Test: 1", lines = 2) { set(form.copy(reqHeaders = it)) }
-            Note(tr("One per line, as in {0}. With only the name any value will do, and * is any text. A request needs all of them.", "X-Test: 1"))
+            if (knows(model, "mitm_where")) {
+                TypedField(tr("URL parameters (optional)"), form.params, "id=1", lines = 2) { set(form.copy(params = it)) }
+                Note(tr("One per line, as in {0}. With only the name any value will do, and * is any text. A request needs all of them.", "id=1"))
+                TypedField(tr("Request headers (optional)"), form.reqHeaders, "X-Test: 1", lines = 2) { set(form.copy(reqHeaders = it)) }
+                Note(tr("One per line, as in {0}. With only the name any value will do, and * is any text. A request needs all of them.", "X-Test: 1"))
+            }
         }
 
         SectionTitle(tr("Answer"))

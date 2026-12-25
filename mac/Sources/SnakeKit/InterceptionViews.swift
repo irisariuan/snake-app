@@ -127,6 +127,9 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
             .disabled(elsewhere)
         ContentRulesSection(policy: $policy, known: host.status?.knows("policy_content") ?? true, apps: apps)
             .disabled(elsewhere)
+        if !elsewhere, policy.hasMITM || !sites.isEmpty {
+            TryRulesButton(host: host, text: sites, lists: policy.mitmLists, content: policy.content)
+        }
     }
 }
 
@@ -251,7 +254,7 @@ private struct FakeOpener<Apps: View>: View {
         }
         .onChange(of: entry?.line) { problem = nil } // the row is another line's now
         .sheet(item: $draft) { d in
-            FakeResponseEditor(helper: host.helper, draft: d, conditions: host.status?.knows("mitm_where") ?? true, apps: apps) { line in
+            FakeResponseEditor(helper: host.helper, draft: d, conditions: host.status?.knows("mitm_where") ?? true, apps: apps) { line, _ in
                 text = FakeLines.putting(line, for: d.old, in: text)
             }
         }
@@ -271,7 +274,7 @@ private struct FakeOpener<Apps: View>: View {
     }
 }
 
-/// The form of a fake response. It gives back a line for the box.
+/// The form of a fake response. It gives back a line for the box, and what it says.
 struct FakeResponseEditor<Apps: View>: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: FakeDraft
@@ -282,10 +285,13 @@ struct FakeResponseEditor<Apps: View>: View {
     private let helper: any HelperAPI
     /// The helper knows them.
     private let conditions: Bool
+    private let onlyAnswer: Bool
     private let apps: (Binding<String>) -> Apps
-    private let save: (String) -> Void
+    private let save: (String, FakeResponse) -> Void
 
-    init(helper: any HelperAPI, draft: FakeDraft, conditions: Bool, apps: @escaping (Binding<String>) -> Apps, save: @escaping (String) -> Void) {
+    /// `onlyAnswer`: which requests it is for is chosen elsewhere.
+    init(helper: any HelperAPI, draft: FakeDraft, conditions: Bool, onlyAnswer: Bool = false, apps: @escaping (Binding<String>) -> Apps, save: @escaping (String, FakeResponse) -> Void) {
+        self.onlyAnswer = onlyAnswer
         self.helper = helper
         _draft = State(initialValue: draft)
         self.conditions = conditions
@@ -326,33 +332,7 @@ struct FakeResponseEditor<Apps: View>: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    field(tr("Site"), $draft.fake.site, "example.com/api")
-                    field(tr("Methods"), $draft.methods, tr("All"))
-                    field(tr("Text to Look For"), optional(\.text), tr("Optional"))
-                    if draft.fake.text?.isEmpty == false {
-                        Picker("Part", selection: optional(\.part)) {
-                            Text("Anywhere").tag("")
-                            ForEach(ContentRule.Place.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
-                        }
-                        Toggle("Regular Expression", isOn: optional(\.regex))
-                    }
-                } header: {
-                    Text("Which Requests")
-                } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it.")
-                        if draft.fake.text?.isEmpty == false {
-                            Text(draft.fake.regex == true
-                                ? tr("As in Go (RE2). (?i) at the start ignores upper and lower case.")
-                                : tr("Upper and lower case count the same."))
-                        }
-                    }
-                }
-                if conditions {
-                    condition(tr("URL Parameters"), $draft.params, "id=1")
-                    condition(tr("Request Headers"), $draft.reqHeaders, "X-Test: 1")
-                }
+                if !onlyAnswer { which }
                 Section {
                     field(tr("Status"), $draft.status, "200")
                     field(tr("Content Type"), optional(\.type), tr("Automatic"))
@@ -400,6 +380,36 @@ struct FakeResponseEditor<Apps: View>: View {
         .onDisappear { left = true }
     }
 
+    @ViewBuilder private var which: some View {
+        Section {
+            field(tr("Site"), $draft.fake.site, "example.com/api")
+            field(tr("Methods"), $draft.methods, tr("All"))
+            field(tr("Text to Look For"), optional(\.text), tr("Optional"))
+            if draft.fake.text?.isEmpty == false {
+                Picker("Part", selection: optional(\.part)) {
+                    Text("Anywhere").tag("")
+                    ForEach(ContentRule.Place.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
+                }
+                Toggle("Regular Expression", isOn: optional(\.regex))
+            }
+        } header: {
+            Text("Which Requests")
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it.")
+                if draft.fake.text?.isEmpty == false {
+                    Text(draft.fake.regex == true
+                        ? tr("As in Go (RE2). (?i) at the start ignores upper and lower case.")
+                        : tr("Upper and lower case count the same."))
+                }
+            }
+        }
+        if conditions {
+            condition(tr("URL Parameters"), $draft.params, "id=1")
+            condition(tr("Request Headers"), $draft.reqHeaders, "X-Test: 1")
+        }
+    }
+
     private func finish() {
         let (fake, problem) = draft.read()
         complaint = problem
@@ -410,7 +420,7 @@ struct FakeResponseEditor<Apps: View>: View {
             do {
                 let line = try await helper.line(of: fake)
                 guard !left else { return }
-                save(line)
+                save(line, fake)
                 dismiss()
             } catch {
                 complaint = said(error.localizedDescription)

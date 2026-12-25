@@ -102,6 +102,7 @@ internal class RequestUse(private val model: AppModel, val id: Long, private val
     var editing by mutableStateOf<Pair<RequestDraft, Boolean>?>(null) // and whether it is a waiting one
     var note by mutableStateOf<String?>(null)
     var problem by mutableStateOf<String?>(null)
+    var making by mutableStateOf(false) // a rule from it
     var answer by mutableStateOf<AnswerDraft?>(null) // being changed
 
     /** What the person let go or stopped, and the list does not show yet: a request, and then maybe its answer. */
@@ -174,9 +175,9 @@ internal class RequestUse(private val model: AppModel, val id: Long, private val
     }
 }
 
-/** What can be done with one request. */
+/** What can be done with one request. rules: also a rule made from it. */
 @Composable
-internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean, onSave: () -> Unit, saveProblem: String?) {
+internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean, rules: Boolean, onSave: () -> Unit, saveProblem: String?) {
     val context = LocalContext.current
     val waits = use.waits(e)
     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
@@ -199,6 +200,7 @@ internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean, onSave:
             }
             TextButton(onClick = { use.copy(context) }, enabled = kept) { Text(tr("Copy as cURL")) }
             TextButton(onClick = onSave, enabled = kept) { Text(tr("Save as HAR\u2026")) }
+            if (rules) TextButton(onClick = { use.making = true }, enabled = kept) { Text(tr("New rule\u2026")) }
         }
         if (!kept) Hint(tr("Switch live traffic on to use this request."))
         use.problem?.let { WarningLine(it) }
@@ -209,7 +211,8 @@ internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean, onSave:
 
 /** What RequestActions opens. */
 @Composable
-internal fun RequestDialogs(use: RequestUse) {
+internal fun RequestDialogs(use: RequestUse, model: AppModel, e: Exchange, policy: Int?) {
+    if (use.making) NewRuleDialog(model, e, policy, onClose = { use.making = false }) { name -> use.note = name?.let { tr("The rule is in the MITM tab of \u201c{0}\u201d.", it) } }
     use.editing?.let { (draft, held) -> RequestEditor(draft, held, onClose = { use.editing = null }) { use.send(it, held) } }
     use.answer?.let { draft -> AnswerEditor(draft, onClose = { use.answer = null }) { use.passOn(it) } }
 }
