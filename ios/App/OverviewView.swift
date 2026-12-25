@@ -100,6 +100,7 @@ struct OverviewView: View {
                 Section { CoreMissing() }
             }
         }
+        .animation(.default, value: model.status?.paused != nil)
         .navigationTitle("Snake")
         .sheet(item: $path) { model.pathSheet($0) }
         .toolbar {
