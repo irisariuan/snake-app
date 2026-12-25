@@ -446,8 +446,16 @@ public sealed class PauseStatus
 
     /// "Paused until 14:05" or "Paused until resumed", in local time.
     public string Text(DateTimeOffset now) => Until is { } u
-        ? Tr.F($"Paused until {u.ToLocalTime().ToString(u.ToLocalTime().Date == now.ToLocalTime().Date ? "HH:mm" : "ddd HH:mm", System.Globalization.CultureInfo.CurrentCulture)}")
+        ? Tr.F($"Paused until {Clock(u.ToLocalTime(), now.ToLocalTime())}")
         : Tr.T("Paused until resumed");
+
+    // As this computer writes times: "2:05 PM" or "14:05".
+    private static string Clock(DateTimeOffset u, DateTimeOffset now)
+    {
+        var here = System.Globalization.CultureInfo.CurrentCulture;
+        var time = u.ToString("t", here);
+        return u.Date == now.Date ? time : u.ToString("ddd", here) + " " + time;
+    }
 }
 
 public sealed class RouterPolicy

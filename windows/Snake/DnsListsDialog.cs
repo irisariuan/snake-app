@@ -18,7 +18,7 @@ internal static class DnsListsDialog
             return;
         }
         var problem = Editors.Problem();
-        var which = new ComboBox { Header = Tr.T("List"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var which = new ComboBox { Header = Tr.T("List"), HorizontalAlignment = HorizontalAlignment.Stretch, Tag = Editors.Holds.Nothing };
         which.Items.Add(Tr.T("Server names"));
         which.Items.Add(Tr.T("Server addresses"));
         which.Items.Add(Tr.T("Turn-off names"));
@@ -26,6 +26,8 @@ internal static class DnsListsDialog
         var note = Ui.Note("");
         var box = Ui.Typed(Tr.T("One per line"), draft[DnsLists.Kind.Names], height: 220);
         box.MaxHeight = 320;
+        // All three lists, not only the one that shows.
+        box.Tag = new Editors.Holds(() => draft.Changed().IsEmpty ? null : "changed");
         var state = Ui.Note("");
         var restore = new Button { Content = Tr.T("Use the built-in list") };
         DnsLists.Kind Now() => DnsLists.Kinds[Math.Max(0, which.SelectedIndex)];
