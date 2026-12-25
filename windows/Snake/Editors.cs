@@ -23,8 +23,9 @@ public static class Editors
 
     public static Button Remove(Action click) => Small(Ui.Glyph.Delete, Tr.T("Remove"), click);
 
-    /// Where a setting that is left alone comes from: the folder of a policy, else the Default page.
-    public static string LevelAbove(ClientConfig c, Policy p) => c.FolderOf(p) is null ? Tr.T("As the Default page") : Tr.T("As the folder");
+    /// Where a setting that a policy leaves alone comes from. Both, as the
+    /// folder can be changed in the same dialog.
+    public static string LevelAbove => Tr.T("As the folder or the Default page");
 
     /// "As the Default page (on)"
     public static string AsAbove(string level, string now) => Tr.F($"{level} ({now})");

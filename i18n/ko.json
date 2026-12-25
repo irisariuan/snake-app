@@ -3303,7 +3303,8 @@
   "As the Folder": "폴더와 동일",
   "As the Default Page": "“기본값” 페이지와 동일",
   "These apply while this policy's traffic goes through a tunnel, like the router's leak protection.": "이 정책의 트래픽이 터널을 통과하는 동안 적용되며, 라우터의 유출 방지와 같습니다.",
-  "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "트래픽이 터널을 통과하는 동안 이 정책의 앱(정책에 앱이 없으면 모든 앱)에 적용됩니다. 라우터의 유출 방지가 정책의 기기를 보호하는 것과 같습니다."
+  "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "트래픽이 터널을 통과하는 동안 이 정책의 앱(정책에 앱이 없으면 모든 앱)에 적용됩니다. 라우터의 유출 방지가 정책의 기기를 보호하는 것과 같습니다.",
+  "As the folder or the Default page": "폴더 또는 “기본값” 페이지를 따름"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
@@ -4439,6 +4440,9 @@
   "{0} has no IPv6 address": "{0}에 IPv6 주소가 없음",
   "{0} is not connected": "{0}이(가) 연결되어 있지 않음",
   "{0} is still connecting": "{0}이(가) 아직 연결 중임",
-  "{0}; {1}": "{0}; {1}"
+  "{0}; {1}": "{0}; {1}",
+  "through {0}: {1}": "{0} 경유: {1}",
+  "{0} comes out in {1}, not in {2}": "{0}의 출구가 {1}이며 {2}이(가) 아님",
+  "the tunnel is still connecting; the connection was not let out directly meanwhile ({0})": "터널이 아직 연결 중이며 그동안 연결을 직접 내보내지 않음({0})"
  }
 }

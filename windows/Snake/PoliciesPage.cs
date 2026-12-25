@@ -419,7 +419,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         ShowFirst();
         var (tunnels, readTunnels) = Editors.TunnelOrder(c, p.Tunnels,
             inheritedNames.Count > 0 ? Tr.F($"None ticked: the tunnels of the folder, or of the Default page, are used ({string.Join(Tr.T(", then "), inheritedNames)}).") : Tr.T("Tick at least one tunnel."), first);
-        var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), p.KillSwitch, Editors.AsAbove(Editors.LevelAbove(c, p), inherited.kill ? Tr.T("refuse") : Tr.T("go out directly")),
+        var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), p.KillSwitch, Editors.AsAbove(Editors.LevelAbove, inherited.kill ? Tr.T("refuse") : Tr.T("go out directly")),
             Tr.T("Refuse these connections"), Tr.T("Let them go out directly"));
         var knowsCountry = Model.Status?.Knows("country") ?? true;
         var countries = Countries.All(p.Country);
@@ -495,7 +495,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (c.Routers.Count == 0) routersTab.Children.Add(Ui.Note(Tr.F($"No saved routers yet. Save your Snake router on the Routers page while {Model.Here} is on its network.")));
 
         // Leak protection
-        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, p.Leak, inherited.leak, Editors.LevelAbove(c, p));
+        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, p.Leak, inherited.leak, Editors.LevelAbove);
 
         // What it opens
         var rulesSeen = false;

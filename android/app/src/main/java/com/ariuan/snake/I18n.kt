@@ -60,9 +60,43 @@ class Phrasebook(private val app: Map<String, String> = emptyMap(), private val 
      * The core puts reasons inside reasons, so the values are looked up
      * too; not one in quotes, which is a name somebody gave.
      */
+    /**
+     * "a is not connected; b is still connecting": every reason by itself. Null when one of
+     * them is not the core's, or there is only one.
+     */
+    private fun list(text: String, depth: Int): String? {
+        val reasons = reasons(text)
+        val joined = core["{0}; {1}"] ?: return null
+        val known = { reason: String ->
+            core[reason] != null || patterns.any { p -> p.parts.any { part -> part.any { it.isLetter() } } && match(reason, p.parts) != null }
+        }
+        if (reasons.size < 2 || !reasons.all(known)) return null
+        val between = joined.substringAfter("{0}").substringBefore("{1}")
+        return reasons.joinToString(between) { translated(it, depth + 1) }
+    }
+
+    /** Splits at "; ", but not in brackets. */
+    private fun reasons(text: String): List<String> {
+        if ("; " !in text) return listOf(text)
+        val all = mutableListOf<String>()
+        val now = StringBuilder()
+        var open = 0
+        for (c in text) {
+            if (c == '(') open++ else if (c == ')') open--
+            if (c == ' ' && open == 0 && now.endsWith(";")) {
+                all += now.dropLast(1).toString()
+                now.clear()
+            } else {
+                now.append(c)
+            }
+        }
+        return all + now.toString()
+    }
+
     private fun translated(text: String, depth: Int): String {
         core[text]?.let { return it }
         if (depth >= 4) return text
+        list(text, depth)?.let { return it }
         for (p in patterns) {
             val values = match(text, p.parts) ?: continue
             val words = values.mapIndexed { i, v -> if (named(p.parts[i], p.parts[i + 1])) v else translated(v, depth + 1) }

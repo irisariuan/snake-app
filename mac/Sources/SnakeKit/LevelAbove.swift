@@ -5,7 +5,7 @@ extension EnvironmentValues {
     @Entry public var levelAbove = ""
 }
 
-extension Config {
+extension ClientConfig {
     /// The words for a policy in this folder.
     public func levelAbove(policyIn folder: String?) -> String {
         folders.contains { $0.name == folder } ? tr("As the Folder") : tr("As the Default Page")
