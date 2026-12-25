@@ -93,7 +93,7 @@ public sealed class MainWindow : Window
         };
         nav.SelectionChanged += (_, e) =>
         {
-            if (e.SelectedItem is NavigationViewItem { Tag: string tag } && pages.TryGetValue(tag, out var make)) nav.Content = make();
+            if (e.SelectedItem is NavigationViewItem { Tag: string tag } && pages.TryGetValue(tag, out var make)) nav.Content = Kept(tag, make);
         };
 
         var root = new Grid();
@@ -455,6 +455,18 @@ public sealed class MainWindow : Window
         tray.Activated += Bring;
         trayShown = null;
         ShowState();
+    }
+
+    /// Pages with long lists are kept: they show again where they were
+    /// scrolled to, with their search. A page that is not on screen asks
+    /// for nothing (LivePage).
+    private readonly Dictionary<string, UIElement> kept = [];
+
+    private UIElement Kept(string tag, Func<UIElement> make)
+    {
+        if (tag is not ("policies" or "tunnels" or "lists" or "profiles" or "activity")) return make();
+        if (!kept.TryGetValue(tag, out var page)) kept[tag] = page = make();
+        return page;
     }
 
     /// Shows a computer this one manages, or one of its pages.

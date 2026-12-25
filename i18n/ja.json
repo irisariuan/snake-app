@@ -3299,7 +3299,11 @@
   "When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices.": "オフにすると、ポリシーとフォルダのオン／オフはこのデバイスだけのものになります。プロファイル内でも同じです。ほかのデバイスから届いた新しいポリシーはここではオフになり、ここで作ったポリシーはほかのデバイスではオフになります。",
   "“{0}” is a new policy from another device. It is switched off here, because this device does not sync which policies are on.": "「{0}」はほかのデバイスから届いた新しいポリシーです。このデバイスはポリシーのオン／オフを同期しないため、ここではオフになっています。",
   "These policies are new from other devices: {0}. They are switched off here, because this device does not sync which policies are on.": "ほかのデバイスから届いた新しいポリシー：{0}。このデバイスはポリシーのオン／オフを同期しないため、ここではオフになっています。",
-  "The switches from iCloud could not all be used. Try again later.": "iCloud のオン／オフの状態の一部またはすべてを使用できませんでした。後でもう一度試してください。"
+  "The switches from iCloud could not all be used. Try again later.": "iCloud のオン／オフの状態の一部またはすべてを使用できませんでした。後でもう一度試してください。",
+  "Discard the changes?": "変更を破棄しますか？",
+  "Discard Changes": "変更を破棄",
+  "What you changed here is not saved yet.": "ここで変更した内容はまだ保存されていません。",
+  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "1 件のポリシーがオン。ネットワークアダプター：{0}。ヘルパー {1}。このウィンドウを閉じてもルーティングは続きます。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

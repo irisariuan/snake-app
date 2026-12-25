@@ -100,15 +100,36 @@ public abstract class LivePage : UserControl
         var first = shown is null;
         shown = key;
         if (!first && Update()) return;
+        var keepFocus = Focused();
         body.Children.Clear();
         if (Back is { } back) body.Children.Add(Ui.Button(Tr.T("Back"), "\uE72B", back));
         Build(body);
+        keepFocus?.Invoke();
         // SNAKE_OPEN opens one of the page's dialogs once its data is there (used for screenshots).
         if (!opened && Model.Loaded && Environment.GetEnvironmentVariable("SNAKE_OPEN") is { Length: > 0 } what)
         {
             opened = true;
             DispatcherQueue.TryEnqueue(() => Open(what.Split(':')));
         }
+    }
+
+    /// Puts the keyboard back on the same control of the page after it was
+    /// built again; null when it is not on the page. Not when the page got
+    /// more or fewer controls: it would be another one's.
+    private Action? Focused()
+    {
+        if (XamlRoot is null || Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) is not Control on) return null;
+        var before = Ui.Inside(body).OfType<Control>().ToList();
+        var at = before.IndexOf(on);
+        if (at < 0) return null;
+        var (how, count) = (on.FocusState, before.Count);
+        return () =>
+        {
+            var now = Ui.Inside(body).OfType<Control>().ToList();
+            if (now.Count != count || now[at].GetType() != on.GetType()) return;
+            body.UpdateLayout();
+            now[at].Focus(how == FocusState.Unfocused ? FocusState.Programmatic : how);
+        };
     }
 
     private static bool opened;
