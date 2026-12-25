@@ -182,7 +182,8 @@ public sealed class ExtensionsPage : LivePage
         code.View.Visibility = Visibility.Collapsed;
         var dialog = Editors.Dialog(Root, name, Ui.Stack(12, refusal, body, code.View), 720);
         // The doors that are switched on.
-        HashSet<string> open = [];
+        HashSet<string> open = [], before = [];
+        body.Tag = new Editors.Holds(() => shown is null || open.SetEquals(before) ? null : "changed");
         void Asks(bool on, bool switches = false)
         {
             dialog.Title = on ? Tr.F($"Allow \u201c{name}\u201d?") : name;
@@ -213,6 +214,7 @@ public sealed class ExtensionsPage : LivePage
                 var asks = !allowed || s.Changed;
                 Asks(asks, s.HasSwitches);
                 open = [.. s.Wishes.Where(w => w.Open == true).Select(w => w.Door)];
+                before = [.. open];
                 body.Children.Add(Ui.Text(!asks ? Tr.T("You have allowed this code on this device.") : s.Changed ? Tr.T("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
                     : Tr.T("Read the code before you allow it. It runs on this device only, and Snake asks again when the code changes.")));
                 // Always all that it may see: which functions the code has is
@@ -478,6 +480,7 @@ public sealed class ExtensionsPage : LivePage
         var name = Ui.Typed(Tr.T("Name"), x.Name, "work-hours");
         var code = new CodeBox(Tr.T("The code")) { MinHeight = 220, MaxHeight = 380 };
         code.Text = x.Code;
+        code.View.Tag = new Editors.Holds(() => code.Touched && code.Text != x.Code ? code.Text : null);
         var state = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, IsTabStop = false };
         var form = Ui.Stack(12, bad, name);
         if (old is null)
@@ -534,12 +537,11 @@ public sealed class ExtensionsPage : LivePage
                 if (await picker.PickSingleFileAsync() is not { } picked) return;
                 code.Text = await ExtensionCode.FromFile(picked.Path);
                 if (name.Text.Trim().Length == 0) name.Text = ExtensionCode.NameOf(Path.GetFileName(picked.Path));
-                bad.IsOpen = false;
+                Editors.Say(bad, null);
             }
             catch (Exception e)
             {
-                bad.Message = Format.Sentence(e.Message);
-                bad.IsOpen = true;
+                Editors.Say(bad, Format.Sentence(e.Message));
             }
         }
 
@@ -727,6 +729,10 @@ internal sealed class CodeBox
     private bool applying;
     private int badLine;
 
+    /// The text can be another one than at first. (One of a box that was
+    /// never on the screen is not read back.)
+    public bool Touched { get; private set; }
+
     /// The person typed, or a text was put in.
     public event Action? Changed;
 
@@ -756,6 +762,7 @@ internal sealed class CodeBox
         {
             if (applying || Now() == shown) return;
             shown = Now();
+            Touched = true;
             Changed?.Invoke();
         };
     }
@@ -780,6 +787,7 @@ internal sealed class CodeBox
         get => Now() is var now && now == Lines(given) ? given : now;
         set
         {
+            Touched |= given.Length > 0 && value != given;
             given = value;
             edit.Document.SetText(TextSetOptions.None, value);
             shown = Now();
