@@ -138,6 +138,8 @@
 "Certificate" = "憑證";
 "Certificate Name" = "憑證名稱";
 "Certificate for HTTPS Interception" = "HTTPS 攔截憑證";
+"Change Answer" = "更改回應";
+"Change and Pass On…" = "更改並轉交…";
 "Change and Send…" = "更改並傳送…";
 "Changed on Two Devices" = "在兩部裝置上都有更改";
 "Changes from Here" = "從這裡更改";
@@ -398,7 +400,6 @@
 "New Profile" = "新建方案";
 "New connections from %@ appear here." = "來自%1$@的新連線會顯示在這裡。";
 "New connections from %lld appear here." = "來自%1$lld的新連線會顯示在這裡。";
-"New requests to these sites wait until you send, change or stop them." = "送往這些網站的新請求會等待，直到您傳送、更改或停止它們。";
 "Newest first. Choose a message to see all of it." = "最新的在最前面。選擇一則訊息可查看其全部內容。";
 "No Connections Yet" = "暫無連線";
 "No Policies" = "沒有策略";
@@ -448,6 +449,7 @@
 "One app per line, as in a policy. Empty: every app." = "每行一個 App，寫法與策略中相同。留空：所有 App。";
 "One of the Router's Policies" = "路由器的某個策略";
 "One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those." = "每行一個，也可帶路徑：example.com/shop。留空：該策略開啟的所有網站。規則不會把網站加入其中。";
+"One per line, as Name: value. Snake adds the length of the body." = "每行一個，格式為 Name: value。Snake 會加上本文長度。";
 "One per line, as Name: value. Snake adds the site and the length of the body." = "每行一個，格式為 Name: value。Snake 會加上網站和本文長度。";
 "One per line, as in X-Test: 1." = "每行一個，例如 X-Test: 1。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
@@ -482,6 +484,8 @@
 "Pair with Snakey Server…" = "與 Snakey 伺服器配對…";
 "Parsed" = "已解析";
 "Part" = "部分";
+"Pass On" = "轉交";
+"Pass On As It Is" = "原樣轉交";
 "Passthrough" = "直通";
 "Password" = "密碼";
 "Paste" = "貼上";
@@ -493,7 +497,6 @@
 "Path" = "路徑";
 "Pause" = "暫停";
 "Pause Length" = "暫停持續時間";
-"Pause Requests" = "暫停請求";
 "Pause Routing" = "暫停路由";
 "Pause Routing There" = "暫停那裡的路由";
 "Pause Snake" = "暫停 Snake";
@@ -683,6 +686,8 @@
 "The address of a text with one MITM rule per line. You see the rules before they are saved." = "一份文字檔的網址，每行一條 MITM 規則。儲存之前你會先看到這些規則。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "裝置在此網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";
 "The answer has more than this." = "回應中還有更多內容。";
+"The app gets what is written here, not what the site sent." = "App 收到的是此處所寫的內容，而不是網站傳送的內容。";
+"The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most." = "本文將原樣轉交。它過長、仍在傳輸或不是純文字，因此無法更改。這樣的回應最多等待 2 分鐘。";
 "The code" = "程式碼";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "程式碼中有看不見的字元，或會改變其他字元外觀的字元。它們在下方寫作 \\u{…}。只有在你知道它們為何存在時才允許。";
 "The code runs, but it has none of the functions connection, request and answer." = "程式碼可以執行，但沒有 connection、request 和 answer 中的任何一個函式。";
@@ -828,6 +833,7 @@
 "Went" = "去向";
 "What Happens" = "會發生什麼";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "輔助程式最近做了什麼，最新的在最前。日誌只保存在記憶體中。分享前請先看一遍：其中可能有你的通道、伺服器、策略和裝置的名稱以及位址。";
+"What to Pause" = "暫停的內容";
 "When It Is Found" = "找到時";
 "When No Profile Runs" = "沒有方案執行時";
 "When That Router Cannot Be Reached" = "無法連線該路由器時";

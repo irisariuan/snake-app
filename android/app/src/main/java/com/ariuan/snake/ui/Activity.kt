@@ -49,6 +49,7 @@ import androidx.core.content.edit
 import com.ariuan.snake.ActivityItem
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Exchange
+import com.ariuan.snake.LiveTraffic
 import com.ariuan.snake.Record
 import com.ariuan.snake.controlsShown
 import com.ariuan.snake.intercepts
@@ -92,8 +93,9 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
         LaunchedEffect(Unit) {
             traffic.keepContent(true)
             if (test == "activity-paused") traffic.hold(listOf("example.com"))
+            if (test == "activity-answer") traffic.hold(listOf("example.com"), LiveTraffic.BOTH)
             traffic.read()
-            request = traffic.live.events.firstOrNull { it.id == TRAFFIC_TESTS.indexOf(test).toLong() }
+            request = traffic.live.events.firstOrNull { it.id == TRAFFIC_TESTS[test]?.toLong() }
         }
     }
     shown?.let { r ->
@@ -190,7 +192,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
 }
 
 /** The pictures of CI: the switch on, and the request with this number open. */
-private val TRAFFIC_TESTS = listOf("activity-live", "activity-request", "activity-picture", "activity-blocked", "activity-messages", "activity-paused")
+private val TRAFFIC_TESTS = mapOf("activity-live" to 0, "activity-request" to 1, "activity-picture" to 2, "activity-blocked" to 3, "activity-messages" to 4, "activity-paused" to 5, "activity-answer" to 7)
 
 private fun matches(e: Exchange, q: String, model: AppModel): Boolean =
     listOf(e.method, e.address, e.app, if (e.app.isNotEmpty()) model.label(e.app) else "", e.outcome).any { it.lowercase().contains(q) }
