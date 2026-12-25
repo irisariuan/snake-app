@@ -101,25 +101,22 @@ internal class LiveState(private val model: AppModel) {
         turn++
     }
 
-    /** The sites whose requests wait. */
-    val holding: List<String> get() = live.hold
-    val waiting: Int get() = live.events.count { it.isWaiting }
-
-    /** Has requests to these sites wait, in place of those before (none: nothing waits). */
-    suspend fun hold(sites: List<String>) {
+    /** Has what these sites are asked or answer (LiveTraffic.holdWhat) wait, in place of what waited before (none: nothing waits). */
+    suspend fun hold(sites: List<String>, what: String = LiveTraffic.REQUESTS) {
         val mine = ++turn
-        val was = live.hold
-        live = live.copy(hold = sites)
+        val was = live
+        live = live.copy(hold = sites, holdWhat = what)
         holds++
         val got = try {
-            outcomeOf { LiveTraffic.parse(model.mitm("PUT", "/hold?quiet=1", JSONObject().put("sites", JSONArray(sites)))) }
+            outcomeOf { LiveTraffic.parse(model.mitm("PUT", "/hold?quiet=1", JSONObject().put("sites", JSONArray(sites)).put("what", what))) }
         } finally {
             holds--
         }
         got.onFailure { model.message.value = it.reason }
         if (mine == turn) {
             turn++
-            live = live.copy(hold = got.getOrNull()?.hold ?: was)
+            val now = got.getOrNull() ?: was
+            live = live.copy(hold = now.hold, holdWhat = now.holdWhat)
         }
     }
 

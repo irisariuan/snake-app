@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.ariuan.snake.AnswerDraft
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Exchange
 import com.ariuan.snake.LiveTraffic
@@ -48,12 +49,13 @@ import org.json.JSONObject
 // What the person does with a request of the Activity page: pause it, change
 // it, send it again, take it along.
 
-/** Which requests wait for the person. */
+/** Which requests and answers wait for the person. */
 @Composable
 internal fun PauseControl(state: LiveState, scope: CoroutineScope) {
     var typed by rememberSaveable { mutableStateOf("") }
+    var what by rememberSaveable { mutableStateOf(LiveTraffic.REQUESTS) }
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        if (state.holding.isEmpty()) {
+        if (state.live.hold.isEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = typed,
@@ -64,18 +66,21 @@ internal fun PauseControl(state: LiveState, scope: CoroutineScope) {
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { scope.launch { state.hold(LiveTraffic.sites(typed)) } }, enabled = LiveTraffic.sites(typed).isNotEmpty()) { Text(tr("Pause Requests")) }
+                TextButton(onClick = { scope.launch { state.hold(LiveTraffic.sites(typed), what) } }, enabled = LiveTraffic.sites(typed).isNotEmpty()) { Text(tr("Pause")) }
             }
-            Hint(tr("New requests to these sites wait until you send, change or stop them."))
+            Choice(listOf(LiveTraffic.REQUESTS to tr("Requests"), LiveTraffic.ANSWERS to tr("Answers"), LiveTraffic.BOTH to tr("Requests and Answers")), what) { what = it }
+            Hint(
+                when (what) {
+                    LiveTraffic.ANSWERS -> tr("What these sites answer waits until you pass it on, change it or stop it.")
+                    LiveTraffic.BOTH -> tr("New requests to these sites, and then their answers, wait until you let them go, change them or stop them.")
+                    else -> tr("New requests to these sites wait until you send, change or stop them.")
+                },
+            )
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    when (state.waiting) {
-                        0 -> tr("Requests to {0} are paused.", if (state.holding == listOf("*")) tr("all sites") else state.holding.joinToString(", "))
-                        1 -> tr("1 request waits for you.")
-                        else -> tr("{0} requests wait for you.", state.waiting)
-                    },
-                    color = if (state.waiting == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary,
+                    state.live.waitingText,
+                    color = if (state.live.waiting == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { scope.launch { state.hold(emptyList()) } }) { Text(tr("Stop Pausing")) }
@@ -97,19 +102,42 @@ internal class RequestUse(private val model: AppModel, val id: Long, private val
     var editing by mutableStateOf<Pair<RequestDraft, Boolean>?>(null) // and whether it is a waiting one
     var note by mutableStateOf<String?>(null)
     var problem by mutableStateOf<String?>(null)
-    var answered by mutableStateOf(false) // the list does not show it yet
+    var answer by mutableStateOf<AnswerDraft?>(null) // being changed
 
-    fun answer(stop: Boolean) {
-        answered = true
+    /** What the person let go or stopped, and the list does not show yet: a request, and then maybe its answer. */
+    private var decided by mutableStateOf<String?>(null)
+
+    /** Which of the two waits for the person; null: neither. */
+    fun waits(e: Exchange): String? = (if (e.answerWaits) LiveTraffic.ANSWERS else if (e.isWaiting) LiveTraffic.REQUESTS else null).takeIf { it != decided }
+
+    fun decide(what: String, stop: Boolean) {
+        val before = decided
+        decided = what
         problem = null
         scope.launch {
-            outcomeOf { model.mitm("POST", "/live/$id/go?quiet=1", JSONObject().put("stop", stop)) }
+            outcomeOf { model.mitm("POST", "/live/$id/${if (what == LiveTraffic.ANSWERS) "answer" else "go"}?quiet=1", JSONObject().put("stop", stop)) }
                 .onSuccess { done() }
                 .onFailure {
-                    answered = false
+                    if (decided == what) decided = before
                     problem = it.reason
                 }
         }
+    }
+
+    fun editAnswer() {
+        problem = null
+        scope.launch {
+            outcomeOf { withContext(Dispatchers.Default) { AnswerDraft.parse(model.mitm("GET", "/live/$id/answer")) } }
+                .onSuccess { answer = it }
+                .onFailure { problem = it.reason }
+        }
+    }
+
+    /** Throws why it was not passed on. */
+    suspend fun passOn(typed: AnswerDraft) {
+        model.mitm("POST", "/live/$id/answer?quiet=1", JSONObject().put("answer", typed.toJson()))
+        decided = LiveTraffic.ANSWERS
+        done()
     }
 
     fun edit(held: Boolean) {
@@ -137,7 +165,7 @@ internal class RequestUse(private val model: AppModel, val id: Long, private val
     suspend fun send(typed: RequestDraft, held: Boolean) {
         if (held) {
             model.mitm("POST", "/live/$id/go?quiet=1", JSONObject().put("draft", typed.toJson()))
-            answered = true
+            decided = LiveTraffic.REQUESTS
         } else {
             model.mitm("POST", "/send", typed.toJson())
             note = tr("It was sent. The answer is at the top of the list.")
@@ -150,18 +178,22 @@ internal class RequestUse(private val model: AppModel, val id: Long, private val
 @Composable
 internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean, onSave: () -> Unit, saveProblem: String?) {
     val context = LocalContext.current
-    val waits = e.isWaiting && !use.answered
+    val waits = use.waits(e)
     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
         Text(
-            if (waits) tr("This Request Waits for You") else tr("Use This Request"),
+            if (waits == LiveTraffic.ANSWERS) tr("This Answer Waits for You") else if (waits != null) tr("This Request Waits for You") else tr("Use This Request"),
             style = MaterialTheme.typography.labelMedium,
-            color = if (waits) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (waits != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow {
-            if (waits) {
-                TextButton(onClick = { use.answer(stop = false) }, enabled = kept) { Text(tr("Send As It Is")) }
+            if (waits == LiveTraffic.ANSWERS) {
+                TextButton(onClick = { use.decide(waits, stop = false) }, enabled = kept) { Text(tr("Pass On As It Is")) }
+                TextButton(onClick = { use.editAnswer() }, enabled = kept) { Text(tr("Change and Pass On\u2026")) }
+                TextButton(onClick = { use.decide(waits, stop = true) }, enabled = kept) { Text(tr("Stop It")) }
+            } else if (waits != null) {
+                TextButton(onClick = { use.decide(waits, stop = false) }, enabled = kept) { Text(tr("Send As It Is")) }
                 TextButton(onClick = { use.edit(held = true) }, enabled = kept) { Text(tr("Change and Send\u2026")) }
-                TextButton(onClick = { use.answer(stop = true) }, enabled = kept) { Text(tr("Stop It")) }
+                TextButton(onClick = { use.decide(waits, stop = true) }, enabled = kept) { Text(tr("Stop It")) }
             } else if (!e.webSocket) { // it would go as a plain request
                 TextButton(onClick = { use.edit(held = false) }, enabled = kept) { Text(tr("Send Again\u2026")) }
             }
@@ -179,6 +211,49 @@ internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean, onSave:
 @Composable
 internal fun RequestDialogs(use: RequestUse) {
     use.editing?.let { (draft, held) -> RequestEditor(draft, held, onClose = { use.editing = null }) { use.send(it, held) } }
+    use.answer?.let { draft -> AnswerEditor(draft, onClose = { use.answer = null }) { use.passOn(it) } }
+}
+
+/** The answer of a site, to be changed and passed on to the app. send throws why it was not. */
+@Composable
+private fun AnswerEditor(from: AnswerDraft, onClose: () -> Unit, send: suspend (AnswerDraft) -> Unit) {
+    var status by remember(from) { mutableStateOf(from.status.toString()) }
+    var headers by remember(from) { mutableStateOf(from.headers.joinToString("\n")) }
+    var body by remember(from) { mutableStateOf(from.body) }
+    var problem by remember(from) { mutableStateOf<String?>(null) }
+    var sending by remember(from) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(dismissOnClickOutside = false), // what was typed is not lost to a touch beside it
+        title = { Text(tr("Change Answer")) },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("Cancel")) } },
+        confirmButton = {
+            TextButton(
+                enabled = !sending && status.trim().toIntOrNull() != null,
+                onClick = {
+                    sending = true
+                    problem = null
+                    val typed = from.copy(status = status.trim().toIntOrNull() ?: from.status, headers = headers.lines().filter { it.isNotEmpty() }, body = body)
+                    scope.launch {
+                        outcomeOf { send(typed) }.onSuccess { onClose() }.onFailure { problem = it.reason }
+                        sending = false
+                    }
+                },
+            ) { Text(tr("Pass On")) }
+        },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                problem?.let { WarningLine(it) }
+                Raw(tr("Status"), status) { status = it }
+                Hint(tr("The app gets what is written here, not what the site sent."))
+                Raw(tr("Headers"), headers, lines = 4) { headers = it }
+                Hint(tr("One per line, as Name: value. Snake adds the length of the body."))
+                if (from.isBodyFixed) Hint(tr("The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most."))
+                else Raw(tr("Body"), body, lines = 6) { body = it }
+            }
+        },
+    )
 }
 
 /** A request to be changed and sent. send throws why it was not. */

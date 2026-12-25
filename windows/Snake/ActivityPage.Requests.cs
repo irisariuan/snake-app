@@ -158,11 +158,12 @@ public sealed partial class ActivityPage
     /// request open.
     protected override async void Open(string[] what)
     {
-        if (!Model.Demo || what[0] is not ("live" or "request" or "picture" or "messages" or "paused")) return;
+        if (!Model.Demo || what[0] is not ("live" or "request" or "picture" or "messages" or "paused" or "answer")) return;
         await KeepContent(true);
-        if (what[0] == "paused") await Hold(["example.com"]);
+        if (what[0] == "paused") await Hold(["example.com"], LiveTraffic.Requests);
+        if (what[0] == "answer") await Hold(["example.com"], LiveTraffic.Both);
         await ReadTraffic();
-        if (what[0] != "live") GoTo(what[0] switch { "request" => "request|1", "picture" => "request|2", "messages" => "request|4", _ => "request|5" });
+        if (what[0] != "live") GoTo(what[0] switch { "request" => "request|1", "picture" => "request|2", "messages" => "request|4", "answer" => "request|7", _ => "request|5" });
     }
 
     /// Puts a request in its row, if the row does not show it as it is now.
