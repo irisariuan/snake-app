@@ -310,6 +310,13 @@ core asks DNS for the address's own (reverse) name and matches that too:
 
 ## Windows
 
+To download: `Snake-windows-x64.zip` of the newest `windows-` release on the
+[releases page](https://github.com/irisariuan/snake-app/releases). Unpack
+it and start `Snake.exe`; the Helper page installs the helper. The app has
+no certificate, so Windows may warn before the first start, and blocks it
+where Smart App Control is on. It does not update itself. The workflow `windows-zip`, run by hand on main, builds and
+publishes it.
+
 A WinUI 3 app (Windows App SDK, C#, .NET 10). It is not packaged: the
 build is a folder that carries .NET and the Windows App SDK, so it runs
 on a Windows that has neither.
@@ -347,6 +354,12 @@ checks the app's C# on Linux or a Mac (the XAML compiler only runs on
 Windows; the error from `MakePri.exe` at the end is expected there).
 
 ## Android
+
+To download: `Snake.apk` of the newest `android-` release on the
+[releases page](https://github.com/irisariuan/snake-app/releases) (Android
+12 or later). It does not update itself; a newer one installs over it. The
+workflow `android-apk`, run by hand on main, builds it, signs it with the
+project's own key and publishes it.
 
 A Gradle project (Kotlin, Jetpack Compose, Material 3 Expressive). The
 routing core is the same Go code as on the Mac, built as a library

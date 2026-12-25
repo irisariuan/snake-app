@@ -1,0 +1,115 @@
+# Makes the Windows app people download: Actions > windows-zip > Run
+# workflow, on main. The folder goes to this repository's releases as a zip.
+#
+#   build    makes the app with the helper, the snake command, Wintun and
+#            OpenVPN's installer inside. Pull requests that touch these
+#            files run it too.
+#   release  only by hand and only from main: puts it on the releases page.
+#
+# The app is not signed (there is no certificate for it): Windows may warn
+# before it starts for the first time, and Smart App Control blocks it.
+name: windows-zip
+on:
+  workflow_dispatch:
+    inputs:
+      core:
+        description: "snake-core branch, tag or commit"
+        default: main
+      publish:
+        description: "Publish it (off: only build it)"
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - .github/workflows/windows-zip.yml
+      - windows/scripts/**
+permissions:
+  contents: read
+concurrency:
+  group: windows-zip-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    outputs:
+      number: ${{ steps.number.outputs.number }}
+      core: ${{ steps.core.outputs.core }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: snake-app
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: irisariuan/snake-core
+          ref: ${{ inputs.core || 'main' }}
+          path: snake-core
+          submodules: true
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: snake-core/go.mod
+          cache: false
+      - id: core
+        run: |
+          git -C snake-core log --oneline -1
+          "core=$(git -C snake-core rev-parse HEAD)" >> $env:GITHUB_OUTPUT
+      - id: number
+        run: |
+          git -C snake-app log --oneline -1
+          "number=$([DateTime]::UtcNow.ToString('yyyyMMdd.HHmm'))" >> $env:GITHUB_OUTPUT
+      - name: the helper, with OpenVPN inside, and the snake command
+        run: |
+          $env:SNAKE_VERSION = git -C snake-core describe --tags --always
+          ./snake-core/scripts/build-windows-helper.ps1 -Out "$env:RUNNER_TEMP\snaked.exe"
+          $env:CGO_ENABLED = '0'
+          go -C "$env:GITHUB_WORKSPACE\snake-core" build -ldflags "-X github.com/irisariuan/snake-core/internal/buildversion.Stamp=$env:SNAKE_VERSION" -o "$env:RUNNER_TEMP\snake.exe" ./cmd/snake
+          if ($LASTEXITCODE -ne 0) { throw 'the snake command did not build' }
+      - name: the app
+        run: ./snake-app/windows/scripts/build.ps1 -Helper "$env:RUNNER_TEMP\snaked.exe" -Cli "$env:RUNNER_TEMP\snake.exe"
+      - name: check the folder and pack it
+        run: |
+          cd snake-app/windows
+          foreach ($f in 'Snake.exe', 'Snake.pri', 'SnakeKit.dll', 'helper/snaked.exe', 'helper/wintun.dll', 'helper/openvpn/OpenVPN.msi', 'helper/openvpn/COPYING', 'cli/snake.exe') {
+            if (-not (Test-Path "build/Snake/$f")) { throw "missing $f" }
+          }
+          # The programs start without anything that only this machine has.
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          foreach ($f in 'helper/snaked.exe', 'cli/snake.exe') {
+            & "build/Snake/$f" version
+            if ($LASTEXITCODE -ne 0) { throw "$f does not start" }
+          }
+          Compress-Archive build/Snake "$env:RUNNER_TEMP/Snake-windows-x64.zip"
+          "{0:N0} MB" -f ((Get-Item "$env:RUNNER_TEMP/Snake-windows-x64.zip").Length / 1MB)
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: zip
+          path: ${{ runner.temp }}/Snake-windows-x64.zip
+          retention-days: 7
+
+  release:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: zip
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.build.outputs.number }}
+          CORE: ${{ needs.build.outputs.core }}
+        run: |
+          gh release create "windows-$NUMBER" Snake-windows-x64.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "Snake for Windows $NUMBER" --notes "Unpack Snake-windows-x64.zip and start Snake.exe (Windows 10 version 2004 or later, 64-bit x86). The app is not signed, so Windows may warn before the first start, and blocks it where Smart App Control is on. Quit Snake before you replace an older folder, then press Update helper on the Helper page.
+
+          Built from snake-app $GITHUB_SHA and [snake-core $CORE](https://github.com/irisariuan/snake-core/tree/$CORE)."

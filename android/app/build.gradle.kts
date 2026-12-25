@@ -17,8 +17,10 @@ android {
         // "best network" callback the VPN service follows.
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // A published build gets both from .github/workflows/android-apk.yml:
+        // Android refuses one with a lower versionCode than the installed app.
+        versionCode = providers.gradleProperty("snakeVersionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("snakeVersionName").orNull ?: "0.1.0"
     }
 
     // full: with the routing core (app/libs/snakecore.aar, built from
@@ -62,6 +64,10 @@ dependencies {
     // QR codes of snakey servers (pairing): Google code scanner, which does the
     // camera work in Google Play services, so the app needs no camera permission.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+
+    // Not used by the app itself: a library asks for a Fragment so old that a
+    // release build is refused (lint, InvalidFragmentVersionForActivityResult).
+    implementation("androidx.fragment:fragment:1.9.2")
 
     // Draws the QR codes the pages of a managed computer show.
     implementation("com.google.zxing:core:3.6.0")

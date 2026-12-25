@@ -1,0 +1,168 @@
+# Makes the Android app people download: Actions > android-apk > Run
+# workflow, on main. The APK goes to this repository's releases.
+#
+# Jobs, so that nothing downloaded or compiled runs next to the key, and
+# what holds the key cannot write to GitHub:
+#   build    makes the app with the routing core inside. No secrets. Pull
+#            requests that touch these files run it too, and sign it with a
+#            key that is thrown away.
+#   sign     only by hand and only from main: signs it with the app's key.
+#   release  puts it on the releases page.
+#
+# The environment "testflight" (see testflight.yml) holds
+#   ANDROID_P12            the app's key and certificate as a PKCS #12 file,
+#                          the entry named "snake", as base64
+#   ANDROID_P12_PASSWORD   its password
+# Android installs an update only when it is signed with the same key, so a
+# lost key means that everyone has to remove the app and install it anew.
+name: android-apk
+on:
+  workflow_dispatch:
+    inputs:
+      core:
+        description: "snake-core branch, tag or commit"
+        default: main
+      publish:
+        description: "Publish it (off: only build and sign it)"
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - .github/workflows/android-apk.yml
+      - android/app/build.gradle.kts
+permissions:
+  contents: read
+concurrency:
+  group: android-apk-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      number: ${{ steps.number.outputs.number }}
+      core: ${{ steps.core.outputs.core }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: snake-app
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: irisariuan/snake-core
+          ref: ${{ inputs.core || 'main' }}
+          path: snake-core
+          submodules: true
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: snake-core/go.mod
+          cache: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - id: core
+        run: |
+          git -C snake-core log --oneline -1
+          echo "core=$(git -C snake-core rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: number
+        run: |
+          git -C snake-app log --oneline -1
+          now=$(date -u +%s)
+          echo "number=$(date -u -d "@$now" +%Y%m%d.%H%M)" >> "$GITHUB_OUTPUT"
+          # Minutes since 1970: always higher, and far below Android's limit.
+          echo "code=$((now / 60))" >> "$GITHUB_OUTPUT"
+      - name: the routing core
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          mkdir -p snake-app/android/app/libs
+          sh snake-core/scripts/build-android.sh "$PWD/snake-app/android/app/libs/snakecore.aar"
+      - name: the app
+        env:
+          NUMBER: ${{ steps.number.outputs.number }}
+          CODE: ${{ steps.number.outputs.code }}
+        run: |
+          cd snake-app/android
+          sh scripts/gradle.sh assembleFullRelease "-PsnakeVersionCode=$CODE" "-PsnakeVersionName=$NUMBER"
+          cp app/build/outputs/apk/full/release/app-full-release-unsigned.apk "$RUNNER_TEMP/Snake-unsigned.apk"
+      - name: check it
+        env:
+          NUMBER: ${{ steps.number.outputs.number }}
+          CODE: ${{ steps.number.outputs.code }}
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          cd "$RUNNER_TEMP"
+          "$tools/aapt2" dump badging Snake-unsigned.apk > badging
+          grep '^package:' badging
+          grep -q "^package: name='com.ariuan.snake' versionCode='$CODE' versionName='$NUMBER'" badging
+          if grep -q '^application-debuggable' badging; then echo "a debug build"; exit 1; fi
+          "$tools/zipalign" -c -P 16 4 Snake-unsigned.apk
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l Snake-unsigned.apk "lib/$abi/libgojni.so" > /dev/null || { echo "no core for $abi"; exit 1; }
+          done
+          # As the job "sign" does it, with a key that is thrown away.
+          export P12_PASSWORD=throwaway
+          keytool -genkeypair -keystore try.p12 -storetype PKCS12 -storepass:env P12_PASSWORD -alias snake -keyalg RSA -keysize 2048 -dname CN=try
+          "$tools/apksigner" sign --ks try.p12 --ks-type PKCS12 --ks-key-alias snake --ks-pass env:P12_PASSWORD --out try.apk Snake-unsigned.apk
+          "$tools/apksigner" verify try.apk
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: apk-unsigned
+          path: ${{ runner.temp }}/Snake-unsigned.apk
+          retention-days: 1
+
+  sign:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: testflight
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: apk-unsigned
+      - name: sign it
+        env:
+          P12: ${{ secrets.ANDROID_P12 }}
+          P12_PASSWORD: ${{ secrets.ANDROID_P12_PASSWORD }}
+        run: |
+          for s in P12 P12_PASSWORD; do
+            [ -n "$(printenv "$s")" ] || { echo "a secret is missing in the environment testflight: ANDROID_$s"; exit 1; }
+          done
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          keys=$(mktemp -d)
+          trap 'rm -rf "$keys"' EXIT
+          (umask 077 && printf '%s' "$P12" | base64 -d > "$keys/snake.p12") || { echo "ANDROID_P12 is not base64"; exit 1; }
+          unset P12
+          "$tools/apksigner" sign --ks "$keys/snake.p12" --ks-type PKCS12 --ks-key-alias snake --ks-pass env:P12_PASSWORD --out Snake.apk Snake-unsigned.apk
+          # The fingerprint is public: it is in every copy of the app.
+          "$tools/apksigner" verify --print-certs Snake.apk | grep 'SHA-256'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: apk
+          path: Snake.apk
+          retention-days: 7
+
+  release:
+    needs: [build, sign]
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: apk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.build.outputs.number }}
+          CORE: ${{ needs.build.outputs.core }}
+        run: |
+          gh release create "android-$NUMBER" Snake.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "Snake for Android $NUMBER" --notes "Open Snake.apk on a phone or tablet with Android 12 or later. Android asks once whether your browser may install apps.
+
+          Built from snake-app $GITHUB_SHA and [snake-core $CORE](https://github.com/irisariuan/snake-core/tree/$CORE)."
