@@ -137,6 +137,8 @@
 "Certificate" = "인증서";
 "Certificate Name" = "인증서 이름";
 "Certificate for HTTPS Interception" = "HTTPS 가로채기 인증서";
+"Change Answer" = "응답 변경";
+"Change and Pass On…" = "변경하여 전달…";
 "Change and Send…" = "변경하여 보내기…";
 "Changed on Two Devices" = "두 기기에서 변경됨";
 "Changes from Here" = "여기에서 변경";
@@ -400,7 +402,6 @@
 "New Profile" = "새로운 프로필";
 "New connections from %@ appear here." = "%1$@의 새 연결이 여기에 표시됩니다.";
 "New connections from %lld appear here." = "%1$lld의 새 연결이 여기에 표시됩니다.";
-"New requests to these sites wait until you send, change or stop them." = "이 사이트로 가는 새 요청은 보내거나 변경하거나 중지할 때까지 기다립니다.";
 "Newest first. Choose a message to see all of it." = "최신순입니다. 메시지를 선택하면 전체 내용을 볼 수 있습니다.";
 "No Connections Yet" = "아직 연결 없음";
 "No Policies" = "정책 없음";
@@ -450,6 +451,7 @@
 "One app per line, as in a policy. Empty: every app." = "정책에서와 같이 한 줄에 앱 하나씩 적습니다. 비워 두면 모든 앱입니다.";
 "One of the Router's Policies" = "라우터의 정책 중 하나";
 "One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those." = "한 줄에 하나씩, example.com/shop처럼 경로도 적을 수 있습니다. 비워 두면 이 정책이 여는 모든 사이트입니다. 규칙이 열 사이트를 추가하지는 않습니다.";
+"One per line, as Name: value. Snake adds the length of the body." = "한 줄에 하나씩 Name: value 형식으로 씁니다. 본문 길이는 Snake가 추가합니다.";
 "One per line, as Name: value. Snake adds the site and the length of the body." = "한 줄에 하나씩 Name: value 형식으로 씁니다. 사이트와 본문 길이는 Snake가 추가합니다.";
 "One per line, as in X-Test: 1." = "한 줄에 하나씩 씁니다(예: X-Test: 1).";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
@@ -485,6 +487,8 @@
 "Pair with Snakey Server…" = "Snakey 서버와 페어링…";
 "Parsed" = "해석됨";
 "Part" = "항목";
+"Pass On" = "전달";
+"Pass On As It Is" = "그대로 전달";
 "Passthrough" = "패스스루";
 "Password" = "암호";
 "Paste" = "붙여넣기";
@@ -496,7 +500,6 @@
 "Path" = "경로";
 "Pause" = "일시 정지";
 "Pause Length" = "일시 정지 시간";
-"Pause Requests" = "요청 일시 정지";
 "Pause Routing" = "라우팅 일시 정지";
 "Pause Routing There" = "그곳의 라우팅 일시 정지";
 "Pause Snake" = "Snake 일시 정지";
@@ -681,6 +684,8 @@
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 파일, 또는 AdBlock·hosts·dnsmasq 형식 차단 목록의 주소입니다.";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "이 네트워크에서의 기기 주소이며, 기기의 네트워크 설정에 표시됩니다. 이후 규칙과 활동 페이지에서 이 이름을 사용합니다.";
 "The answer has more than this." = "응답에는 이보다 더 많은 내용이 있습니다.";
+"The app gets what is written here, not what the site sent." = "앱은 사이트가 보낸 내용이 아니라 여기에 쓴 내용을 받습니다.";
+"The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most." = "본문은 그대로 전달됩니다. 길거나 아직 전송 중이거나 일반 텍스트가 아니어서 변경할 수 없습니다. 이런 응답은 최대 2분 동안 기다립니다.";
 "The code" = "코드";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "코드에 보이지 않거나 다른 문자의 모양을 바꾸는 문자가 있습니다. 아래에는 \\u{…}로 표시됩니다. 왜 있는지 아는 경우에만 허용하십시오.";
 "The code runs, but it has none of the functions connection, request and answer." = "코드는 실행되지만 connection, request, answer 함수가 하나도 없습니다.";
@@ -822,6 +827,7 @@
 "Went" = "경로";
 "What Happens" = "어떻게 되나요";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "도우미가 최근에 한 일이며 최신 항목이 먼저 나옵니다. 로그는 메모리에만 보관됩니다. 공유하기 전에 읽어 보십시오. 터널, 서버, 정책, 기기의 이름과 주소가 들어 있을 수 있습니다.";
+"What to Pause" = "일시 정지할 항목";
 "When It Is Found" = "찾았을 때";
 "When No Profile Runs" = "실행 중인 프로필이 없을 때";
 "When That Router Cannot Be Reached" = "해당 라우터에 연결할 수 없을 때";
