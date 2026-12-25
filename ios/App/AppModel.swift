@@ -944,14 +944,13 @@ enum EditDraft {
     /// The server settings of a computer this device manages.
     case server(ComputerModel, ServerSettings)
     case list(RuleListDraft)
-    case contentRule(ContentRuleDraft)
     case `extension`(ExtensionDraft)
 
     @MainActor var tab: AppTab {
         switch self {
         case .policy, .folder, .profile, .list, .extension: return .policies
         case .tunnel: return .tunnels
-        case .server, .router, .contentRule: return .settings
+        case .server, .router: return .settings
         }
     }
 }

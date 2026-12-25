@@ -84,6 +84,9 @@ class InterceptionTest {
         assertEquals("1 site", Interception(domains = listOf("a.example", "!b.a.example")).sitesText)
         assertEquals("Every site", Interception(domains = listOf("*")).sitesText)
         assertEquals("2 rules", Interception(siteRules = listOf("a.example", "# why", "drop:b.example/ads")).sitesText)
+        val all = Interception(on = true, domains = listOf("a.example"), rules = listOf(ContentRule(pattern = "p")))
+        assertEquals(listOf("1 site: a.example", "Content rules: p"), all.earlier)
+        assertEquals(Interception(on = true, siteRules = emptyList()), all.moved())
         val moved = MovedSites.parse("""{"policies":["A","B"],"added":"New"}""")
         assertTrue(moved.text.contains("A, B") && moved.text.contains("New"))
         assertEquals("There was nothing to move.", MovedSites().text)
@@ -93,11 +96,16 @@ class InterceptionTest {
     fun ruleTakesItsPlace() {
         val a = ContentRule(pattern = "a")
         val b = ContentRule(pattern = "b")
-        val m = Interception(rules = listOf(a, b))
-        assertEquals(listOf(a.copy(disabled = true), b), m.withRule(a.copy(disabled = true), a).rules)
-        assertEquals(listOf(a, b, a), m.withRule(a, null).rules)
-        // Deleted meanwhile: it is added again.
-        assertEquals(3, m.withRule(b, ContentRule(pattern = "gone")).rules.size)
+        val p = Policy(id = 1, name = "P", content = listOf(a, b), mitmHeld = true)
+        assertEquals(listOf(a.copy(disabled = true), b), p.withContent(a.copy(disabled = true), 0).content)
+        assertEquals(listOf(a, b, a), p.withContent(a, null).content)
+        // Sent also when there are none: without the field the core keeps them.
+        assertEquals(0, Policy(id = 1, name = "P").toJson().getJSONArray("content").length())
+        // They wait together with the lines, and are this device's, also of a router's policy.
+        assertEquals(p, Policy.from(p.toJson()))
+        val was = p.copy(content = emptyList())
+        assertTrue(p.sameOnRouter(was))
+        assertEquals(p.content, Config(policies = listOf(was)).savingOwn(p, was, emptySet(), emptySet()).policies[0].content)
     }
 
     @Test

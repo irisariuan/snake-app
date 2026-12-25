@@ -5,14 +5,18 @@ extension DemoHelper {
     static func sampleInterception() -> Interception {
         var m = Interception()
         m.isOn = true
+        return m
+    }
+
+    /// Those of the first policy.
+    static func sampleContentRules() -> [ContentRule] {
         var ads = ContentRule(direction: .download, place: .body, pattern: "\"ads\":true", action: .replace)
         ads.name = "No Ads"
         ads.replace = "\"ads\":false"
         ads.sites = ["news.example/api"]
         var track = ContentRule(direction: .upload, place: .url, pattern: "/track?", action: .block)
         track.name = "No Tracking"
-        m.rules = [ads, track]
-        return m
+        return [ads, track]
     }
 
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
@@ -34,12 +38,15 @@ extension DemoHelper {
             // Not as fine as the helper, which looks at what each can take.
             var new = Policy(id: cfg.nextPolicyID, name: body.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }?["name"] ?? "")
             new.awayAction = .direct
-            new.mitm = cfg.intercepts.list
-            for i in cfg.policies.indices { cfg.policies[i].mitm += new.mitm.filter { !cfg.policies[i].mitm.contains($0) } }
+            (new.mitm, new.content) = (cfg.intercepts.list, cfg.intercepts.rules)
+            for i in cfg.policies.indices {
+                cfg.policies[i].mitm += new.mitm.filter { !cfg.policies[i].mitm.contains($0) }
+                cfg.policies[i].content += new.content.filter { !cfg.policies[i].content.contains($0) }
+            }
             let said = MovedSites(policies: cfg.policies.map(\.name), added: new.name)
             cfg.policies.append(new)
             for i in cfg.profiles.indices { cfg.profiles[i].policies.append(new.id) }
-            (cfg.intercepts.domains, cfg.intercepts.siteRules) = ([], [])
+            cfg.intercepts.moved()
             revision += 1
             return try JSONEncoder().encode(said)
         case ("POST", "/v1/mitm/fake"):

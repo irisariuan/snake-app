@@ -91,7 +91,7 @@ extension SyncRound {
             var p = try read(f, Policy.self)
             // What it opens here now changes only when the person says so.
             let old = f.text("uid").flatMap { before[$0] }
-            if !p.mitm.isEmpty, old.map({ $0.mitmHeld == true || p.opensMore(than: $0) }) ?? true { p.mitmHeld = true }
+            if p.hasMITM, old.map({ $0.mitmHeld == true || p.opensMore(than: $0) }) ?? true { p.mitmHeld = true }
             // Nor where a redirect: rule leads a site that it opens.
             if !p.mitm.isEmpty, !Set(c.redirects(of: p)).isSubset(of: old.map { config.redirects(of: $0) } ?? []) { p.mitmHeld = true }
             if id == next { next += 1 }

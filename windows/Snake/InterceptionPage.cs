@@ -5,9 +5,9 @@ using SnakeKit;
 
 namespace Snake;
 
-/// HTTPS interception on this computer: the certificate, the content rules
-/// and what is left alone. Which sites are opened is in the policies, and what
-/// goes through is on the Activity page.
+/// HTTPS interception on this computer: the certificate and what is
+/// left alone. Which sites are opened and the content rules are in the policies,
+/// and what goes through is on the Activity page.
 public sealed class InterceptionPage : LivePage
 {
     private InterceptionStatus? status;
@@ -36,21 +36,15 @@ public sealed class InterceptionPage : LivePage
     }
 
     private bool Known => Model.Status?.Knows("mitm") ?? true;
-    private bool KnowsMove => Model.Status?.Knows("mitm_move") ?? true;
+    private bool KnowsMove => Model.Status is not { } s || s.Knows("mitm_move") && (Settings.Rules.Count == 0 || s.Knows("policy_content"));
     private bool KnowsEch => Model.Status?.Knows("mitm_ech") ?? true;
     private bool KnowsOpenEch => Model.Status?.Knows("open_ech") ?? true;
     private bool KnowsKept => Model.Status?.Knows("keep_bodies") ?? true;
     private List<string> Named => [.. Model.Config.Policies.Where(p => p.HasSites()).Select(p => p.Name)];
-    private List<string> Held => [.. Model.Config.Policies.Where(p => p.HasSites() && p.MitmHeld == true).Select(p => p.Name)];
+    private List<string> Held => [.. Model.Config.Policies.Where(p => (p.HasSites() || p.Content.Count > 0) && p.MitmHeld == true).Select(p => p.Name)];
     private Interception Settings => Model.Config.Mitm ?? new();
 
     protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, KnowsEch, KnowsOpenEch, KnowsKept, Named, Held, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
-
-    /// For screenshots (SNAKE_OPEN): rule.
-    protected override void Open(string[] what)
-    {
-        if (what[0] == "rule" && Settings.Rules.FirstOrDefault() is { } r) _ = Edit(r);
-    }
 
     protected override void Build(StackPanel page)
     {
@@ -69,38 +63,22 @@ public sealed class InterceptionPage : LivePage
         if (authority is { } a) Certificate(page, a);
 
         page.Children.Add(Ui.Heading(Tr.T("What is opened")));
-        if (m.Entries.Any())
+        if (m.Earlier is { Count: > 0 } earlier)
         {
             var move = Ui.Button(Tr.T("Move into policies"), null, () => _ = Move());
             move.IsEnabled = KnowsMove && !moving;
             page.Children.Add(Ui.Card(
-                Ui.Row(Ui.Label(Tr.T("Earlier list"), m.SitesText + ": " + string.Join(", ", m.Entries)), move),
-                KnowsMove ? Ui.Note(Tr.T("From before each policy had its own rules. It still counts for every connection. Moving it opens no other site and does not change where anything goes.")) : Editors.Older(false)));
+                Ui.Row(Ui.Label(Tr.T("Earlier rules for all policies"), string.Join("\n", earlier)), move),
+                KnowsMove ? Ui.Note(Tr.T("From before each policy had its own rules. They still count for every connection. Moving them opens no other site and does not change where anything goes.")) : Editors.Older(false)));
         }
         if (moveRefused is not null) page.Children.Add(Ui.Info(InfoBarSeverity.Error, "", moveRefused));
         else if (moved is not null) page.Children.Add(Ui.Info(InfoBarSeverity.Success, "", moved.Text));
         page.Children.Add(Ui.Card(
             Ui.Label(Tr.T("Policies with rules"), Named is { Count: > 0 } names ? string.Join(", ", names) : Tr.T("None")),
-            Ui.Note(Tr.T("The MITM tab of a policy says which sites are opened.") + (Held is { Count: > 0 } held ? " " + Tr.F($"These wait for your yes in that tab: {string.Join(", ", held)}.") : "")),
+            Ui.Note(Tr.T("The MITM tab of a policy says which sites are opened, and has its content rules.") + (Held is { Count: > 0 } held ? " " + Tr.F($"These wait for your yes in that tab: {string.Join(", ", held)}.") : "")),
             Upgrade(m),
             OpenHidden(m),
             Switch(Tr.T("Block apps that refuse the certificate"), Tr.T("Off: their connections to the site go on unopened."), m.BlockRefused == true, on => Change(x => x.BlockRefused = on ? true : null))));
-
-        page.Children.Add(Ui.Row(Ui.Heading(Tr.T("Content rules")), Editing(Ui.Button(Tr.T("New rule"), Ui.Glyph.Add, () => _ = Edit(null)))));
-        page.Children.Add(Ui.Note(Tr.T("Look for a text in what apps send and sites answer, and record, block or replace it.")));
-        foreach (var r in m.Rules)
-        {
-            var toggle = new ToggleSwitch { IsOn = r.Disabled != true, OnContent = "", OffContent = "", MinWidth = 0 };
-            AutomationProperties.SetName(toggle, r.Title);
-            toggle.Toggled += (_, _) => Change(x =>
-            {
-                var now = Json.Read<ContentRule>(Json.Write(r));
-                now.Disabled = toggle.IsOn ? null : true;
-                if (x.IndexOf(r) >= 0) x.Save(now, r);
-            });
-            page.Children.Add(Ui.Card(Ui.Row(Ui.Label(r.Title, r.Detail), Ui.Across(8, toggle,
-                Editing(Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(r))), Editors.Remove(() => _ = Delete(r))))));
-        }
 
         page.Children.Add(Ui.Heading(Tr.T("Live traffic")));
         var choices = m.KeptChoices;
@@ -290,12 +268,6 @@ public sealed class InterceptionPage : LivePage
         if (why is not null) await Ui.Tell(Root, Tr.T("Could not ask again"), why);
     }
 
-    private async Task Delete(ContentRule r)
-    {
-        if (!await Ui.Confirm(Root, Tr.F($"Delete the content rule \u201c{r.Title}\u201d?"), "", Tr.T("Delete"))) return;
-        await Report(await Model.Save(c => c.Intercept(m => m.Remove(r))));
-    }
-
     /// A box for names, addresses and patterns: nothing typed is changed.
     internal static TextBox Typed(string header, string text, string placeholder = "", double height = 0)
     {
@@ -317,78 +289,5 @@ public sealed class InterceptionPage : LivePage
         (moved, moveRefused) = await Model.MoveSites();
         moving = false;
         Redraw();
-    }
-
-    /// A content rule; old null: a new one.
-    private async Task Edit(ContentRule? old)
-    {
-        var changed = old is null ? null : Model.Watch(c => c.Mitm is { } m && m.IndexOf(old) is var i and >= 0 ? m.Rules[i] : null);
-        var r = old ?? new ContentRule();
-        var problem = Editors.Problem();
-        var name = new TextBox { Header = Tr.T("Name (optional)"), Text = r.Name ?? "" };
-
-        static ComboBox Choice(string header, IEnumerable<string> values, Func<string, string> text, string now)
-        {
-            var box = new ComboBox { Header = header, HorizontalAlignment = HorizontalAlignment.Stretch };
-            Fill(box, values, text, now);
-            return box;
-        }
-        // Each item carries its raw word; one that a newer helper made is kept.
-        static void Fill(ComboBox box, IEnumerable<string> values, Func<string, string> text, string now)
-        {
-            box.Items.Clear();
-            foreach (var v in values.Append(now).Distinct())
-                box.Items.Add(new ComboBoxItem { Content = text(v), Tag = v, IsSelected = v == now });
-            box.SelectedItem = box.Items.OfType<ComboBoxItem>().First(i => (string)i.Tag == now);
-        }
-        static string Picked(ComboBox box) => (box.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
-
-        var direction = Choice(Tr.T("Look at"), ContentRule.Directions, ContentRule.DirectionText, r.Direction);
-        var where = Choice(Tr.T("Part"), ContentRule.Places(r.Direction), ContentRule.WhereText, r.Where);
-        direction.SelectionChanged += (_, _) =>
-        {
-            var places = ContentRule.Places(Picked(direction));
-            Fill(where, places, ContentRule.WhereText, places.Contains(Picked(where)) ? Picked(where) : ContentRule.Body);
-        };
-        var pattern = Typed(Tr.T("Text to look for"), r.Pattern);
-        var regex = new CheckBox { Content = Tr.T("Regular expression"), IsChecked = r.Regex == true };
-        var regexNote = Ui.Note("");
-        void ShowRegex() => regexNote.Text = regex.IsChecked == true ? Tr.T("As in Go (RE2). (?i) at the start ignores upper and lower case.") : Tr.T("Upper and lower case count the same.");
-        regex.Click += (_, _) => ShowRegex();
-        ShowRegex();
-        var action = Choice(Tr.T("When it is found"), ContentRule.Actions, ContentRule.ActionText, r.Action.Length > 0 ? r.Action : ContentRule.Record);
-        var replace = Typed(Tr.T("Replace with"), r.Replacement ?? "");
-        var actionNote = Ui.Note("");
-        void ShowAction()
-        {
-            replace.Visibility = Picked(action) == ContentRule.Replace ? Visibility.Visible : Visibility.Collapsed;
-            actionNote.Text = Picked(action) switch
-            {
-                ContentRule.Block => Tr.T("The request is stopped, and the app gets an answer that says so."),
-                ContentRule.Replace => Tr.T("Every match is replaced. With a regular expression, $1 stands for its first group. An answer that arrives bit by bit reaches the app with a small delay."),
-                _ => Tr.T("The request is marked in the live traffic. Nothing is changed."),
-            };
-        }
-        action.SelectionChanged += (_, _) => ShowAction();
-        ShowAction();
-        var sites = Typed(Tr.T("Sites"), string.Join("\r", r.Sites), "example.com/shop", 70);
-        var apps = new RuleEditor(Model.Helper, RulesText.ModeApps, Tr.T("Apps"), r.AppsText, @"app:C:\Program Files\App\app.exe");
-        var form = Ui.Stack(12, problem, name, direction, where, pattern, regex, regexNote, action, replace, actionNote, sites,
-            Ui.Note(Tr.T("One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those.")),
-            Ui.Heading(Tr.T("Apps")), apps.View, Ui.Note(Tr.T("One app: rule per line, as in a policy. Empty: every app.")));
-
-        var dialog = Editors.Dialog(Root, old is null ? Tr.T("New content rule") : Tr.T("Content rule"), form);
-        Editors.OnSave(dialog, problem, async () =>
-        {
-            var typed = Json.Read<ContentRule>(Json.Write(r));
-            (typed.Direction, typed.Where, typed.Action) = (Picked(direction), Picked(where), Picked(action));
-            (typed.Pattern, typed.Regex, typed.Replacement) = (pattern.Text, regex.IsChecked, replace.Text);
-            if (await apps.Problem() is { } bad) return bad;
-            if (typed.Take(name.Text, sites.Text, apps.Text()) is { } wrong) return wrong;
-            if (changed?.Invoke() is { } elsewhere) return elsewhere;
-            return Saved.Behind(Model, Tr.F($"Saving \u201c{typed.Title}\u201d"), Model.Save(c => c.Intercept(m => m.Save(typed, old))));
-        });
-        await Ui.InTurn(dialog);
-        Rebuild();
     }
 }

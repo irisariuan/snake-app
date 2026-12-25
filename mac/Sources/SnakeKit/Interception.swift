@@ -28,6 +28,8 @@ public struct Interception: Codable, Equatable, Sendable {
     /// How much of one body live traffic keeps, in bytes: `KeptBodies`.
     /// Sent also as 0: without the field the helper keeps the one it has.
     public var keepBodies: Int64?
+    /// Content rules for all connections, from before each policy had its own
+    /// (Policy.content). They count until they are moved there.
     @NullAsEmpty public var rules: [ContentRule] = []
 
     enum CodingKeys: String, CodingKey {
@@ -83,6 +85,17 @@ public struct Interception: Codable, Equatable, Sendable {
     /// (Policy.mitm). It counts until it is moved there.
     public var list: [String] { domains + (siteRules ?? []) }
 
+    /// What was for all connections is in the policies.
+    mutating func moved() { (domains, siteRules, rules) = ([], [], []) }
+
+    /// What is still for all connections, in lines to read.
+    var earlier: [String] {
+        var out: [String] = []
+        if !list.isEmpty { out.append(sitesText + ": " + list.joined(separator: ", ")) }
+        if !rules.isEmpty { out.append(tr("Content Rules") + ": " + rules.map(\.title).joined(separator: ", ")) }
+        return out
+    }
+
     /// "3 sites", "4 rules", "Every site".
     public var sitesText: String {
         let lines = list.filter { !$0.hasPrefix("#") }
@@ -90,12 +103,6 @@ public struct Interception: Codable, Equatable, Sendable {
         if siteRules?.isEmpty == false { return lines.count == 1 ? tr("1 rule") : tr("\(lines.count) rules") }
         let n = lines.filter { !$0.hasPrefix("!") }.count
         return n == 1 ? tr("1 site") : tr("\(n) sites")
-    }
-
-    /// Puts a rule in the place of `old`, wherever that is now; at the end
-    /// when there is no old one or it is gone.
-    public mutating func save(_ rule: ContentRule, replacing old: ContentRule?) {
-        if let old, let i = rules.firstIndex(of: old) { rules[i] = rule } else { rules.append(rule) }
     }
 }
 
@@ -107,17 +114,32 @@ extension Policy {
     /// button in the tab is a yes.
     public mutating func setSites(_ text: String) {
         mitm = Lines.split(text)
-        if mitm.isEmpty { mitmHeld = nil }
+        if !hasMITM { mitmHeld = nil }
     }
 
-    /// It may open something that `old`, the same policy, did not: it has
-    /// other rules, or it is for other traffic and they are not only names.
+    /// Something of its MITM tab is set.
+    public var hasMITM: Bool { !mitm.isEmpty || !content.isEmpty }
+
+    /// Puts a content rule in the place of `old`; at the end when there is no
+    /// old one or it is gone.
+    public mutating func save(_ rule: ContentRule, replacing old: ContentRule?) {
+        if let old, let i = content.firstIndex(of: old) { content[i] = rule } else { content.append(rule) }
+    }
+
+    public mutating func delete(_ rule: ContentRule) {
+        if let i = content.firstIndex(of: rule) { content.remove(at: i) }
+        if !hasMITM { mitmHeld = nil }
+    }
+
+    /// It may open or change something that `old`, the same policy, did not: it
+    /// has other rules, or it is for other traffic and they are not only names
+    /// (content rules would change that traffic too).
     func opensMore(than old: Policy) -> Bool {
-        if mitm != old.mitm { return true }
+        if mitm != old.mitm || content != old.content { return true }
         let same = allTraffic == old.allTraffic && apps == old.apps && excludeApps == old.excludeApps
             && domains == old.domains && asns == old.asns && cidrs == old.cidrs && lists == old.lists
         let nothing = allTraffic != true && apps.isEmpty && excludeApps.isEmpty && domains.isEmpty && asns.isEmpty && cidrs.isEmpty && lists.isEmpty
-        return !same && (nothing || !mitm.allSatisfy { l in
+        return !same && (nothing || !content.isEmpty || !mitm.allSatisfy { l in
             // A name, or what opens nothing.
             l.hasPrefix("!") || l.hasPrefix("#") || l.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-.".contains($0)) }
         })

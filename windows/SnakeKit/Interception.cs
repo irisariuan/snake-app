@@ -55,6 +55,22 @@ public sealed class Interception
     /// (Policy.Mitm). It counts until it is moved there.
     [JsonIgnore] public IEnumerable<string> Entries => Domains.Concat(SiteRules ?? []);
 
+    /// What is still for all connections, in lines to read.
+    [JsonIgnore]
+    public List<string> Earlier
+    {
+        get
+        {
+            List<string> all = [];
+            if (Entries.Any()) all.Add(SitesText + ": " + string.Join(", ", Entries));
+            if (Rules.Count > 0) all.Add(Tr.T("Content rules") + ": " + string.Join(", ", Rules.Select(r => r.Title)));
+            return all;
+        }
+    }
+
+    /// What was for all connections is in the policies.
+    public void Moved() => (Domains, SiteRules, Rules) = ([], [], []);
+
     /// "3 sites", "4 rules", "Every site".
     [JsonIgnore]
     public string SitesText
@@ -72,27 +88,6 @@ public sealed class Interception
     /// The lines of a text box (WinUI ends them with \r) that hold something.
     internal static List<string> Lines(string text) =>
         text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-
-    /// Where a rule is now (-1: gone).
-    public int IndexOf(ContentRule rule)
-    {
-        var text = Json.Write(rule);
-        return Rules.FindIndex(r => Json.Write(r) == text);
-    }
-
-    /// Puts a rule in the place of old, wherever that is now; at the end
-    /// when there is no old one or it is gone.
-    public void Save(ContentRule rule, ContentRule? old)
-    {
-        var i = old is null ? -1 : IndexOf(old);
-        if (i < 0) Rules.Add(rule);
-        else Rules[i] = rule;
-    }
-
-    public void Remove(ContentRule rule)
-    {
-        if (IndexOf(rule) is var i and >= 0) Rules.RemoveAt(i);
-    }
 }
 
 public static class Intercepting
@@ -173,10 +168,13 @@ public static class PolicySites
     public static void SetSites(this Policy p, string text)
     {
         p.Mitm = Interception.Lines(text);
-        if (p.Mitm.Count == 0) p.MitmHeld = null;
+        if (!p.HasMitm()) p.MitmHeld = null;
     }
 
-    public static bool SameSites(this Policy a, Policy b) => a.Mitm.SequenceEqual(b.Mitm) && a.MitmHeld == true == (b.MitmHeld == true);
+    public static bool SameSites(this Policy a, Policy b) => a.Mitm.SequenceEqual(b.Mitm) && Json.Write(a.Content) == Json.Write(b.Content) && a.MitmHeld == true == (b.MitmHeld == true);
+
+    /// Something of its MITM tab is set.
+    public static bool HasMitm(this Policy p) => p.Mitm.Count + p.Content.Count > 0;
 
     public static bool HasSites(this Policy p) => p.Mitm.Exists(l => !l.StartsWith('#'));
 

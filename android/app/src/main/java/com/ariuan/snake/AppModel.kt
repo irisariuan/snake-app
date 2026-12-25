@@ -471,7 +471,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         var moved: MovedSites? = null
         followThen(
             "/mitm/move", JSONObject().put("name", tr("Intercepted sites")), { it },
-            { it.intercepting(it.intercepts.copy(domains = emptyList(), siteRules = emptyList())) },
+            { it.intercepting(it.intercepts.moved()) },
             read = { moved = MovedSites.parse(it); null }, older = tr("The Snake that runs the policies is older and would not keep this. Update it first."),
         ) { end -> ended(moved, complaint(end)) }
     }

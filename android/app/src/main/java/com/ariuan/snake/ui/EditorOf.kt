@@ -70,9 +70,7 @@ internal fun EditorOf(
 
             Editing.OfDiagnostics -> DiagnosticsPage(model, config, snackbar, onDone = back)
 
-            Editing.OfInterception -> InterceptionPage(model, config, snackbar, open = open, onDone = back)
-
-            is Editing.OfContentRule -> key(e) { ContentRuleEditor(model, config, e.index, snackbar, onDone = back) }
+            Editing.OfInterception -> InterceptionPage(model, config, snackbar, onDone = back)
 
             Editing.OfSettings -> SettingsEditor(model, config, snackbar, onFolder = { open(Editing.OfFolder(it, true)) }, onDone = back)
 

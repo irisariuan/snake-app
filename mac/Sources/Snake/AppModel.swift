@@ -203,7 +203,7 @@ final class AppModel {
             settings: .init(
                 ready: { [weak self] in
                     guard let s = self?.status else { return .notYet }
-                    return s.knows("missing") && s.knows("policy_mitm") && s.knows("extensions") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+                    return s.knows("missing") && s.knows("policy_mitm") && s.knows("extensions") && s.knows("policy_content") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
                 },
                 read: { [saves] in try await saves.settled() },
                 change: { [weak self, saves] in
@@ -1132,13 +1132,11 @@ enum EditDraft {
     case profile(Profile, isNew: Bool)
     case server(ServerSettings)
     case list(RuleListDraft)
-    case contentRule(ContentRuleDraft)
     case `extension`(ExtensionDraft)
 
     var page: Page {
         switch self {
         case .list: return .lists
-        case .contentRule: return .interception
         case .extension: return .extensions
         case .policy, .settings: return .policies
         case .tunnel: return .tunnels

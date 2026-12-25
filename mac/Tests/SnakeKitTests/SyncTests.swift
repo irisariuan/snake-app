@@ -119,6 +119,36 @@ import Testing
         #expect(b["Uno"].mitm == ["* # all"] && b["Uno"].mitmHeld == true)
     }
 
+    /// So do its content rules, also without a line.
+    @Test func contentRulesWait() throws {
+        var (a, b, cloud) = try pair()
+        func step() throws { try a.sync(&cloud); try b.sync(&cloud) }
+        let rules = DemoHelper.sampleContentRules()
+        #expect(try SyncDoc.read(#require(cloud).data()).format < 6)
+        a["One"].content = [rules[0]]
+        try step()
+        #expect(b["One"].content == [rules[0]] && b["One"].mitmHeld == true && a["One"].mitmHeld == nil)
+        // An older app would take them out for everyone.
+        #expect(try SyncDoc.read(#require(cloud).data()).format == 6)
+        b["One"].mitmHeld = nil
+        a["One"].content = rules
+        try step()
+        #expect(b["One"].content == rules && b["One"].mitmHeld == true)
+        // They would change other traffic once the policy takes other, with a
+        // plain line and without one.
+        for (lines, site) in [([], "bank.example"), (["one.example"], "shop.example")] {
+            a["One"].mitm = lines
+            try step()
+            b["One"].mitmHeld = nil
+            a["One"].domains = [site]
+            try step()
+            #expect(b["One"].content == rules && b["One"].mitmHeld == true)
+        }
+        (a["One"].mitm, a["One"].content) = ([], [])
+        try step()
+        #expect(b["One"].content.isEmpty && b["One"].mitmHeld == nil)
+    }
+
     /// A new redirect: rule, in a list too, waits as well where the policy
     /// opens sites: Snake would show another one under the old name.
     @Test func redirectsWait() throws {
@@ -382,7 +412,7 @@ import Testing
         try a.sync(&cloud)
         #expect(cloud?.policies[0]["future"] == .string("x"))
         #expect(cloud?.policies[0]["leak"] == .object(["later": .bool(true), "block_quic": .bool(true)]))
-        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":6,"policies":7}"#.utf8)) }
+        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":7,"policies":7}"#.utf8)) }
     }
 
     @Test func whatItCannotReadStopsTheRound() throws {

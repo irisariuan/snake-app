@@ -4,14 +4,13 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// HTTPS interception on this device: the sites, the certificate and the
-/// content rules. What goes through is on the Activity tab.
+/// HTTPS interception on this device: the switch and the certificate. The sites
+/// and the content rules are in the policies. What goes through is on the
+/// Activity tab.
 struct InterceptionView: View {
     @Environment(AppModel.self) private var model
     @State private var state = InterceptionState()
-    @State private var editingRule: ContentRuleDraft?
     @State private var renewing = false
-    @State private var shownForTest = false
     /// Hands the certificate to Safari.
     @State private var handover: ProfileHandover?
 
@@ -33,7 +32,7 @@ struct InterceptionView: View {
                 Text("Between the app and Snake the connection is secured with a certificate that only this \(deviceName) has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that iOS trusts, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections.")
             }
             if let a = state.authority { certificate(a) }
-            InterceptionSettings(config: settings, host: model, change: change, editRule: { editingRule = $0 })
+            InterceptionSettings(config: settings, host: model, change: change)
             LeftAloneSection(state: state) {
                 Task { if let why = await state.askAgain(model.helper) { model.alert = why.sentence } }
             }
@@ -42,25 +41,12 @@ struct InterceptionView: View {
         .navigationTitle("HTTPS Interception")
         .navigationBarTitleDisplayMode(.inline)
         .polling { if known, model.status != nil { await state.read(model.helper, here: !model.demo) } }
-        .sheet(item: $editingRule) { ContentRuleSheet(draft: $0) }
         .confirmationDialog("Make a new certificate?", isPresented: $renewing, titleVisibility: .visible) {
             Button("Make a New Certificate") {
                 Task { if let why = await state.renew(model.helper) { model.alert = why.sentence } }
             }
         } message: {
             Text("The one there is stops working at once: remove its profile in Settings, then install the new one.")
-        }
-        .task {
-            // SNAKE_OPEN=interception-… opens a sheet (for pictures).
-            guard !shownForTest, let rule = settings.rules.first else { return }
-            shownForTest = true
-            let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"]
-            guard open?.hasPrefix("interception-") == true else { return }
-            try? await Task.sleep(for: .seconds(1))
-            switch open {
-            case "interception-rule": editingRule = ContentRuleDraft(rule, old: rule)
-            default: break
-            }
         }
     }
 
@@ -197,31 +183,5 @@ final class ProfileHandover {
             done?.resume(returning: port)
             done = nil
         }
-    }
-}
-
-/// The content rule editor with what it needs of the app.
-struct ContentRuleSheet: View {
-    @Environment(AppModel.self) private var model
-    let draft: ContentRuleDraft
-    /// The configuration the draft was made from.
-    @State private var base: ClientConfig?
-
-    var body: some View {
-        ContentRuleEditor(draft: draft) { _ in EmptyView() } save: { typed in
-            if let old = draft.old, let changed = model.changedElsewhere(&base, { c in
-                var part = ClientConfig()
-                part.intercepts.rules = c.intercepts.rules.filter { $0 == old }
-                return part
-            }) {
-                return changed
-            }
-            var c = model.config
-            c.intercepts.save(typed.rule, replacing: draft.old)
-            model.apply(c, what: tr("Saving “\(typed.rule.title)”"), draft: .contentRule(typed), base: base)
-            return nil
-        }
-        .onAppear { if base == nil { base = model.editorBase() } }
-        .holdsNotices()
     }
 }

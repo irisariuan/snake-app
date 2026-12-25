@@ -39,6 +39,7 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     private let redirects: () -> [String]
     /// They are looked for once, as rule lists can be long.
     @State private var led: [String] = []
+    @State private var pictured: ContentRuleDraft?
     private let editor: () -> Editor
     private let apps: (Binding<String>) -> Apps
 
@@ -80,6 +81,14 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
             editor().disabled(!known || elsewhere)
                 .onAppear { led = redirects() }
                 .onChange(of: policy.lists) { led = redirects() }
+                .task {
+                    // SNAKE_TEST_RULE=1 opens the first content rule, for
+                    // pictures: its own row may not be on the screen.
+                    guard pictured == nil, let r = policy.content.first, ProcessInfo.processInfo.environment["SNAKE_TEST_RULE"] == "1" else { return }
+                    try? await Task.sleep(for: .seconds(1))
+                    pictured = ContentRuleDraft(r, old: r)
+                }
+                .sheet(item: $pictured) { ContentRuleEditor(draft: $0, apps: apps) { _ in nil } }
         } header: {
             Text("Sites to Intercept")
         } footer: {
@@ -104,6 +113,74 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
         }
         FakeResponsesSection(host: host, text: $sites, known: known && host.status?.knows("fake") ?? true, apps: apps)
             .disabled(!known || elsewhere)
+        ContentRulesSection(policy: $policy, known: host.status?.knows("policy_content") ?? true, apps: apps)
+            .disabled(elsewhere)
+    }
+}
+
+/// A policy's content rules, for what it opens. They are saved with it.
+struct ContentRulesSection<Apps: View>: View {
+    @Binding var policy: Policy
+    let known: Bool
+    let apps: (Binding<String>) -> Apps
+
+    var body: some View {
+        Section {
+            ForEach(Array(policy.content.enumerated()), id: \.offset) { _, r in
+                ContentRuleRow(policy: $policy, rule: r, apps: apps).disabled(!known)
+            }
+            ContentRuleRow(policy: $policy, rule: nil, apps: apps).disabled(!known)
+        } header: {
+            Text("Content Rules")
+        } footer: {
+            Text(known ? tr("Look for a text in what apps send and the sites above answer, and record, block or replace it. These rules open no site by themselves.")
+                : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+        }
+    }
+}
+
+/// A content rule, or the button for a new one (nil). Each has its own sheet,
+/// as a FakeOpener.
+private struct ContentRuleRow<Apps: View>: View {
+    @Binding var policy: Policy
+    let rule: ContentRule?
+    let apps: (Binding<String>) -> Apps
+    @State private var draft: ContentRuleDraft?
+
+    var body: some View {
+        Group {
+            if let rule {
+                Toggle(isOn: Binding(get: { rule.isOn }, set: { on in
+                    var new = rule
+                    new.isOn = on
+                    policy.save(new, replacing: rule)
+                })) {
+                    Button { draft = ContentRuleDraft(rule, old: rule) } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: String(rule.title.prefix(200)).escapingControls).lineLimit(1)
+                            Text(rule.detail).font(.caption).foregroundStyle(.secondary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .contextMenu {
+                    Button("Edit…") { draft = ContentRuleDraft(rule, old: rule) }
+                    Button("Delete", role: .destructive) { policy.delete(rule) }
+                }
+                #if os(iOS)
+                .swipeActions { Button("Delete", role: .destructive) { policy.delete(rule) } }
+                #endif
+            } else {
+                Button("Add Content Rule…") { draft = ContentRuleDraft() }
+            }
+        }
+        .sheet(item: $draft) { d in
+            ContentRuleEditor(draft: d, apps: apps) { typed in
+                policy.save(typed.rule, replacing: d.old)
+                return nil
+            }
+        }
     }
 }
 
@@ -397,7 +474,7 @@ public struct ContentRuleEditor<Apps: View>: View {
                 } header: {
                     Text("Sites")
                 } footer: {
-                    Text("One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those.")
+                    Text("One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those.")
                 }
                 apps($appsText)
                 Complaint(complaint)
@@ -455,45 +532,41 @@ public struct LeftAloneSection: View {
     }
 }
 
-/// The sites, how they are treated and the content rules: what is saved
-/// with the settings.
+/// How the sites are treated: what is saved with the settings.
 public struct InterceptionSettings: View {
     let config: Interception
     /// Changes the settings; what: for the alert when it is refused.
     let change: (_ what: String, _ edit: (inout Interception) -> Void) -> Void
     let host: any FollowHost
-    let editRule: (ContentRuleDraft) -> Void
     @State private var moved: MovedSites?
     @State private var refused: String?
     @State private var moving = false
 
-    public init(config: Interception, host: any FollowHost, change: @escaping (String, (inout Interception) -> Void) -> Void,
-                editRule: @escaping (ContentRuleDraft) -> Void) {
+    public init(config: Interception, host: any FollowHost, change: @escaping (String, (inout Interception) -> Void) -> Void) {
         self.config = config
         self.change = change
         self.host = host
-        self.editRule = editRule
     }
 
     private func toggle(_ what: String, _ path: WritableKeyPath<Interception, Bool>) -> Binding<Bool> {
         Binding(get: { config[keyPath: path] }, set: { on in change(what) { $0[keyPath: path] = on } })
     }
 
-    private var waiting: [String] { host.config.policies.filter { $0.hasSites && $0.mitmHeld == true }.map(\.name) }
+    private var waiting: [String] { host.config.policies.filter { ($0.hasSites || !$0.content.isEmpty) && $0.mitmHeld == true }.map(\.name) }
     private var knowsECH: Bool { host.status?.knows("mitm_ech") ?? true }
     private var knowsOpenECH: Bool { host.status?.knows("open_ech") ?? true }
     private var knowsKept: Bool { host.status?.knows("keep_bodies") ?? true }
     private var names: [String] { host.config.policies.filter(\.hasSites).map(\.name) }
 
-    /// The list for all connections, from before.
+    /// The list and the content rules for all connections, from before.
     private var earlier: some View {
-        let known = host.status?.knows("mitm_move") ?? true
+        let known = host.status.map { $0.knows("mitm_move") && (config.rules.isEmpty || $0.knows("policy_content")) } ?? true
         return LabeledContent {
             Button("Move into Policies", action: move).disabled(!known || moving)
         } label: {
-            Text("Earlier List")
-            Text(verbatim: config.sitesText + ": " + config.list.joined(separator: ", ")).lineLimit(6)
-            Text(known ? tr("From before each policy had its own rules. It still counts for every connection. Moving it opens no other site and does not change where anything goes.")
+            Text("Earlier Rules for All Policies")
+            Text(verbatim: config.earlier.joined(separator: "\n")).lineLimit(8)
+            Text(known ? tr("From before each policy had its own rules. They still count for every connection. Moving them opens no other site and does not change where anything goes.")
                 : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
         }
     }
@@ -502,7 +575,7 @@ public struct InterceptionSettings: View {
         let host = host, helper = host.helper, name = tr("Intercepted Sites"), result = Answer()
         (moving, refused) = (true, nil)
         Task {
-            refused = await host.follow({ _ in }, { ($0.intercepts.domains, $0.intercepts.siteRules) = ([], []) }) {
+            refused = await host.follow({ _ in }, { $0.intercepts.moved() }) {
                 await result.set(try await helper.moveSites(name: name))
                 return try await helper.status()
             }
@@ -522,12 +595,12 @@ public struct InterceptionSettings: View {
                 Text(verbatim: names.isEmpty ? tr("None") : names.joined(separator: ", ")).multilineTextAlignment(.trailing)
             } label: {
                 Text("Policies with Rules")
-                Text("The MITM tab of a policy says which sites are opened.")
+                Text("The MITM tab of a policy says which sites are opened, and has its content rules.")
             }
             if !waiting.isEmpty {
                 Label(tr("These wait for your yes in that tab: \(waiting.joined(separator: ", "))."), systemImage: "hand.raised")
             }
-            if !config.list.isEmpty { earlier }
+            if !config.earlier.isEmpty { earlier }
             if let moved { Text(verbatim: moved.text).foregroundStyle(.secondary) }
             if let refused { Label(said(refused), systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
             if config.hiddenOnly {
@@ -559,36 +632,6 @@ public struct InterceptionSettings: View {
             Text("What Is Opened")
         }
         Section {
-            ForEach(Array(config.rules.enumerated()), id: \.offset) { _, r in
-                Toggle(isOn: Binding(get: { r.isOn }, set: { on in
-                    var new = r
-                    new.isOn = on
-                    change(tr("Switching “\(r.title)”")) { $0.save(new, replacing: r) }
-                })) {
-                    Button { editRule(ContentRuleDraft(r, old: r)) } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: r.title).lineLimit(1)
-                            Text(r.detail).font(.caption).foregroundStyle(.secondary)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                .contextMenu {
-                    Button("Edit…") { editRule(ContentRuleDraft(r, old: r)) }
-                    Button("Delete", role: .destructive) { delete(r) }
-                }
-                #if os(iOS)
-                .swipeActions { Button("Delete", role: .destructive) { delete(r) } }
-                #endif
-            }
-            Button("Add Content Rule…") { editRule(ContentRuleDraft()) }
-        } header: {
-            Text("Content Rules")
-        } footer: {
-            Text("Look for a text in what apps send and sites answer, and record, block or replace it.")
-        }
-        Section {
             Picker(selection: Binding(get: { config.kept }, set: { most in change(tr("Changing how much is kept")) { $0.kept = most } })) {
                 ForEach(config.keptChoices, id: \.value) { Text(verbatim: $0.name).tag($0.value) }
             } label: {
@@ -603,12 +646,6 @@ public struct InterceptionSettings: View {
                 Text("The requests to these sites are in Activity, with Live Traffic switched on there.")
                 if config.kept != 0 { Text("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free.") }
             }
-        }
-    }
-
-    private func delete(_ r: ContentRule) {
-        change(tr("Deleting “\(r.title)”")) { m in
-            if let i = m.rules.firstIndex(of: r) { m.rules.remove(at: i) }
         }
     }
 }

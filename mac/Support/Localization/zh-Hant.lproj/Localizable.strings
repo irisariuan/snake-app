@@ -221,7 +221,7 @@
 "Double-click a profile to choose its policies and routers. A policy can be in several profiles." = "按兩下方案即可選擇其策略和路由器。一個策略可以屬於多個方案。";
 "Download" = "下載";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "每個方案都單獨記錄各策略的開關：切換方案也會切換策略。策略列表中的開關更改的是當前執行的方案。";
-"Earlier List" = "先前的清單";
+"Earlier Rules for All Policies" = "先前對所有策略生效的規則";
 "Edit Again" = "再次編輯";
 "Edit Computer" = "編輯電腦";
 "Edit…" = "編輯…";
@@ -353,7 +353,6 @@
 "Look at the Code and Allow It…" = "檢視程式碼並允許…";
 "Look at the Code…" = "查看程式碼…";
 "Look for a Newer Snake Every Day" = "每天檢查是否有新版 Snake";
-"Look for a text in what apps send and sites answer, and record, block or replace it." = "在 App 傳送和網站回應的內容中尋找文字，並將其記錄、阻擋或取代。";
 "MITM" = "MITM";
 "Made Your Own" = "已變為你自己的";
 "Make It Your Own…" = "變為我自己的…";
@@ -443,7 +442,7 @@
 "On this network it finds %lld by itself. A phone can scan the code too." = "在此網路中，裝置會自動找到%1$lld。手機也可以掃描 QR Code。";
 "One app per line, as in a policy. Empty: every app." = "每行一個 App，寫法與策略中相同。留空：所有 App。";
 "One of the Router's Policies" = "路由器的某個策略";
-"One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "每行一個，也可帶路徑：example.com/shop。留空：所有被攔截的網站。規則不會把網站加入攔截範圍。";
+"One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those." = "每行一個，也可帶路徑：example.com/shop。留空：該策略開啟的所有網站。規則不會把網站加入其中。";
 "One per line, as Name: value. Snake adds the site and the length of the body." = "每行一個，格式為 Name: value。Snake 會加上網站和本文長度。";
 "One per line, as in X-Test: 1." = "每行一個，例如 X-Test: 1。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
@@ -664,7 +663,7 @@
 "Text to Look For" = "要尋找的文字";
 "The Body Is Base64" = "本文是 base64";
 "The Fastest" = "最快的通道";
-"The MITM tab of a policy says which sites are opened." = "策略的 MITM 分頁決定開啟哪些網站。";
+"The MITM tab of a policy says which sites are opened, and has its content rules." = "策略的 MITM 分頁決定開啟哪些網站，也包含它的內容規則。";
 "The Router's Tunnels Here" = "路由器的通道在這裡對應";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "執行策略的 Snake 版本較舊，不會保留此設定。請先更新它。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "執行策略的 Snake 版本較舊：開啟此項後，私人網路仍在通道之外，已儲存的規則也仍然生效。更新它即可改變這一點。";

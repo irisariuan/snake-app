@@ -30,6 +30,7 @@ data class Interception(
     val openEch: Boolean = false,
     /** Refuse the connections of apps that do not accept the certificate, instead of leaving them alone. */
     val blockRefused: Boolean = false,
+    /** Content rules for all connections, from before each policy had its own (Policy.content). */
     val rules: List<ContentRule> = emptyList(),
     /**
      * How much of one body live traffic keeps, in bytes: 0 the start, below 0 all.
@@ -62,11 +63,15 @@ data class Interception(
             return if (n == 1) tr("1 site") else tr("{0} sites", n)
         }
 
-    /** With a rule in the place of old, wherever that is now; at the end when there is no old one or it is gone. */
-    fun withRule(rule: ContentRule, old: ContentRule?): Interception {
-        val i = if (old == null) -1 else rules.indexOf(old)
-        return copy(rules = if (i < 0) rules + rule else rules.toMutableList().also { it[i] = rule })
-    }
+    /** What is still for all connections, in lines to read. */
+    val earlier: List<String>
+        get() = listOfNotNull(
+            if (list.isEmpty()) null else sitesText + ": " + list.joinToString(),
+            if (rules.isEmpty()) null else tr("Content rules") + ": " + rules.joinToString { it.title },
+        )
+
+    /** What was for all connections is in the policies. */
+    fun moved(): Interception = copy(domains = emptyList(), siteRules = emptyList(), rules = emptyList())
 
     fun toJson(): JSONObject = JSONObject().apply {
         putRest(rest)
@@ -102,7 +107,11 @@ data class Interception(
 /** With the text of its MITM tab. Rules that wait go on waiting: only the button in the tab is a yes. */
 fun Policy.withSites(text: String): Policy = copy(mitm = text.lines().map { it.trim() }.filter { it.isNotEmpty() })
 
-/** The MITM tab says something. */
+/** With a content rule at this place of its list; null: at the end. */
+fun Policy.withContent(rule: ContentRule, at: Int?): Policy =
+    copy(content = if (at == null || at !in content.indices) content + rule else content.toMutableList().also { it[at] = rule })
+
+/** The MITM tab opens something. */
 val Policy.hasSites: Boolean get() = mitm.any { !it.startsWith("#") }
 
 /** It names no traffic: its MITM rules count for the connections that no policy takes. */

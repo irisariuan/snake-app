@@ -26,7 +26,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             case "followed" when Model.Config.Policies.Find(p => p.From is not null) is { } first: _ = Edit(first.Id, what.Length > 1 ? int.Parse(what[1]) : 0); break;
             case "followed-own" when Model.Config.Policies.Find(p => p.From is not null) is { } first: _ = MakeOwn(first.Id); break;
-            case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0, tryRules: what.Length > 3 && what[3] == "try"); break;
+            case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0, tryRules: what.Length > 3 && what[3] == "try", openRule: what.Length > 3 && what[3] == "rule"); break;
             case "test": _ = TestDialog.Show(Model, Root, "mail.example.org"); break;
             case "path": _ = ShowPath(int.Parse(what[1])); break;
             case "folder": _ = EditFolder(what[1]); break;
@@ -269,7 +269,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
 
     /// The editor, for a new policy (id null) or an existing one. It stays
     /// open with the helper's words when the helper refuses the policy.
-    private async Task Edit(int? id, int tab = 0, bool tryRules = false)
+    private async Task Edit(int? id, int tab = 0, bool tryRules = false, bool openRule = false)
     {
         var c = Model.Config;
         var p = id is null ? c.NewPolicy() : c.Copy().Policies.FirstOrDefault(x => x.Id == id);
@@ -517,6 +517,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var problem = Editors.Problem();
         var dialog = Editors.Dialog(Root, id is null ? Tr.T("New policy") : Tr.T("Edit policy"), Ui.Stack(14, problem, tabs, body), 640);
         // For screenshots (SNAKE_OPEN=policy:<id>:0:try): a few typed lines, a problem and suggestions.
+        if (openRule) mitm.OpenRule();
         if (tryRules)
             dialog.Opened += async (_, _) =>
             {
@@ -617,7 +618,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var changed = Model.Watch(x =>
         {
             if (x.Policies.Find(y => y.Id == id)?.Copy() is not { } q) return null;
-            (q.Enabled, q.Folder, q.Mitm, q.MitmHeld) = (true, null, [], null);
+            (q.Enabled, q.Folder, q.Mitm, q.Content, q.MitmHeld) = (true, null, [], [], null);
             return q;
         });
 

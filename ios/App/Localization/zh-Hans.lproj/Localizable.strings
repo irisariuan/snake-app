@@ -207,7 +207,7 @@
 "Download" = "下载";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "每个方案都单独记录各策略的开关：切换方案也会切换下面的策略。所有方案的编号顺序相同。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "每个方案都单独记录各策略的开关：切换方案也会切换策略。策略列表中的开关更改的是当前运行的方案。";
-"Earlier List" = "以前的列表";
+"Earlier Rules for All Policies" = "以前对所有策略生效的规则";
 "Edit" = "编辑";
 "Edit Again" = "再次编辑";
 "Edit Computer" = "编辑电脑";
@@ -328,7 +328,6 @@
 "Look Up a Name" = "查询域名";
 "Look at the Code and Allow It…" = "查看代码并允许…";
 "Look at the Code…" = "查看代码…";
-"Look for a text in what apps send and sites answer, and record, block or replace it." = "在 App 发送和网站应答的内容中查找文本，并将其记录、阻止或替换。";
 "Look up a name in DNS, and read what Snake did lately." = "在 DNS 中查询域名，并查看 Snake 最近做了什么。";
 "Looking on this network…" = "正在此网络中查找…";
 "MITM" = "MITM";
@@ -418,7 +417,7 @@
 "One of the tunnels of %@ that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$@上终点为此路由器（其 VPN 服务器）的一个隧道。设为经由此路由器的策略会在%2$lld外出时通过它发送流量，再由路由器自己的策略进行路由。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$lld上终点为此路由器（其 VPN 服务器）的一个隧道。设为经由此路由器的策略会在%2$@外出时通过它发送流量，再由路由器自己的策略进行路由。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$lld上终点为此路由器（其 VPN 服务器）的一个隧道。设为经由此路由器的策略会在%2$lld外出时通过它发送流量，再由路由器自己的策略进行路由。";
-"One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "每行一个，也可带路径：example.com/shop。留空：所有被拦截的网站。规则不会把网站加入拦截范围。";
+"One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those." = "每行一个，也可带路径：example.com/shop。留空：该策略打开的所有网站。规则不会把网站加入其中。";
 "One per line, as Name: value. Snake adds the site and the length of the body." = "每行一个，格式为 Name: value。Snake 会添加网站和正文长度。";
 "One per line, as in X-Test: 1." = "每行一个，例如 X-Test: 1。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一条规则，与策略中相同：example.com 表示网站及其子域名，asn:13335 表示一个网络，cidr:203.0.113.0/24 或直接写地址表示地址段，# 表示注释。";
@@ -638,7 +637,7 @@
 "Text to Look For" = "要查找的文本";
 "The Body Is Base64" = "正文是 base64";
 "The Fastest" = "最快的隧道";
-"The MITM tab of a policy says which sites are opened." = "策略的 MITM 标签页决定打开哪些网站。";
+"The MITM tab of a policy says which sites are opened, and has its content rules." = "策略的 MITM 标签页决定打开哪些网站，也包含它的内容规则。";
 "The Router's Tunnels Here" = "路由器的隧道在这里对应";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "运行策略的 Snake 版本较旧，不会保留此设置。请先更新它。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "运行策略的 Snake 版本较旧：开启此项后，专用网络仍在隧道之外，已保存的规则也仍然生效。更新它即可改变这一点。";

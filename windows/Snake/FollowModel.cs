@@ -33,7 +33,7 @@ public sealed partial class AppModel
     public async Task<(MovedSites? moved, string? why)> MoveSites()
     {
         MovedSites? moved = null;
-        var why = await Called(null, c => c.Intercept(m => (m.Domains, m.SiteRules) = ([], [])), async () =>
+        var why = await Called(null, c => c.Intercept(m => m.Moved()), async () =>
         {
             moved = await Helper.MoveSitesAsync(Tr.T("Intercepted sites"));
             return await Helper.StatusAsync();
