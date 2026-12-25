@@ -43,6 +43,9 @@ public actor DemoHelper: HelperAPI {
     var sampleOpen: Set<String> = ["storage", "download list"]
     var sampleStorage = DemoHelper.sampleStorages
     var sampleLogCleared = false
+    /// For tests: what becomes of the storages in iCloud.
+    var sampleMeet: (@Sendable (String) async -> String?)?
+    var sampleAsksCloud = false
 
     public init() {
         var c = ClientConfig()
@@ -372,7 +375,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["country","selection","selection_speed","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","policy_mitm","mitm_move","mitm_ech","open_ech","fake","mitm_edit","mitm_where","mitm_rewrite","mitm_again","mitm_answers","keep_bodies","all_private","missing","follow_router","follow_own","extensions","policy_content","mitm_lists","dns_lists"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country","selection","selection_speed","dns_protocol","own_dns","dns_lists","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","policy_mitm","mitm_move","mitm_ech","open_ech","fake","mitm_edit","mitm_where","mitm_rewrite","mitm_again","mitm_answers","keep_bodies","all_private","missing","follow_router","follow_own","extensions","extensions_cloud","policy_content","mitm_lists","mitm_try"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))

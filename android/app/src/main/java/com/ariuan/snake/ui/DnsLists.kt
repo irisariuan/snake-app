@@ -88,6 +88,8 @@ internal fun DnsListsEditor(model: AppModel, config: Config, snackbar: SnackbarH
             OutlinedTextField(
                 value = text,
                 onValueChange = { draft = d.with(kind, it) },
+                // What is typed during the check would be lost.
+                enabled = !saving,
                 minLines = 10,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
@@ -96,7 +98,7 @@ internal fun DnsListsEditor(model: AppModel, config: Config, snackbar: SnackbarH
         }
         val n = remember(text) { d.count(kind) }
         Note(if (d.isPreset(kind)) tr("Built-in list. Entries: {0}", n) else tr("Your own list. Entries: {0}", n))
-        TextButton(onClick = { draft = d.withPreset(kind) }, enabled = !d.isPreset(kind)) { Text(tr("Use the built-in list")) }
+        TextButton(onClick = { draft = d.withPreset(kind) }, enabled = !saving && !d.isPreset(kind)) { Text(tr("Use the built-in list")) }
         Note(tr("A line that starts with # is off. The built-in list is updated with Snake; a list you changed stays as you wrote it."))
     }
 }

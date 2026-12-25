@@ -40,6 +40,7 @@
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "1 台のルーターに関連付けられるプロファイルは 1 つです。ここで関連付けると、ほかのプロファイルとの関連付けは解除されます。";
 "A router not saved on %@" = "%1$@に保存されていないルーター";
 "A router not saved on %lld" = "%1$lldに保存されていないルーター";
+"A rule cannot name this address exactly, so it is also for others that begin the same." = "ルールではこのアドレスを正確に表せないため、同じ始まりの他のアドレスも対象になります。";
 "A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device." = "オンになっているポリシーが使うと、トンネルは接続します。トンネルをダブルクリックすると、名前の変更、プロファイルの編集、ユーザー名とパスワードの設定、snakey デバイスのピンの確認ができます。";
 "A tunnel not on %@" = "%1$@にないトンネル";
 "A tunnel not on %lld" = "%1$lldにないトンネル";
@@ -80,11 +81,13 @@
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %@ tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "単独：%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：保存したルーターのネットワークではルーターが通信を運び、%2$@は各接続がどのポリシーに従うかを伝えます。それ以外では%3$lldは自分のトンネルを使います。";
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %@ uses its own tunnels." = "単独：%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：保存したルーターのネットワークではルーターが通信を運び、%2$lldは各接続がどのポリシーに従うかを伝えます。それ以外では%3$@は自分のトンネルを使います。";
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "単独：%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：保存したルーターのネットワークではルーターが通信を運び、%2$lldは各接続がどのポリシーに従うかを伝えます。それ以外では%3$lldは自分のトンネルを使います。";
+"Also for the addresses below it, and whatever stands after the ? in it." = "その下のアドレスも対象です。アドレスの ? より後は何でもかまいません。";
 "An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site." = "拡張機能は、JavaScript で自分で書く小さなスクリプトです。ルールは、ポリシーが接続を引き受けるかどうかを拡張機能に尋ねたり、サイトのリクエストと応答を変更させたりできます。";
 "Another %@ tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "「%2$lld」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$lld トンネルがすでにあります。別の名前を選んでください。";
 "Another %lld tunnel is already called “%lld”. Choose another name." = "「%2$lld」という %1$lld トンネルがすでにあります。別の名前を選んでください。";
+"Another policy, or none, took the connection of this request. A rule counts only for the connections that its policy takes." = "このリクエストの接続は、別のポリシーが扱ったか、どのポリシーも扱っていません。ルールは、そのポリシーが扱う接続にだけ使われます。";
 "Answer" = "応答";
 "Answered In" = "応答時間";
 "Answers %@ with \"no such name\"." = "%1$@に「その名前は存在しない」と応答します。";
@@ -94,6 +97,7 @@
 "App" = "アプリ";
 "App Path" = "アプリのパス";
 "App, PID, site, policy or DNS" = "アプリ、PID、サイト、ポリシー、DNS";
+"Applies To" = "対象";
 "Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device that it covers." = "すぐに反映されます。ここではデバイスごとにトンネルを選び、ポリシーのほかの部分は同期されます。別の項目を選ぶと、ほかのデバイスはこのデバイスのトンネルのうち、その項目の対象になるものを引き継ぎます。";
 "Applies at once. Your devices have the same list of tunnels here. One that you remove from this policy is removed on every device. A device that lacks a tunnel shows it under “Tunnels Not on This Device”." = "すぐに反映されます。ここではどのデバイスも同じトンネルのリストを使います。このポリシーから取り除いたトンネルは、すべてのデバイスで取り除かれます。トンネルがないデバイスでは「このデバイスにないトンネル」に表示されます。";
 "Applies at once. Your devices use the same tunnels here, of those saved in iCloud. A tunnel that is only on one device stays there, and the others do not see it. When you choose All Tunnels, your other devices take over the list of this device." = "すぐに反映されます。iCloud に保存したトンネルについて、どのデバイスもここで同じものを使います。1 台のデバイスにしかないトンネルはそこにとどまり、ほかのデバイスには表示されません。「すべてのトンネル」を選ぶと、ほかのデバイスはこのデバイスのリストを引き継ぎます。";
@@ -141,6 +145,7 @@
 "Certificate" = "証明書";
 "Certificate Name" = "証明書の名前";
 "Certificate for HTTPS Interception" = "HTTPS の傍受の証明書";
+"Change" = "変更";
 "Change Answer" = "応答を変更";
 "Change and Pass On…" = "変更して渡す…";
 "Change and Send…" = "変更して送信…";
@@ -152,6 +157,7 @@
 "Check for Updates…" = "アップデートを確認…";
 "Checking the code…" = "コードを確認中…";
 "Choose Profile" = "プロファイルを選択";
+"Choose a Policy" = "ポリシーを選択";
 "Choose a Tunnel" = "トンネルを選択";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "「ポリシー」ページで、ポリシーの中からこれらを選んでください。すると、このルーターのネットワークでは、そのポリシーの通信がそれに従います。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "ポリシーで使うリストは、ポリシーの編集画面で選びます。更新すると、ウェブアドレスからリストをもう一度ダウンロードします。ダウンロードはこのアプリの接続なので、あなたのポリシーに従います。";
@@ -233,6 +239,7 @@
 "Edit Again" = "もう一度編集";
 "Edit Blocked DNS Servers…" = "ブロックする DNS サーバーを編集…";
 "Edit Computer" = "コンピュータを編集";
+"Edit the Answer…" = "応答を編集…";
 "Edit…" = "編集…";
 "Empty" = "空にする";
 "Empty…" = "空にする…";
@@ -340,7 +347,7 @@
 "Keep Only on This Device" = "このデバイスにのみ残す";
 "Keep in iCloud" = "iCloud に残す";
 "Keep of Each Body" = "各本文の保持量";
-"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、拡張機能、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。拡張機能を実行する前に、デバイスごとに確認があります。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
+"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、拡張機能、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。拡張機能を実行する前に、デバイスごとに確認があります。拡張機能が iCloud に保存した内容も、許可したデバイスの間で同期されます。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
 "Kill Switch" = "キルスイッチ";
 "Kind" = "種類";
@@ -399,6 +406,7 @@
 "Name Lookups" = "名前の検索";
 "Name a Device" = "デバイスに名前を付ける";
 "Name a Device…" = "デバイスに名前を付ける…";
+"Name a field in a field with a dot, as in user.name." = "フィールドの中のフィールドは user.name のように点で区切ります。";
 "Name of This Device" = "このデバイスの名前";
 "Name, Group or Tag" = "名前、グループ、タグ";
 "Network Extension (Experimental)" = "ネットワーク機能拡張（試験的）";
@@ -411,6 +419,7 @@
 "New List…" = "新規リスト…";
 "New MITM Rule List…" = "新規 MITM ルールリスト…";
 "New Profile" = "新規プロファイル";
+"New Rule…" = "新規ルール…";
 "New connections from %@ appear here." = "%1$@からの新しい接続がここに表示されます。";
 "New connections from %lld appear here." = "%1$lldからの新しい接続がここに表示されます。";
 "Newest first. Choose a message to see all of it." = "新しい順です。メッセージを選ぶと全体が表示されます。";
@@ -471,6 +480,7 @@
 "Only on This Device" = "このデバイスにのみあるもの";
 "Only the first %@ are shown." = "最初の %1$@ 個だけを表示しています。";
 "Only the first %lld are shown." = "最初の %1$lld 個だけを表示しています。";
+"Only the start of the body is known, so more of it may have changed." = "本文は先頭しか分からないため、ほかにも変更されている可能性があります。";
 "Open All Listed Sites" = "リストのすべてのサイトを開く";
 "Open Settings…" = "設定を開く…";
 "Open Sites That Apps Hide (Experimental)" = "アプリが隠すサイトを開く（試験的）";
@@ -563,6 +573,7 @@
 "Remove…" = "削除…";
 "Replace With" = "置き換え後";
 "Replace the Router's Here" = "ここではルーターのものを置き換える";
+"Replace what extensions stored in iCloud?" = "拡張機能が iCloud に保存した内容を置き換えますか？";
 "Request" = "リクエスト";
 "Requests" = "リクエスト";
 "Restart" = "再起動";
@@ -600,6 +611,7 @@
 "Sample data is shown. No helper is in use." = "サンプルデータを表示しています。ヘルパーは使っていません。";
 "Save" = "保存";
 "Save Body…" = "本文を保存…";
+"Save In" = "保存先";
 "Save This Router…" = "このルーターを保存…";
 "Save With Cookies and Logins" = "Cookie とログイン情報を含めて保存";
 "Save Without Logins" = "ログイン情報を除いて保存";
@@ -613,6 +625,7 @@
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake がオンか一時停止中か、どのプロファイルが実行中かを伝えます。同じ内容をテキストで返します。";
 "Section" = "セクション";
 "See What Changed" = "変更内容を見る";
+"See what these rules would have done with a request that you already have in Activity. Nothing is sent." = "「アクティビティ」にすでにあるリクエストに、これらのルールが何をするかを確認します。何も送信されません。";
 "Send" = "送信";
 "Send Again…" = "再送信…";
 "Send As It Is" = "そのまま送信";
@@ -649,6 +662,7 @@
 "Snake Is Off" = "Snake はオフです";
 "Snake Server Not Available" = "Snake サーバーを利用できません";
 "Snake Version" = "Snake のバージョン";
+"Snake answers in place of the site. You begin with the site’s own answer, if it was kept." = "サイトの代わりに Snake が応答します。サイト自身の応答が保存されていれば、それをもとに編集できます。";
 "Snake asks GitHub which code is the newest. GitHub sees your address and the version you have. Nothing is downloaded or installed." = "Snake は最新のコードを GitHub に問い合わせます。GitHub にはあなたのアドレスと使用中のバージョンが見えます。ダウンロードやインストールは行いません。";
 "Snake follows your policies again." = "Snake は再びポリシーに従います。";
 "Snake had already changed this message before it was kept, maybe with this extension." = "このメッセージは、保持される前に Snake がすでに変更しています。この拡張機能による変更かもしれません。";
@@ -669,7 +683,10 @@
 "Snakey Traffic" = "Snakey の通信";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "自分のサイトの証明書しか受け付けないアプリがあり、その接続は開けません。Snake はしばらくしてからもう一度試します。";
 "Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes." = "接続先のサイトを隠すブラウザがあり（ECH）、Snake はその接続に手を加えません。オンにすると、その場合もポリシーの MITM タブにあるサイトを開き、サイトの名前は Snake がネットワークから隠します。ほかのサイトの中身を Snake が見ることはなく、名前も隠されたままです。まれに、サイトが数分間読み込めないことがあります。";
+"Something in what the app sends or the site answers becomes something else." = "アプリが送る内容やサイトの応答の一部を別のものに変えます。";
 "Start Again" = "もう一度始める";
+"Start Over" = "やり直す";
+"Start Over in iCloud…" = "iCloud でやり直す…";
 "Start Routing" = "ルーティングを開始";
 "Starts routing, so this Mac's traffic follows your policies." = "ルーティングを開始し、この Mac の通信をポリシーに従わせます。";
 "State" = "状態";
@@ -684,24 +701,32 @@
 "Switch Profile" = "プロファイルを切り替え";
 "Switch Snake Profile" = "Snake のプロファイルを切り替え";
 "Switch Snake to ${profile}" = "Snake を${profile}に切り替え";
+"Switch live traffic on to use this request." = "このリクエストを使うには、ライブトラフィックをオンにしてください。";
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "現在実行中のプロファイルでポリシーを切り替えます。ポリシーがオフの間、その通信はトンネルを通らずに直接出ていくことがあります。オンかどうかを返します。";
 "Sync Now" = "今すぐ同期";
 "Sync Policies with iCloud" = "iCloud でポリシーを同期";
 "Sync Tunnels Saved in iCloud" = "iCloud に保存したトンネルを同期";
 "Tablet" = "タブレット";
 "Tags" = "タグ";
+"Take It Out" = "取り除く";
 "Test" = "テスト";
 "Test a Connection" = "接続をテスト";
+"Test on a Request…" = "リクエストでテスト…";
 "Text to Look For" = "探すテキスト";
 "The Body Is Base64" = "本文は base64";
 "The Router's Tunnels Here" = "ここでのルーターのトンネル";
+"The Rule" = "ルール";
+"The Snake that runs the policies is older and cannot make rules from requests. Update it first." = "ポリシーを実行している Snake が古く、リクエストからルールを作成できません。先に更新してください。";
+"The Snake that runs the policies is older and cannot test rules. Update it first." = "ポリシーを実行している Snake が古く、ルールをテストできません。先に更新してください。";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "ポリシーを実行している Snake が古いため、この設定は保存されません。先にアップデートしてください。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "ポリシーを実行している Snake が古いため、これをオンにしてもプライベートネットワークはトンネルを通らず、保存されたルールも引き続き働きます。変えるにはアップデートしてください。";
 "The Top One" = "一番上のもの";
+"The Whole Site" = "サイト全体";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
 "The address of a text with one MITM rule per line. You see the rules before they are saved." = "1 行に 1 つ MITM ルールを書いたテキストのアドレスです。保存する前にルールを確認できます。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "このネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";
 "The answer has more than this." = "回答にはこれ以外の内容もあります。";
+"The app gets an answer from Snake that says so, and the site gets nothing." = "アプリには Snake からそのことを伝える応答が返り、サイトには何も届きません。";
 "The app gets what is written here, not what the site sent." = "アプリが受け取るのは、サイトが送った内容ではなく、ここに書かれた内容です。";
 "The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most." = "本文はそのまま渡されます。長い、まだ受信中である、またはプレーンテキストではないため、変更できません。このような応答が待機するのは最長 2 分です。";
 "The code" = "コード";
@@ -750,10 +775,12 @@
 "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly." = "ルーターのトンネルの鍵はコピーされません。代わりに、ここにある同じ名前のトンネルを使います。ない場合、通信はルーターを経由するかブロックされ、直接出ていくことはありません。";
 "The rule lists chosen below count too. Read them on the Rule Lists page." = "下で選んだルールリストも有効になります。内容は「ルールリスト」ページで確認してください。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "リストのルールは、このポリシーに書かれているのと同じように働きます。リスト自体は「ルールリスト」で変更します。";
+"The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "このポリシーのルールは「MITM」タブで許可するまで使われません。このルールも同じです。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "サーバーは、所有者が許可したデバイスだけを受け入れます。このデバイスコードを所有者に渡してください。snakey プログラムのサーバーでは、所有者が「snakey device add」を実行し、求められたらコードをペーストします。Snake ルーターや Snake の入ったコンピュータでは、所有者がコードでデバイスを追加します。それまで、トンネルは自動的に再試行を続けます。";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "接続が通るサーバーを順に示しています。高速ホップを使うと、Snake は直接つながる最後のサーバーに接続し、その手前のサーバーを飛ばします。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$@に残ります。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$lldに残ります。";
+"There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "テストに使えるリクエストがありません。「アクティビティ」でライブトラフィックをオンにして、サイトのページを開いてください。";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says." = "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。継承：フォルダの設定、なければ「デフォルト」ページに従います。";
 "These rules can be changed only on %@ itself." = "これらのルールは%1$@本体でのみ変更できます。";
 "These rules can be changed only on %lld itself." = "これらのルールは%1$lld本体でのみ変更できます。";
@@ -762,6 +789,7 @@
 "They match here. Waiting for the %@’s side…" = "こちらは一致しています。%1$@側を待っています…";
 "They match here. Waiting for the %lld’s side…" = "こちらは一致しています。%1$lld側を待っています…";
 "They match here. Waiting for the device’s side…" = "こちらは一致しています。デバイス側を待っています…";
+"This Address" = "このアドレス";
 "This Mac" = "この Mac";
 "This Mac Works" = "この Mac の動作";
 "This Mac can no longer manage it, until you pair again. This Mac also stays on its list of devices: remove it there too." = "もう一度ペアリングするまで、この Mac からは管理できなくなります。相手のデバイスリストにもこの Mac が残っています。そちらでも削除してください。";
@@ -772,6 +800,7 @@
 "This happens after the app was updated. Updating replaces the installed helper with this app's own and restarts it; connections are interrupted for a moment." = "App のアップデート後に起こります。アップデートすると、インストール済みのヘルパーがこの App のものに置き換わって再起動します。接続は少しの間途切れます。";
 "This helper is too old to work with a router. %@" = "このヘルパーは古く、ルーターと連携できません。%1$@";
 "This helper is too old to work with a router. %lld" = "このヘルパーは古く、ルーターと連携できません。%1$lld";
+"This is worked out here from what was kept. Nothing is sent." = "保存された内容をもとに、このデバイスで調べた結果です。何も送信されません。";
 "This list has %@ rules, too many to edit here." = "このリストには %1$@ 件のルールがあり、多すぎるためここでは編集できません。";
 "This list has %lld rules, too many to edit here." = "このリストには %1$lld 件のルールがあり、多すぎるためここでは編集できません。";
 "This picture cannot be shown." = "この画像は表示できません。";
@@ -850,7 +879,9 @@
 "Web Address (Optional)" = "ウェブアドレス（任意）";
 "Went" = "経路";
 "What Happens" = "どうなるか";
+"What It Does" = "動作";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "ヘルパーの最近の動作です。新しいものから順に並びます。ログはメモリにだけ保存されます。共有する前に内容を確認してください。トンネル、サーバー、ポリシー、デバイスの名前やアドレスが含まれることがあります。";
+"What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "代わりに、このデバイスにある内容が iCloud に入ります。ほかのデバイスは、次に同期するときにそれぞれの内容を加えます。";
 "What to Pause" = "一時停止する対象";
 "When It Is Found" = "見つかったとき";
 "When No Profile Runs" = "プロファイルが動いていないとき";

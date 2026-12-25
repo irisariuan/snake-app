@@ -117,7 +117,7 @@ internal fun RowsPage(title: String, snackbar: SnackbarHostState, onBack: () -> 
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        LazyColumn(modifier = Modifier.padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp), content = content)
+        LazyColumn(modifier = Modifier.padding(padding).imePadding(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp), content = content)
     }
 }
 

@@ -106,7 +106,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
     }
     request?.let { e ->
         val on = records.firstOrNull { e.conn != 0L && it.conn == e.conn }
-        ExchangeDetails(model, e, traffic.on, on?.let { wentText(it, config) }, onConnection = {
+        ExchangeDetails(model, e, traffic.on, on?.let { wentText(it, config) }, on?.let { r -> config.policies.firstOrNull { it.name == r.policyName }?.id }, test == "activity-rule", onConnection = {
             request = null
             shown = on
         }, onSave = {
@@ -192,7 +192,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
 }
 
 /** The pictures of CI: the switch on, and the request with this number open. */
-private val TRAFFIC_TESTS = mapOf("activity-live" to 0, "activity-request" to 1, "activity-picture" to 2, "activity-blocked" to 3, "activity-messages" to 4, "activity-paused" to 5, "activity-answer" to 7)
+private val TRAFFIC_TESTS = mapOf("activity-live" to 0, "activity-request" to 1, "activity-picture" to 2, "activity-blocked" to 3, "activity-messages" to 4, "activity-paused" to 5, "activity-rule" to 1, "activity-answer" to 7)
 
 private fun matches(e: Exchange, q: String, model: AppModel): Boolean =
     listOf(e.method, e.address, e.app, if (e.app.isNotEmpty()) model.label(e.app) else "", e.outcome).any { it.lowercase().contains(q) }

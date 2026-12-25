@@ -134,6 +134,9 @@ data class MitmListDraft(val list: MitmList, val note: String? = null) {
 
 fun Config.mitmList(name: String): MitmList? = mitmLists.firstOrNull { it.name == name }
 
+/** The lines of the lists with these names: they count behind a policy's own. */
+fun Config.mitmLines(names: List<String>): List<String> = names.flatMap { mitmList(it)?.lines.orEmpty() }
+
 /** The policies that use a MITM rule list. */
 fun Config.policiesUsingMitm(list: String): List<Policy> = policies.filter { list in it.mitmLists }
 

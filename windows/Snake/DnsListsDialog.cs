@@ -61,9 +61,15 @@ internal static class DnsListsDialog
             if (changed.IsEmpty) return null;
             DnsLists made;
             // The helper says at once what is wrong with a line, while it can
-            // still be corrected here.
+            // still be corrected here. What is typed meanwhile would be lost.
+            which.IsEnabled = box.IsEnabled = restore.IsEnabled = false;
             try { made = await model.Helper.CheckDnsListsAsync(changed); }
             catch (Exception e) { return model.Said(e); }
+            finally
+            {
+                which.IsEnabled = box.IsEnabled = true;
+                Tell();
+            }
             return Saved.Behind(model, Tr.T("Saving the blocked DNS servers"), model.Save(c => DnsLists.Put(made, changed, c)));
         });
         await Ui.InTurn(dialog);

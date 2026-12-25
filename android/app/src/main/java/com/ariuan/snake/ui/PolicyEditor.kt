@@ -2,6 +2,7 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.FEATURE_TRY
 import com.ariuan.snake.withPolicyIn
 import com.ariuan.snake.profilesForNewPolicy
 import com.ariuan.snake.profilesUsing
@@ -107,6 +108,7 @@ import com.ariuan.snake.withSites
 import com.ariuan.snake.with
 import com.ariuan.snake.tr
 import com.ariuan.snake.mark
+import com.ariuan.snake.mitmLines
 import com.ariuan.snake.ruleCounts
 import com.ariuan.snake.ruleList
 import com.ariuan.snake.said
@@ -352,6 +354,8 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     FakeResponses(model, text, locked = !known || locked, onChange = onChange)
     ContentRules(model, p, locked, openRule, set)
     MitmListPicks(model, config, p, locked, set)
+    // Kept requests are this phone's own.
+    if (model.there == null && knows(model, FEATURE_TRY)) TryRules(model, text, config.mitmLines(p.mitmLists), p.content)
     Note(
         if (p.takesNothing) tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
         else tr("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself."),

@@ -9,6 +9,7 @@ public struct PolicySyncSections: View {
     private let config: ClientConfig
     private let apply: (ClientConfig) -> Void
     @State private var leaving = false
+    @State private var startingOver = false
 
     /// - Parameter apply: shows new settings at once and saves them.
     public init(sync: PolicySync, config: ClientConfig, apply: @escaping (ClientConfig) -> Void) {
@@ -41,8 +42,21 @@ public struct PolicySyncSections: View {
                 Label(problem, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.red)
             }
+            if let problem = sync.storageProblem {
+                Label(problem, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.red)
+                if sync.storagesLocked {
+                    Button("Start Over in iCloud…") { startingOver = true }
+                        .disabled(sync.busy)
+                        .confirmationDialog("Replace what extensions stored in iCloud?", isPresented: $startingOver, titleVisibility: .visible) {
+                            Button("Start Over", role: .destructive) { Task { await sync.startStoragesOver() } }
+                        } message: {
+                            Text("What this device has goes to iCloud in its place. Your other devices add what they have when they sync next.")
+                        }
+                }
+            }
         } footer: {
-            Text("Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.")
+            Text("Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.")
         }
         if sync.isOn {
             Section {
