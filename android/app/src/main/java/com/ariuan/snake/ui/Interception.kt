@@ -232,9 +232,9 @@ internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifi
 @Composable
 internal fun InterceptionNotices(model: AppModel, config: Config) {
     val waiting = config.waitingForYes
-    if (waiting.isNotEmpty()) WarningLine(tr("Interception rules wait for your yes in the MITM tab of these policies: {0}.", waiting.joinToString()))
+    if (waiting.isNotEmpty()) NoticeLine(tr("Interception rules wait for your yes in the MITM tab of these policies: {0}.", waiting.joinToString()))
     val updates = config.updatesWaiting
-    if (updates.isNotEmpty()) WarningLine(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {0}.", updates.joinToString { shownListName(it) }))
+    if (updates.isNotEmpty()) NoticeLine(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {0}.", updates.joinToString { shownListName(it) }))
 }
 
 /** The sites whose connections are left alone since a certificate was refused, for the Activity page: one row that opens. */

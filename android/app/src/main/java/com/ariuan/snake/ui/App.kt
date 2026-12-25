@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -217,12 +218,14 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
     // Back drops an editor that waits for the configuration to load.
     BackHandler(enabled = editing != null && !loaded) { edit(null) }
     val e = editing?.takeIf { loaded }
+    // Each tab keeps its scroll place and search while another tab, or an editor, shows.
+    val tabs = rememberSaveableStateHolder()
     if (e == Editing.OfComputers) {
-        ComputersPages(model, snackbar, sample = open?.screen?.takeIf { model.demo } ?: "", onDone = { edit(null) })
+        Arriving(e) { ComputersPages(model, snackbar, sample = open?.screen?.takeIf { model.demo } ?: "", onDone = { edit(null) }) }
         return
     }
     if (e != null) {
-        EditorOf(
+        Arriving(e) { EditorOf(
             model, e, snackbar, open = ::edit, replace = ::edit,
             back = {
                 startPolicyTab = 0
@@ -242,7 +245,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             // Demo pictures: rules with a mistake and a half-typed app; on the MITM tab, a content rule.
             sampleRules = model.demo && open?.rules == true && e == Editing.OfPolicy(open.policy),
             startTrying = model.demo && open?.screen == "extension-try",
-        )
+        ) }
         return
     }
 
@@ -299,7 +302,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            when (tab) {
+            Arriving(tab) { tabs.SaveableStateProvider(tab.name) { when (tab) {
                 Tab.Overview -> OverviewScreen(
                     status = status,
                     config = config,
@@ -358,7 +361,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     ActivityScreen(records = records, routing = routing, model = model, test = open?.screen.orEmpty())
                 }
                 Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model, onRouter = { edit(Editing.OfRouter(it)) }, onFollow = { edit(Editing.OfFollow(it)) }, onComputers = { edit(Editing.OfComputers) }, copyAtOnce = open?.screen == "copy")
-            }
+            } } }
         }
     }
 }
@@ -366,7 +369,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
 private fun subtitle(tab: Tab, status: com.ariuan.snake.Status, config: com.ariuan.snake.Config, routing: Boolean, demo: Boolean): String {
     val sample = if (demo) tr(" · sample data") else ""
     return when (tab) {
-        Tab.Overview -> (if (routing) tr("Routing this device") else tr("Off")) + sample
+        Tab.Overview -> (if (!routing) tr("Off") else if (status.paused != null) tr("Paused") else tr("Routing this device")) + sample
         Tab.Policies -> config.shownProfile(status).let { shown -> tr("{0} of {1} on", config.policies.count { config.isOn(it, shown) }, config.policies.size) }
         Tab.Tunnels -> tr("{0} of {1} connected", status.tunnels.count { it.running }, config.tunnels.size)
         Tab.Activity -> tr("What went where")
