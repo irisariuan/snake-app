@@ -600,7 +600,7 @@ internal fun ExtensionEditor(model: AppModel, config: Config, name: String?, sna
         snackbar = snackbar,
         canSave = draft.name.isNotBlank(),
         onSave = save,
-        onBack = onDone,
+        onBack = leaving(model.drafts, "extension", { listOf(draft) }, onDone),
     ) {
         complaint?.let { WarningLine(it) }
         OutlinedTextField(

@@ -13,11 +13,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,6 +58,7 @@ import com.ariuan.snake.bytesText
 import com.ariuan.snake.healthText
 import com.ariuan.snake.tr
 import com.ariuan.snake.said
+import java.text.NumberFormat
 
 @Composable
 fun OverviewScreen(
@@ -264,13 +261,9 @@ private fun stateLine(status: Status, config: Config, routing: Boolean): String 
  */
 @Composable
 private fun PowerButton(routing: Boolean, starting: Boolean, onClick: () -> Unit) {
-    val turn = rememberInfiniteTransition(label = "turn")
-    val angle by turn.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 24_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "angle",
-    )
+    // One turn when it is switched on or off. Turning all the time drew
+    // every frame for as long as the page was open.
+    val angle by animateFloatAsState(if (routing) 360f else 0f, tween(durationMillis = 900), label = "angle")
     val container by animateColorAsState(
         if (routing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
         label = "container",
@@ -294,7 +287,7 @@ private fun PowerButton(routing: Boolean, starting: Boolean, onClick: () -> Unit
         Box(
             Modifier
                 .size(196.dp)
-                .graphicsLayer { rotationZ = if (routing) angle else 0f }
+                .graphicsLayer { rotationZ = angle }
                 .clip(shape)
                 .background(container),
         )
@@ -318,7 +311,7 @@ private fun Count(label: String, value: Long, modifier: Modifier = Modifier) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
-            Text(text = value.toString(), style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1)
+            Text(text = NumberFormat.getIntegerInstance().format(value), style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1)
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
