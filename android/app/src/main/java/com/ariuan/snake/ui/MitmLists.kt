@@ -236,6 +236,7 @@ internal fun MitmListEditor(model: AppModel, config: Config, name: String?, snac
         complaint = c.mitmListProblem(list, has?.name)
         if (complaint != null) return@save
         // Shown at once; a refusal undoes it with a message (AppModel.save).
+        has?.let { model.mitmLists.said.value -= it.name } // of its old name or address
         model.save(c.withMitmList(list, has?.name), edit = Editing.OfMitmList(has?.name))
         onDone()
     }

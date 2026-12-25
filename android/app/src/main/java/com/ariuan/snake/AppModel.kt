@@ -157,7 +157,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             if (newest) refreshTrouble.round(why) else null
         }
         if (tell != null) message.value = sentence(tell)
-        withContext(Dispatchers.Main) { mitmLists.lookIfDue() }
+        if (why == null) withContext(Dispatchers.Main) { mitmLists.lookIfDue() }
     }
 
     /**

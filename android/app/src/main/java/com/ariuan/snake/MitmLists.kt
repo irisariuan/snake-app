@@ -148,7 +148,7 @@ fun Config.mitmListProblem(new: MitmList, old: String?): String? {
     return when {
         name.isEmpty() -> tr("The list needs a name.")
         source.isNotEmpty() && RuleListDownload.address(source) == null -> tr("The web address must start with https://.")
-        name != old && mitmList(name) != null -> tr("There is a rule list named \u201c{0}\u201d already.", name)
+        name != old && mitmList(name) != null -> tr("There is a rule list named \u201c{0}\u201d already.", shownListName(name))
         else -> null
     }
 }
@@ -284,7 +284,7 @@ class MitmListWork(private val model: AppModel) {
      * due, so it can be called with each reading of the state.
      */
     fun lookIfDue() {
-        fun may() = model.status.value.let { it.routes && it.knows("mitm_lists") }
+        fun may() = Snake.routing.value && model.status.value.let { it.routes && it.knows("mitm_lists") }
         // Another computer looks for itself.
         if (round || model.there != null || !model.loaded.value || !may()) return
         val due = times().due(model.config.value.mitmLists, System.currentTimeMillis())
@@ -293,7 +293,11 @@ class MitmListWork(private val model: AppModel) {
         model.scope.launch {
             try {
                 // One after another: none of them is urgent.
-                for (l in due) if (may()) look(l)
+                for ((n, l) in due.withIndex()) {
+                    // The state is not read again while the app is not on screen, and it may be paused since.
+                    if (n > 0) model.refresh()
+                    if (may()) look(l)
+                }
             } finally {
                 round = false
             }
@@ -323,7 +327,7 @@ class MitmListWork(private val model: AppModel) {
                             if (r.config.mitmList(name)?.waiting != null) got.note else tr("Nothing new")
                         }
                         RuleListRefresh.OtherList -> tr("Not refreshed: the list was changed meanwhile")
-                        else -> if (model.config.value.mitmList(name)?.waiting != null) null else tr("Nothing new")
+                        else -> if (model.config.value.mitmList(name)?.waiting != null) got.note else tr("Nothing new")
                     }
                 },
                 onFailure = {
@@ -331,14 +335,25 @@ class MitmListWork(private val model: AppModel) {
                     tr("Not refreshed: {0}", it.reason)
                 },
             )
-            if (why != null) said.value += name to why
-            times = times().keeping(model.config.value.mitmLists).looked(list.source, answered, System.currentTimeMillis())
-            prefs.edit { putString("times", times().toJson().toString()) }
+            if (why != null && model.config.value.mitmList(name) != null) said.value += name to why
+            looked(list.source, answered)
             // Shown at once; a refusal undoes it with a message (AppModel.save).
-            changed?.let { c -> model.save(c) }
+            changed?.let { c ->
+                model.save(c) { saved ->
+                    if (saved) return@save
+                    // What it has is not offered yet: asked again soon.
+                    said.value -= name
+                    looked(list.source, false)
+                }
+            }
         } finally {
             refreshing.value -= name
         }
+    }
+
+    private fun looked(source: String, answered: Boolean) {
+        times = times().keeping(model.config.value.mitmLists).looked(source, answered, System.currentTimeMillis())
+        prefs.edit { putString("times", times().toJson().toString()) }
     }
 
     /** The person's yes or no to the version mark. Only to what was on the screen: another one may wait by now. */
@@ -351,7 +366,7 @@ class MitmListWork(private val model: AppModel) {
 
     fun delete(name: String) {
         val c = model.config.value.withoutMitmList(name)
-            ?: return model.report(Problem(tr("Could not save"), tr("A policy uses the rule list \u201c{0}\u201d now, so it stays.", name)))
+            ?: return model.report(Problem(tr("Could not save"), tr("A policy uses the rule list \u201c{0}\u201d now, so it stays.", shownListName(name))))
         said.value -= name
         model.save(c)
     }

@@ -99,7 +99,7 @@ internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHo
 
     // A list that was read opens once nothing else is.
     val mitmReady by model.mitmLists.ready.collectAsStateWithLifecycle()
-    var mitmAsks by remember { mutableStateOf(false) }
+    var mitmAsks by rememberSaveable { mutableStateOf(false) }
     val busy = asking || deleting != null || exporting != null || mitmAsks
     LaunchedEffect(ready, mitmReady, busy) {
         if (busy) return@LaunchedEffect
