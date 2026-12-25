@@ -280,7 +280,7 @@ private class DemoCore : CoreApi {
             .also { o -> if (changes > 0) o.put("config_revision", "demo-$changes") }
             .put("follows", follow.status())
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
-            .put("features", JSONArray(listOf("country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_move", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "keep_bodies", "all_private", "path", "extensions", "policy_content", "mitm_lists", "mitm_try")))
+            .put("features", JSONArray(listOf("country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "keep_bodies", "all_private", "path", "extensions", "policy_content", "mitm_lists", "mitm_try")))
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
             .put("policies", demoWays(parsed, running?.first?.id, connected && on))
             .put(

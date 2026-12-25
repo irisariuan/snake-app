@@ -235,7 +235,6 @@
 "Double-click a profile to choose its policies and routers. A policy can be in several profiles." = "프로필을 이중 클릭하여 정책과 라우터를 선택하십시오. 하나의 정책이 여러 프로필에 속할 수 있습니다.";
 "Download" = "다운로드";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "프로필마다 각 정책의 켬/끔을 따로 저장합니다. 프로필을 전환하면 정책도 전환됩니다. 정책 목록의 스위치는 지금 실행 중인 프로필을 변경합니다.";
-"Earlier Rules for All Policies" = "모든 정책에 적용되는 이전 규칙";
 "Edit Again" = "다시 편집";
 "Edit Blocked DNS Servers…" = "차단할 DNS 서버 편집…";
 "Edit Computer" = "컴퓨터 편집";
@@ -398,7 +397,6 @@
 "More" = "더 보기";
 "Move Down" = "아래로 이동";
 "Move Up" = "위로 이동";
-"Move into Policies" = "정책으로 옮기기";
 "Must Come Out In" = "출구 국가";
 "My Routers" = "내 라우터";
 "My Tunnels" = "내 터널";

@@ -10,7 +10,7 @@ public class InterceptionTests
     [Fact]
     public void SettingsKeepWhatTheyDoNotKnow()
     {
-        const string text = """{"on":true,"domains":["example.com"],"open_ech":true,"rules":[{"sites":[],"apps":[],"direction":"upload","where":"url","pattern":"/track","action":"block","new":[2]}],"later":{"a":1}}""";
+        const string text = """{"on":true,"open_ech":true,"later":{"a":1}}""";
         var c = Json.Read<ClientConfig>("{\"mitm\":" + text + "}");
         Assert.Null(c.Extra);
         Assert.True(c.Mitm!.OpenEch);
@@ -26,14 +26,14 @@ public class InterceptionTests
     [Fact]
     public void KeptBodies()
     {
-        var m = new Interception { Domains = ["a.example"] };
+        var m = new Interception { On = true };
         Assert.Equal(6, m.KeptChoices.Count);
         m.KeepBodies = 5 << 20;
         Assert.Equal(5 << 20, m.KeptChoices[^1].Value);
         // Back to the start only: the helper has to be told, and answers without it.
         m.KeepBodies = 0;
         Assert.Contains("\"keep_bodies\":0", Json.Write(m));
-        Assert.True(new ClientConfig { Mitm = new Interception { Domains = m.Domains } }.Holds(new ClientConfig { Mitm = m }));
+        Assert.True(new ClientConfig { Mitm = new Interception { On = true } }.Holds(new ClientConfig { Mitm = m }));
     }
 
     [Theory]
@@ -79,27 +79,6 @@ public class InterceptionTests
         var c = new ClientConfig { Policies = [was] };
         c.SaveOwn(p, was, [], []);
         Assert.Equal(["a.example"], c.Policies[0].Mitm);
-    }
-
-    [Fact]
-    public async Task EarlierList()
-    {
-        Assert.DoesNotContain("site_rules", Json.Write(new Interception()));
-        Assert.Equal("1 site", new Interception { Domains = ["a.example", "!b.a.example"] }.SitesText);
-        Assert.Equal("Every site", new Interception { Domains = ["*"] }.SitesText);
-        Assert.Equal("2 rules", new Interception { SiteRules = ["a.example", "# why", "drop:b.example/ads"] }.SitesText);
-        var demo = new DemoHelper();
-        var c = await demo.ConfigAsync();
-        c.Intercept(m => (m.Domains, m.Rules) = (["a.example"], [new ContentRule { Pattern = "p" }]));
-        Assert.Equal(["1 site: a.example", "Content rules: p"], c.Mitm!.Earlier);
-        await demo.SetConfigAsync(c);
-        var moved = await demo.MoveSitesAsync("New");
-        var now = await demo.ConfigAsync();
-        Assert.Empty(now.Mitm!.Earlier);
-        Assert.Equal("p", now.Policies[^1].Content[0].Pattern);
-        Assert.Equal(["a.example"], now.Policies[^1].Mitm);
-        Assert.Contains("New", moved.Text);
-        Assert.Equal("There was nothing to move.", new MovedSites().Text);
     }
 
     [Fact]

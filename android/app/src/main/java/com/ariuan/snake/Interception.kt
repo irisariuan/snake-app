@@ -14,14 +14,6 @@ import org.json.JSONObject
 /** Its settings. */
 data class Interception(
     val on: Boolean = false,
-    /** Names; each covers its subdomains, "*" is every site, "!name" is left alone whatever else is listed. */
-    val domains: List<String> = emptyList(),
-    /**
-     * The whole list when it needs more than names: rules, as in a policy,
-     * and what is done with a site's traffic (shared/sitelist in the core).
-     * null: the core has none, or does not know the field.
-     */
-    val siteRules: List<String>? = null,
     /** Only sites whose name can be hidden (ECH) are opened: an earlier setting, which can only be taken back. */
     val echOnly: Boolean = false,
     /** The site's name goes on as the app sent it, instead of hidden (ECH) where the site can do that. */
@@ -30,8 +22,6 @@ data class Interception(
     val openEch: Boolean = false,
     /** Refuse the connections of apps that do not accept the certificate, instead of leaving them alone. */
     val blockRefused: Boolean = false,
-    /** Content rules for all connections, from before each policy had its own (Policy.content). */
-    val rules: List<ContentRule> = emptyList(),
     /**
      * How much of one body live traffic keeps, in bytes: 0 the start, below 0 all.
      * Sent also as 0: without the field the core keeps the one it has.
@@ -47,57 +37,25 @@ data class Interception(
             return if (all.any { it.first == now }) all else all + (now to bytesText(now))
         }
 
-    /**
-     * The list for all connections, from before each policy had its own
-     * (Policy.mitm). It counts until it is moved there.
-     */
-    val list: List<String> get() = domains + siteRules.orEmpty()
-
-    /** "3 sites", "4 rules", "Every site". */
-    val sitesText: String
-        get() {
-            val lines = list.filter { !it.startsWith("#") }
-            if ("*" in lines || "**" in lines) return tr("Every site")
-            if (!siteRules.isNullOrEmpty()) return if (lines.size == 1) tr("1 rule") else tr("{0} rules", lines.size)
-            val n = lines.count { !it.startsWith("!") }
-            return if (n == 1) tr("1 site") else tr("{0} sites", n)
-        }
-
-    /** What is still for all connections, in lines to read. */
-    val earlier: List<String>
-        get() = listOfNotNull(
-            if (list.isEmpty()) null else sitesText + ": " + list.joinToString(),
-            if (rules.isEmpty()) null else tr("Content rules") + ": " + rules.joinToString { it.title },
-        )
-
-    /** What was for all connections is in the policies. */
-    fun moved(): Interception = copy(domains = emptyList(), siteRules = emptyList(), rules = emptyList())
-
     fun toJson(): JSONObject = JSONObject().apply {
         putRest(rest)
         if (on) put("on", true)
-        if (domains.isNotEmpty()) put("domains", JSONArray(domains))
-        siteRules?.let { put("site_rules", JSONArray(it)) }
         if (echOnly) put("ech_only", true)
         if (echAsSent) put("ech_as_sent", true)
         if (openEch) put("open_ech", true)
         if (blockRefused) put("block_refused", true)
         keepBodies?.let { put("keep_bodies", it) }
-        if (rules.isNotEmpty()) put("rules", JSONArray().also { a -> rules.forEach { a.put(it.toJson()) } })
     }
 
     companion object {
-        private val known = setOf("on", "domains", "site_rules", "ech_only", "ech_as_sent", "open_ech", "block_refused", "rules", "keep_bodies")
+        private val known = setOf("on", "ech_only", "ech_as_sent", "open_ech", "block_refused", "keep_bodies")
 
         fun from(o: JSONObject) = Interception(
             on = o.optBoolean("on"),
-            domains = o.strings("domains"),
-            siteRules = if (o.has("site_rules") && !o.isNull("site_rules")) o.strings("site_rules") else null,
             echOnly = o.optBoolean("ech_only"),
             echAsSent = o.optBoolean("ech_as_sent"),
             openEch = o.optBoolean("open_ech"),
             blockRefused = o.optBoolean("block_refused"),
-            rules = o.objects("rules").map(ContentRule::from),
             keepBodies = if (o.has("keep_bodies")) o.optLong("keep_bodies") else null,
             rest = o.rest(known),
         )
@@ -116,26 +74,6 @@ val Policy.hasSites: Boolean get() = mitm.any { !it.startsWith("#") }
 
 /** It names no traffic: its MITM rules count for the connections that no policy takes. */
 val Policy.takesNothing: Boolean get() = !allTraffic && rules.isEmpty()
-
-/** Where the list for all connections went (POST /v1/mitm/move). */
-data class MovedSites(
-    val policies: List<String> = emptyList(),
-    /** A new policy for the connections that no other one takes. */
-    val added: String = "",
-    /** Those of policies whose rules wait (Policy.mitmHeld). */
-    val waiting: List<String> = emptyList(),
-) {
-    val text: String
-        get() = listOfNotNull(
-            if (policies.isEmpty()) null else tr("The rules are now in the MITM tab of: {0}.", policies.joinToString()),
-            if (added.isEmpty()) null else tr("\u201c{0}\u201d is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes.", added),
-            if (waiting.isEmpty()) null else tr("These wait for your yes in that tab: {0}.", waiting.joinToString()),
-        ).joinToString(" ").ifEmpty { tr("There was nothing to move.") }
-
-    companion object {
-        fun parse(json: String): MovedSites = JSONObject(json).let { MovedSites(it.strings("policies"), it.optString("added"), it.strings("waiting")) }
-    }
-}
 
 /** The interception settings, empty ones when there are none. */
 val Config.intercepts: Interception get() = mitm ?: Interception()
@@ -169,7 +107,7 @@ const val CONTENT_REPLACE = "replace"
 data class ContentRule(
     val name: String = "",
     val disabled: Boolean = false,
-    /** As in Interception.domains, each optionally with a path. */
+    /** Names; each covers its subdomains, "*" is every site, "!name" is left out. Each optionally with a path. */
     val sites: List<String> = emptyList(),
     /** App rules, as in a policy (empty: every app). */
     val apps: List<String> = emptyList(),

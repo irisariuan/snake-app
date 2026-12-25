@@ -34,18 +34,6 @@ public sealed partial class DemoHelper
         ],
     });
 
-    /// Not as fine as the helper, which looks at what each policy can take.
-    public Task<MovedSites> MoveSitesAsync(string name, CancellationToken ct = default)
-    {
-        var list = cfg.Mitm?.Entries.ToList() ?? [];
-        var rules = cfg.Mitm?.Rules ?? [];
-        foreach (var p in cfg.Policies) (p.Mitm, p.Content) = ([.. list.Except(p.Mitm), .. p.Mitm], [.. rules, .. p.Content]);
-        var moved = new MovedSites { Policies = [.. cfg.Policies.Select(p => p.Name)], Added = name };
-        cfg.Policies.Add(new Policy { Id = cfg.NextPolicyId(), Name = name, Kind = PolicyKind.Direct, Mitm = list, Content = [.. rules] });
-        cfg.Intercept(m => m.Moved());
-        return Task.FromResult(moved);
-    }
-
     // The marks of JSON are among those that values of lines have.
     private static readonly System.Text.Json.JsonSerializerOptions Plain = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 

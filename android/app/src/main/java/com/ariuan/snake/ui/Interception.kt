@@ -48,7 +48,6 @@ import com.ariuan.snake.Config
 import com.ariuan.snake.ContentRule
 import com.ariuan.snake.Interception
 import com.ariuan.snake.InterceptionStatus
-import com.ariuan.snake.MovedSites
 import com.ariuan.snake.Policy
 import com.ariuan.snake.RULES_APPS
 import com.ariuan.snake.RuleCheck
@@ -232,31 +231,10 @@ internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifi
 /** What the Policies page says about interception rules that need the person: only there until that is done. */
 @Composable
 internal fun InterceptionNotices(model: AppModel, config: Config) {
-    var moving by remember { mutableStateOf(false) }
-    var moved by remember { mutableStateOf<MovedSites?>(null) }
-    var refused by remember { mutableStateOf<String?>(null) }
-    val m = config.intercepts
     val waiting = config.waitingForYes
     if (waiting.isNotEmpty()) WarningLine(tr("Interception rules wait for your yes in the MITM tab of these policies: {0}.", waiting.joinToString()))
     val updates = config.updatesWaiting
     if (updates.isNotEmpty()) WarningLine(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {0}.", updates.joinToString { shownListName(it) }))
-    if (m.earlier.isNotEmpty()) {
-        Group { GroupItem(index = 0, count = 1, title = tr("Earlier rules for all policies"), supporting = m.earlier.joinToString("\n")) }
-        Note(tr("From before each policy had its own rules. They still count for every connection. Moving them opens no other site and does not change where anything goes."))
-        val known = m.rules.isEmpty() || knows(model, "policy_content")
-        if (!known) Note(olderText())
-        OutlinedButton(enabled = known && !moving, onClick = {
-            moving = true
-            refused = null
-            model.moveSites { to, why ->
-                moving = false
-                moved = to
-                refused = why
-            }
-        }) { Text(tr("Move into policies")) }
-    }
-    moved?.let { Note(it.text) }
-    refused?.let { WarningLine(it) }
 }
 
 /** The sites whose connections are left alone since a certificate was refused, for the Activity page: one row that opens. */

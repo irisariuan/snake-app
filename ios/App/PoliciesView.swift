@@ -13,7 +13,6 @@ struct PoliciesView: View {
     @State private var path: ShownPath?
     @State private var namingFolder = false
     @State private var folderName = ""
-    @State private var rulesMove = RulesMove()
     @State private var showProfiles = false
     @State private var showLists = false
     @State private var showExtensions = false
@@ -40,8 +39,8 @@ struct PoliciesView: View {
             } else {
                 List {
                     // Interception is only this device's own.
-                    if model.computer == nil, InterceptionNotices.any(model.config, rulesMove) {
-                        Section { InterceptionNotices(host: model, move: rulesMove) }
+                    if model.computer == nil, InterceptionNotices.any(model.config) {
+                        Section { InterceptionNotices(host: model) }
                     }
                     Section {
                         ProfileSwitcher()
@@ -140,7 +139,6 @@ struct PoliciesView: View {
             }
         }
         .navigationTitle(model.title(tr("Policies")))
-        .onDisappear { rulesMove.left() }
         .navigationDestination(isPresented: $showProfiles) { ProfilesView().environment(model) }
         .navigationDestination(isPresented: $showLists) { RuleListsView().environment(model) }
         .navigationDestination(isPresented: $showExtensions) { ExtensionsView().environment(model) }
