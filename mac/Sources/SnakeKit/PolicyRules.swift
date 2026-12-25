@@ -295,4 +295,21 @@ public enum PolicyRules {
         }
         return true
     }
+
+    /// Whether an address range holds another one. A bare address is a range
+    /// of itself alone.
+    static func range(_ outer: String, contains inner: String) -> Bool {
+        guard let a = bits(of: outer), let b = bits(of: inner), a.bytes.count == b.bytes.count, a.length <= b.length else { return false }
+        let whole = a.length / 8, rest = a.length % 8
+        return a.bytes[..<whole] == b.bytes[..<whole] && (rest == 0 || (a.bytes[whole] ^ b.bytes[whole]) >> (8 - rest) == 0)
+    }
+
+    private static func bits(of range: String) -> (bytes: [UInt8], length: Int)? {
+        guard isAddress(range) else { return nil }
+        let parts = range.split(separator: "/")
+        let host = String(parts[0])
+        var bytes = [UInt8](repeating: 0, count: host.contains(":") ? 16 : 4)
+        guard inet_pton(host.contains(":") ? AF_INET6 : AF_INET, host, &bytes) == 1 else { return nil }
+        return (bytes, parts.count == 2 ? Int(parts[1]) ?? 0 : bytes.count * 8)
+    }
 }

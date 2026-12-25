@@ -548,7 +548,6 @@
   "Copy Invite": "拷贝邀请",
   "Copy Log": "拷贝日志",
   "Copy Policies from a Router": "从路由器拷贝策略",
-  "Copy Rule for {0}": "拷贝{0}的规则",
   "Copy from a Router": "从路由器拷贝",
   "Copy invite": "拷贝邀请",
   "Copy its policies…": "拷贝它的策略…",
@@ -1430,7 +1429,6 @@
   "Paste a configuration": "粘贴配置",
   "Paste a configuration…": "粘贴配置…",
   "Paste a copied rule into a policy's rule list (Policies, Edit, Rules).": "将复制的规则粘贴到策略的规则列表中（“策略”>“编辑”>“规则”）。",
-  "Paste a copied rule into a policy’s rules on the Policies page.": "将拷贝的规则粘贴到“策略”页面中某个策略的规则里。",
   "Paste a copied rule into a policy’s rules.": "将拷贝的规则粘贴到某个策略的规则里。",
   "Paste the invite.": "请粘贴邀请。",
   "Paste the server’s invite line instead": "改为粘贴服务器的邀请",
@@ -3307,7 +3305,12 @@
   "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "流量通过隧道时，这些设置保护此策略的 App（策略未指定则为所有 App），就像路由器的防泄漏保护策略中的设备一样。",
   "How to write commands": "如何编写命令",
   "How to Write Commands": "如何编写命令",
-  "As the folder or the Default page": "遵循文件夹或“默认”页面"
+  "As the folder or the Default page": "遵循文件夹或“默认”页面",
+  "Add {0} to…": "将{0}添加到…",
+  "Copy Rule": "拷贝规则",
+  "Copy Rule for {0}": "拷贝{0}的规则",
+  "New Policy…": "新建策略…",
+  "The policy opens with the rule added. Nothing changes until you save it.": "策略会打开，其中已添加规则。保存前不会有任何改变。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

@@ -180,8 +180,7 @@
 "Copy" = "コピー";
 "Copy Device Code" = "デバイスコードをコピー";
 "Copy Invite" = "招待をコピー";
-"Copy Rule for %@" = "%1$@のルールをコピー";
-"Copy Rule for %lld" = "%1$lldのルールをコピー";
+"Copy Rule" = "ルールをコピー";
 "Copy as cURL" = "cURL としてコピー";
 "Copy from a Router" = "ルーターからコピー";
 "Could Not Add" = "追加できませんでした";
@@ -395,6 +394,7 @@
 "New Folder…" = "新規フォルダ…";
 "New List" = "新規リスト";
 "New MITM Rule List…" = "新規 MITM ルールリスト…";
+"New Policy…" = "新規ポリシー…";
 "New Profile" = "新規プロファイル";
 "New Rule…" = "新規ルール…";
 "Newest first. Choose a message to see all of it." = "新しい順です。メッセージを選ぶと全体が表示されます。";
@@ -490,7 +490,6 @@
 "Password" = "パスワード";
 "Paste a Configuration" = "設定をペースト";
 "Paste a Snakey Invite" = "Snakey の招待をペースト";
-"Paste a copied rule into a policy’s rules." = "コピーしたルールを、ポリシーのルールにペーストしてください。";
 "Path" = "パス";
 "Path of the app’s program on %@" = "%1$@でのアプリのプログラムのパス";
 "Path of the app’s program on %lld" = "%1$lldでのアプリのプログラムのパス";
@@ -732,6 +731,7 @@
 "The policies keep the order of the %@: the first that matches a connection decides." = "ポリシーの順番は%1$@と同じです。接続に最初に一致したものが使われます。";
 "The policies keep the order of the %lld: the first that matches a connection decides." = "ポリシーの順番は%1$lldと同じです。接続に最初に一致したものが使われます。";
 "The policies stay as they were last, and get no more changes from the router." = "ポリシーは最後の状態のまま残り、ルーターからの変更は届きません。";
+"The policy opens with the rule added. Nothing changes until you save it." = "ルールを追加した状態でポリシーが開きます。保存するまで何も変わりません。";
 "The policy “%@” asks it. Its rule then gets no answer." = "ポリシー「%1$@」がこれに尋ねています。削除すると、そのルールは答えを得られなくなります。";
 "The policy “%lld” asks it. Its rule then gets no answer." = "ポリシー「%1$lld」がこれに尋ねています。削除すると、そのルールは答えを得られなくなります。";
 "The port and UDP or TCP are written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "ポートと UDP／TCP の別は、各デバイスのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのデバイスを削除して追加し直してください。ネットワークを変更できるのは、デバイスがないときだけです。";

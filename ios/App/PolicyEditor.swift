@@ -68,8 +68,13 @@ struct PolicyEditor: View {
     /// The profiles as chosen before a refused save.
     private let typedProfiles: Set<Int>?
 
-    init(policy: Policy, isNew: Bool, tab: Tab = .rules, inProfiles: Set<Int>? = nil, refused: Bool = false) {
+    /// A new policy goes before this one (RuleUse).
+    private let before: Int?
+
+    /// refused: it opens with a change that is not saved.
+    init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, inProfiles: Set<Int>? = nil, refused: Bool = false) {
         self.isNew = isNew
+        self.before = before
         first = policy
         self.refused = refused
         _sites = State(initialValue: policy.sitesText)
@@ -600,13 +605,13 @@ struct PolicyEditor: View {
         if let i = c.policies.firstIndex(where: { $0.id == p.id }) {
             c.policies[i] = p
         } else {
-            c.policies.append(p)
+            c.add(p, before: before)
         }
         c.setProfiles(inProfiles, for: p.id)
         c.groupFolders()
         // Shown at once; a refusal is undone with an alert that offers
         // to edit it again.
-        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, inProfiles: inProfiles), base: base, onSaved: { [sync = model.sync] in
+        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, inProfiles: inProfiles, before: before), base: base, onSaved: { [sync = model.sync] in
             if let saving, let sync { Task { await sync.saveInICloud(saving) } }
         })
         dismiss()
