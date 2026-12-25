@@ -685,6 +685,7 @@
 "The Router's Tunnels Here" = "여기에서의 라우터 터널";
 "The Rule" = "규칙";
 "The Snake that runs the policies is older and cannot make rules from requests. Update it first." = "정책을 실행하는 Snake가 오래되어 요청으로 규칙을 만들 수 없습니다. 먼저 업데이트하십시오.";
+"The Snake that runs the policies is older and cannot test rules. Update it first." = "정책을 실행하는 Snake가 오래되어 규칙을 테스트할 수 없습니다. 먼저 업데이트하십시오.";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "정책을 실행하는 Snake가 오래되어 이 설정을 저장하지 않습니다. 먼저 업데이트하십시오.";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "정책을 실행하는 Snake가 오래되었습니다. 이 항목을 켜도 사설 네트워크는 터널 밖에 있고 저장된 규칙도 계속 적용됩니다. 바꾸려면 업데이트하십시오.";
 "The Top One" = "맨 위 터널";

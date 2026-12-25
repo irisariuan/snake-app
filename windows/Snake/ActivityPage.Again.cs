@@ -186,16 +186,19 @@ public sealed partial class ActivityPage
         {
             var waits = waiting && !answered;
             var unable = !page.CanSendAgain ? Older : page.live.Content ? null : Tr.T("Switch live traffic on to use this request.");
-            if (built == $"{waits} {socket} {unable}") return;
-            built = $"{waits} {socket} {unable}";
+            var state = $"{waits} {socket} {unable} {page.CanMakeRules} {page.live.Content}";
+            if (built == state) return;
+            built = state;
             buttons.Children.Clear();
             buttons.Children.Add(Ui.Heading(waits ? Tr.T("This Request Waits for You") : Tr.T("Use This Request")));
             Button[] first = waits
                 ? [Ui.Button(Tr.T("Send As It Is"), Ui.Glyph.Play, () => _ = Answer(false), accent: true), Ui.Button(Tr.T("Change and Send\u2026"), Ui.Glyph.Edit, () => _ = Change(true)), Ui.Button(Tr.T("Stop It"), Ui.Glyph.Blocked, () => _ = Answer(true))]
                 : socket ? [] : [Ui.Button(Tr.T("Send Again\u2026"), Ui.Glyph.Refresh, () => _ = Change(false))];
             Button[] second = [Ui.Button(Tr.T("Copy as cURL"), null, () => _ = Copy()), Ui.Button(Tr.T("Save as HAR\u2026"), Ui.Glyph.Save, () => _ = page.SaveHar(id))];
-            if (page.CanMakeRules) second = [.. second, Ui.Button(Tr.T("New rule\u2026"), Ui.Glyph.Add, () => _ = MakeRule())];
+            var rule = Ui.Button(Tr.T("New rule\u2026"), Ui.Glyph.Add, () => _ = MakeRule());
+            second = [.. second, rule];
             foreach (var b in first.Concat(second)) b.IsEnabled = unable is null;
+            rule.IsEnabled = page.CanMakeRules && page.live.Content;
             if (waits)
             {
                 buttons.Children.Add(Ui.Across(8, first));
@@ -203,6 +206,7 @@ public sealed partial class ActivityPage
             }
             else buttons.Children.Add(Ui.Across(8, [.. first, .. second]));
             if (unable is not null) buttons.Children.Add(Ui.Note(unable));
+            if (!page.CanMakeRules) buttons.Children.Add(Ui.Note(RuleViews.Older));
         }
 
         private void Say(string? wrong, string? fine = null)

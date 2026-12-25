@@ -11,7 +11,7 @@ struct ChangesSections: View {
     var body: some View {
         ForEach(Array(changes.enumerated()), id: \.offset) { _, c in
             Section {
-                VStack(alignment: .leading, spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(c.lines.enumerated()), id: \.offset) { ChangedLine(line: $1) }
                 }
                 .textSelection(.enabled)
@@ -121,7 +121,7 @@ struct NewRuleButton: View {
     let policy: Int?
     let enabled: Bool
     @State private var open = false
-    @State private var saved: String?
+    @State private var saved: SavedRule?
 
     var body: some View {
         Button("New Rule…", systemImage: "wand.and.stars") { open = true }
@@ -133,8 +133,17 @@ struct NewRuleButton: View {
                 // For the automatic pictures.
                 if ProcessInfo.processInfo.environment["SNAKE_TEST_NEW_RULE"] == "1" { open = true }
             }
-        if let saved { Text(tr("The rule is in the MITM tab of “\(saved)”.")).font(.caption).foregroundStyle(.secondary) }
+        // Not any more when the helper refused it.
+        if let saved, let p = host.config.policies.first(where: { $0.id == saved.policy }), p.mitm.contains(saved.line) {
+            Text(tr("The rule is in the MITM tab of “\(p.name)”.")).font(.caption).foregroundStyle(.secondary)
+        }
     }
+}
+
+/// A rule that was just saved, and the policy it is in.
+struct SavedRule {
+    let policy: Int
+    let line: String
 }
 
 /// A rule made from a request, with what it would have done with it.
@@ -143,12 +152,13 @@ struct NewRuleEditor: View {
     let host: any FollowHost
     let exchange: Exchange
     let took: Int?
-    /// The name of the policy it was saved in.
-    let saved: (String) -> Void
+    let saved: (SavedRule) -> Void
 
     @State private var form = RuleForm()
     @State private var chosen: Int?
     @State private var made = MadeRule()
+    /// What `made` answers: until it is asked again after a change, it is not to be saved.
+    @State private var madeFor: Question?
     @State private var trial: RuleTrial?
     /// The lines that were tried, and which of them is the new one.
     @State private var tried: (lines: [String], new: Int) = ([], 0)
@@ -157,7 +167,7 @@ struct NewRuleEditor: View {
     @State private var answer: FakeResponse?
     @State private var editing: FakeDraft?
 
-    init(host: any FollowHost, exchange: Exchange, policy: Int?, saved: @escaping (String) -> Void) {
+    init(host: any FollowHost, exchange: Exchange, policy: Int?, saved: @escaping (SavedRule) -> Void) {
         self.host = host
         self.exchange = exchange
         self.saved = saved
@@ -173,6 +183,8 @@ struct NewRuleEditor: View {
         var chosen: Int?
         var answer: FakeResponse?
     }
+
+    private var question: Question { Question(form: form, chosen: chosen, answer: answer) }
 
     private func field(_ label: String, _ text: Binding<String>, _ prompt: String) -> some View {
         LabeledContent(label) {
@@ -215,12 +227,12 @@ struct NewRuleEditor: View {
                     Section {
                         Button("Edit the Answer…") { if let f = fake { editing = FakeDraft(f) } }
                             .disabled(fake == nil)
+                            .sheet(item: $editing) { d in
+                                // Its line is made again here: the address may still change.
+                                FakeResponseEditor(helper: host.helper, draft: d, conditions: false, onlyAnswer: true, apps: { _ in EmptyView() }) { answer = $1 }
+                            }
                     } footer: {
                         if let f = fake { Text(verbatim: [String(f.status), f.type ?? ""].filter { !$0.isEmpty }.joined(separator: " · ").escapingControls) }
-                    }
-                    .sheet(item: $editing) { d in
-                        // Its line is made again here: the address may still change.
-                        FakeResponseEditor(helper: host.helper, draft: d, apps: { _ in EmptyView() }) { answer = $1 }
                     }
                 }
                 Section {
@@ -247,10 +259,10 @@ struct NewRuleEditor: View {
             .asSheet()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(made.line == nil || policy == nil) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(made.line == nil || policy == nil || madeFor != question) }
             }
         }
-        .task(id: Question(form: form, chosen: chosen, answer: answer)) { await work() }
+        .task(id: question) { await work(question) }
     }
 
     @ViewBuilder private var change: some View {
@@ -282,7 +294,7 @@ struct NewRuleEditor: View {
         return a
     }
 
-    private func work() async {
+    private func work(_ asked: Question) async {
         // While the person types nothing is asked.
         do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
         let incomplete = form.kind == .change && (form.what == .header ? form.name : form.find).isEmpty
@@ -297,7 +309,7 @@ struct NewRuleEditor: View {
                 do { m.line = try await host.helper.line(of: answered(from)) } catch HelperError.refused(let why) { m.error = why }
             }
             try Task.checkCancellation()
-            made = m
+            (made, madeFor) = (m, asked)
             problem = nil
             guard let line = m.line else {
                 trial = nil
@@ -316,12 +328,12 @@ struct NewRuleEditor: View {
     }
 
     private func save() {
-        guard let line = made.line, let p = policy else { return }
+        guard let line = made.line, let p = policy, madeFor == question else { return }
         host.change(tr("Saving the rule")) { c in
             guard let i = c.policies.firstIndex(where: { $0.id == p.id }) else { return }
             c.policies[i].add(rule: line)
         }
-        saved(p.name)
+        saved(SavedRule(policy: p.id, line: line))
         dismiss()
     }
 }
@@ -334,12 +346,16 @@ struct TryRulesButton: View {
     let content: [ContentRule]
     @State private var open = false
 
+    private var known: Bool { host.status?.canTryRules ?? true }
+
     var body: some View {
         Section {
             Button("Test on a Request…") { open = true }
+                .disabled(!known)
                 .sheet(isPresented: $open) { RuleTester(helper: host.helper, lines: Lines.split(text), content: content) }
         } footer: {
-            Text("See what these rules would have done with a request that you already have in Activity. Nothing is sent.")
+            if known { Text("See what these rules would have done with a request that you already have in Activity. Nothing is sent.") }
+            else { Text("The Snake that runs the policies is older and cannot test rules. Update it first.") }
         }
     }
 }

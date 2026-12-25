@@ -199,7 +199,8 @@ struct ActivityPage: View {
     }
 
     private func policy(of e: Exchange) -> Int? {
-        ActivityItem.row(of: e, in: ActivityRow.rows(for: model.records))?.record.verdict.policy
+        guard let conn = e.conn else { return nil }
+        return model.records.last { $0.conn == conn }?.verdict.policy
     }
 
     @ViewBuilder private func connection(of e: Exchange) -> some View {

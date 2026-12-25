@@ -657,6 +657,7 @@
 "The Router's Tunnels Here" = "路由器的通道在這裡對應";
 "The Rule" = "規則";
 "The Snake that runs the policies is older and cannot make rules from requests. Update it first." = "執行策略的 Snake 版本較舊，無法用請求建立規則。請先更新它。";
+"The Snake that runs the policies is older and cannot test rules. Update it first." = "執行策略的 Snake 版本較舊，無法測試規則。請先更新它。";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "執行策略的 Snake 版本較舊，不會保留此設定。請先更新它。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "執行策略的 Snake 版本較舊：開啟此項後，私人網路仍在通道之外，已儲存的規則也仍然生效。更新它即可改變這一點。";
 "The Top One" = "最上面的通道";

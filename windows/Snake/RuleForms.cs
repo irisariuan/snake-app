@@ -10,6 +10,8 @@ namespace Snake;
 /// What rules changed, and what they would have done with a request.
 internal static class RuleViews
 {
+    internal static string Older => Tr.T("The Snake that runs the policies is older and cannot make rules from requests. Update it first.");
+
     internal static TextBlock Code(string text) => new()
     {
         Text = text, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 12,
@@ -24,10 +26,26 @@ internal static class RuleViews
         foreach (var c in changes)
         {
             all.Children.Add(Ui.Heading(Tr.F($"Changed: {c.Title}")));
-            all.Children.Add(Ui.Stack(0, [.. c.Lines.Select(Line)]));
+            all.Children.Add(Lines(c.Lines));
             if (c.Cut) all.Children.Add(Ui.Note(Tr.T("Only the start of the body is known, so more of it may have changed.")));
         }
         return all;
+    }
+
+    /// Each line is several controls: many are shown only when asked for.
+    private static StackPanel Lines(List<MessageChange.Line> lines)
+    {
+        const int First = 100;
+        var rows = Ui.Stack(0, [.. lines.Take(First).Select(Line)]);
+        if (lines.Count <= First) return rows;
+        Button more = null!;
+        more = Ui.Button(Tr.T("Show all"), null, () =>
+        {
+            rows.Children.Remove(more);
+            foreach (var l in lines.Skip(First)) rows.Children.Add(Line(l));
+        });
+        rows.Children.Add(more);
+        return rows;
     }
 
     /// Red with − is what came, green with + what was passed on.
@@ -301,12 +319,14 @@ internal sealed class RuleTester
 
     public StackPanel View { get; }
 
-    public RuleTester(AppModel model, Func<List<string>> lines, Func<List<ContentRule>> content)
+    public RuleTester(AppModel model, bool known, Func<List<string>> lines, Func<List<ContentRule>> content)
     {
         (this.model, this.lines, this.content) = (model, lines, content);
         requests.SelectionChanged += (_, _) => { if (!filling) _ = Try(); };
-        note.Text = About;
-        View = Ui.Stack(8, Ui.Button(Tr.T("Test on a request"), null, () => _ = Read()), requests, note, result);
+        note.Text = known ? About : Tr.T("The Snake that runs the policies is older and cannot test rules. Update it first.");
+        var test = Ui.Button(Tr.T("Test on a request"), null, () => _ = Read());
+        test.IsEnabled = known;
+        View = Ui.Stack(8, test, requests, note, result);
     }
 
     private static string About => Tr.T("See what these rules would have done with a request that you already have in Activity. Nothing is sent.");

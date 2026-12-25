@@ -85,9 +85,9 @@ public sealed class Interception
         }
     }
 
-    /// The lines of a text box (WinUI ends them with \r) that hold something.
-    internal static List<string> Lines(string text) =>
-        text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+    /// The lines of a text box (WinUI ends them with \r, Shift+Enter with \v) that hold something.
+    public static List<string> Lines(string text) =>
+        text.Split(['\r', '\n', '\v'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 }
 
 public static class Intercepting

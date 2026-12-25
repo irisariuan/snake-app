@@ -157,14 +157,16 @@ private class Tried(val trial: RuleTrial, val lines: List<String>, val new: Int)
 /**
  * A rule made from a request, with what it would have done with it. policy
  * took the connection (null: none, or not known any more). saved gets the name
- * of the policy it is in.
+ * of the policy it is in, and null if the core then refuses it.
  */
 @Composable
-internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: () -> Unit, saved: (String) -> Unit) {
+internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: () -> Unit, saved: (String?) -> Unit) {
     val config by model.config.collectAsStateWithLifecycle()
     var form by remember { mutableStateOf(RuleForm()) }
     var chosen by remember { mutableStateOf(policy ?: config.policies.singleOrNull()?.id) }
     var made by remember { mutableStateOf(MadeRule()) }
+    // What made answers: until it is asked again after a change, it is not to be saved.
+    var madeFor by remember { mutableStateOf<Triple<RuleForm, Int?, FakeResponse?>?>(null) }
     var tried by remember { mutableStateOf<Tried?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
     // The answer that the person wrote for a fake: line.
@@ -177,7 +179,8 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
     // The person's answer, for the address as it is chosen now.
     fun answered(from: FakeResponse) = answer?.copy(site = from.site, methods = from.methods) ?: from
 
-    LaunchedEffect(form, chosen, answer) {
+    val question = Triple(form, chosen, answer)
+    LaunchedEffect(question) {
         delay(250) // while the person types nothing is asked
         if (form.isIncomplete) {
             made = MadeRule()
@@ -189,6 +192,7 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
             var m = model.makeRule(e.id, form)
             m.fake?.let { from -> m = outcomeOf { model.writeFake(answered(from)) }.fold({ m.copy(line = it) }, { m.copy(error = it.reason) }) }
             made = m
+            madeFor = question
             problem = null
             tried = if (m.line.isEmpty()) null else {
                 val lines = addingRule(m.line, into?.mitm.orEmpty())
@@ -202,13 +206,14 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
     }
 
     val save: () -> Unit = save@{
+        if (madeFor != question) return@save
         val new = config.addingRule(made.line, into?.id ?: return@save) ?: return@save
-        model.save(new)
         saved(into.name)
+        model.save(new) { ok -> if (!ok) saved(null) }
         onClose()
     }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-        RowsPage(tr("New rule"), snackbar, onBack = onClose, actions = { TextButton(onClick = save, enabled = made.line.isNotEmpty() && into != null) { Text(tr("Save")) } }) {
+        RowsPage(tr("New rule"), snackbar, onBack = onClose, actions = { TextButton(onClick = save, enabled = made.line.isNotEmpty() && into != null && madeFor == question) { Text(tr("Save")) } }) {
             item { Column {
             Choice(RuleForm.kinds, form.kind) { form = form.copy(kind = it) }
             Note(
@@ -254,9 +259,28 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
     editing?.let { f ->
         Dialog(onDismissRequest = { editing = null }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
             // Its line is made again here: the address may still change.
-            FakeResponseEditor(model, f, set = { editing = it }, onDone = { editing = null }) { _, wrote -> answer = wrote }
+            FakeResponseEditor(model, f, set = { editing = it }, onDone = { editing = null }, onlyAnswer = true) { _, wrote -> answer = wrote }
         }
     }
+}
+
+/** What a rule changes. */
+@Composable
+private fun ChangeForm(form: RuleForm, set: (RuleForm) -> Unit) {
+    SectionTitle(tr("Look at"))
+    Choice(ContentRule.directions.reversed().map { it to ContentRule.directionText(it) }, form.direction) { set(form.copy(direction = it)) }
+    SectionTitle(tr("Change"))
+    Choice(RuleForm.whats, form.what) { set(form.copy(what = it)) }
+    when (form.what) {
+        RuleForm.HEADER -> TypedField(tr("Name of the header"), form.name, "User-Agent") { set(form.copy(name = it)) }
+        RuleForm.FIELD -> {
+            TypedField(tr("Field"), form.find, "user.name") { set(form.copy(find = it)) }
+            Note(tr("Name a field in a field with a dot, as in user.name."))
+        }
+        else -> TypedField(tr("Text to look for"), form.find) { set(form.copy(find = it)) }
+    }
+    SwitchRow(tr("Take it out"), tr("Nothing is put in its place."), form.remove) { set(form.copy(remove = it)) }
+    if (!form.remove) TypedField(if (form.what == RuleForm.HEADER) tr("New value") else tr("Replace with"), form.to) { set(form.copy(to = it)) }
 }
 
 /** Tries all rules of a policy, as they stand in its MITM tab (saved or not), on a request that is kept. */

@@ -43,7 +43,6 @@ public sealed partial class ExchangeContents : StackPanel
             };
             Children.Add(how);
         }
-        if (e.Parsed?.Changes is { Count: > 0 } changes) Children.Add(RuleViews.Changes(changes));
         Children.Add(shown);
         ActualThemeChanged += (_, _) => Fill();
         Fill();
@@ -67,6 +66,7 @@ public sealed partial class ExchangeContents : StackPanel
             else Parsed(m.Title, m.Body, null, true);
             return;
         }
+        if (exchange.Parsed?.Changes is { Count: > 0 } changes) shown.Children.Add(RuleViews.Changes(changes));
         var (sent, answered) = (Lines(exchange.RequestHeaders), Lines(exchange.AnswerHeaders));
         if (exchange.Parsed is not { } p)
         {

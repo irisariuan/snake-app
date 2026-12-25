@@ -109,7 +109,7 @@ struct ActivityView: View {
     }
 
     private func form(_ e: Exchange, @ViewBuilder connection: () -> some View) -> some View {
-        ExchangeForm(host: model, exchange: e, policy: ActivityItem.row(of: e, in: ActivityRow.rows(for: model.records))?.record.verdict.policy,
+        ExchangeForm(host: model, exchange: e, policy: e.conn.flatMap { conn in model.records.last { $0.conn == conn }?.verdict.policy },
                      kept: traffic.live.content, again: again, connection: connection)
             .navigationTitle(e.shownHost)
             .navigationBarTitleDisplayMode(.inline)

@@ -73,9 +73,9 @@ internal fun FakeResponses(model: AppModel, text: String, locked: Boolean, onCha
     }
 }
 
-/** The form of a fake response. It gives back a line for the box, and what the line says. */
+/** The form of a fake response. It gives back a line for the box, and what the line says. onlyAnswer: which requests it is for is chosen elsewhere. */
 @Composable
-internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) -> Unit, onDone: () -> Unit, put: (String, FakeResponse) -> Unit) {
+internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) -> Unit, onDone: () -> Unit, onlyAnswer: Boolean = false, put: (String, FakeResponse) -> Unit) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var check by remember { mutableStateOf<RuleCheck?>(null) }
@@ -99,19 +99,28 @@ internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm)
     }
     EditorPage(if (form.old == null) tr("New fake response") else tr("Fake response"), snackbar, canSave = fake.site.isNotBlank() && !asking, onSave = save, onBack = onDone) {
         complaint?.let { WarningLine(it) }
-        SectionTitle(tr("Which requests"))
-        TypedField(tr("Site"), fake.site, "example.com/api") { set(form.copy(fake = fake.copy(site = it))) }
-        TypedField(tr("Methods (empty: all)"), form.methods, "GET") { set(form.copy(methods = it)) }
-        TypedField(tr("Text to look for (optional)"), fake.text) { set(form.copy(fake = fake.copy(text = it))) }
-        if (fake.text.isNotEmpty()) {
-            Choice(listOf("" to tr("Anywhere")) + ContentRule.places(CONTENT_UPLOAD).map { it to ContentRule.whereText(it) }, fake.part) { set(form.copy(fake = fake.copy(part = it))) }
-            SwitchRow(
-                tr("Regular expression"),
-                if (fake.regex) tr("As in Go (RE2). (?i) at the start ignores upper and lower case.") else tr("Upper and lower case count the same."),
-                fake.regex,
-            ) { set(form.copy(fake = fake.copy(regex = it))) }
+        if (!onlyAnswer) {
+            SectionTitle(tr("Which requests"))
+            TypedField(tr("Site"), fake.site, "example.com/api") { set(form.copy(fake = fake.copy(site = it))) }
+            TypedField(tr("Methods (empty: all)"), form.methods, "GET") { set(form.copy(methods = it)) }
+            TypedField(tr("Text to look for (optional)"), fake.text) { set(form.copy(fake = fake.copy(text = it))) }
+            if (fake.text.isNotEmpty()) {
+                Choice(listOf("" to tr("Anywhere")) + ContentRule.places(CONTENT_UPLOAD).map { it to ContentRule.whereText(it) }, fake.part) { set(form.copy(fake = fake.copy(part = it))) }
+                SwitchRow(
+                    tr("Regular expression"),
+                    if (fake.regex) tr("As in Go (RE2). (?i) at the start ignores upper and lower case.") else tr("Upper and lower case count the same."),
+                    fake.regex,
+                ) { set(form.copy(fake = fake.copy(regex = it))) }
+            }
+            Note(tr("With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it."))
+
+            if (knows(model, "mitm_where")) {
+                TypedField(tr("URL parameters (optional)"), form.params, "id=1", lines = 2) { set(form.copy(params = it)) }
+                Note(tr("One per line, as in {0}. With only the name any value will do, and * is any text. A request needs all of them.", "id=1"))
+                TypedField(tr("Request headers (optional)"), form.reqHeaders, "X-Test: 1", lines = 2) { set(form.copy(reqHeaders = it)) }
+                Note(tr("One per line, as in {0}. With only the name any value will do, and * is any text. A request needs all of them.", "X-Test: 1"))
+            }
         }
-        Note(tr("With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it."))
 
         SectionTitle(tr("Answer"))
         TypedField(tr("Status"), form.status, "200") { set(form.copy(status = it)) }
