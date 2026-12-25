@@ -215,7 +215,14 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         Note(tr("Block for all: for every app, with or without a policy. Allow for all: blocked for no app. A choice made in a policy or folder wins over these. Blocked, apps fall back to ordinary DNS, which Snake answers."))
         SwitchRow(
             tr("Ask browsers to use ordinary DNS"),
-            tr("Answers the names Firefox and iCloud Private Relay check with \"no such name\", so they turn their own encrypted DNS off."),
+            // The person's own names may not be those of Firefox and iCloud.
+            config.dnsLists.canary?.filter { !it.startsWith("#") }.let { own ->
+                when {
+                    own == null -> tr("Answers the names Firefox and iCloud Private Relay check with \"no such name\", so they turn their own encrypted DNS off.")
+                    own.isEmpty() -> tr("The list of these names is empty, so this does nothing.")
+                    else -> tr("Answers {0} with \"no such name\".", own.take(4).joinToString(", ") + if (own.size > 4) "\u2026" else "")
+                }
+            },
             c.dohCanary ?: true,
         ) { c = c.copy(dohCanary = if (it) null else false) }
         val knowsLists = knows(model, "dns_lists")

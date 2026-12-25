@@ -30,7 +30,7 @@ public class DnsListsTests
         // As the box gives it back, unchanged and changed.
         d[DnsLists.Kind.Names] = "# Google\rdns.google";
         Assert.True(d.Changed().IsEmpty);
-        d[DnsLists.Kind.Names] = "dns.google\r\r my.dns.test\r";
+        d[DnsLists.Kind.Names] = "dns.google\r\v my.dns.test\v";
         d[DnsLists.Kind.Addresses] = d.Preset(DnsLists.Kind.Addresses);
         var changed = d.Changed();
         Assert.Equal(["dns.google", "my.dns.test"], changed.Names!);
@@ -47,5 +47,7 @@ public class DnsListsTests
         var only = new ClientConfig { DnsLists = new() { Addresses = [] } };
         DnsLists.Put(new(), new() { Addresses = ["8.8.8.8"] }, only);
         Assert.Null(only.DnsLists);
+        Assert.Empty(new DnsLists { Canary = ["# a.test"] }.OwnCanary!);
+        Assert.Null(new DnsLists().OwnCanary);
     }
 }

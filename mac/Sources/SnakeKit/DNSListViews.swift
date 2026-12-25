@@ -70,7 +70,7 @@ struct DNSListsEditor: View {
     @State private var draft: DNSListsDraft?
     @State private var kind = DNSLists.Kind.names
     @State private var complaint: String?
-    @State private var saving = false
+    @State private var saving: Task<Void, Never>?
 
     var body: some View {
         NavigationStack {
@@ -82,11 +82,8 @@ struct DNSListsEditor: View {
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
-                        TextEditor(text: Binding(get: { draft?.texts[kind] ?? "" }, set: { draft?.texts[kind] = $0 }))
-                            .font(.body.monospaced())
+                        editor(kind)
                             .frame(minHeight: 260)
-                            .asTyped()
-                            .accessibilityLabel(kind.title)
                             // Its own box for each list, so that undo does not mix them.
                             .id(kind)
                         HStack {
@@ -100,6 +97,7 @@ struct DNSListsEditor: View {
                             Text("A line that starts with # is off. The built-in list is updated with Snake; a list you changed stays as you wrote it.")
                         }
                     }
+                    .disabled(saving != nil)
                 } else if complaint == nil {
                     ProgressView()
                 }
@@ -110,14 +108,21 @@ struct DNSListsEditor: View {
             .navigationTitle("Blocked DNS Servers")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(draft == nil || saving) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(draft == nil || saving != nil) }
             }
             .asSheet()
         }
+        // Cancelled, or swiped away: nothing is saved any more.
+        .onDisappear { saving?.cancel() }
         .task {
             guard draft == nil else { return }
             do { draft = DNSListsDraft(host.config.dnsLists, preset: try await host.helper.presetDNSLists()) } catch { complaint = error.localizedDescription }
         }
+    }
+
+    /// Text that comes late, from an input method, still goes to this list.
+    private func editor(_ k: DNSLists.Kind) -> PlainEditor {
+        PlainEditor(text: Binding(get: { draft?.texts[k] ?? "" }, set: { if saving == nil { draft?.texts[k] = $0 } }), label: k.title)
     }
 
     private var state: String {
@@ -128,14 +133,15 @@ struct DNSListsEditor: View {
 
     private func save() {
         guard let changed = draft?.changed else { return dismiss() }
-        (saving, complaint) = (true, nil)
+        complaint = nil
         let host = host, helper = host.helper
-        Task {
-            defer { saving = false }
+        saving = Task {
+            defer { saving = nil }
             do {
                 // The helper on this device says at once what is wrong with a
                 // line, while it can still be corrected here.
                 let checked = try await helper.checkDNSLists(changed)
+                guard !Task.isCancelled else { return }
                 host.change(tr("Saving the blocked DNS servers")) { DNSListsDraft.put(checked, of: changed, in: &$0) }
                 dismiss()
             } catch {

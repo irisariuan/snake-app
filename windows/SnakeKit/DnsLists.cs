@@ -34,6 +34,9 @@ public sealed class DnsLists
         }
     }
 
+    /// The person's own names that turn encrypted DNS off, null: the built-in ones.
+    [JsonIgnore] public List<string>? OwnCanary => Canary?.Where(x => !x.StartsWith('#')).ToList();
+
     /// Puts what the helper made of `changed` in the settings. The other lists
     /// stay as they are there, also when they were changed elsewhere meanwhile.
     public static void Put(DnsLists made, DnsLists changed, ClientConfig c)
@@ -62,8 +65,8 @@ public sealed class DnsListsDraft
     public string this[DnsLists.Kind k]
     {
         get => texts[k];
-        // A box of the system ends its lines with \r.
-        set => texts[k] = value.Replace("\r\n", "\n").Replace('\r', '\n');
+        // A box of the system ends its lines with \r, or \v for Shift+Enter.
+        set => texts[k] = value.Replace("\r\n", "\n").Replace('\r', '\n').Replace('\v', '\n');
     }
 
     public string Preset(DnsLists.Kind k) => preset[k];

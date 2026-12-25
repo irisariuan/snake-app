@@ -44,7 +44,7 @@ public sealed class SettingsPage : LivePage
 
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.OtherDns, Model.Config.SniffSni, Model.Status?.Features,
+        Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.DnsLists, Model.Config.OtherDns, Model.Config.SniffSni, Model.Status?.Features,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(),
     });
 
@@ -118,17 +118,26 @@ public sealed class SettingsPage : LivePage
         string? Word(ComboBox b) => b.SelectedIndex switch { 1 => Words.Always, 2 => Words.Never, _ => null };
         var dot = Wide(Tr.T("DNS over TLS (port 853)"), c.BlockDot);
         var doh = Wide(Tr.T("Well-known DNS over HTTPS servers"), c.BlockDoh);
+        // The person's own names may not be those of Firefox and iCloud.
+        var own = c.DnsLists?.OwnCanary;
+        var ownNames = own is null ? "" : string.Join(", ", own.Take(4)) + (own.Count > 4 ? "\u2026" : "");
         var canary = new ToggleSwitch
         {
             Header = Tr.T("Ask browsers to turn their own encrypted DNS off"), IsOn = c.DohCanary != false,
-            OnContent = Tr.T("On: the names Firefox and iCloud Private Relay check are answered \"no such name\""), OffContent = Tr.T("Off"),
+            OnContent = own is null ? Tr.T("On: the names Firefox and iCloud Private Relay check are answered \"no such name\"") : Tr.T("On"), OffContent = Tr.T("Off"),
         };
         var knowsNames = Model.Status?.Knows("sniff_sni") ?? true;
         var names = new ToggleSwitch { Header = Tr.T("Recognise sites by server name"), IsOn = c.SniffSni == true, IsEnabled = knowsNames, OnContent = Tr.T("On"), OffContent = Tr.T("Off") };
         var knowsLists = Model.Status?.Knows("dns_lists") ?? true;
         var lists = new Button { Content = Tr.T("Edit the blocked DNS servers\u2026"), IsEnabled = knowsLists };
-        lists.Click += (_, _) => _ = DnsListsDialog.Show(Root, Model);
+        lists.Click += async (_, _) =>
+        {
+            lists.IsEnabled = false; // a second click while it is read opens no second one
+            try { await DnsListsDialog.Show(Root, Model); }
+            finally { lists.IsEnabled = knowsLists; }
+        };
         var blocked = Ui.Stack(6, lists);
+        if (own is not null) blocked.Children.Insert(0, Ui.Note(own.Count == 0 ? Tr.T("The list of these names is empty, so this does nothing.") : Tr.F($"Answers {ownNames} with \"no such name\".")));
         if (!knowsLists) blocked.Children.Add(Editors.Older(false));
         var otherDns = new ComboBox { Header = Tr.T("Other lookups go"), HorizontalAlignment = HorizontalAlignment.Stretch };
         otherDns.Items.Add(Tr.T("Directly"));
