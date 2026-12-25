@@ -249,7 +249,7 @@ private fun AnswerEditor(from: AnswerDraft, onClose: () -> Unit, send: suspend (
                 Hint(tr("The app gets what is written here, not what the site sent."))
                 Raw(tr("Headers"), headers, lines = 4) { headers = it }
                 Hint(tr("One per line, as Name: value. Snake adds the length of the body."))
-                if (from.isBodyFixed) Hint(tr("The body goes as it is. It cannot be changed because it is long, still on its way or not plain text."))
+                if (from.isBodyFixed) Hint(tr("The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most."))
                 else Raw(tr("Body"), body, lines = 6) { body = it }
             }
         },

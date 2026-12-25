@@ -271,7 +271,7 @@ struct AnswerEditor: View {
                 } header: {
                     Text("Body")
                 } footer: {
-                    if draft.isBodyFixed { Text("The body goes as it is. It cannot be changed because it is long, still on its way or not plain text.") }
+                    if draft.isBodyFixed { Text("The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most.") }
                 }
                 Complaint(complaint)
             }
@@ -280,15 +280,17 @@ struct AnswerEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Pass On") { sendTyped() }.disabled(sending || Int(status) == nil)
+                    Button("Pass On") { sendTyped() }.disabled(sending || typedStatus == nil)
                 }
             }
         }
     }
 
+    private var typedStatus: Int? { Int(status.trimmingCharacters(in: .whitespaces)) }
+
     private func sendTyped() {
         var typed = draft
-        typed.status = Int(status) ?? draft.status
+        typed.status = typedStatus ?? draft.status
         typed.headers = RequestDraft.lines(headers)
         sending = true
         complaint = nil

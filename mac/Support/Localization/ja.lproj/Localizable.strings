@@ -645,7 +645,7 @@
 "Start Routing" = "ルーティングを開始";
 "Starts routing, so this Mac's traffic follows your policies." = "ルーティングを開始し、この Mac の通信をポリシーに従わせます。";
 "State" = "状態";
-"Status" = "状態";
+"Status" = "ステータス";
 "Stop It" = "停止";
 "Stop Pausing" = "一時停止を終了";
 "Stop Trusting…" = "信頼をやめる…";
@@ -675,7 +675,7 @@
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "このネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";
 "The answer has more than this." = "回答にはこれ以外の内容もあります。";
 "The app gets what is written here, not what the site sent." = "アプリが受け取るのは、サイトが送った内容ではなく、ここに書かれた内容です。";
-"The body goes as it is. It cannot be changed because it is long, still on its way or not plain text." = "本文はそのまま渡されます。長い、まだ受信中である、またはプレーンテキストではないため、変更できません。";
+"The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most." = "本文はそのまま渡されます。長い、まだ受信中である、またはプレーンテキストではないため、変更できません。このような応答が待機するのは最長 2 分です。";
 "The code" = "コード";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "コードに、目に見えない文字や、ほかの文字の見え方を変える文字が含まれています。下では \\u{…} と表示されます。なぜあるのか分かる場合にだけ許可してください。";
 "The code runs, but it has none of the functions connection, request and answer." = "コードは動作しますが、connection、request、answer のどの関数もありません。";

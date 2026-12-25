@@ -2939,7 +2939,7 @@
   "Change Answer": "응답 변경",
   "The app gets what is written here, not what the site sent.": "앱은 사이트가 보낸 내용이 아니라 여기에 쓴 내용을 받습니다.",
   "One per line, as Name: value. Snake adds the length of the body.": "한 줄에 하나씩 Name: value 형식으로 씁니다. 본문 길이는 Snake가 추가합니다.",
-  "The body goes as it is. It cannot be changed because it is long, still on its way or not plain text.": "본문은 그대로 전달됩니다. 길거나 아직 전송 중이거나 일반 텍스트가 아니어서 변경할 수 없습니다.",
+  "The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most.": "본문은 그대로 전달됩니다. 길거나 아직 전송 중이거나 일반 텍스트가 아니어서 변경할 수 없습니다. 이런 응답은 최대 2분 동안 기다립니다.",
   "You stopped this answer, so the app did not get it.": "이 응답을 중지했으므로 앱이 받지 못했습니다.",
   "Answers of {0} are paused.": "{0}의 응답이 일시 정지됩니다.",
   "Requests to {0} and their answers are paused.": "{0}(으)로 가는 요청과 그 응답이 일시 정지됩니다.",

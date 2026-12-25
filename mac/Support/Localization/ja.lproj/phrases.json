@@ -497,7 +497,7 @@
 "Some policies cannot use their tunnel or router. Until it works again, their traffic is stopped.": "一部のポリシーがトンネルまたはルーターを使えません。復旧するまで、その通信は止まります。",
 "Started By": "起動元",
 "Starting…": "開始中…",
-"Status": "状態",
+"Status": "ステータス",
 "Stop Asking": "リクエストをやめる",
 "Stop Following…": "フォローをやめる…",
 "Stopped": "停止済み",

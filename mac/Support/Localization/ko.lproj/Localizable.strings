@@ -675,7 +675,7 @@
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "이 네트워크에서의 기기 주소이며, 기기의 네트워크 설정에 표시됩니다. 이후 규칙과 활동 페이지에서 이 이름을 사용합니다.";
 "The answer has more than this." = "응답에는 이보다 더 많은 내용이 있습니다.";
 "The app gets what is written here, not what the site sent." = "앱은 사이트가 보낸 내용이 아니라 여기에 쓴 내용을 받습니다.";
-"The body goes as it is. It cannot be changed because it is long, still on its way or not plain text." = "본문은 그대로 전달됩니다. 길거나 아직 전송 중이거나 일반 텍스트가 아니어서 변경할 수 없습니다.";
+"The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most." = "본문은 그대로 전달됩니다. 길거나 아직 전송 중이거나 일반 텍스트가 아니어서 변경할 수 없습니다. 이런 응답은 최대 2분 동안 기다립니다.";
 "The code" = "코드";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "코드에 보이지 않거나 다른 문자의 모양을 바꾸는 문자가 있습니다. 아래에는 \\u{…}로 표시됩니다. 왜 있는지 아는 경우에만 허용하십시오.";
 "The code runs, but it has none of the functions connection, request and answer." = "코드는 실행되지만 connection, request, answer 함수가 하나도 없습니다.";

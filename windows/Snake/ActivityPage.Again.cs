@@ -181,7 +181,7 @@ public sealed partial class ActivityPage
         if (draft.IsBodyFixed) body.Visibility = Visibility.Collapsed;
         var form = Ui.Stack(12, problem, status, Ui.Note(Tr.T("The app gets what is written here, not what the site sent.")),
             headers, Ui.Note(Tr.T("One per line, as Name: value. Snake adds the length of the body.")), body);
-        if (draft.IsBodyFixed) form.Children.Add(Ui.Note(Tr.T("The body goes as it is. It cannot be changed because it is long, still on its way or not plain text.")));
+        if (draft.IsBodyFixed) form.Children.Add(Ui.Note(Tr.T("The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most.")));
         var dialog = Editors.Dialog(Root, Tr.T("Change Answer"), form);
         dialog.PrimaryButtonText = Tr.T("Pass On");
         // Enter makes a new line in these boxes.
