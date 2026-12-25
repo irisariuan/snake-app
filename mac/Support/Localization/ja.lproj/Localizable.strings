@@ -149,7 +149,6 @@
 "Change Answer" = "応答を変更";
 "Change and Pass On…" = "変更して渡す…";
 "Change and Send…" = "変更して送信…";
-"Changed on Two Devices" = "2 台のデバイスで変更";
 "Changes from Here" = "ここからの変更";
 "Changes on the router no longer arrive here." = "ルーターでの変更は、ここに届かなくなります。";
 "Changing Requests and Answers" = "リクエストと応答を変更";
@@ -313,6 +312,8 @@
 "Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a Snakey server by entering the icons it shows. The keys stay on %@." = "VPN プロバイダや自分のサーバーの WireGuard .conf ファイルまたは OpenVPN .ovpn ファイルを読み込むか、Snakey サーバーに表示されたアイコンを入力してペアリングしてください。鍵は%1$@に残ります。";
 "Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a Snakey server by entering the icons it shows. The keys stay on %lld." = "VPN プロバイダや自分のサーバーの WireGuard .conf ファイルまたは OpenVPN .ovpn ファイルを読み込むか、Snakey サーバーに表示されたアイコンを入力してペアリングしてください。鍵は%1$lldに残ります。";
 "Import a tunnel on the Tunnels page first." = "先に「トンネル」ページでトンネルを読み込んでください。";
+"In the profile “%@”" = "プロファイル「%1$@」内";
+"In the profile “%lld”" = "プロファイル「%1$lld」内";
 "Include Programs These Apps Start" = "これらのアプリが起動するプログラムを含める";
 "Inherit (%@)" = "継承（%1$@）";
 "Inherit (%lld)" = "継承（%1$lld）";
@@ -346,7 +347,7 @@
 "Keep Only on This Device" = "このデバイスにのみ残す";
 "Keep in iCloud" = "iCloud に残す";
 "Keep of Each Body" = "各本文の保持量";
-"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、拡張機能、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。拡張機能を実行する前に、デバイスごとに確認があります。拡張機能が iCloud に保存した内容も、許可したデバイスの間で同期されます。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
+"Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、拡張機能、プロファイルを Mac、iPhone、iPad で同じに保ちます。拡張機能を実行する前に、デバイスごとに確認があります。拡張機能が iCloud に保存した内容も、許可したデバイスの間で同期されます。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
 "Kill Switch" = "キルスイッチ";
 "Kind" = "種類";
@@ -464,6 +465,7 @@
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "保存したルーター以外のネットワークで使います。「ルーター経由」では、通信は%1$lldからそのルーターへのトンネルを通り、ルーター自身の現在のポリシーが行き先を決めます。ここには何もコピーされません。";
 "On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "iPhone と iPad では、独自の暗号化 DNS を使うブラウザには効きません。";
 "On or Off" = "オンまたはオフ";
+"On this device, iCloud changes these:" = "iCloud の状態に合わせると、このデバイスでは次のように変わります：";
 "On this network it finds %@ by itself. A phone can scan the code too." = "このネットワークでは、%1$@が自動的に見つかります。スマートフォンならコードを読み取ることもできます。";
 "On this network it finds %lld by itself. A phone can scan the code too." = "このネットワークでは、%1$lldが自動的に見つかります。スマートフォンならコードを読み取ることもできます。";
 "Once a day Snake asks GitHub for a newer version, downloads it and checks that it comes from the same developer. GitHub sees your address. It is installed when Snake restarts or quits. When the helper changed too, the Helper page offers the new one." = "Snake は 1 日に 1 回、新しいバージョンがあるか GitHub に問い合わせ、ダウンロードして、同じ開発者のものか確認します。GitHub にはあなたのアドレスが見えます。新しいバージョンは Snake の再起動時または終了時にインストールされます。ヘルパーも変わったときは、「ヘルパー」ページで新しいヘルパーをインストールできます。";
@@ -705,9 +707,11 @@
 "Switch Snake to ${profile}" = "Snake を${profile}に切り替え";
 "Switch live traffic on to use this request." = "このリクエストを使うには、ライブトラフィックをオンにしてください。";
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "現在実行中のプロファイルでポリシーを切り替えます。ポリシーがオフの間、その通信はトンネルを通らずに直接出ていくことがあります。オンかどうかを返します。";
+"Sync Notes" = "同期のお知らせ";
 "Sync Now" = "今すぐ同期";
 "Sync Policies with iCloud" = "iCloud でポリシーを同期";
 "Sync Tunnels Saved in iCloud" = "iCloud に保存したトンネルを同期";
+"Sync Which Policies Are On" = "ポリシーのオン／オフを同期";
 "Tablet" = "タブレット";
 "Tags" = "タグ";
 "Take It Out" = "取り除く";
@@ -780,6 +784,7 @@
 "The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "このポリシーのルールは「MITM」タブで許可するまで使われません。このルールも同じです。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "サーバーは、所有者が許可したデバイスだけを受け入れます。このデバイスコードを所有者に渡してください。snakey プログラムのサーバーでは、所有者が「snakey device add」を実行し、求められたらコードをペーストします。Snake ルーターや Snake の入ったコンピュータでは、所有者がコードでデバイスを追加します。それまで、トンネルは自動的に再試行を続けます。";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "接続が通るサーバーを順に示しています。高速ホップを使うと、Snake は直接つながる最後のサーバーに接続し、その手前のサーバーを飛ばします。";
+"The switches from iCloud could not all be used. Try again later." = "iCloud のオン／オフの状態の一部またはすべてを使用できませんでした。後でもう一度試してください。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$@に残ります。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$lldに残ります。";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "テストに使えるリクエストがありません。「アクティビティ」でライブトラフィックをオンにして、サイトのページを開いてください。";
@@ -847,6 +852,8 @@
 "Turn On Snake" = "Snake をオンにする";
 "Turn Policy On or Off" = "ポリシーをオン／オフ";
 "Turn Snake Policy On or Off" = "Snake のポリシーをオン／オフ";
+"Turns Off" = "オフになる";
+"Turns On" = "オンになる";
 "Type" = "種類";
 "Undo" = "取り消す";
 "Unencrypted" = "暗号化しない";
@@ -863,6 +870,7 @@
 "Use My Tunnels Below" = "下の「自分のトンネル」を使う";
 "Use New Version" = "新しいバージョンを使う";
 "Use Now" = "今すぐ使う";
+"Use These" = "この状態にする";
 "Use These Rules Here" = "ここでこのルールを使う";
 "Use an invite line instead" = "代わりに招待を使う";
 "Use in a Policy" = "ポリシーで使用";
@@ -893,6 +901,7 @@
 "When That Router Cannot Be Reached" = "そのルーターに接続できないとき";
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "トンネルが切れたままのとき、そのために通信が直接出ていく、またはブロックされるとき、Snake がひとりでに停止したときに通知します。通知にトンネル、サイト、アドレスの名前は表示されません。";
 "When they change on the router, they change here too." = "ルーターで変更されると、ここでも変更されます。";
+"When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices." = "オフにすると、ポリシーとフォルダのオン／オフはこのデバイスだけのものになります。プロファイル内でも同じです。ほかのデバイスから届いた新しいポリシーはここではオフになり、ここで作ったポリシーはほかのデバイスではオフになります。";
 "Where Your Policies Say" = "ポリシーに従う";
 "Which Requests" = "対象のリクエスト";
 "While Serving" = "サーバー動作中";

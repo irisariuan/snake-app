@@ -18,6 +18,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
     case tunnelApart(name: String)
     /// Another device took the tunnels out of iCloud.
     case tunnelsRemoved
+    /// On elsewhere, but this device does not sync that.
+    case arrivedOff(names: [String])
 
     public var text: String {
         switch self {
@@ -39,6 +41,10 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
             tr("The tunnel “\(name)” is not the same on this device and in iCloud, so this device keeps its own and does not share it.")
         case .tunnelsRemoved:
             tr("Another device removed the tunnels from iCloud, so they are no longer synced. The tunnels on this device stay.")
+        case .arrivedOff(let names):
+            names.count == 1
+                ? tr("“\(names[0])” is a new policy from another device. It is switched off here, because this device does not sync which policies are on.")
+                : tr("These policies are new from other devices: \(names.prefix(10).joined(separator: ", ") + (names.count > 10 ? "…" : "")). They are switched off here, because this device does not sync which policies are on.")
         }
     }
 }
@@ -48,15 +54,18 @@ struct SyncMerge {
     private(set) var base: SyncDoc
     private(set) var mine: SyncDoc
     private(set) var theirs: SyncDoc
+    /// Policies (uids) that are on here, though the document may not say so.
+    private let on: Set<String>
     let newID: () -> String
     private(set) var notices: [SyncNotice] = []
     /// The uids of policies that were made as another version, and of which.
     private(set) var copies: [String: String] = [:]
 
-    init(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc, newID: @escaping () -> String) {
+    init(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc, on: Set<String> = [], newID: @escaping () -> String) {
         self.base = base ?? SyncDoc()
         self.mine = mine
         self.theirs = theirs
+        self.on = on
         self.newID = newID
         for list in [\SyncDoc.folders, \SyncDoc.lists, \SyncDoc.mitmLists] {
             let here = self.mine.renamed(list, since: self.base), there = self.theirs.renamed(list, since: self.base)
@@ -86,9 +95,11 @@ struct SyncMerge {
 
     /// Policies and profiles of this device that are the same as ones in
     /// iCloud, though each device made its own: their uids here and there.
-    /// - Parameter sameList: whether this device's policy (its uid) uses just
-    ///   these tunnels of the document.
-    static func twins(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc, sameList: (_ policy: String, _ tunnels: [String]) -> Bool) -> [String: String] {
+    /// - Parameters:
+    ///   - switches: whether one that is on and one that is off differ.
+    ///   - sameList: whether this device's policy (its uid) uses just these
+    ///     tunnels of the document.
+    static func twins(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc, switches: Bool = true, sameList: (_ policy: String, _ tunnels: [String]) -> Bool) -> [String: String] {
         var out: [String: String] = [:]
         func pair(_ m: [SyncFields], _ t: [SyncFields], _ b: [SyncFields], same: (SyncFields, SyncFields) -> Bool) {
             let known = Set(b.keys("uid"))
@@ -101,7 +112,7 @@ struct SyncMerge {
         }
         pair(mine.policies, theirs.policies, base?.policies ?? []) { m, t in
             let shares = [m.tunnelsShared, t.tunnelsShared], usual = shares == [.saved, .saved]
-            let but = Set(["uid", OwnTunnels.field] + (usual ? [] : [OwnTunnels.apart, "tunnels"]))
+            let but = Set(["uid", OwnTunnels.field] + (switches ? [] : ["enabled"]) + (usual ? [] : [OwnTunnels.apart, "tunnels"]))
             guard m.without(but) == t.without(but) else { return false }
             // Where each device chooses, the tunnels are no difference.
             return usual || shares.contains(.own) || sameList(m.text("uid") ?? "", t.texts("tunnels"))
@@ -417,7 +428,7 @@ struct SyncMerge {
             }
         }
         /// On somewhere: one that is off everywhere hid nothing.
-        let on = [mine, theirs].reduce(into: Set<String>()) { s, d in
+        let on = [mine, theirs].reduce(into: self.on) { s, d in
             s.formUnion(d.running)
             for p in d.profiles { s.formUnion(p.texts("policies")) }
         }
