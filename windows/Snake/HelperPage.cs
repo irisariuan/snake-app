@@ -50,7 +50,7 @@ public sealed class HelperPage(AppModel model) : LivePage(model)
 
     private async Task Remove()
     {
-        if (!await Ui.Confirm(XamlRoot, Tr.T("Remove the helper?"), Tr.T("Snake stops routing until the helper is installed again. Your policies and tunnels are kept.") + (Model.Config.Mitm is null ? "" : "\n\n" + Tr.T("Before you remove it, stop trusting its certificate on the HTTPS interception page.")), Tr.T("Remove"))) return;
+        if (!await Ui.Confirm(XamlRoot, Tr.T("Remove the helper?"), Tr.T("Snake stops routing until the helper is installed again. Your policies and tunnels are kept.") + (Model.Config.Mitm is null ? "" : "\n\n" + Tr.T("Before you remove it, stop trusting its certificate on the Default page.")), Tr.T("Remove"))) return;
         await Run(HelperInstall.Uninstall, Tr.T("Removed."));
     }
 

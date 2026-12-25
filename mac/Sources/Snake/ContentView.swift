@@ -7,6 +7,7 @@ import SwiftUI
 // navigation and controls and the content stays plain.
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         @Bindable var model = model
@@ -30,28 +31,59 @@ struct ContentView: View {
             case .router: RouterPage().pageMinimum(searchField: true)
             case .server: ServerPage().pageMinimum()
             case .computers: ComputersPage().pageMinimum()
-            case .interception: InterceptionPage().pageMinimum()
             case .extensions: ExtensionsPage().pageMinimum()
             case .activity: ActivityPage()
             case .diagnostics: DiagnosticsPage().pageMinimum()
             case .helper: HelperPage().pageMinimum()
             }
         }
-        .alert(
-            "Could Not Save",
-            isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.dismissNotice(model.notice?.id) } }),
-            presenting: model.notice
-        ) { notice in
-            if model.canEditAgain(notice) {
-                Button("Edit Again") { model.dismissNotice(notice.id, editAgain: true) }
-            }
-            Button("OK", role: .cancel) {}
-        } message: { notice in
-            // The helper writes its reasons in lower case: start the
-            // sentence with a capital.
-            Text(notice.text.prefix(1).uppercased() + notice.text.dropFirst())
+        .showsNotices(inSettings: false)
+        .task {
+            model.start()
+            // SNAKE_TEST_EDIT=settings opens the settings window, for a picture.
+            if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "settings" { openSettings() }
         }
-        .task { model.start() }
+    }
+}
+
+extension View {
+    /// Shows the app's messages, in the window the person used last: the
+    /// main one or the settings, never in both.
+    func showsNotices(inSettings: Bool) -> some View { modifier(ShowsNotices(inSettings: inSettings)) }
+}
+
+private struct ShowsNotices: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(\.appearsActive) private var active
+    @Environment(\.openWindow) private var openWindow
+    let inSettings: Bool
+
+    private var here: Bool { model.settingsInFront == inSettings }
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                "Could Not Save",
+                // Moving to the other window closes it here, and is no OK.
+                isPresented: Binding(get: { here && model.notice != nil }, set: { if !$0, here { model.dismissNotice(model.notice?.id) } }),
+                presenting: model.notice
+            ) { notice in
+                if model.canEditAgain(notice) {
+                    Button("Edit Again") {
+                        model.dismissNotice(notice.id, editAgain: true)
+                        if inSettings { openWindow(id: "main") } // the editor is there
+                    }
+                }
+                Button("OK", role: .cancel) {}
+            } message: { notice in
+                // The helper writes its reasons in lower case: start the
+                // sentence with a capital.
+                Text(notice.text.prefix(1).uppercased() + notice.text.dropFirst())
+            }
+            // Only coming to the front counts: the window also stops being
+            // active when the message itself or another app is in front.
+            .onChange(of: active, initial: true) { if active { model.settingsInFront = inSettings } }
+            .onDisappear { if inSettings { model.settingsInFront = false } }
     }
 }
 

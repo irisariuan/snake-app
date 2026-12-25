@@ -5,6 +5,7 @@ package com.ariuan.snake.ui
 import com.ariuan.snake.label
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +40,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import android.app.Activity
@@ -75,6 +78,7 @@ fun EditorPage(
     /** null: the page saves by itself, so it has no Save button. */
     onSave: (() -> Unit)?,
     onBack: () -> Unit,
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable () -> Unit,
 ) {
     BackHandler { onBack() }
@@ -92,7 +96,7 @@ fun EditorPage(
             modifier = Modifier
                 .padding(padding)
                 .imePadding()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp),
         ) { content() }
@@ -130,7 +134,7 @@ internal fun settingsText(s: Settings, config: Config): String = buildList {
  * the core refuses, the saved settings come back.
  */
 @Composable
-fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState, onFolder: (String?) -> Unit, onDone: () -> Unit) {
+fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState, atInterception: Boolean = false, onFolder: (String?) -> Unit, onDone: () -> Unit) {
     // Kept in model.drafts: a change waiting for its 0.8 s outlives a rotation.
     var c by rememberDraft(model.drafts, "settings") { config }
     var dns by rememberDraft(model.drafts, "settings.dns") { DnsDraft.of(c.global.leak) }
@@ -164,6 +168,9 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
     }
     // Leaving before the 0.8 s are up still saves the last change.
     val flush = { if (merged() != model.config.value) send() }
+    val scroll = rememberScrollState()
+    var interceptionAt by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(interceptionAt != null) { interceptionAt?.let { scroll.scrollTo(it) } }
     EditorPage(
         title = tr("Default"),
         snackbar = snackbar,
@@ -173,6 +180,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
             flush()
             onDone()
         },
+        scroll = scroll,
     ) {
         Note(tr("Settings for every policy. A policy's own setting wins, then its folder's, then these. Changes are saved as you make them."))
 
@@ -245,6 +253,8 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         Note(tr("A folder keeps policies together, gives them settings, and can turn them all off at once. Folders can be in folders: settings come from the innermost one first. A folder does not change the order policies are tried in."))
 
         if (model.there != null) return@EditorPage
+        // Saved at once, apart from what is typed above.
+        InterceptionSettings(model, config, if (atInterception) Modifier.onPlaced { interceptionAt = it.positionInParent().y.toInt() } else Modifier)
         SectionTitle(tr("App"))
         val activity = LocalContext.current as? Activity
         OutlinedButton(onClick = {

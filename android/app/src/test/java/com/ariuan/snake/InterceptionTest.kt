@@ -249,4 +249,11 @@ class InterceptionTest {
         for (bad in listOf("61", "-1", "x", "NaN")) assertNotNull(form.copy(delay = bad).read().second)
         assertNotNull(form.copy(headers = "no colon").read().second)
     }
+
+    @Test
+    fun rulesThatWaitForAYes() {
+        val p = Policy(id = 1, name = "Sites", mitm = listOf("a.example"), mitmHeld = true)
+        val c = Config(policies = listOf(p, Policy(id = 2, name = "Rules", content = listOf(ContentRule(pattern = "x")), mitmHeld = true), p.copy(name = "Only a note", mitm = listOf("# why")), p.copy(name = "Used", mitmHeld = false)))
+        assertEquals(listOf("Sites", "Rules"), c.waitingForYes)
+    }
 }

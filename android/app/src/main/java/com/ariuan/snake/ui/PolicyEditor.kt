@@ -345,7 +345,7 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     } else if (locked) {
         Note(tr("These rules can be changed only on {0} itself.", model.here))
     } else if (!config.intercepts.on) {
-        Note(tr("HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS interception."))
+        Note(tr("HTTPS interception is off, so these rules are not used yet. Switch it on in Default."))
     }
     RuleEditor(model = model, text = text, onChange = onChange, mode = RULES_INTERCEPT, label = tr("Sites to intercept"), placeholder = "example.com", onCheck = onCheck, readOnly = !known || locked)
     FakeResponses(model, text, locked = !known || locked, onChange = onChange)

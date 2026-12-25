@@ -51,7 +51,7 @@ internal sealed class SitesTab
         }
         if (!known) View.Children.Add(Editors.Older(false));
         else if (!here) View.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {model.Computer!.Name} itself.")));
-        else if (model.Config.Mitm?.On != true) View.Children.Add(Ui.Note(Tr.T("HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS interception.")));
+        else if (model.Config.Mitm?.On != true) View.Children.Add(Ui.Note(Tr.T("HTTPS interception is off, so these rules are not used yet. Switch it on in Default.")));
         View.Children.Add(Ui.Heading(Tr.T("Sites to intercept")));
         View.Children.Add(sites?.View ?? Editors.RulesToRead(string.Join("\n", p.Mitm)));
         if (sites is not null) View.Children.Add((fakes = new FakeForm(model, sites)).View);

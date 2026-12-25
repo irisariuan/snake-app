@@ -339,7 +339,7 @@ public sealed class ExtensionsPage : LivePage
     {
         var changed = old is null ? null : Model.Watch(c => c.Extension(old));
         var bad = Editors.Problem();
-        var name = InterceptionPage.Typed(Tr.T("Name"), x.Name, "work-hours");
+        var name = Ui.Typed(Tr.T("Name"), x.Name, "work-hours");
         var code = new CodeBox(Tr.T("The code")) { MinHeight = 220, MaxHeight = 380 };
         code.Text = x.Code;
         var state = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, IsTabStop = false };

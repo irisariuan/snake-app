@@ -338,4 +338,15 @@ public class InterceptionTests
         Assert.Equal(("a.example/x", 404, "<p>\"a\\n\"\n # b;c"), (f.Site, f.Status, f.Body));
         Assert.Contains("fake", (await demo.StatusAsync()).Features!);
     }
+
+    [Fact]
+    public void ThePoliciesThatWaitForAYes()
+    {
+        var c = new ClientConfig();
+        c.Policies.Add(new Policy { Id = 1, Name = "Sites", Mitm = ["a.example"], MitmHeld = true });
+        c.Policies.Add(new Policy { Id = 2, Name = "Rules", Content = [new ContentRule { Pattern = "x" }], MitmHeld = true });
+        c.Policies.Add(new Policy { Id = 3, Name = "Only a note", Mitm = ["# why"], MitmHeld = true });
+        c.Policies.Add(new Policy { Id = 4, Name = "Used", Mitm = ["a.example"] });
+        Assert.Equal(["Sites", "Rules"], c.WaitingForYes());
+    }
 }

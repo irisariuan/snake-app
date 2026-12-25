@@ -4,7 +4,7 @@ import Observation
 import SnakeKit
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, policies, lists, profiles, allApps, tunnels, router, server, computers, interception, extensions, activity, diagnostics, helper
+    case overview, policies, lists, profiles, allApps, tunnels, router, server, computers, extensions, activity, diagnostics, helper
 
     var id: Self { self }
 
@@ -19,7 +19,6 @@ enum Page: String, CaseIterable, Identifiable {
         case .router: return tr("Routers")
         case .server: return tr("Snake Server")
         case .computers: return tr("Computers")
-        case .interception: return tr("HTTPS Interception")
         case .extensions: return tr("Extensions")
         case .activity: return tr("Activity")
         case .diagnostics: return tr("Diagnostics")
@@ -38,7 +37,6 @@ enum Page: String, CaseIterable, Identifiable {
         case .router: return "wifi.router"
         case .server: return "server.rack"
         case .computers: return "desktopcomputer"
-        case .interception: return "lock.open"
         case .extensions: return "puzzlepiece.extension"
         case .activity: return "list.bullet.rectangle"
         case .diagnostics: return "stethoscope"
@@ -95,6 +93,8 @@ final class AppModel {
     /// Alerts waiting to be shown, oldest first: a second refusal does
     /// not replace the first.
     private(set) var notices: [Notice] = []
+    /// The person used the settings window last: messages show there.
+    var settingsInFront = false
     /// The alert on screen now (the first notice).
     var notice: Notice? { holding ? nil : notices.first }
     /// An error to show in an alert (setting one queues it).

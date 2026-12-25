@@ -178,6 +178,11 @@ public static class PolicySites
 
     public static bool HasSites(this Policy p) => p.Mitm.Exists(l => !l.StartsWith('#'));
 
+    /// The policies whose rules came from elsewhere and are not used until
+    /// the person says yes in their MITM tab.
+    public static List<string> WaitingForYes(this ClientConfig c) =>
+        [.. c.Policies.Where(p => (p.HasSites() || p.Content.Count > 0) && p.MitmHeld == true).Select(p => p.Name)];
+
     /// The redirect: rules of a policy, those in its rule lists too. With a yes to its MITM rules
     /// Snake shows where these lead under the old name.
     public static List<string> Redirects(this ClientConfig c, Policy p) =>

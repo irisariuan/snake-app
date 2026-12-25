@@ -12,7 +12,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -49,13 +53,13 @@ import com.ariuan.snake.Policy
 import com.ariuan.snake.RULES_APPS
 import com.ariuan.snake.RuleCheck
 import com.ariuan.snake.controlsShown
-import com.ariuan.snake.hasSites
 import com.ariuan.snake.intercepting
 import com.ariuan.snake.intercepts
 import com.ariuan.snake.outcomeOf
 import com.ariuan.snake.reason
 import com.ariuan.snake.sentence
 import com.ariuan.snake.tr
+import com.ariuan.snake.waitingForYes
 import com.ariuan.snake.withContent
 import java.security.KeyStore
 import java.security.cert.CertificateFactory
@@ -82,8 +86,8 @@ internal fun Polling(every: Long, read: suspend () -> Unit) {
     }
 }
 
-/** What the interception page shows beside the settings. Main thread only. */
-private class InterceptionState(private val model: AppModel) {
+/** What interception does on this phone, beside its settings. looksInStore: also whether the certificate is installed. Main thread only. */
+internal class InterceptionState(private val model: AppModel, private val looksInStore: Boolean) {
     var status by mutableStateOf<InterceptionStatus?>(null)
         private set
     var authority by mutableStateOf<Authority?>(null)
@@ -120,7 +124,7 @@ private class InterceptionState(private val model: AppModel) {
                 authority = a
                 installed = null
             }
-            if (a != null && !model.demo) {
+            if (looksInStore && a != null && !model.demo) {
                 val there = inStore(a)
                 if (mine == turn) installed = there
             }
@@ -162,16 +166,17 @@ private class InterceptionState(private val model: AppModel) {
     }
 }
 
-/** HTTPS interception on this phone: the switches and the certificate. Which sites are opened and the content rules are in the policies. */
+/**
+ * HTTPS interception on this phone, a part of the settings: the switch, how it
+ * works and the certificate. Which sites are opened and the content rules are
+ * in the policies. title: goes on its heading.
+ */
 @Composable
-internal fun InterceptionPage(model: AppModel, config: Config, snackbar: SnackbarHostState, onDone: () -> Unit) {
-    val state = remember { InterceptionState(model) }
+internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifier = Modifier) {
+    val state = remember { InterceptionState(model, looksInStore = true) }
     val scope = rememberCoroutineScope()
     val m = config.intercepts
     var renewing by remember { mutableStateOf(false) }
-    var moving by remember { mutableStateOf(false) }
-    var moved by remember { mutableStateOf<MovedSites?>(null) }
-    var moveRefused by remember { mutableStateOf<String?>(null) }
     Polling(2000) { state.read() }
 
     // Shown at once; a refusal undoes it with a message (AppModel.save).
@@ -180,36 +185,11 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
         model.save(c.intercepting(edit(c.intercepts)))
     }
 
-    EditorPage(tr("HTTPS interception"), snackbar, canSave = false, onSave = null, onBack = onDone) {
-        SwitchRow(tr("Intercept HTTPS"), tr("Snake opens the secure connections to the sites in the MITM tabs of your policies, so that you can look into them and change them."), m.on) { on -> change { it.copy(on = on) } }
-        (state.status?.problem?.ifEmpty { null } ?: state.problem)?.let { WarningLine(it) }
+    SectionTitle(tr("HTTPS interception"), title)
+    SwitchRow(tr("Intercept HTTPS"), tr("Snake opens the secure connections to the sites in the MITM tabs of your policies, so that you can look into them and change them."), m.on) { on -> change { it.copy(on = on) } }
+    (state.status?.problem?.ifEmpty { null } ?: state.problem)?.let { WarningLine(it) }
+    if (m.on) {
         Note(tr("Between the app and Snake the connection is secured with a certificate that only this phone has, and between Snake and the site with the site\u2019s own. Snake checks that one against the certificates that Android trusts, and does not look up whether it was revoked."))
-
-        state.authority?.let { a -> Certificate(model, a, state.installed, state.renewing) { renewing = true } }
-
-        SectionTitle(tr("What is opened"))
-        val names = config.policies.filter { it.hasSites }.map { it.name }
-        Group { GroupItem(index = 0, count = 1, title = tr("Policies with rules"), supporting = names.joinToString().ifEmpty { tr("None") }) }
-        Note(tr("The MITM tab of a policy says which sites are opened, and has its content rules."))
-        val waiting = config.policies.filter { (it.hasSites || it.content.isNotEmpty()) && it.mitmHeld }.map { it.name }
-        if (waiting.isNotEmpty()) WarningLine(tr("These wait for your yes in that tab: {0}.", waiting.joinToString()))
-        if (m.earlier.isNotEmpty()) {
-            Group { GroupItem(index = 0, count = 1, title = tr("Earlier rules for all policies"), supporting = m.earlier.joinToString("\n")) }
-            Note(tr("From before each policy had its own rules. They still count for every connection. Moving them opens no other site and does not change where anything goes."))
-            val knowsMove = m.rules.isEmpty() || knows(model, "policy_content")
-            if (!knowsMove) Note(olderText())
-            OutlinedButton(enabled = knowsMove && !moving, onClick = {
-                moving = true
-                moveRefused = null
-                model.moveSites { to, why ->
-                    moving = false
-                    moved = to
-                    moveRefused = why
-                }
-            }) { Text(tr("Move into policies")) }
-        }
-        moved?.let { Note(it.text) }
-        moveRefused?.let { WarningLine(it) }
         if (m.echOnly) {
             Note(tr("Snake opens only sites whose name can be hidden, because of an earlier setting. All listed sites can be opened now."))
             OutlinedButton(onClick = { change { it.copy(echOnly = false) } }) { Text(tr("Open all listed sites")) }
@@ -217,8 +197,6 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
         SwitchRow(tr("Upgrade connections to ECH"), tr("Snake hides the site\u2019s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened."), !m.echAsSent, enabled = !m.echOnly) { on -> change { it.copy(echAsSent = !on) } }
         SwitchRow(tr("Open sites that apps hide (experimental)"), tr("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes.") + " " + tr("A browser that uses its own encrypted DNS must first have accepted Snake\u2019s certificate at another of these sites, each time Snake starts."), m.openEch) { on -> change { it.copy(openEch = on) } }
         SwitchRow(tr("Block apps that refuse the certificate"), tr("Off: their connections to the site go on unopened."), m.blockRefused) { on -> change { it.copy(blockRefused = on) } }
-
-        SectionTitle(tr("Live traffic"))
         val knowsKept = knows(model, "keep_bodies")
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(tr("Keep of each body"), style = MaterialTheme.typography.titleMedium)
@@ -228,24 +206,11 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
             )
             Choice(m.keptChoices, m.keepBodies ?: 0L, enabled = knowsKept) { most -> change { it.copy(keepBodies = most) } }
         }
-        if ((m.keepBodies ?: 0L) != 0L) Note(tr("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free."))
         Note(tr("The requests to these sites are in Activity, with Live traffic switched on there."))
-
-        val list = state.status?.list.orEmpty()
-        if (list.isNotEmpty()) {
-            SectionTitle(tr("Not intercepted"))
-            Group {
-                list.forEachIndexed { i, p ->
-                    GroupItem(
-                        index = i, count = list.size, title = (if (p.app.isEmpty()) "" else model.label(p.app) + " \u00b7 ") + p.name,
-                        supporting = (if (p.blocked) tr("Blocked") else tr("Left alone")) + " \u00b7 " + sentence(p.reason),
-                    )
-                }
-            }
-            Note(tr("Some apps accept only their own site\u2019s certificate, so nothing can open their connections. Snake tries again after a while."))
-            OutlinedButton(onClick = { scope.launch { state.askAgain() } }) { Text(tr("Ask again")) }
-        }
+        if ((m.keepBodies ?: 0L) != 0L) Note(tr("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free."))
     }
+    // Off, there is only something to do while it is still installed.
+    state.authority?.let { a -> if (m.on || state.installed == true) Certificate(model, a, state.installed, state.renewing) { renewing = true } }
     if (renewing) {
         AlertDialog(
             onDismissRequest = { renewing = false },
@@ -259,6 +224,62 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
             },
             dismissButton = { TextButton(onClick = { renewing = false }) { Text(tr("Cancel")) } },
         )
+    }
+}
+
+/** What the Policies page says about interception rules that need the person: only there until that is done. */
+@Composable
+internal fun InterceptionNotices(model: AppModel, config: Config) {
+    var moving by remember { mutableStateOf(false) }
+    var moved by remember { mutableStateOf<MovedSites?>(null) }
+    var refused by remember { mutableStateOf<String?>(null) }
+    val m = config.intercepts
+    val waiting = config.waitingForYes
+    if (waiting.isNotEmpty()) WarningLine(tr("Interception rules wait for your yes in the MITM tab of these policies: {0}.", waiting.joinToString()))
+    if (m.earlier.isNotEmpty()) {
+        Group { GroupItem(index = 0, count = 1, title = tr("Earlier rules for all policies"), supporting = m.earlier.joinToString("\n")) }
+        Note(tr("From before each policy had its own rules. They still count for every connection. Moving them opens no other site and does not change where anything goes."))
+        val known = m.rules.isEmpty() || knows(model, "policy_content")
+        if (!known) Note(olderText())
+        OutlinedButton(enabled = known && !moving, onClick = {
+            moving = true
+            refused = null
+            model.moveSites { to, why ->
+                moving = false
+                moved = to
+                refused = why
+            }
+        }) { Text(tr("Move into policies")) }
+    }
+    moved?.let { Note(it.text) }
+    refused?.let { WarningLine(it) }
+}
+
+/** The sites whose connections are left alone since a certificate was refused, for the Activity page: one row that opens. */
+@Composable
+internal fun LeftAlone(model: AppModel, state: InterceptionState, opened: Boolean, onOpen: (Boolean) -> Unit) {
+    val list = state.status?.list.orEmpty()
+    if (list.isEmpty()) return
+    val scope = rememberCoroutineScope()
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        val count = if (opened) list.size + 1 else 1
+        Group {
+            GroupItem(
+                index = 0, count = count, title = tr("Not intercepted") + " (${list.size})",
+                trailing = { Icon(if (opened) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = if (opened) tr("Close") else tr("Open")) },
+                onClick = { onOpen(!opened) },
+            )
+            if (opened) list.forEachIndexed { i, p ->
+                GroupItem(
+                    index = i + 1, count = count, title = (if (p.app.isEmpty()) "" else model.label(p.app) + " \u00b7 ") + p.name,
+                    supporting = (if (p.blocked) tr("Blocked") else tr("Left alone")) + " \u00b7 " + sentence(p.reason),
+                )
+            }
+        }
+        if (opened) {
+            Note(tr("Some apps accept only their own site\u2019s certificate, so nothing can open their connections. Snake tries again after a while."))
+            OutlinedButton(onClick = { scope.launch { state.askAgain() } }) { Text(tr("Ask again")) }
+        }
     }
 }
 
@@ -292,7 +313,7 @@ private fun Certificate(model: AppModel, a: Authority, installed: Boolean?, busy
         }
     }
 
-    SectionTitle(tr("Certificate"))
+    SectionTitle(tr("Certificate for HTTPS interception"))
     val about = listOfNotNull(a.info.subject, a.info.notAfter?.let { tr("valid until {0}", it.day()) }).joinToString(" \u00b7 ")
     Group {
         GroupItem(
@@ -314,7 +335,7 @@ private fun Certificate(model: AppModel, a: Authority, installed: Boolean?, busy
         TextButton(onClick = onRenew, enabled = !busy) { Text(tr("New certificate\u2026")) }
     }
     Note(tr("Most Android apps accept only the certificates that come with Android, even when this one is installed. Snake leaves them alone, unless you have it block them. Some browsers accept it. Its key never leaves this phone. To stop trusting it, remove it among the user\u2019s trusted credentials in Android\u2019s settings."))
-    Note(tr("Firefox needs one more step. In its settings, open \u201cAbout Firefox\u201d, tap the logo five times and go back. Then open \u201cSecret Settings\u201d, turn on \u201cUse third party CA certificates\u201d and restart Firefox. If it is listed below as left alone, choose \u201cAsk again\u201d."))
+    Note(tr("Firefox needs one more step. In its settings, open \u201cAbout Firefox\u201d, tap the logo five times and go back. Then open \u201cSecret Settings\u201d, turn on \u201cUse third party CA certificates\u201d and restart Firefox. If Activity then lists it under \u201cNot intercepted\u201d, choose \u201cAsk again\u201d there."))
 }
 
 private fun Instant.day(): String = atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))

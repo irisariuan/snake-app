@@ -4,12 +4,15 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// HTTPS interception on this device: the switch and the certificate. The sites
-/// and the content rules are in the policies. What goes through is on the
-/// Activity tab.
-struct InterceptionView: View {
+/// HTTPS interception on this device, in the settings: the switch, how it
+/// works and the certificate. The sites and the content rules are in the
+/// policies. What goes through is on the Activity tab. The page reads the state.
+struct InterceptionSettings: View {
+    /// The first section, to scroll to.
+    static let id = "interception"
+
     @Environment(AppModel.self) private var model
-    @State private var state = InterceptionState()
+    let state: InterceptionState
     @State private var renewing = false
     /// Hands the certificate to Safari.
     @State private var handover: ProfileHandover?
@@ -18,36 +21,27 @@ struct InterceptionView: View {
     private var settings: Interception { model.config.intercepts }
 
     var body: some View {
-        Form {
-            Section {
-                Toggle(isOn: Binding(get: { settings.isOn }, set: { on in change(tr("Switching HTTPS interception")) { $0.isOn = on } })) {
-                    Text("Intercept HTTPS")
-                    Text(known ? tr("Snake opens the secure connections to the sites in the MITM tabs of your policies, so that you can look into them and change them.")
-                         : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
-                }
-                if let problem = state.status?.problem ?? state.problem, known {
-                    Label(said(problem).sentence, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
-                }
-            } footer: {
+        Section {
+            Toggle(isOn: Binding(get: { settings.isOn }, set: { on in change(tr("Switching HTTPS interception")) { $0.isOn = on } })) {
+                Text("Intercept HTTPS")
+                Text(known ? tr("Snake opens the secure connections to the sites in the MITM tabs of your policies, so that you can look into them and change them.")
+                     : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+            }
+            .id(Self.id)
+            if let problem = state.status?.problem ?? state.problem, known, model.status != nil {
+                Label(said(problem).sentence, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+            }
+            if settings.isOn { InterceptionOptions(config: settings, status: model.status, change: change) }
+        } header: {
+            Text("HTTPS Interception")
+        } footer: {
+            if settings.isOn {
                 Text("Between the app and Snake the connection is secured with a certificate that only this \(deviceName) has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that iOS trusts, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections.")
             }
-            if let a = state.authority { certificate(a) }
-            InterceptionSettings(config: settings, host: model, change: change)
-            LeftAloneSection(state: state) {
-                Task { if let why = await state.askAgain(model.helper) { model.alert = why.sentence } }
-            }
         }
-        .disabled(!known)
-        .navigationTitle("HTTPS Interception")
-        .navigationBarTitleDisplayMode(.inline)
-        .polling { if known, model.status != nil { await state.read(model.helper, here: !model.demo) } }
-        .confirmationDialog("Make a new certificate?", isPresented: $renewing, titleVisibility: .visible) {
-            Button("Make a New Certificate") {
-                Task { if let why = await state.renew(model.helper) { model.alert = why.sentence } }
-            }
-        } message: {
-            Text("The one there is stops working at once: remove its profile in Settings, then install the new one.")
-        }
+        .disabled(!known || model.status == nil)
+        // Off, there is only something to do while iOS still trusts it.
+        if let a = state.authority, settings.isOn || state.trusted == true { certificate(a) }
     }
 
     private func certificate(_ a: Authority) -> some View {
@@ -73,8 +67,15 @@ struct InterceptionView: View {
             LabeledContent("Valid Until") { Text(a.info.notAfter, format: .dateTime.year().month().day()) }
             Button("New Certificate…") { renewing = true }
                 .disabled(state.renewing)
+                .confirmationDialog("Make a new certificate?", isPresented: $renewing, titleVisibility: .visible) {
+                    Button("Make a New Certificate") {
+                        Task { if let why = await state.renew(model.helper) { model.alert = why.sentence } }
+                    }
+                } message: {
+                    Text("The one there is stops working at once: remove its profile in Settings, then install the new one.")
+                }
         } header: {
-            Text("Certificate")
+            Text("Certificate for HTTPS Interception")
         } footer: {
             Text("Apps refuse intercepted sites until iOS trusts the certificate. Its key never leaves this \(deviceName). To stop trusting it, remove the profile in Settings > General > VPN & Device Management.")
         }

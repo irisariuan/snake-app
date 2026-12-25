@@ -120,10 +120,10 @@ public sealed partial class ActivityPage
     {
         var problem = Editors.Problem();
         problem.Title = "";
-        var method = InterceptionPage.Typed(Tr.T("Method"), draft.Method);
-        var url = InterceptionPage.Typed(Tr.T("Address"), draft.Url);
-        var headers = InterceptionPage.Typed(Tr.T("Headers"), string.Join("\r", draft.Headers), height: 110);
-        var body = InterceptionPage.Typed(Tr.T("Body"), draft.Body, height: 110);
+        var method = Ui.Typed(Tr.T("Method"), draft.Method);
+        var url = Ui.Typed(Tr.T("Address"), draft.Url);
+        var headers = Ui.Typed(Tr.T("Headers"), string.Join("\r", draft.Headers), height: 110);
+        var body = Ui.Typed(Tr.T("Body"), draft.Body, height: 110);
         headers.MaxHeight = body.MaxHeight = 260;
         if (draft.IsBodyFixed) body.Visibility = Visibility.Collapsed;
         var form = Ui.Stack(12, problem, method, url,

@@ -60,7 +60,7 @@ struct HelperPage: View {
                 }
                 .disabled(bundled == nil || working)
                 if model.config.mitm != nil {
-                    Text("Before you remove it, stop trusting its certificate on the HTTPS Interception page.")
+                    Text("Before you remove it, stop trusting its certificate in the settings of Snake.")
                         .foregroundStyle(.secondary)
                 }
             } header: {
