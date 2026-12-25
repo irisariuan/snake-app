@@ -86,7 +86,7 @@ public sealed class Interception
     }
 
     /// The lines of a text box (WinUI ends them with \r) that hold something.
-    internal static List<string> Lines(string text) =>
+    public static List<string> Lines(string text) =>
         text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 }
 
@@ -171,17 +171,17 @@ public static class PolicySites
         if (!p.HasMitm()) p.MitmHeld = null;
     }
 
-    public static bool SameSites(this Policy a, Policy b) => a.Mitm.SequenceEqual(b.Mitm) && Json.Write(a.Content) == Json.Write(b.Content) && a.MitmHeld == true == (b.MitmHeld == true);
+    public static bool SameSites(this Policy a, Policy b) => a.Mitm.SequenceEqual(b.Mitm) && Json.Write(a.Content) == Json.Write(b.Content) && a.MitmLists.SequenceEqual(b.MitmLists) && a.MitmHeld == true == (b.MitmHeld == true);
 
     /// Something of its MITM tab is set.
-    public static bool HasMitm(this Policy p) => p.Mitm.Count + p.Content.Count > 0;
+    public static bool HasMitm(this Policy p) => p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0;
 
     public static bool HasSites(this Policy p) => p.Mitm.Exists(l => !l.StartsWith('#'));
 
     /// The policies whose rules came from elsewhere and are not used until
     /// the person says yes in their MITM tab.
     public static List<string> WaitingForYes(this ClientConfig c) =>
-        [.. c.Policies.Where(p => (p.HasSites() || p.Content.Count > 0) && p.MitmHeld == true).Select(p => p.Name)];
+        [.. c.Policies.Where(p => (p.HasSites() || p.Content.Count + p.MitmLists.Count > 0) && p.MitmHeld == true).Select(p => p.Name)];
 
     /// The redirect: rules of a policy, those in its rule lists too. With a yes to its MITM rules
     /// Snake shows where these lead under the old name.
