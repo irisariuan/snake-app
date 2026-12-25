@@ -621,6 +621,8 @@
   "Decided for the network of “{0}”.": "按“{0}”的网络判定。",
   "Decision": "决定",
   "Default": "默认",
+  "Page": "页面",
+  "Library": "资料库",
   "Default (Off)": "默认（关闭）",
   "Default (Router Decides)": "默认（由路由器决定）",
   "Default (Same as Away)": "默认（与外出时相同）",

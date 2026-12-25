@@ -307,6 +307,7 @@
 "Krait needs no port on your router. Devices find {0} through the meeting point, then connect to it directly.": "Krait는 라우터의 포트가 필요 없습니다. 기기는 만남 지점을 통해 {0}을(를) 찾은 다음 직접 연결합니다.",
 "Leaves this site alone": "이 사이트를 가로채지 않음",
 "Left alone": "그대로 둠",
+"Library": "보관함",
 "Line {0}: {1}": "{0}번째 줄: {1}",
 "Lists of sites that policies share": "정책이 함께 쓰는 사이트 목록",
 "Log of “{0}”": "‘{0}’의 로그",

@@ -621,6 +621,8 @@
   "Decided for the network of “{0}”.": "「{0}」のネットワークとして判定しました。",
   "Decision": "判定",
   "Default": "デフォルト",
+  "Page": "ページ",
+  "Library": "ライブラリ",
   "Default (Off)": "デフォルト（オフ）",
   "Default (Router Decides)": "デフォルト（ルーターが決める）",
   "Default (Same as Away)": "デフォルト（外出先と同じ）",

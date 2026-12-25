@@ -412,6 +412,7 @@
 "Name a field in a field with a dot, as in user.name." = "用點表示欄位中的欄位，例如 user.name。";
 "Name of This Device" = "此裝置的名稱";
 "Name, Group or Tag" = "名稱、群組或標籤";
+"Network" = "網路";
 "Network Extension (Experimental)" = "網路延伸功能（實驗性）";
 "Network Interface" = "網路介面";
 "Networks" = "網路";
@@ -510,6 +511,7 @@
 "Pace Uploads with BBR" = "上傳使用 BBR 控速";
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
 "Packet Size (MTU)" = "封包大小（MTU）";
+"Page" = "頁面";
 "Pair a Device" = "配對裝置";
 "Pair a Device…" = "配對裝置…";
 "Pair with Snakey Server…" = "與 Snakey 伺服器配對…";

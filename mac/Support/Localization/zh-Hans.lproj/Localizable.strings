@@ -412,6 +412,7 @@
 "Name a field in a field with a dot, as in user.name." = "用点表示字段中的字段，例如 user.name。";
 "Name of This Device" = "此设备的名称";
 "Name, Group or Tag" = "名称、分组或标签";
+"Network" = "网络";
 "Network Extension (Experimental)" = "网络扩展（实验性）";
 "Network Interface" = "网络接口";
 "Networks" = "网络";
@@ -510,6 +511,7 @@
 "Pace Uploads with BBR" = "上传使用 BBR 控速";
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
 "Packet Size (MTU)" = "数据包大小（MTU）";
+"Page" = "页面";
 "Pair a Device" = "配对设备";
 "Pair a Device…" = "配对设备…";
 "Pair with Snakey Server…" = "与 Snakey 服务器配对…";
