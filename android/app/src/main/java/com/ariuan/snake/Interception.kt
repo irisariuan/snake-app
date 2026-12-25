@@ -347,6 +347,8 @@ data class Exchange(
     val again: Boolean = false,
     /** It waited for a person: "waiting", "sent", "changed" or "stopped" ("": it did not). */
     val held: String = "",
+    /** The same for its answer. */
+    val heldAnswer: String = "",
     /** It became a WebSocket, which is done when its connection ends. */
     val webSocket: Boolean = false,
     /** Of a WebSocket, both ways. */
@@ -381,7 +383,7 @@ data class Exchange(
     /** Why there is less to see than one may expect. Not for one of the list, which has no contents. */
     val missing: List<String>
         get() = listOfNotNull(
-            if (held == "stopped") tr("You stopped this request, so there is no answer from the site.") else if (blocked == "upload") tr("Snake blocked this request, so there is no answer from the site.") else null,
+            if (held == "stopped") tr("You stopped this request, so there is no answer from the site.") else if (blocked == "upload") tr("Snake blocked this request, so there is no answer from the site.") else if (heldAnswer == "stopped") tr("You stopped this answer, so the app did not get it.") else null,
             if (done && requestHeaders.isEmpty() && answerHeaders.isEmpty()) tr("Its headers and bodies were not kept. Switch live traffic on before the request is made.") else null,
         )
 
@@ -390,13 +392,16 @@ data class Exchange(
     val failed: Boolean get() = blocked.isNotEmpty() || error.isNotEmpty()
 
     /** It waits for the person. */
-    val isWaiting: Boolean get() = held == "waiting" && !done
+    val isWaiting: Boolean get() = (held == "waiting" || heldAnswer == "waiting") && !done
+
+    /** What waits is its answer. */
+    val answerWaits: Boolean get() = heldAnswer == "waiting" && !done
 
     /** How it went: "200", "Blocked", "Failed". */
     val outcome: String
         get() = when {
             isWaiting -> tr("Paused")
-            held == "stopped" -> tr("Stopped")
+            held == "stopped" || heldAnswer == "stopped" -> tr("Stopped")
             blocked.isNotEmpty() -> tr("Blocked")
             error.isNotEmpty() -> tr("Failed")
             openSocket -> tr("Connected")
@@ -412,7 +417,7 @@ data class Exchange(
         if (!webSocket) null else if (messageCount == 1) tr("1 message") else tr("{0} messages", messageCount),
         if (done) bytesText(received) else null,
         if (again) tr("sent by you") else null,
-        if (held == "changed") tr("changed by you") else if (edited) tr("changed by a rule") else null,
+        if (held == "changed" || heldAnswer == "changed") tr("changed by you") else if (edited) tr("changed by a rule") else null,
         if (faked) tr("a fake response") else null,
     ).joinToString(" \u00b7 ")
 
@@ -443,6 +448,7 @@ data class Exchange(
             conn = o.optLong("conn"),
             again = o.optBoolean("again"),
             held = o.optString("held"),
+            heldAnswer = o.optString("held_answer"),
             webSocket = o.optBoolean("websocket"),
             messageCount = o.optInt("msgs_sent") + o.optInt("msgs_received"),
             messages = o.objects("messages").map(SocketMessage::from),
@@ -541,18 +547,20 @@ data class LiveTraffic(
     val events: List<Exchange> = emptyList(),
     val seq: Long = 0,
     val content: Boolean = false,
-    /** The sites whose requests wait for the person. */
+    /** The sites of which something waits for the person. */
     val hold: List<String> = emptyList(),
+    /** What of them: REQUESTS, ANSWERS or BOTH. */
+    val holdWhat: String = REQUESTS,
 ) {
     /** With the answer to "what is new after this", unless another came meanwhile. */
     fun adding(new: LiveTraffic, after: Long): LiveTraffic {
-        if (after != seq || new.events.isEmpty() && new.seq == seq && new.content == content && new.hold == hold) return this
+        if (after != seq || new.events.isEmpty() && new.seq == seq && new.content == content && new.hold == hold && new.holdWhat == holdWhat) return this
         // A core that started again counts from the beginning.
         val byId = LinkedHashMap<Long, Exchange>()
         if (new.seq >= after) events.forEach { byId[it.id] = it }
         new.events.forEach { byId[it.id] = it }
         val all = if (byId.size > MOST) newest(byId.values.sortedBy { it.id }) else byId.values.toList()
-        return LiveTraffic(all, new.seq, hold = new.hold).switched(new.content)
+        return LiveTraffic(all, new.seq, hold = new.hold, holdWhat = new.holdWhat).switched(new.content)
     }
 
     /**
@@ -566,19 +574,59 @@ data class LiveTraffic(
     }
 
     /** Without the switch only what a content rule was for stays, as in the core. */
-    fun switched(on: Boolean): LiveTraffic = copy(events = if (on) events else events.filter { it.matches.isNotEmpty() }, content = on, hold = if (on) hold else emptyList())
+    fun switched(on: Boolean): LiveTraffic = copy(events = if (on) events else events.filter { it.matches.isNotEmpty() }, content = on, hold = if (on) hold else emptyList(), holdWhat = if (on) holdWhat else REQUESTS)
+
+    val waiting: Int get() = events.count { it.isWaiting }
+
+    /** What waits, or what would, in words. */
+    val waitingText: String
+        get() {
+            val answers = events.count { it.answerWaits }
+            val requests = waiting - answers
+            val sites = if (hold == listOf("*")) tr("all sites") else hold.joinToString(", ")
+            return when {
+                requests + answers == 0 -> when (holdWhat) {
+                    ANSWERS -> tr("Answers of {0} are paused.", sites)
+                    BOTH -> tr("Requests to {0} and their answers are paused.", sites)
+                    else -> tr("Requests to {0} are paused.", sites)
+                }
+                answers == 0 -> if (requests == 1) tr("1 request waits for you.") else tr("{0} requests wait for you.", requests)
+                requests == 0 -> if (answers == 1) tr("1 answer waits for you.") else tr("{0} answers wait for you.", answers)
+                else -> tr("{0} requests and answers wait for you.", requests + answers)
+            }
+        }
 
     companion object {
         /** The most the core keeps too. */
         const val MOST = 200
 
+        /** holdWhat. */
+        const val REQUESTS = ""
+        const val ANSWERS = "answers"
+        const val BOTH = "both"
+
         fun parse(text: String): LiveTraffic {
             val o = JSONObject(text)
-            return LiveTraffic(o.objects("events").map(Exchange::from), o.optLong("seq"), o.optBoolean("content"), o.strings("hold"))
+            return LiveTraffic(o.objects("events").map(Exchange::from), o.optLong("seq"), o.optBoolean("content"), o.strings("hold"), o.optString("hold_what"))
         }
 
         /** The person's text as sites: "example.com, *.example.org". */
         fun sites(text: String): List<String> = text.split(',', ';', ' ', '\t', '\n').filter { it.isNotEmpty() }
+    }
+}
+
+/** The answer of a site as the person edits it (inspect.Reply). */
+data class AnswerDraft(val status: Int = 200, val headers: List<String> = emptyList(), val body: String = "", val bodyState: String = "") {
+    /** The body goes as it is. */
+    val isBodyFixed: Boolean get() = bodyState == "fixed"
+
+    fun toJson(): JSONObject = JSONObject().put("status", status).put("headers", JSONArray(headers)).put("body", body).put("body_state", bodyState)
+
+    companion object {
+        fun parse(text: String): AnswerDraft {
+            val o = JSONObject(text)
+            return AnswerDraft(o.optInt("status"), o.strings("headers"), o.optString("body"), o.optString("body_state"))
+        }
     }
 }
 

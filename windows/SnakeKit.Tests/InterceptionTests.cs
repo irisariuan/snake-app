@@ -188,6 +188,37 @@ public class InterceptionTests
     }
 
     [Fact]
+    public async Task PausedAnswers()
+    {
+        var on = Json.Read<LiveTraffic>("""{"events":[{"id":1,"host":"a.example","status":200,"held":"sent","held_answer":"waiting"}],"seq":2,"content":true,"hold":["a.example"],"hold_what":"both"}""");
+        Assert.True(on.Events[0].AnswerWaits);
+        Assert.Equal(("Paused", "1 answer waits for you."), (on.Events[0].Outcome, on.WaitingText));
+        on.Events.Add(new Exchange { Id = 2, Held = "waiting" });
+        Assert.Equal("2 requests and answers wait for you.", on.WaitingText);
+        on.Events = [];
+        Assert.Equal("Requests to a.example and their answers are paused.", on.WaitingText);
+        // Only what waits changed.
+        Assert.True(on.Add(new() { Seq = 2, Content = true, Hold = ["a.example"], HoldWhat = LiveTraffic.Answers }, 2));
+        Assert.Equal("Answers of a.example are paused.", on.WaitingText);
+        on.Switched(false);
+        Assert.Equal(LiveTraffic.Requests, on.HoldWhat);
+        Assert.Equal("Stopped", new Exchange { HeldAnswer = "stopped", Blocked = "download", Done = true }.Outcome);
+
+        var a = new AnswerDraft { Status = 200, Body = "a\r\nb" };
+        Assert.Null(a.Typed("abc", "", ""));
+        var t = a.Typed(" 404 ", "A: 1\r\rB: 2", "a\rb")!;
+        Assert.Equal((404, "a\r\nb", 2), (t.Status, t.Body, t.Headers.Count));
+
+        var demo = new DemoHelper();
+        await demo.KeepContentAsync(true);
+        await demo.HoldAsync(["example.com"], LiveTraffic.Answers);
+        Assert.True((await demo.ExchangeAsync(7)).AnswerWaits);
+        await demo.PassOnAsync(7, new HeldReply { Answer = await demo.AnswerDraftAsync(7) });
+        Assert.EndsWith("changed by you", (await demo.ExchangeAsync(7)).Detail);
+        await Assert.ThrowsAsync<HelperException>(() => demo.PassOnAsync(7, new HeldReply()));
+    }
+
+    [Fact]
     public async Task PausedRequests()
     {
         var on = Json.Read<LiveTraffic>("""{"events":[{"id":1,"host":"a.example","held":"waiting"}],"seq":2,"content":true,"hold":["a.example"]}""");

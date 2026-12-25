@@ -124,6 +124,8 @@
 "Cannot Reach %lld" = "無法連線到%1$lld";
 "Certificate" = "憑證";
 "Certificate Name" = "憑證名稱";
+"Change Answer" = "更改回應";
+"Change and Pass On…" = "更改並轉交…";
 "Change and Send…" = "更改並傳送…";
 "Changed on Two Devices" = "在兩部裝置上都有更改";
 "Changes from Here" = "從這裡更改";
@@ -365,7 +367,6 @@
 "New Folder…" = "新建資料夾…";
 "New List" = "新建列表";
 "New Profile" = "新建方案";
-"New requests to these sites wait until you send, change or stop them." = "送往這些網站的新請求會等待，直到您傳送、更改或停止它們。";
 "Newest first. Choose a message to see all of it." = "最新的在最前面。選擇一則訊息可查看其全部內容。";
 "No %@ is waiting on this network." = "此網路中沒有等待配對的%1$@。";
 "No %lld is waiting on this network." = "此網路中沒有等待配對的%1$lld。";
@@ -418,6 +419,7 @@
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$lld上終點為此路由器（其 VPN 伺服器）的一個通道。設為經由此路由器的策略會在%2$@外出時透過它傳送流量，再由路由器自己的策略進行路由。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$lld上終點為此路由器（其 VPN 伺服器）的一個通道。設為經由此路由器的策略會在%2$lld外出時透過它傳送流量，再由路由器自己的策略進行路由。";
 "One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those." = "每行一個，也可帶路徑：example.com/shop。留空：該策略開啟的所有網站。規則不會把網站加入其中。";
+"One per line, as Name: value. Snake adds the length of the body." = "每行一個，格式為 Name: value。Snake 會加上本文長度。";
 "One per line, as Name: value. Snake adds the site and the length of the body." = "每行一個，格式為 Name: value。Snake 會加上網站和本文長度。";
 "One per line, as in X-Test: 1." = "每行一個，例如 X-Test: 1。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
@@ -447,6 +449,8 @@
 "Pair with a Snakey Server" = "與 Snakey 伺服器配對";
 "Parsed" = "已解析";
 "Part" = "部分";
+"Pass On" = "轉交";
+"Pass On As It Is" = "原樣轉交";
 "Passthrough" = "直通";
 "Password" = "密碼";
 "Paste a Configuration" = "貼上設定";
@@ -457,7 +461,6 @@
 "Path of the app’s program on %lld" = "%1$lld上該 App 程式的路徑";
 "Pause" = "暫停";
 "Pause Length" = "暫停持續時間";
-"Pause Requests" = "暫停請求";
 "Pause Snake" = "暫停 Snake";
 "Pause Snake for ${length}" = "暫停 Snake ${length}";
 "Picture" = "圖片";
@@ -645,6 +648,8 @@
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "裝置在那個網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";
 "The answer has more than this." = "回應中還有更多內容。";
+"The app gets what is written here, not what the site sent." = "App 收到的是此處所寫的內容，而不是網站傳送的內容。";
+"The body goes as it is. It cannot be changed because it is long, still on its way or not plain text." = "本文將原樣轉交。它過長、仍在傳輸或不是純文字，因此無法更改。";
 "The code" = "程式碼";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "程式碼中有看不見的字元，或會改變其他字元外觀的字元。它們在下方寫作 \\u{…}。只有在你知道它們為何存在時才允許。";
 "The code runs, but it has none of the functions connection, request and answer." = "程式碼可以執行，但沒有 connection、request 和 answer 中的任何一個函式。";
@@ -770,6 +775,7 @@
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %@." = "所有策略在自身或資料夾沒有另行設定時遵循的內容，以及整台%1$@的加密 DNS。";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %lld." = "所有策略在自身或資料夾沒有另行設定時遵循的內容，以及整台%1$lld的加密 DNS。";
 "What is in it stays, one level up." = "其中的內容會保留，並上移一級。";
+"What to Pause" = "暫停的內容";
 "When It Is Found" = "找到時";
 "When No Profile Runs" = "沒有方案執行時";
 "When That Router Cannot Be Reached" = "無法連線該路由器時";

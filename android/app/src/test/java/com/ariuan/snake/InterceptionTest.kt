@@ -160,6 +160,24 @@ class InterceptionTest {
     }
 
     @Test
+    fun pausedAnswers() {
+        val on = LiveTraffic.parse("""{"events":[{"id":1,"host":"a.example","status":200,"held":"sent","held_answer":"waiting"}],"seq":2,"content":true,"hold":["a.example"],"hold_what":"both"}""")
+        assertTrue(on.events[0].isWaiting && on.events[0].answerWaits)
+        assertEquals("Paused", on.events[0].outcome)
+        assertEquals("1 answer waits for you.", on.waitingText)
+        assertEquals("2 requests and answers wait for you.", on.copy(events = on.events + Exchange(2, held = "waiting")).waitingText)
+        assertEquals("Requests to a.example and their answers are paused.", on.copy(events = emptyList()).waitingText)
+        // Only what waits changed.
+        assertEquals("answers", on.adding(on.copy(events = emptyList(), holdWhat = "answers"), 2).holdWhat)
+        assertEquals("", on.switched(false).holdWhat)
+        assertEquals("Stopped", Exchange(1, heldAnswer = "stopped", blocked = "download", done = true).outcome)
+        assertTrue(Exchange(1, heldAnswer = "changed", edited = true).detail("").endsWith("changed by you"))
+        val a = AnswerDraft.parse("""{"status":404,"headers":["A: 1"],"body":"x","body_state":"fixed"}""")
+        assertTrue(a.isBodyFixed)
+        assertEquals(a, AnswerDraft.parse(a.toJson().toString()))
+    }
+
+    @Test
     fun pausedRequests() {
         val on = LiveTraffic.parse("""{"events":[{"id":1,"host":"a.example","held":"waiting"}],"seq":2,"content":true,"hold":["a.example"]}""")
         assertTrue(on.events[0].isWaiting)

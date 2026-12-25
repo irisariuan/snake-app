@@ -8,6 +8,8 @@ import UniformTypeIdentifiers
 extension HelperStatus {
     /// It can pause, send again and export requests.
     public var canSendAgain: Bool { knows("mitm_again") }
+    /// It can pause what sites answer too.
+    public var canPauseAnswers: Bool { knows("mitm_answers") }
 }
 
 /// The helper's words, as a sentence.
@@ -16,12 +18,15 @@ private func words(_ error: any Error) -> String {
     return said.prefix(1).uppercased() + said.dropFirst()
 }
 
-/// Which requests wait for the person.
+/// Which requests and answers wait for the person.
 struct PauseControl: View {
     let state: LiveTrafficState
     let helper: any HelperAPI
+    /// The helper can pause answers.
+    let answers: Bool
     let tell: (String) -> Void
     @State private var sites = ""
+    @State private var chosen = HoldWhat.requests
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -32,17 +37,22 @@ struct PauseControl: View {
                         .textFieldStyle(.roundedBorder)
                         .asTyped()
                         .onSubmit(pause)
-                    Button("Pause Requests", action: pause)
+                    Button("Pause", action: pause)
                         .buttonStyle(.borderless)
                         .disabled(LiveTrafficState.sites(sites).isEmpty)
                 }
-                Text("New requests to these sites wait until you send, change or stop them.")
+                Picker("What to Pause", selection: $chosen) {
+                    ForEach(HoldWhat.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .disabled(!answers)
+                Text(answers ? starts : tr("The Snake that runs the policies is older and can pause only requests. Update it to pause answers too."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
                 HStack {
-                    Label(state.waiting == 0 ? tr("Requests to \(shownSites) are paused.") : state.waiting == 1 ? tr("1 request waits for you.") : tr("\(state.waiting) requests wait for you."),
-                          systemImage: "pause.circle")
+                    Label(state.waitingText(shownSites), systemImage: "pause.circle")
                         .foregroundStyle(state.waiting == 0 ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
                     Spacer(minLength: 0)
                     Button("Stop Pausing") { set([]) }
@@ -54,6 +64,16 @@ struct PauseControl: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var what: HoldWhat { answers ? chosen : .requests }
+
+    private var starts: String {
+        switch what {
+        case .answers: tr("What these sites answer waits until you pass it on, change it or stop it.")
+        case .both: tr("New requests to these sites, and then their answers, wait until you let them go, change them or stop them.")
+        default: tr("New requests to these sites wait until you send, change or stop them.")
+        }
     }
 
     private var ends: String {
@@ -72,7 +92,7 @@ struct PauseControl: View {
     }
 
     private func set(_ list: [String]) {
-        Task { if let why = await state.hold(list, helper) { tell(why) } }
+        Task { if let why = await state.hold(list, what, helper) { tell(why) } }
     }
 }
 
@@ -87,19 +107,30 @@ struct RequestActions: View {
     static var older: String { tr("The Snake that runs the policies is older and cannot pause, send again or export requests. Update it first.") }
 
     @State private var editing: EditedRequest?
+    @State private var answer: EditedAnswer?
     @State private var saving = false
     @State private var note: String?
     @State private var problem: String?
-    /// The answer that was given and that the list does not show yet.
-    @State private var answered = false
+    /// What the person let go or stopped, and the list does not show yet: a
+    /// request, and then maybe its answer.
+    @State private var decided: HoldWhat?
+
+    private var waits: HoldWhat? {
+        let what = exchange.answerWaits ? HoldWhat.answers : exchange.isWaiting ? .requests : nil
+        return what == decided ? nil : what
+    }
 
     var body: some View {
         Section {
             Group {
-                if exchange.isWaiting && !answered {
-                    Button("Send As It Is", systemImage: "play") { answer(.go) }
+                if waits == .answers {
+                    Button("Pass On As It Is", systemImage: "play") { decide(stop: false) }
+                    Button("Change and Pass On…", systemImage: "square.and.pencil", action: editAnswer)
+                    Button("Stop It", systemImage: "xmark.circle", role: .destructive) { decide(stop: true) }
+                } else if waits != nil {
+                    Button("Send As It Is", systemImage: "play") { decide(stop: false) }
                     Button("Change and Send…", systemImage: "square.and.pencil") { edit(held: true) }
-                    Button("Stop It", systemImage: "xmark.circle", role: .destructive) { answer(.stop) }
+                    Button("Stop It", systemImage: "xmark.circle", role: .destructive) { decide(stop: true) }
                 } else if exchange.webSocket != true { // it would go as a plain request
                     Button("Send Again…", systemImage: "arrow.clockwise") { edit(held: false) }
                 }
@@ -114,7 +145,7 @@ struct RequestActions: View {
                     RequestEditor(draft: e.draft, held: e.held) { draft in
                         if e.held {
                             _ = try await helper.letGo(exchange.id, HeldAnswer(draft: draft))
-                            answered = true
+                            decided = .requests
                         } else {
                             try await helper.sendAgain(draft)
                             note = tr("It was sent. The answer is at the top of the list.")
@@ -124,27 +155,46 @@ struct RequestActions: View {
                 }
             Button("Save as HAR…", systemImage: "square.and.arrow.down") { saving = true }
                 .disabled(unable != nil)
+                .sheet(item: $answer) { a in
+                    AnswerEditor(draft: a.draft) { typed in
+                        _ = try await helper.passOn(exchange.id, HeldReply(answer: typed))
+                        decided = .answers
+                        done()
+                    }
+                }
                 .savesHAR($saving, of: [exchange.id], helper) { problem = $0 }
             if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
             if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
         } header: {
-            Text(exchange.isWaiting && !answered ? tr("This Request Waits for You") : tr("Use This Request"))
+            Text(waits == .answers ? tr("This Answer Waits for You") : waits != nil ? tr("This Request Waits for You") : tr("Use This Request"))
         } footer: {
             if let unable { Text(unable) }
         }
     }
 
-    private func answer(_ a: HeldAnswer) {
-        answered = true
+    private func decide(stop: Bool) {
+        let (what, before) = (waits, decided)
+        decided = what
         problem = nil
         Task {
             do {
-                _ = try await helper.letGo(exchange.id, a)
+                if what == .answers {
+                    _ = try await helper.passOn(exchange.id, HeldReply(stop: stop ? true : nil))
+                } else {
+                    _ = try await helper.letGo(exchange.id, stop ? .stop : .go)
+                }
                 done()
             } catch {
-                answered = false
+                if decided == what { decided = before }
                 problem = words(error)
             }
+        }
+    }
+
+    private func editAnswer() {
+        problem = nil
+        Task {
+            do { answer = EditedAnswer(draft: try await helper.answerDraft(exchange.id)) } catch { problem = words(error) }
         }
     }
 
@@ -172,6 +222,84 @@ private struct EditedRequest: Identifiable {
     let id = UUID()
     let draft: RequestDraft
     let held: Bool
+}
+
+private struct EditedAnswer: Identifiable {
+    let id = UUID()
+    let draft: AnswerDraft
+}
+
+/// The answer of a site, to be changed and passed on to the app.
+struct AnswerEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: AnswerDraft
+    @State private var status: String
+    @State private var headers: String
+    @State private var complaint: String?
+    @State private var sending = false
+    private let send: (AnswerDraft) async throws -> Void
+
+    init(draft: AnswerDraft, send: @escaping (AnswerDraft) async throws -> Void) {
+        _draft = State(initialValue: draft)
+        _status = State(initialValue: String(draft.status))
+        _headers = State(initialValue: draft.headers.joined(separator: "\n"))
+        self.send = send
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Status", text: $status)
+                        .asTyped()
+                } footer: {
+                    Text("The app gets what is written here, not what the site sent.")
+                }
+                Section {
+                    PlainEditor(text: $headers, label: tr("Headers"))
+                        .frame(height: 130)
+                } header: {
+                    Text("Headers")
+                } footer: {
+                    Text("One per line, as Name: value. Snake adds the length of the body.")
+                }
+                Section {
+                    if !draft.isBodyFixed {
+                        PlainEditor(text: $draft.body, label: tr("Body"))
+                            .frame(height: 200)
+                    }
+                } header: {
+                    Text("Body")
+                } footer: {
+                    if draft.isBodyFixed { Text("The body goes as it is. It cannot be changed because it is long, still on its way or not plain text.") }
+                }
+                Complaint(complaint)
+            }
+            .navigationTitle("Change Answer")
+            .asSheet()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Pass On") { sendTyped() }.disabled(sending || Int(status) == nil)
+                }
+            }
+        }
+    }
+
+    private func sendTyped() {
+        var typed = draft
+        typed.status = Int(status) ?? draft.status
+        typed.headers = RequestDraft.lines(headers)
+        sending = true
+        complaint = nil
+        Task {
+            defer { sending = false }
+            do {
+                try await send(typed)
+                dismiss()
+            } catch { complaint = words(error) }
+        }
+    }
 }
 
 /// A request to be changed and sent.

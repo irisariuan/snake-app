@@ -124,6 +124,8 @@
 "Cannot Reach %lld" = "%1$lldに接続できません";
 "Certificate" = "証明書";
 "Certificate Name" = "証明書の名前";
+"Change Answer" = "応答を変更";
+"Change and Pass On…" = "変更して渡す…";
 "Change and Send…" = "変更して送信…";
 "Changed on Two Devices" = "2 台のデバイスで変更";
 "Changes from Here" = "ここからの変更";
@@ -365,7 +367,6 @@
 "New Folder…" = "新規フォルダ…";
 "New List" = "新規リスト";
 "New Profile" = "新規プロファイル";
-"New requests to these sites wait until you send, change or stop them." = "これらのサイトへの新しいリクエストは、送信、変更、または停止するまで待機します。";
 "Newest first. Choose a message to see all of it." = "新しい順です。メッセージを選ぶと全体が表示されます。";
 "No %@ is waiting on this network." = "このネットワークで待機中の%1$@はありません。";
 "No %lld is waiting on this network." = "このネットワークで待機中の%1$lldはありません。";
@@ -418,6 +419,7 @@
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$lldのトンネルのうち、このルーター（の VPN サーバー）につながるもの。「経由」でこのルーターを指定したポリシーは、%2$@が外出先にあるときこのトンネルで通信を送り、そこからはルーター自身のポリシーが経路を決めます。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$lldのトンネルのうち、このルーター（の VPN サーバー）につながるもの。「経由」でこのルーターを指定したポリシーは、%2$lldが外出先にあるときこのトンネルで通信を送り、そこからはルーター自身のポリシーが経路を決めます。";
 "One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those." = "1 行に 1 つ。example.com/shop のようにパスも付けられます。空の場合：このポリシーが開くすべてのサイト。ルールによって開くサイトが増えることはありません。";
+"One per line, as Name: value. Snake adds the length of the body." = "1 行に 1 つ、Name: value の形で書きます。本文の長さは Snake が追加します。";
 "One per line, as Name: value. Snake adds the site and the length of the body." = "1 行に 1 つ、Name: value の形で書きます。サイトと本文の長さは Snake が追加します。";
 "One per line, as in X-Test: 1." = "1 行に 1 つ（例：X-Test: 1）。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "ポリシーと同じく、1 行に 1 ルールです。example.com はサイトとそのサブドメイン、asn:13335 はネットワーク、cidr:203.0.113.0/24 またはアドレスだけならアドレス範囲、# はコメントです。";
@@ -447,6 +449,8 @@
 "Pair with a Snakey Server" = "Snakey サーバーとペアリング";
 "Parsed" = "解析済み";
 "Part" = "項目";
+"Pass On" = "渡す";
+"Pass On As It Is" = "そのまま渡す";
 "Passthrough" = "パススルー";
 "Password" = "パスワード";
 "Paste a Configuration" = "設定をペースト";
@@ -457,7 +461,6 @@
 "Path of the app’s program on %lld" = "%1$lldでのアプリのプログラムのパス";
 "Pause" = "一時停止";
 "Pause Length" = "一時停止の長さ";
-"Pause Requests" = "リクエストを一時停止";
 "Pause Snake" = "Snake を一時停止";
 "Pause Snake for ${length}" = "Snake を${length}一時停止";
 "Picture" = "画像";
@@ -645,6 +648,8 @@
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "そのネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";
 "The answer has more than this." = "回答にはこれ以外の内容もあります。";
+"The app gets what is written here, not what the site sent." = "アプリが受け取るのは、サイトが送った内容ではなく、ここに書かれた内容です。";
+"The body goes as it is. It cannot be changed because it is long, still on its way or not plain text." = "本文はそのまま渡されます。長い、まだ受信中である、またはプレーンテキストではないため、変更できません。";
 "The code" = "コード";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "コードに、目に見えない文字や、ほかの文字の見え方を変える文字が含まれています。下では \\u{…} と表示されます。なぜあるのか分かる場合にだけ許可してください。";
 "The code runs, but it has none of the functions connection, request and answer." = "コードは動作しますが、connection、request、answer のどの関数もありません。";
@@ -770,6 +775,7 @@
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %@." = "ポリシー自身やフォルダで別に設定していない場合に従う内容と、%1$@全体の暗号化 DNS。";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %lld." = "ポリシー自身やフォルダで別に設定していない場合に従う内容と、%1$lld全体の暗号化 DNS。";
 "What is in it stays, one level up." = "中身は 1 つ上の階層に残ります。";
+"What to Pause" = "一時停止する対象";
 "When It Is Found" = "見つかったとき";
 "When No Profile Runs" = "プロファイルが動いていないとき";
 "When That Router Cannot Be Reached" = "そのルーターに接続できないとき";
