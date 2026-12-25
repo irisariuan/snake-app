@@ -622,6 +622,8 @@
   "Decided for the network of “{0}”.": "“{0}”의 네트워크 기준으로 판단했습니다.",
   "Decision": "결정",
   "Default": "기본값",
+  "Page": "페이지",
+  "Library": "보관함",
   "Default (Off)": "기본값(끔)",
   "Default (Router Decides)": "기본값(라우터가 결정)",
   "Default (Same as Away)": "기본값(외부와 동일)",

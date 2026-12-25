@@ -62,17 +62,16 @@ public sealed class MainWindow : Window
             IsPaneToggleButtonVisible = false,
         };
         nav.MenuItems.Add(Item(Tr.T("Overview"), "overview", Ui.Glyph.Home));
-        nav.MenuItems.Add(Item(Tr.T("Policies"), "policies", Ui.Glyph.Shield));
-        nav.MenuItems.Add(Item(Tr.T("Rule lists"), "lists", Ui.Glyph.List));
-        nav.MenuItems.Add(Item(Tr.T("Tunnels"), "tunnels", Ui.Glyph.Vpn));
-        nav.MenuItems.Add(Item(Tr.T("Profiles"), "profiles", "\uE77B"));
-        nav.MenuItems.Add(Item(Tr.T("Routers"), "router", Ui.Glyph.Network));
-        nav.MenuItems.Add(Item(Tr.T("Snake Server"), "server", Ui.Glyph.Server));
-        nav.MenuItems.Add(Item(Tr.T("Computers"), "computers", Ui.Glyph.Computer));
         nav.MenuItems.Add(Item(Tr.T("Activity"), "activity", Ui.Glyph.History));
-        nav.MenuItems.Add(Item(Tr.T("Default"), "settings", "\uE713"));
+        nav.MenuItems.Add(new NavigationViewItemHeader { Content = Tr.T("Routing") });
+        // What every policy starts from is next to the policies.
+        nav.MenuItems.Add(Item(Tr.T("Policies"), "policies", Ui.Glyph.Shield, ("policies", Tr.T("Policies")), ("settings", Tr.T("Default"))));
+        nav.MenuItems.Add(Item(Tr.T("Profiles"), "profiles", "\uE77B"));
+        nav.MenuItems.Add(Item(Tr.T("Tunnels"), "tunnels", Ui.Glyph.Vpn));
+        nav.MenuItems.Add(Item(Tr.T("Library"), "lists", Ui.Glyph.List, ("lists", Tr.T("Rule lists")), ("extensions", Tr.T("Extensions"))));
+        nav.MenuItems.Add(new NavigationViewItemHeader { Content = Tr.T("Network") });
+        nav.MenuItems.Add(Item(Tr.T("Devices"), "router", Ui.Glyph.Network, ("router", Tr.T("Routers")), ("server", Tr.T("Snake Server")), ("computers", Tr.T("Computers"))));
         nav.MenuItems.Add(Item(Tr.T("Diagnostics"), "diagnostics", Ui.Glyph.Diagnostic));
-        nav.MenuItems.Add(Item(Tr.T("Extensions"), "extensions", Ui.Glyph.Code));
         helperItem = Item(Tr.T("Helper"), "helper", Ui.Glyph.Repair);
         nav.FooterMenuItems.Add(helperItem);
         // Closing the window keeps routing (the helper is a service of its
@@ -89,12 +88,24 @@ public sealed class MainWindow : Window
             if (e.InvokedItemContainer == quit) await Quit();
             if (e.InvokedItemContainer == restart) await Restart();
             // From a computer's page back to the list: the item is selected already.
-            if (e.InvokedItemContainer is NavigationViewItem { Tag: "computers" } item && ReferenceEquals(nav.SelectedItem, item) && nav.Content is not ComputersPage) nav.Content = pages["computers"]();
+            if (e.InvokedItemContainer is NavigationViewItem item && ReferenceEquals(nav.SelectedItem, item) && page == "computers" && body.Content is not ComputersPage) Open("computers");
         };
         nav.SelectionChanged += (_, e) =>
         {
-            if (e.SelectedItem is NavigationViewItem { Tag: string tag } && pages.TryGetValue(tag, out var make)) nav.Content = Kept(tag, make);
+            // At the page that was open there last.
+            if (e.SelectedItem is NavigationViewItem { Tag: string tag } && (page is null || Owner(page) != tag)) Open(last.GetValueOrDefault(tag, tag));
         };
+        bar.SelectionChanged += (_, _) =>
+        {
+            if (bar.SelectedItem?.Tag is string tag && tag != page) Open(tag);
+        };
+        var content = new Grid();
+        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        content.Children.Add(bar);
+        Grid.SetRow(body, 1);
+        content.Children.Add(body);
+        nav.Content = content;
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -473,7 +484,7 @@ public sealed class MainWindow : Window
     private void ShowComputer(AppModel there, string? page)
     {
         void Back() => ShowComputer(there, null);
-        nav.Content = page switch
+        body.Content = page switch
         {
             "policies" => new PoliciesPage(there, this) { Back = Back },
             "lists" => new RuleListsPage(there, this) { Back = Back },
@@ -484,17 +495,63 @@ public sealed class MainWindow : Window
             "activity" => new ActivityPage(there) { Back = Back },
             "settings" => new SettingsPage(there) { Back = Back },
             "diagnostics" => new DiagnosticsPage(there) { Back = Back },
-            _ => new ComputerPage(there, p => ShowComputer(there, p)) { Back = () => nav.Content = pages["computers"]() },
+            _ => new ComputerPage(there, p => ShowComputer(there, p)) { Back = () => Open("computers") },
         };
     }
 
-    private static NavigationViewItem Item(string text, string tag, string glyph) =>
-        new() { Content = text, Tag = tag, Icon = Ui.Icon(glyph) };
+    /// An item of the pane. With tabs, pages that belong together share it,
+    /// with their names above the page; tag is the first one's.
+    private NavigationViewItem Item(string text, string tag, string glyph, params (string Tag, string Name)[] shared)
+    {
+        if (shared.Length > 0)
+        {
+            tabs[tag] = [.. shared.Select(s => s.Tag)];
+            foreach (var (t, name) in shared) names[t] = name;
+        }
+        return new() { Content = text, Tag = tag, Icon = Ui.Icon(glyph) };
+    }
+
+    /// The pages of each shared item, by the item's tag, and their names.
+    private readonly Dictionary<string, List<string>> tabs = [];
+    private readonly Dictionary<string, string> names = [];
+    /// The page that was open last at a shared item.
+    private readonly Dictionary<string, string> last = [];
+    /// The page on screen, null before the first.
+    private string? page;
+    private readonly SelectorBar bar = new() { Margin = new Thickness(24, 12, 24, 0), Visibility = Visibility.Collapsed };
+    private readonly ContentControl body = new()
+    {
+        HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch, IsTabStop = false,
+    };
+
+    /// The tag of the pane's item that a page belongs to.
+    private string Owner(string tag) => tabs.FirstOrDefault(t => t.Value.Contains(tag)).Key ?? tag;
+
+    /// Puts a page on screen, with the tabs of its item.
+    private void Open(string tag)
+    {
+        page = tag;
+        var item = Owner(tag);
+        if (!tabs.TryGetValue(item, out var shared)) bar.Visibility = Visibility.Collapsed;
+        else
+        {
+            last[item] = tag;
+            if (!bar.Items.Any(i => (string)i.Tag == tag))
+            {
+                bar.Items.Clear();
+                foreach (var t in shared) bar.Items.Add(new SelectorBarItem { Text = names[t], Tag = t });
+            }
+            bar.SelectedItem = bar.Items.First(i => (string)i.Tag == tag);
+            bar.Visibility = Visibility.Visible;
+        }
+        body.Content = Kept(tag, pages[tag]);
+    }
 
     /// Opens a page by its name.
-    public void Show(string page)
+    public void Show(string tag)
     {
-        var all = nav.MenuItems.Concat(nav.FooterMenuItems).OfType<NavigationViewItem>();
-        nav.SelectedItem = all.FirstOrDefault(i => (string)i.Tag == page && pages.ContainsKey(page)) ?? all.First();
+        if (!pages.ContainsKey(tag)) tag = "overview";
+        Open(tag);
+        nav.SelectedItem = nav.MenuItems.Concat(nav.FooterMenuItems).OfType<NavigationViewItem>().First(i => (string)i.Tag == Owner(tag));
     }
 }

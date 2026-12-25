@@ -622,6 +622,8 @@
   "Decided for the network of “{0}”.": "按「{0}」的網路判定。",
   "Decision": "決定",
   "Default": "預設",
+  "Page": "頁面",
+  "Library": "資料庫",
   "Default (Off)": "預設（關閉）",
   "Default (Router Decides)": "預設（由路由器決定）",
   "Default (Same as Away)": "預設（與外出時相同）",

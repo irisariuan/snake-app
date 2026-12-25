@@ -305,6 +305,7 @@
 "Krait needs no port on your router. Devices find {0} through the meeting point, then connect to it directly.": "Krait にはルーターのポートは必要ありません。デバイスは待ち合わせポイントを通じて{0}を見つけ、その後は直接接続します。",
 "Leaves this site alone": "このサイトを傍受しません",
 "Left alone": "そのまま",
+"Library": "ライブラリ",
 "Line {0}: {1}": "{0} 行目：{1}",
 "Lists of sites that policies share": "ポリシーで共有するサイトのリスト",
 "Log of “{0}”": "「{0}」のログ",

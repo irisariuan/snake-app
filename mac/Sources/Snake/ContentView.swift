@@ -12,30 +12,30 @@ struct ContentView: View {
     var body: some View {
         @Bindable var model = model
         NavigationSplitView {
-            List(Page.allCases, selection: $model.page) { page in
-                Label(page.title, systemImage: page.symbol)
-                    .badge(page == .helper && model.helperUpdate ? Text("Update") : nil)
-            }
-            .navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 260)
-            // The profile switcher, like an account switcher, under the
-            // list (see ProfileSwitcher).
-            .safeAreaBar(edge: .bottom) { ProfileSwitcher() }
+            SidebarList()
+                .navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 260)
+                // The profile switcher, like an account switcher, under the
+                // list (see ProfileSwitcher).
+                .safeAreaBar(edge: .bottom) { ProfileSwitcher() }
         } detail: {
-            switch model.page ?? .overview {
-            case .overview: OverviewPage().pageMinimum()
-            case .policies: PoliciesPage().pageMinimum(searchField: true)
-            case .lists: RuleListsPage().pageMinimum()
-            case .profiles: ProfilesPage().pageMinimum()
-            case .allApps: AllAppsPage().pageMinimum()
-            case .tunnels: TunnelsPage().pageMinimum()
-            case .router: RouterPage().pageMinimum(searchField: true)
-            case .server: ServerPage().pageMinimum()
-            case .computers: ComputersPage().pageMinimum()
-            case .extensions: ExtensionsPage().pageMinimum()
-            case .activity: ActivityPage()
-            case .diagnostics: DiagnosticsPage().pageMinimum()
-            case .helper: HelperPage().pageMinimum()
+            Group {
+                switch model.page ?? .overview {
+                case .overview: OverviewPage().pageMinimum()
+                case .policies: PoliciesPage().pageMinimum(searchField: true)
+                case .lists: RuleListsPage().pageMinimum()
+                case .profiles: ProfilesPage().pageMinimum()
+                case .allApps: AllAppsPage().pageMinimum()
+                case .tunnels: TunnelsPage().pageMinimum()
+                case .router: RouterPage().pageMinimum(searchField: true)
+                case .server: ServerPage().pageMinimum()
+                case .computers: ComputersPage().pageMinimum()
+                case .extensions: ExtensionsPage().pageMinimum()
+                case .activity: ActivityPage()
+                case .diagnostics: DiagnosticsPage().pageMinimum()
+                case .helper: HelperPage().pageMinimum()
+                }
             }
+            .pageTabs($model.page)
         }
         .showsNotices(inSettings: false)
         .task {

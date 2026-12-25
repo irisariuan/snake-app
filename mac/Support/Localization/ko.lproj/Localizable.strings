@@ -413,6 +413,7 @@
 "Name a field in a field with a dot, as in user.name." = "필드 안의 필드는 user.name처럼 점으로 구분하십시오.";
 "Name of This Device" = "이 기기의 이름";
 "Name, Group or Tag" = "이름, 그룹 또는 태그";
+"Network" = "네트워크";
 "Network Extension (Experimental)" = "네트워크 확장 프로그램(실험적)";
 "Network Interface" = "네트워크 인터페이스";
 "Networks" = "네트워크";
@@ -510,6 +511,7 @@
 "Pace Uploads with BBR" = "BBR로 업로드 속도 조절";
 "Pace Viper with BBR" = "BBR로 Viper 속도 조절";
 "Packet Size (MTU)" = "패킷 크기(MTU)";
+"Page" = "페이지";
 "Pair a Device" = "기기 페어링";
 "Pair a Device…" = "기기 페어링…";
 "Pair with Snakey Server…" = "Snakey 서버와 페어링…";

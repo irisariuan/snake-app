@@ -413,6 +413,7 @@
 "Name a field in a field with a dot, as in user.name." = "フィールドの中のフィールドは user.name のように点で区切ります。";
 "Name of This Device" = "このデバイスの名前";
 "Name, Group or Tag" = "名前、グループ、タグ";
+"Network" = "ネットワーク";
 "Network Extension (Experimental)" = "ネットワーク機能拡張（試験的）";
 "Network Interface" = "ネットワークインターフェイス";
 "Networks" = "ネットワーク";
@@ -510,6 +511,7 @@
 "Pace Uploads with BBR" = "アップロードの速度を BBR で調整";
 "Pace Viper with BBR" = "Viper の速度を BBR で調整";
 "Packet Size (MTU)" = "パケットサイズ（MTU）";
+"Page" = "ページ";
 "Pair a Device" = "デバイスをペアリング";
 "Pair a Device…" = "デバイスをペアリング…";
 "Pair with Snakey Server…" = "Snakey サーバーとペアリング…";

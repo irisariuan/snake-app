@@ -305,6 +305,7 @@
 "Krait needs no port on your router. Devices find {0} through the meeting point, then connect to it directly.": "Krait 不需要路由器上的連接埠。裝置透過會合點找到{0}，然後直接與它連線。",
 "Leaves this site alone": "不攔截此網站",
 "Left alone": "未處理",
+"Library": "資料庫",
 "Line {0}: {1}": "第 {0} 行：{1}",
 "Lists of sites that policies share": "多個策略共用的網站列表",
 "Log of “{0}”": "「{0}」的日誌",
