@@ -77,7 +77,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         // "an interface in Low Data Mode".
         // https://developer.apple.com/documentation/network/nwpath/isexpensive
         // https://developer.apple.com/documentation/network/nwpath/isconstrained
-        let metered = path.isExpensive || path.isConstrained
+        // Mobile data counts in any case: the apps say that nothing large is
+        // downloaded there.
+        let metered = path.isExpensive || path.isConstrained || path.usesInterfaceType(.cellular)
         if metered { core?.setMetered(true) }
         // The tunnel's own interface is of type "other".
         let physical = path.availableInterfaces.first {
