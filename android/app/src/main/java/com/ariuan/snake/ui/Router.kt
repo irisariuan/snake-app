@@ -382,7 +382,7 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
             // Only this router and the policies' choices for it: a change made elsewhere meanwhile stays.
             finish(model.config.value.withRouterFrom(draft, key))
         },
-        onBack = onDone,
+        onBack = leaving(model.drafts, "router", { listOf(c, tags) }, onDone),
     ) {
         OutlinedTextField(
             value = r.name,

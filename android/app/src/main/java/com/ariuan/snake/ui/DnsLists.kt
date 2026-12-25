@@ -63,7 +63,7 @@ internal fun DnsListsEditor(model: AppModel, config: Config, snackbar: SnackbarH
             saving = false
         }
     }
-    EditorPage(title = tr("Blocked DNS servers"), snackbar = snackbar, canSave = draft != null && !saving, onSave = save, onBack = onDone) {
+    EditorPage(title = tr("Blocked DNS servers"), snackbar = snackbar, canSave = draft != null && !saving, onSave = save, onBack = leaving(model.drafts, "dns-lists", { listOf(draft?.changed?.isEmpty == false) }, onDone)) {
         complaint?.let { WarningLine(it) }
         val d = draft ?: return@EditorPage
         Choice(

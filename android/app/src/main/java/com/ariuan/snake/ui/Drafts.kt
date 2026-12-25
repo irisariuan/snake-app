@@ -1,5 +1,9 @@
 package com.ariuan.snake.ui
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -7,7 +11,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.ariuan.snake.tr
 
 /**
  * What the open editor holds and has not saved yet: the policy, tunnel,
@@ -64,6 +70,33 @@ fun <T> rememberDraft(drafts: Drafts, name: String, init: () -> T): MutableState
     // No remember: after drafts.clear() the next composition must see the
     // new value, not a state object that is no longer in the map.
     drafts.state(name, init)
+
+/**
+ * What Back does in an editor: leave, after a question when something was
+ * typed since it opened and is not saved. name is the editor's in drafts;
+ * typed gives the values that its Save would use; first the ones to compare
+ * with, when it opens with something typed already.
+ */
+@Composable
+internal fun leaving(drafts: Drafts, name: String, typed: () -> List<Any?>, leave: () -> Unit, first: List<Any?>? = null): () -> Unit {
+    val before = rememberDraft(drafts, "$name.first") { first ?: typed() }
+    var asking by rememberSaveable { mutableStateOf(false) }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(tr("Discard the changes?")) },
+            text = { Text(tr("What you changed here is not saved yet.")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = false
+                    leave()
+                }) { Text(tr("Discard Changes"), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(tr("Keep Editing")) } },
+        )
+    }
+    return { if (typed() == before.value) leave() else asking = true }
+}
 
 /** A set of strings (package names, choices) for rememberSaveable. */
 val StringSetSaver: Saver<Set<String>, Any> = listSaver<Set<String>, String>(
