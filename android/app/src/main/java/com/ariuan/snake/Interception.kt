@@ -651,7 +651,7 @@ data class RequestDraft(
         get() = when (bodyState) {
             "" -> null
             "cut" -> tr("Only the start of the body was kept. What you send is what is written here.")
-            "missing" -> tr("The body was not kept. What you send is what is written here.")
+            "missing" -> tr("The body is not text, or was not kept. What you send is what is written here.")
             "other" -> tr("The body is not plain text, so some of it may not be as it was.")
             else -> tr("The body goes as it is. It cannot be changed because it is long, compressed or not plain text.")
         }

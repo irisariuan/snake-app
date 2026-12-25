@@ -674,7 +674,7 @@ public struct RequestDraft: Codable, Equatable, Sendable {
         switch bodyState {
         case nil, "": nil
         case "cut": tr("Only the start of the body was kept. What you send is what is written here.")
-        case "missing": tr("The body was not kept. What you send is what is written here.")
+        case "missing": tr("The body is not text, or was not kept. What you send is what is written here.")
         case "other": tr("The body is not plain text, so some of it may not be as it was.")
         default: tr("The body goes as it is. It cannot be changed because it is long, compressed or not plain text.")
         }
