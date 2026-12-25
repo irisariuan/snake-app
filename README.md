@@ -51,6 +51,16 @@ helper's OpenVPN server; its licence goes in
 `scripts/build-mac-helper.sh` makes them; the Helper page then installs
 it (macOS asks for an administrator password).
 
+To download: `Snake.dmg` on the
+[releases page](https://github.com/irisariuan/snake-app/releases) (Apple
+silicon, macOS 26 or later). The workflow `mac-dmg`, run by hand on main,
+builds it, signs it with the team's Developer ID certificate, has Apple
+check it and publishes it (`scripts/dmg.sh`). A downloaded app updates
+itself from that page: it looks once a day and installs a newer version,
+signed by the same team, when it restarts or quits
+(`Sources/Snake/AppUpdater.swift`). An app built by hand only says that
+there is newer code.
+
 The Snake Server page makes the Mac, or the Windows computer, a Snake
 Server, as a router is: a Snakey server (pair a device by icons),
 gateway mode for devices without an app, and an OpenVPN and a WireGuard

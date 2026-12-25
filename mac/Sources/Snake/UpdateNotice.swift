@@ -2,7 +2,8 @@ import SnakeKit
 import SwiftUI
 
 /// Looks once a day whether GitHub has a newer Snake, and keeps what it
-/// found. It never downloads or installs anything.
+/// found. It never downloads or installs anything: this is for an app built
+/// by hand, a downloaded one has AppUpdater.
 @MainActor @Observable
 final class UpdateNotice {
     static let shared = UpdateNotice()
@@ -61,7 +62,19 @@ struct UpdateSection: View {
     private let notice = UpdateNotice.shared
 
     var body: some View {
-        if looks, let found = notice.found, found.changes > 0 {
+        if let updater = AppUpdater.shared {
+            // Also with the switch off: the person asked for this one.
+            if case .ready(let number) = updater.state {
+                Section {
+                    LabeledContent {
+                        Button("Restart and Update") { AppDelegate.restart() }
+                    } label: {
+                        Label("Snake \(number.description) is ready. It is installed when Snake restarts or quits.",
+                              systemImage: "arrow.down.circle")
+                    }
+                }
+            }
+        } else if looks, let found = notice.found, found.changes > 0 {
             Section {
                 LabeledContent {
                     Link("See What Changed", destination: AppUpdate.page(found.commit))
@@ -81,6 +94,10 @@ struct UpdateSettings: View {
     private let notice = UpdateNotice.shared
 
     var body: some View {
+        if let updater = AppUpdater.shared { UpdaterSettings(updater: updater) } else { byHand }
+    }
+
+    private var byHand: some View {
         Section {
             if let commit = notice.commit {
                 Toggle("Look for a Newer Snake Every Day", isOn: $looks)
@@ -109,6 +126,45 @@ struct UpdateSettings: View {
     }
 }
 
+/// The settings of a downloaded app, which updates itself.
+private struct UpdaterSettings: View {
+    let updater: AppUpdater
+    @AppStorage(UpdateNotice.key) private var looks = true
+
+    var body: some View {
+        Section {
+            Toggle("Update Snake Automatically", isOn: $looks)
+            LabeledContent {
+                if case .ready = updater.state {
+                    Button("Restart and Update") { AppDelegate.restart() }
+                } else {
+                    Button(updater.busy ? tr("Checking…") : tr("Check Now")) { Task { await updater.look() } }
+                        .disabled(updater.busy)
+                }
+            } label: {
+                Text(words)
+                Text("Version \(updater.mine.description)")
+                if let checked = updater.checked {
+                    Text("Last checked \(checked.formatted(date: .abbreviated, time: .shortened))")
+                }
+            }
+        } header: {
+            Text("Updates")
+        } footer: {
+            Text("Once a day Snake asks GitHub for a newer version, downloads it and checks that it comes from the same developer. GitHub sees your address. It is installed when Snake restarts or quits. When the helper changed too, the Helper page offers the new one.")
+        }
+    }
+
+    private var words: String {
+        switch updater.state {
+        case .downloading(let number): tr("Downloading Snake \(number.description)…")
+        case .ready(let number): tr("Snake \(number.description) is ready. It is installed when Snake restarts or quits.")
+        case .idle, .looking:
+            updater.problem ?? (updater.checked == nil ? tr("Not checked yet.") : tr("This app is up to date."))
+        }
+    }
+}
+
 /// "Check for Updates…" in the app menu.
 struct CheckForUpdatesButton: View {
     @Environment(\.openSettings) private var openSettings
@@ -116,7 +172,9 @@ struct CheckForUpdatesButton: View {
     var body: some View {
         Button("Check for Updates…") {
             openSettings()
-            Task { await UpdateNotice.shared.look() }
+            Task {
+                if let updater = AppUpdater.shared { await updater.look() } else { await UpdateNotice.shared.look() }
+            }
         }
     }
 }

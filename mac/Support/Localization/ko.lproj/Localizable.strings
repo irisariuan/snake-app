@@ -466,6 +466,7 @@
 "On or Off" = "켬 또는 끔";
 "On this network it finds %@ by itself. A phone can scan the code too." = "이 네트워크에서는 %1$@을(를) 자동으로 찾습니다. 휴대폰은 코드를 스캔할 수도 있습니다.";
 "On this network it finds %lld by itself. A phone can scan the code too." = "이 네트워크에서는 %1$lld을(를) 자동으로 찾습니다. 휴대폰은 코드를 스캔할 수도 있습니다.";
+"Once a day Snake asks GitHub for a newer version, downloads it and checks that it comes from the same developer. GitHub sees your address. It is installed when Snake restarts or quits. When the helper changed too, the Helper page offers the new one." = "Snake는 하루에 한 번 GitHub에 새 버전이 있는지 물어보고, 다운로드한 뒤 같은 개발자가 만든 것인지 확인합니다. GitHub에 내 주소가 보입니다. 새 버전은 Snake를 재시동하거나 종료할 때 설치됩니다. 도우미도 바뀌었으면 ‘도우미’ 페이지에서 새 도우미를 설치할 수 있습니다.";
 "One app per line, as in a policy. Empty: every app." = "정책에서와 같이 한 줄에 앱 하나씩 적습니다. 비워 두면 모든 앱입니다.";
 "One of the Router's Policies" = "라우터의 정책 중 하나";
 "One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those." = "한 줄에 하나씩, example.com/shop처럼 경로도 적을 수 있습니다. 비워 두면 이 정책이 여는 모든 사이트입니다. 규칙이 열 사이트를 추가하지는 않습니다.";
@@ -577,6 +578,7 @@
 "Restart" = "재시동";
 "Restart Snake" = "Snake 재시동";
 "Restart Tunnel" = "터널 재시동";
+"Restart and Update" = "재시동하고 업데이트";
 "Result" = "결과";
 "Resume" = "재개";
 "Resume Routing" = "라우팅 재개";
@@ -656,6 +658,8 @@
 "Sites and Addresses" = "사이트 및 주소";
 "Sites to Intercept" = "가로챌 사이트";
 "Sites to Pause" = "일시 정지할 사이트";
+"Snake %@ is ready. It is installed when Snake restarts or quits." = "Snake %1$@이(가) 준비되었습니다. Snake를 재시동하거나 종료할 때 설치됩니다.";
+"Snake %lld is ready. It is installed when Snake restarts or quits." = "Snake %1$lld이(가) 준비되었습니다. Snake를 재시동하거나 종료할 때 설치됩니다.";
 "Snake Client" = "Snake 클라이언트";
 "Snake Is Off" = "Snake가 꺼져 있음";
 "Snake Server Not Available" = "Snake 서버를 사용할 수 없음";
@@ -850,6 +854,7 @@
 "Until Resumed" = "재개할 때까지";
 "Update" = "업데이트";
 "Update Helper…" = "도우미 업데이트…";
+"Update Snake Automatically" = "Snake 자동 업데이트";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "이 Mac에서 정책과 터널을 변경하고 활동을 보려면 그곳의 Snake를 업데이트하십시오.";
 "Updates" = "업데이트";
 "Upgrade Connections to ECH" = "연결을 ECH로 업그레이드";
@@ -869,6 +874,8 @@
 "VPN Profile" = "프로필";
 "Valid Until" = "유효 기간";
 "Version" = "버전";
+"Version %@" = "버전 %1$@";
+"Version %lld" = "버전 %1$lld";
 "Via %@" = "%1$@ 경유";
 "Via %lld" = "%1$lld 경유";
 "Via a Router Not Saved Here" = "여기에 저장되지 않은 라우터 경유";

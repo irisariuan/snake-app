@@ -234,6 +234,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             // A refusal that came during the alert or the helper's restart.
             if let words = AppModel.current?.untold() { tellNotSaved(.told(words), then: tr("Restart")) }
+            // The new copy is the new version.
+            if let words = AppUpdater.shared?.install() {
+                let note = UserDefaults.standard.string(forKey: restartNoteKey)
+                UserDefaults.standard.set([note, words].compactMap(\.self).joined(separator: "\n"), forKey: restartNoteKey)
+            }
             let config = NSWorkspace.OpenConfiguration()
             config.createsNewApplicationInstance = true
             // Not inherited by itself: "The default value of this property
@@ -324,6 +329,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DockPresence.hideIfWindowless()
             return .terminateCancel
         }
+    }
+
+    /// A downloaded update waits for the app to end. If it cannot be put in
+    /// place, the next start downloads it again.
+    func applicationWillTerminate(_ notification: Notification) {
+        _ = AppUpdater.shared?.install()
     }
 
     enum QuitAnswer { case quit, close, cancel }
@@ -468,7 +479,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             UserDefaults.standard.removeObject(forKey: AppDelegate.restartNoteKey)
             AppModel.current?.alert = note
         }
-        if AppModel.current?.demo != true { UpdateNotice.shared.start() }
+        if AppModel.current?.demo != true {
+            if let updater = AppUpdater.shared { updater.start() } else { UpdateNotice.shared.start() }
+        }
         let env = ProcessInfo.processInfo.environment
         // For the automatic check of Restart: SNAKE_TEST_RESTART=1
         // restarts after three seconds (not the new copy, started with -snakeRestarted).
