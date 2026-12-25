@@ -18,6 +18,7 @@ public sealed partial class ActivityPage
     private TextBlock paused = new(), pauseNote = new();
     private StackPanel pausing = new();
 
+    private bool CanMakeRules => Model.Status?.Knows(RuleMaking.Feature) ?? true;
     private bool CanSendAgain => Model.Status?.Knows("mitm_again") ?? true;
     private static string Older => Tr.T("The Snake that runs the policies is older and cannot pause, send again or export requests. Update it first.");
 
@@ -152,6 +153,9 @@ public sealed partial class ActivityPage
     {
         private readonly ActivityPage page;
         private readonly long id;
+        /// The policy that took its connection (null: none, or not known any more).
+        private readonly int? policy;
+        private Exchange request;
         private readonly TextBlock note = Ui.Note("");
         private readonly InfoBar problem = Editors.Problem();
         private readonly StackPanel buttons = Ui.Stack(8);
@@ -163,9 +167,9 @@ public sealed partial class ActivityPage
         private bool answered;
         private bool changing;
 
-        public RequestActions(ActivityPage page, Exchange e)
+        public RequestActions(ActivityPage page, Exchange e, int? policy)
         {
-            (this.page, id) = (page, e.Id);
+            (this.page, id, this.policy, request) = (page, e.Id, policy, e);
             problem.Title = "";
             Spacing = 8;
             note.Visibility = Visibility.Collapsed;
@@ -174,7 +178,7 @@ public sealed partial class ActivityPage
 
         public void Show(Exchange e)
         {
-            (waiting, socket) = (e.IsWaiting, e.WebSocket);
+            (waiting, socket, request) = (e.IsWaiting, e.WebSocket, e);
             Fill();
         }
 
@@ -190,6 +194,7 @@ public sealed partial class ActivityPage
                 ? [Ui.Button(Tr.T("Send As It Is"), Ui.Glyph.Play, () => _ = Answer(false), accent: true), Ui.Button(Tr.T("Change and Send\u2026"), Ui.Glyph.Edit, () => _ = Change(true)), Ui.Button(Tr.T("Stop It"), Ui.Glyph.Blocked, () => _ = Answer(true))]
                 : socket ? [] : [Ui.Button(Tr.T("Send Again\u2026"), Ui.Glyph.Refresh, () => _ = Change(false))];
             Button[] second = [Ui.Button(Tr.T("Copy as cURL"), null, () => _ = Copy()), Ui.Button(Tr.T("Save as HAR\u2026"), Ui.Glyph.Save, () => _ = page.SaveHar(id))];
+            if (page.CanMakeRules) second = [.. second, Ui.Button(Tr.T("New rule\u2026"), Ui.Glyph.Add, () => _ = MakeRule())];
             foreach (var b in first.Concat(second)) b.IsEnabled = unable is null;
             if (waits)
             {
@@ -242,6 +247,19 @@ public sealed partial class ActivityPage
                 });
             }
             catch (Exception e) { Say(page.Model.Said(e)); }
+            finally { changing = false; }
+        }
+
+        private async Task MakeRule()
+        {
+            if (changing) return;
+            changing = true;
+            Say(null);
+            try
+            {
+                await NewRuleDialog.Ask(Root, page.Model, request, policy,
+                    name => Say(null, name.Length == 0 ? null : Tr.F($"The rule is in the MITM tab of \u201c{name}\u201d.")));
+            }
             finally { changing = false; }
         }
 

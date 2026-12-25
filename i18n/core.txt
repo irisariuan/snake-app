@@ -1047,3 +1047,9 @@ the name of an extension
 what happens when the extension gives no answer
 an extension of yours
 line {0}: {1}
+choose what the rule does
+write what to put there, or choose to remove it
+write the text to look for
+write the name of the header
+the address of this request cannot be read
+these are too many rules

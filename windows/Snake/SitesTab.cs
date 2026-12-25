@@ -57,6 +57,9 @@ internal sealed class SitesTab
         if (sites is not null) View.Children.Add((fakes = new FakeForm(model, sites)).View);
         content = new ContentForm(model, p, here);
         View.Children.Add(content.View);
+        // Kept requests are this computer's own.
+        if (sites is not null && (model.Status?.Knows(RuleMaking.Feature) ?? true))
+            View.Children.Add(new RuleTester(model, () => [.. sites.Text().Split('\n')], () => Json.Read<List<ContentRule>>(Json.Write(content.Rules))).View);
         View.Children.Add(about);
         View.Children.Add(Ui.Note(Tr.T("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.")));
         View.Children.Add(Ui.Note(Tr.T("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open.")));

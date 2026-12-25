@@ -84,6 +84,18 @@ it was revoked. With iCloud Private Relay, Snake does not see Safari's
 connections. Most Android apps accept only the authorities that come with
 Android, whatever the person installs.
 
+#### Rules from requests
+
+With live traffic on, a request in Activity has "New Rule…": choose Block,
+Change or Fake, for this address or the whole site, and Snake writes the line
+and adds it to the MITM tab of a policy. Under it stands what the rule would
+have done with that request. "Test on a Request…" in the MITM tab does the
+same with all rules of the tab, saved or not. Nothing is sent for a test.
+
+What rules, extensions or you changed of a request or an answer stands above
+its contents, line by line: red with − is what came, green with + is what was
+passed on.
+
 #### Fake responses
 
 A `fake:` line in a policy's MITM tab has Snake answer a request itself. The

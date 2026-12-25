@@ -158,11 +158,12 @@ public sealed partial class ActivityPage
     /// request open.
     protected override async void Open(string[] what)
     {
-        if (!Model.Demo || what[0] is not ("live" or "request" or "picture" or "messages" or "paused")) return;
+        if (!Model.Demo || what[0] is not ("live" or "request" or "picture" or "messages" or "paused" or "rule")) return;
         await KeepContent(true);
         if (what[0] == "paused") await Hold(["example.com"]);
         await ReadTraffic();
-        if (what[0] != "live") GoTo(what[0] switch { "request" => "request|1", "picture" => "request|2", "messages" => "request|4", _ => "request|5" });
+        if (what[0] != "live") GoTo(what[0] switch { "request" => "request|1", "picture" => "request|2", "messages" => "request|4", "rule" => "request|1", _ => "request|5" });
+        if (what[0] == "rule") _ = NewRuleDialog.Ask(Root, Model, live.Events.Find(e => e.Id == 1)!, 1, _ => { });
     }
 
     /// Puts a request in its row, if the row does not show it as it is now.
@@ -199,7 +200,7 @@ public sealed partial class ActivityPage
         var panel = Ui.Stack(10, about);
         // This one stays, and so does the focus on it.
         if (line is not null) panel.Children.Add(Ui.Button(Tr.T("Show the connection"), null, () => GoTo(KeyOf(line))));
-        var actions = new RequestActions(this, e);
+        var actions = new RequestActions(this, e, line?.Verdict.Policy);
         panel.Children.Add(actions);
         panel.Children.Add(notes);
         InfoBar? problem = null;

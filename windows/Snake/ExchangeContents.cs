@@ -43,6 +43,7 @@ public sealed partial class ExchangeContents : StackPanel
             };
             Children.Add(how);
         }
+        if (e.Parsed?.Changes is { Count: > 0 } changes) Children.Add(RuleViews.Changes(changes));
         Children.Add(shown);
         ActualThemeChanged += (_, _) => Fill();
         Fill();

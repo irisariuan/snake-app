@@ -349,4 +349,44 @@ public class InterceptionTests
         c.Policies.Add(new Policy { Id = 4, Name = "Used", Mitm = ["a.example"] });
         Assert.Equal(["Sites", "Rules"], c.WaitingForYes());
     }
+
+    [Fact]
+    public async Task ARuleIsMadeFromARequestAndTried()
+    {
+        var demo = new DemoHelper();
+        Assert.Equal("drop:news.example/api/front", (await demo.MakeRuleAsync(1, new RuleForm())).Line);
+        var form = new RuleForm { Kind = RuleForm.Change, Whole = true, Method = "GET", Find = "ads" };
+        Assert.NotNull((await demo.MakeRuleAsync(1, form)).Error);
+        var line = (await demo.MakeRuleAsync(1, form with { To = "no ads" })).Line!;
+        Assert.Equal("replace[in=download;method=GET]:news.example;text:ads;to:\"no ads\"", line);
+
+        var c = new ClientConfig();
+        c.Policies.Add(new Policy { Id = 1, Name = "A", Mitm = ["news.example"], MitmHeld = true });
+        c.AddRule(line, 1);
+        c.AddRule("x", 2); // gone meanwhile
+        Assert.Equal((2, true), (c.Policies[0].Mitm.Count, c.Policies[0].MitmHeld));
+        // The first fake: line that fits answers.
+        Assert.Equal(["fake:b.example", "a.example"], RuleMaking.Adding("fake:b.example", ["a.example"]));
+
+        var t = await demo.TryRulesAsync(1, c.Policies[0].Mitm, [new ContentRule { Pattern = "x" }]);
+        Assert.Equal(["opens", "matched"], t.Lines.Select(l => l.State));
+        Assert.Equal(("This would change:", "Answer body"), (t.Outcome, t.Changes[0].Title));
+        Assert.Equal([(9, 4)], t.Changes[0].Lines[2].Marks);
+        Assert.Equal("The request would be blocked.", (await demo.TryRulesAsync(1, ["drop:news.example"], [])).Outcome);
+        await demo.KeepContentAsync(true);
+        Assert.Contains((await demo.ExchangeAsync(1)).Parsed!.Changes[0].Lines, l => l.Kind == MessageChange.New);
+    }
+
+    /// The names are the helper's (sitelist.Make, tryrule).
+    [Fact]
+    public void WhatRulesWouldHaveDone()
+    {
+        var said = Json.Write(new RuleForm { Kind = RuleForm.Change, What = RuleForm.Field, Direction = ContentRule.Upload });
+        foreach (var part in new[] { "\"do\":\"change\"", "\"what\":\"field\"", "\"in\":\"upload\"" }) Assert.Contains(part, said);
+        Assert.True(new RuleForm { Kind = RuleForm.Change, What = RuleForm.Header, Find = "a" }.IsIncomplete);
+        var t = Json.Read<RuleTrial>("""{"opened":true,"no_answer":true,"request":"cut","lines":[{"state":"matched","count":2},{"state":"other"},{"state":"wrong","error":"no"},{"state":"untried"}],"changes":null}""");
+        Assert.Equal(("Nothing would change.", 3, "Matches 2 times"), (t.Outcome, t.Notes.Count, t.Lines[0].Words));
+        Assert.True(t.Lines[0].Counts && !t.Lines[1].Counts && t.Lines[2].IsWrong);
+        Assert.Equal("Snake would not open this site: no rule here lists it.", new RuleTrial().Outcome);
+    }
 }

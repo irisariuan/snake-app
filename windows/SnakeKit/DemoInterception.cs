@@ -61,6 +61,44 @@ public sealed partial class DemoHelper
         ? new FakeLine { Error = "write one site, with a path if you like, as in example.com/api" }
         : new FakeLine { Line = "fake" + (fake.Status == 200 ? "" : $"[status={fake.Status}]") + ":" + fake.Site + (fake.Body is { } b ? ";body:" + System.Text.Json.JsonSerializer.Serialize(b, Plain) : "") });
 
+    // Not as fine as the helper, which knows what a line can say.
+    public Task<MadeRule> MakeRuleAsync(long id, RuleForm form, CancellationToken ct = default)
+    {
+        var site = id == 5 ? "example.com/cart" : "news.example/api/front";
+        if (form.Whole) site = site[..site.IndexOf('/')];
+        List<string> options = form.Kind == RuleForm.Change ? ["in=" + form.Direction] : [];
+        if (form.Method.Length > 0) options.Add("method=" + form.Method);
+        var head = (options.Count == 0 ? "" : $"[{string.Join(";", options)}]") + ":" + site;
+        string Quoted(string s) => s.All(c => char.IsLetterOrDigit(c) || c == '-') ? s : System.Text.Json.JsonSerializer.Serialize(s, Plain);
+        return Task.FromResult(form.Kind switch
+        {
+            RuleForm.Block => new MadeRule { Line = "drop" + head },
+            RuleForm.Fake => new MadeRule { Fake = new() { Site = site, Methods = form.Method.Length > 0 ? [form.Method] : [], Type = "application/json", Body = "{\"title\":\"Hello\",\"ads\":false}" } },
+            _ when !form.Remove && form.To.Length == 0 => new MadeRule { Error = "write what to put there, or choose to remove it" },
+            _ when form.What == RuleForm.Header => new MadeRule { Line = "header" + head + (form.Remove ? ";delete:" + Quoted(form.Name) : ";set:" + Quoted($"{form.Name}: {form.To}")) },
+            _ => new MadeRule { Line = (form.Remove ? "remove" : "replace") + head + $";{form.What}:" + Quoted(form.Find) + (form.Remove ? "" : ";to:" + Quoted(form.To)) },
+        });
+    }
+
+    // The first line with a command changes the sample answer, always the same way.
+    public Task<RuleTrial> TryRulesAsync(long id, List<string> lines, List<ContentRule> content, CancellationToken ct = default)
+    {
+        var commands = lines.ConvertAll(l => l.Split(':', '[')[0]);
+        var first = commands.FindIndex(c => c is "drop" or "fake" or "replace" or "remove" or "header");
+        var done = first < 0 ? "" : commands[first];
+        return Task.FromResult(new RuleTrial
+        {
+            Opened = lines.Exists(l => l.Trim().Length > 0),
+            Lines = [.. lines.Select((l, i) => new RuleTrial.Line { State = i == first ? "matched" : l.Trim().Length == 0 ? "blank" : l.Contains(':') ? "other" : "opens" })],
+            Content = content.ConvertAll(_ => new RuleTrial.Line { State = "none" }),
+            Blocked = done == "drop" ? ContentRule.Upload : null, Faked = done == "fake",
+            Changes = done is "" or "drop" ? [] : Json.Read<List<MessageChange>>(SampleChanged),
+        });
+    }
+
+    // What the rule "No ads" did.
+    private const string SampleChanged = """[{"of":"answer","part":"body","lines":[{"pieces":[{"text":"{"}]},{"pieces":[{"text":"  \"title\": \"Hello\","}]},{"kind":"old","pieces":[{"text":"  \"ads\": "},{"text":"true","changed":true},{"text":","}]},{"kind":"new","pieces":[{"text":"  \"ads\": "},{"text":"false","changed":true},{"text":","}]},{"pieces":[{"text":"  \"stories\": ["}]},{"pieces":[{"text":"    {"}]},{"kind":"skip","n":9}]}]""";
+
     public Task<Authority> AuthorityAsync(CancellationToken ct = default) => Task.FromResult(new Authority { Info = SampleInfo() });
 
     public Task<Authority> NewAuthorityAsync(CancellationToken ct = default)
@@ -139,7 +177,7 @@ public sealed partial class DemoHelper
 
     private Exchange Sample(long id, bool content)
     {
-        var e = new Exchange { Id = id, Conn = id == 3 ? 2 : 1, Time = DateTimeOffset.Now, App = new AppInfo { Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, Method = "GET", Host = "example.com", Path = "/", Done = true };
+        var e = new Exchange { Id = id, Conn = id == 3 ? 2 : 1, Time = DateTimeOffset.Now, App = new AppInfo { Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, Method = "GET", Host = "example.com", Path = "/", Done = true, HasContent = keepsContent };
         switch (id)
         {
             case 1:
@@ -169,6 +207,7 @@ public sealed partial class DemoHelper
             var more = Json.Read<Exchange>(id switch { 1 or 6 => SampleNews, 2 => SamplePicture, 4 => SampleTalk, 5 => SampleWaiting, _ => SampleBlocked });
             (e.RequestHeaders, e.RequestBody, e.AnswerHeaders, e.AnswerBody, e.Parsed, e.Messages) = (more.RequestHeaders, more.RequestBody, more.AnswerHeaders, more.AnswerBody, more.Parsed, more.Messages);
             (e.WholeRequest, e.WholeAnswer) = (more.WholeRequest, more.WholeAnswer);
+            if (id == 1) e.Parsed!.Changes = Json.Read<List<MessageChange>>(SampleChanged);
         }
         return e;
     }

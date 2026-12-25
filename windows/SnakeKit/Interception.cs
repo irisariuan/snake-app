@@ -623,6 +623,9 @@ public partial interface IHelperApi
     Task<FakeLine> ReadFakeAsync(string line, CancellationToken ct = default);
     /// The line of a fake response, or in Error what is wrong with it.
     Task<FakeLine> WriteFakeAsync(FakeResponse fake, CancellationToken ct = default);
+    Task<MadeRule> MakeRuleAsync(long id, RuleForm form, CancellationToken ct = default);
+    /// Nothing is sent, saved or counted.
+    Task<RuleTrial> TryRulesAsync(long id, List<string> lines, List<ContentRule> content, CancellationToken ct = default);
     /// The authority; it is made when interception is first switched on.
     Task<Authority> AuthorityAsync(CancellationToken ct = default);
     Task<Authority> NewAuthorityAsync(CancellationToken ct = default);
@@ -654,6 +657,11 @@ public sealed partial class HelperClient
     public Task<FakeLine> ReadFakeAsync(string line, CancellationToken ct = default) => Mitm<FakeLine>(HttpMethod.Post, "/fake", Json.Write(new { line }), ct);
 
     public Task<FakeLine> WriteFakeAsync(FakeResponse fake, CancellationToken ct = default) => Mitm<FakeLine>(HttpMethod.Post, "/fake", Json.Write(new { fake }), ct);
+
+    public Task<MadeRule> MakeRuleAsync(long id, RuleForm form, CancellationToken ct = default) => Mitm<MadeRule>(HttpMethod.Post, "/rule", Json.Write(new { id, make = form }), ct);
+
+    public Task<RuleTrial> TryRulesAsync(long id, List<string> lines, List<ContentRule> content, CancellationToken ct = default) =>
+        Mitm<RuleTrial>(HttpMethod.Post, "/try", Json.Write(new { id, lines, content }), ct);
 
     public Task<Authority> AuthorityAsync(CancellationToken ct = default) => Mitm<Authority>(HttpMethod.Get, "/ca", null, ct);
 
