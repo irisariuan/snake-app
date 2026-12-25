@@ -278,9 +278,13 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         return menu;
     }
 
+    /// The editor with a connection's rule added that is not saved yet (from
+    /// the Activity page; this page need not be on screen).
+    public Task Use(RuleUse use) => Edit(use.PolicyId, use: use);
+
     /// The editor, for a new policy (id null) or an existing one. It stays
     /// open with the helper's words when the helper refuses the policy.
-    private async Task Edit(int? id, int tab = 0, bool tryRules = false, bool openRule = false)
+    private async Task Edit(int? id, int tab = 0, bool tryRules = false, bool openRule = false, RuleUse? use = null)
     {
         var c = Model.Config;
         var p = id is null ? c.NewPolicy(Model.Computer is null && Model.Status?.Knows("mitm_auto") == true) : c.Copy().Policies.FirstOrDefault(x => x.Id == id);
@@ -611,12 +615,22 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 // The number may have been taken meanwhile, by another app.
                 if (id is null) p.Id = cfg.NextPolicyId();
                 cfg.Put(p);
+                if (id is null) cfg.PutBefore(p.Id, use?.Before);
                 if (cfg.Profiles.Count > 0) cfg.SetProfilesOf(p.Id, inProfiles);
                 if (newFolder is not null && cfg.Folders.All(f => f.Name != newFolder)) cfg.Folders.Add(new Folder { Name = newFolder });
             }));
         });
+        // After OnSave, which has looked by then at what the dialog holds: the rule counts as a change. Once, as "Edit again" opens the same dialog.
+        var added = use is null;
+        dialog.Opened += (_, _) =>
+        {
+            if (added) return;
+            added = true;
+            if (id is null) name.Text = use!.Name;
+            (use!.Rule.Rule.Kind == RuleKind.Program ? apps : sites).AddLine(use.Rule.Text);
+        };
         await Ui.InTurn(dialog);
-        Rebuild();
+        if (IsLoaded) Rebuild();
     }
 
     /// A policy of a followed router. Its switches are saved here; the rest is changed on the router, when its owner allowed that.

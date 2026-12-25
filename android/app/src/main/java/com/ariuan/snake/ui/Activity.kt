@@ -6,6 +6,7 @@ import com.ariuan.snake.Config
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
@@ -51,6 +55,12 @@ import com.ariuan.snake.AppModel
 import com.ariuan.snake.Exchange
 import com.ariuan.snake.LiveTraffic
 import com.ariuan.snake.Record
+import com.ariuan.snake.RecordRule
+import com.ariuan.snake.RuleUse
+import com.ariuan.snake.canChangePolicies
+import com.ariuan.snake.newUseOf
+import com.ariuan.snake.shownProfile
+import com.ariuan.snake.usesOf
 import com.ariuan.snake.controlsShown
 import com.ariuan.snake.intercepts
 import com.ariuan.snake.tr
@@ -61,7 +71,7 @@ private const val PREFS = "activity"
 private const val SHOW_LOOKUPS = "show_lookups"
 
 @Composable
-fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, test: String = "") {
+fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, test: String = "", onUse: (RuleUse) -> Unit) {
     val config by model.config.collectAsStateWithLifecycle()
     val read by model.recordsRead.collectAsStateWithLifecycle()
     val problem by model.activityProblem.collectAsStateWithLifecycle()
@@ -102,6 +112,9 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
         RecordDetails(r, model, config, requests.filter { r.conn != 0L && it.conn == r.conn }, onRequest = {
             shown = null
             request = it
+        }, onUse = {
+            shown = null
+            onUse(it)
         }) { shown = null }
     }
     request?.let { e ->
@@ -281,7 +294,7 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
 
 /** Everything the core recorded about one connection or lookup. */
 @Composable
-private fun RecordDetails(r: Record, model: AppModel, config: Config, requests: List<Exchange>, onRequest: (Exchange) -> Unit, onClose: () -> Unit) {
+private fun RecordDetails(r: Record, model: AppModel, config: Config, requests: List<Exchange>, onRequest: (Exchange) -> Unit, onUse: (RuleUse) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val rows = buildList {
         add(
@@ -347,14 +360,44 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, requests: 
                 val rules = r.rules(model.label(r))
                 if (rules.isNotEmpty()) {
                     Text(tr("Use in a policy"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    rules.forEach { (about, rule) ->
-                        TextButton(onClick = { copyText(context, tr("Rule"), rule) }) { Text(tr("Copy rule for {0}", about)) }
+                    rules.forEach { rule ->
+                        if (r.canChangePolicies) UseRule(rule, rules, r, model, config, onUse)
+                        else TextButton(onClick = { copyText(context, tr("Rule"), rule.second) }) { Text(tr("Copy rule for {0}", rule.first)) }
                     }
-                    Text(tr("Paste a copied rule into a policy\u2019s rules."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (r.canChangePolicies) tr("The policy opens with the rule added. Nothing changes until you save it.") else tr("Paste a copied rule into a policy\u2019s rules."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         },
     )
+}
+
+/** "Add github.com to…": the policies that can take the rule, a new one, and the rule to copy. */
+@Composable
+private fun UseRule(rule: RecordRule, all: List<RecordRule>, r: Record, model: AppModel, config: Config, onUse: (RuleUse) -> Unit) {
+    val context = LocalContext.current
+    val status by model.status.collectAsStateWithLifecycle()
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) { Text(tr("Add {0} to\u2026", rule.first)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            val profile = config.shownProfile(status)
+            config.usesOf(rule, all, r.policy, profile).forEach { use ->
+                DropdownMenuItem(text = { Text(use.policy.name.ifBlank { tr("Policy") }) }, onClick = {
+                    open = false
+                    onUse(use)
+                })
+            }
+            HorizontalDivider()
+            DropdownMenuItem(text = { Text(tr("New policy\u2026")) }, onClick = {
+                open = false
+                onUse(config.newUseOf(rule, all, r.policy, profile, intercepts = model.there == null))
+            })
+            DropdownMenuItem(text = { Text(tr("Copy rule")) }, onClick = {
+                open = false
+                copyText(context, tr("Rule"), rule.second)
+            })
+        }
+    }
 }
 
 private fun wentText(r: Record, config: Config): String =
