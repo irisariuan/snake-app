@@ -38,11 +38,12 @@ import Testing
         #expect(mac.words == ["a", "b"] && phone.words == ["a", "b"])
         let writes = await cloud.written
         try await phone.storages.round()
-        #expect(await cloud.written == writes && writes == 2)
-        // One that no extension of asks takes no part.
+        #expect(await cloud.written == writes)
+        #expect(writes == 2)
+        // One whose extensions do not ask for it takes no part.
         let other = await Device(cloud, safe, ["c"], asks: false)
         try await other.storages.round()
-        #expect(other.words == ["c"] && writes == 2)
+        #expect(other.words == ["c"])
     }
 
     @Test func startsOverWithoutTheKey() async throws {
@@ -50,10 +51,11 @@ import Testing
         let mac = await Device(cloud, MemorySafe(), ["a"]), phone = await Device(cloud, MemorySafe(), ["b"])
         try await mac.storages.round()
         await #expect(throws: StorageSync.Problem.self) { try await phone.storages.round() }
-        #expect(phone.words == ["b"] && (await cloud.written) == 1)
+        #expect(phone.words == ["b"])
+        #expect(await cloud.written == 1)
         try await phone.storages.round(fresh: true)
         try await phone.storages.round()
-        #expect((await cloud.written) == 2)
+        #expect(await cloud.written == 2)
     }
 
     @Test func goesWithThePolicies() async throws {
@@ -63,13 +65,15 @@ import Testing
         await sync.sync()
         #expect(await cloud.written == 0)
         _ = await sync.turnOn()
-        #expect((await cloud.written) == 1 && sync.storageProblem == nil)
+        #expect(await cloud.written == 1)
+        #expect(sync.storageProblem == nil)
         // Of another device whose key is not here.
         let sealed = try JSONEncoder().encode(SealedVault(key: "other", data: Data("b".utf8)))
         _ = try await cloud.write(sealed, over: cloud.read()?.tag)
         await sync.syncNow()
         #expect(sync.storagesLocked && sync.storageProblem != nil && sync.problem == nil)
         await sync.startStoragesOver()
-        #expect(!sync.storagesLocked && sync.storageProblem == nil && (await cloud.written) == 3)
+        #expect(!sync.storagesLocked && sync.storageProblem == nil)
+        #expect(await cloud.written == 3)
     }
 }

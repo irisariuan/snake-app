@@ -72,6 +72,7 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
                 Label(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."), systemImage: "hand.raised")
                     .onAppear { led = redirects() } // the row below may not be on the screen yet
                 leads
+                if !policy.mitmLists.isEmpty { Text("The rule lists chosen below count too. Read them on the Rule Lists page.") }
                 Button("Use These Rules Here") { policy.mitmHeld = nil }
                     .disabled(elsewhere)
             }
@@ -122,6 +123,8 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
         }
         FakeResponsesSection(host: host, text: $sites, known: known && host.status?.knows("fake") ?? true, apps: apps)
             .disabled(!known || elsewhere)
+        MITMListPicks(policy: $policy, lists: host.config.mitmLists, known: host.status?.knows("mitm_lists") ?? true)
+            .disabled(elsewhere)
         ContentRulesSection(policy: $policy, known: host.status?.knows("policy_content") ?? true, apps: apps)
             .disabled(elsewhere)
     }
@@ -636,13 +639,17 @@ public struct InterceptionNotices: View {
 
     /// There is something to say.
     public static func any(_ config: ClientConfig, _ move: RulesMove) -> Bool {
-        !config.intercepts.earlier.isEmpty || !config.waitingForYes.isEmpty || move.moved != nil || move.refused != nil
+        !config.intercepts.earlier.isEmpty || !config.waitingForYes.isEmpty || !config.updatesWaiting.isEmpty || move.moved != nil || move.refused != nil
     }
 
     public var body: some View {
         let m = host.config.intercepts, waiting = host.config.waitingForYes
         if !waiting.isEmpty {
             Label(tr("Interception rules wait for your yes in the MITM tab of these policies: \(waiting.joined(separator: ", "))."), systemImage: "hand.raised")
+        }
+        let updates = host.config.updatesWaiting
+        if !updates.isEmpty {
+            Label(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: \(updates.map { MITMList(name: $0).shownName }.joined(separator: ", "))."), systemImage: "hand.raised")
         }
         if !m.earlier.isEmpty { earlier(m) }
         if let moved = move.moved { Text(verbatim: moved.text).foregroundStyle(.secondary) }

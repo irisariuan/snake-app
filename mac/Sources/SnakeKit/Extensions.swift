@@ -342,8 +342,8 @@ extension HelperAPI {
     /// Puts the storages in iCloud ("": none yet) together with those here.
     /// Returns what iCloud should have; nil: just that.
     func meetInCloud(_ doc: String) async throws -> String? {
-        let met: [String: String] = try await ask("POST", "/cloud", JSONEncoder().encode(["doc": doc]))
-        return met["doc"]
+        let met: MetInCloud = try await ask("POST", "/cloud", JSONEncoder().encode(["doc": doc]))
+        return met.doc
     }
     public func stopExtension(_ name: String) async throws -> [ExtensionInfo] { try await ask("DELETE", place(name) + "/allow") }
     public func extensionLog(_ name: String) async throws -> [ExtensionLogLine] { try await ask("GET", place(name) + "/log") }
@@ -550,3 +550,6 @@ public final class ExtensionsState {
         }
     }
 }
+
+/// The answer of `meetInCloud`; without a document iCloud has all already.
+private struct MetInCloud: Decodable { var doc: String? }

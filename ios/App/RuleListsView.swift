@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 struct RuleListsView: View {
     @Environment(AppModel.self) private var model
     @State private var editing: RuleListDraft?
+    @State private var editingMITM: MITMListDraft?
     @State private var importing = false
     @State private var asking = false
     @State private var address = ""
@@ -17,6 +18,9 @@ struct RuleListsView: View {
     @State private var readings = 0
     /// Lists that were read while something else was open.
     @State private var next: [RuleListDraft] = []
+    @State private var nextMITM: [MITMListDraft] = []
+    /// The section of the MITM lists has something open.
+    @State private var openMITM = false
     @State private var counts: [String: Int] = [:]
     /// How the last refresh of a list went.
     @State private var said: [String: String] = [:]
@@ -27,6 +31,7 @@ struct RuleListsView: View {
     var body: some View {
         page
         .sheet(item: $editing) { RuleListEditor(draft: $0) }
+        .sheet(item: $editingMITM) { MITMListSheet(draft: $0) }
         .onChange(of: busy) {
             // Once what was open has gone: a sheet does not open over it.
             Task {
@@ -92,6 +97,10 @@ struct RuleListsView: View {
                 if !model.config.ruleLists.isEmpty {
                     Text("Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more.")
                 }
+            }
+            MITMListsSection(host: model, checks: model.mitmChecks, elsewhere: model.computer != nil, editing: $editingMITM, open: $openMITM, sheet: { AnyView($0.holdsNotices()) }) {
+                nextMITM.append($0)
+                showNext()
             }
         }
         .disabled(!model.ready)
@@ -173,11 +182,11 @@ struct RuleListsView: View {
     }
 
     /// Something is open that a list that was read must not take away.
-    private var busy: Bool { editing != nil || asking || importing || exporting != nil || deleting != nil }
+    private var busy: Bool { editing != nil || editingMITM != nil || openMITM || asking || importing || exporting != nil || deleting != nil }
 
     private func showNext() {
-        guard !busy, !next.isEmpty else { return }
-        editing = next.removeFirst()
+        guard !busy else { return }
+        if !next.isEmpty { editing = next.removeFirst() } else if !nextMITM.isEmpty { editingMITM = nextMITM.removeFirst() }
     }
 
     private func edit(_ list: RuleList) { editing = RuleListDraft(list: list, old: list.name) }
@@ -253,6 +262,19 @@ struct RuleListsView: View {
                 model.alert = tr("The list was not saved: \(model.reason(error))")
             }
         }
+    }
+}
+
+/// The editor of a MITM rule list.
+struct MITMListSheet: View {
+    @Environment(AppModel.self) private var model
+    let draft: MITMListDraft
+
+    var body: some View {
+        MITMListEditor(host: model, draft: draft) { rules in
+            RuleEditor(text: rules, mode: .intercept, label: tr("Rules"), placeholder: "example.com")
+        }
+        .holdsNotices()
     }
 }
 
