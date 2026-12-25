@@ -149,7 +149,7 @@ def apps():
     yield App("ios-focus", ["ios/Focus", "ios/Kit/Sources/SnakeFocus"])
     yield App("android", ["android/app/src/main/java"], skip={"PairingIconData.kt"})
     yield App("windows", ["windows/Snake", "windows/SnakeKit"],
-              skip={"Demo.cs", "DemoServer.cs", "DemoFollow.cs", "DemoExtensions.cs", "DemoInterception.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
+              skip={"Demo.cs", "DemoServer.cs", "DemoFollow.cs", "DemoExtensions.cs", "DemoInterception.cs", "DemoMitmLists.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
 
 
 def core_keys():

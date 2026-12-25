@@ -3118,7 +3118,14 @@
   "The list was changed meanwhile. Look at it again.": "その間にリストが変更されました。もう一度確認してください。",
   "Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.": "複数のポリシーで共有するルール、またはウェブアドレスに従うルールです。「ルールリスト」ページで作成します。",
   "Their rules count here like the ones above. Edit them on the Rule Lists page.": "これらのリストのルールは、上のルールと同じようにここで働きます。編集は「ルールリスト」ページで行います。",
-  "The rule lists chosen below count too. Read them on the Rule Lists page.": "下で選んだルールリストも有効になります。内容は「ルールリスト」ページで確認してください。"
+  "The rule lists chosen below count too. Read them on the Rule Lists page.": "下で選んだルールリストも有効になります。内容は「ルールリスト」ページで確認してください。",
+  "MITM rule lists": "MITM ルールリスト",
+  "MITM rule list": "MITM ルールリスト",
+  "New MITM rule list": "新規 MITM ルールリスト",
+  "Use new version": "新しいバージョンを使う",
+  "Keep mine": "今のまま使う",
+  "Added lines": "追加される行",
+  "Removed lines": "削除される行"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

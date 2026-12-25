@@ -3118,7 +3118,14 @@
   "The list was changed meanwhile. Look at it again.": "列表在此期間已被更改。請重新檢視。",
   "Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.": "供多個策略共用或跟隨某個網址的規則。請在「規則列表」頁面中新建。",
   "Their rules count here like the ones above. Edit them on the Rule Lists page.": "它們的規則在這裡與上面的規則同樣有效。請在「規則列表」頁面中編輯。",
-  "The rule lists chosen below count too. Read them on the Rule Lists page.": "下方選擇的規則列表也會生效。請在「規則列表」頁面查看其內容。"
+  "The rule lists chosen below count too. Read them on the Rule Lists page.": "下方選擇的規則列表也會生效。請在「規則列表」頁面查看其內容。",
+  "MITM rule lists": "MITM 規則列表",
+  "MITM rule list": "MITM 規則列表",
+  "New MITM rule list": "新建 MITM 規則列表",
+  "Use new version": "使用新版本",
+  "Keep mine": "保留我的版本",
+  "Added lines": "新增的行",
+  "Removed lines": "移除的行"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

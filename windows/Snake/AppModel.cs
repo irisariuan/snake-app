@@ -154,6 +154,7 @@ public sealed partial class AppModel
             Problem = null;
             HelperMissing = false;
             Loaded = true;
+            _ = MitmLists.LookIfDue();
         }
         catch (Exception) when (!Line.IsFresh(mark))
         {
@@ -479,6 +480,7 @@ public sealed partial class AppModel
 
     /// What the rule list page is reading, and how its refreshes went.
     public RuleListWork Lists { get; } = new();
+    public MitmListWork MitmLists => field ??= new(this);
 
     /// Has the pages look whether what they show has changed.
     public void Redraw() => Changed?.Invoke();

@@ -3118,7 +3118,14 @@
   "The list was changed meanwhile. Look at it again.": "그사이 목록이 변경되었습니다. 다시 확인하십시오.",
   "Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.": "여러 정책이 함께 쓰거나 웹 주소를 따르는 규칙입니다. 규칙 목록 페이지에서 만드십시오.",
   "Their rules count here like the ones above. Edit them on the Rule Lists page.": "이 목록의 규칙은 위의 규칙과 똑같이 여기서 적용됩니다. 편집은 규칙 목록 페이지에서 하십시오.",
-  "The rule lists chosen below count too. Read them on the Rule Lists page.": "아래에서 선택한 규칙 목록도 적용됩니다. 내용은 ‘규칙 목록’ 페이지에서 확인하십시오."
+  "The rule lists chosen below count too. Read them on the Rule Lists page.": "아래에서 선택한 규칙 목록도 적용됩니다. 내용은 ‘규칙 목록’ 페이지에서 확인하십시오.",
+  "MITM rule lists": "MITM 규칙 목록",
+  "MITM rule list": "MITM 규칙 목록",
+  "New MITM rule list": "새 MITM 규칙 목록",
+  "Use new version": "새 버전 사용",
+  "Keep mine": "지금 버전 유지",
+  "Added lines": "추가되는 줄",
+  "Removed lines": "제거되는 줄"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
