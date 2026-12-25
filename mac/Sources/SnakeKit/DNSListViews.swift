@@ -83,7 +83,7 @@ struct DNSListsEditor: View {
                         .pickerStyle(.segmented)
                         .labelsHidden()
                         editor(kind)
-                            .frame(minHeight: 260)
+                            .frame(minHeight: 220)
                             // Its own box for each list, so that undo does not mix them.
                             .id(kind)
                         HStack {
@@ -107,7 +107,10 @@ struct DNSListsEditor: View {
             }
             .navigationTitle("Blocked DNS Servers")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") {
+                    saving?.cancel()
+                    dismiss()
+                } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(draft == nil || saving != nil) }
             }
             .asSheet()
