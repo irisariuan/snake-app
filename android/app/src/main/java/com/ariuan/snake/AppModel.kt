@@ -104,6 +104,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** Files and downloads that are being read into rule lists. */
     val lists = RuleListWork(this)
 
+    /** The same for MITM rule lists, and the looks at their addresses. */
+    val mitmLists = MitmListWork(this)
+
     val demo: Boolean get() = there == null && calls.core().demo
 
     /** Other computers with Snake that this phone manages. */
@@ -154,6 +157,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             if (newest) refreshTrouble.round(why) else null
         }
         if (tell != null) message.value = sentence(tell)
+        if (why == null) withContext(Dispatchers.Main) { mitmLists.lookIfDue() }
     }
 
     /**
@@ -931,6 +935,12 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** One call about HTTPS interception ("/live?after=3"); its answer's text. */
     suspend fun mitm(method: String, path: String = "", body: JSONObject? = null): String =
         asked(method, "/mitm$path", body, tr("the running helper is older and cannot intercept HTTPS; update Snake there"))
+
+    /** What the core reads from the text of a MITM rule list. Nothing is saved. */
+    suspend fun readMitmList(text: String): MitmListImport {
+        val got = asked("POST", "/mitm/lists/read", JSONObject().put("text", text), tr("the running helper is older and cannot read rule lists; update Snake there"))
+        return withContext(Dispatchers.Default) { MitmListImport.parse(got) }
+    }
 
     /** Writes all that is kept of a body to a file the person chose, also when its page closes meanwhile. */
     fun saveBody(id: Long, sent: Boolean, to: Uri) {

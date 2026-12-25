@@ -3125,6 +3125,7 @@
   "Keep mine": "今のまま使う",
   "Added lines": "追加される行",
   "Removed lines": "削除される行",
+  "Show the rules": "ルールを表示",
   "Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change.": "ポリシーでは extension:NAME、ポリシーの MITM タブでは extension:example.com;run:NAME というルールで使います。拡張機能はファイルにアクセスできません。ストレージやネットワークなど、ほかに必要なものはコードが求め、あなたが 1 つずつオンにします。このデバイスでコードを許可した後にだけ動作し、コードを変更するたびに再び許可が必要です。",
   "1 value": "値 1 個",
   "{0} values": "値 {0} 個",
