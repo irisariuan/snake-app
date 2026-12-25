@@ -3262,7 +3262,19 @@
   "What it does": "作用",
   "The Snake that runs the policies is older and cannot test rules. Update it first.": "執行策略的 Snake 版本較舊，無法測試規則。請先更新它。",
   "Nothing is put in its place.": "不會放入其他內容。",
-  "Show all": "全部顯示"
+  "Show all": "全部顯示",
+  "Restart and Update": "重新啟動並更新",
+  "Snake {0} is ready. It is installed when Snake restarts or quits.": "Snake {0} 已準備就緒，將在 Snake 重新啟動或結束時安裝。",
+  "Update Snake Automatically": "自動更新 Snake",
+  "Version {0}": "版本 {0}",
+  "Once a day Snake asks GitHub for a newer version, downloads it and checks that it comes from the same developer. GitHub sees your address. It is installed when Snake restarts or quits. When the helper changed too, the Helper page offers the new one.": "Snake 每天向 GitHub 詢問一次是否有新版本，下載後會檢查它是否來自同一開發者。GitHub 會看到你的位址。新版本會在 Snake 重新啟動或結束時安裝。如果輔助程式也有變更，「輔助程式」頁面會提供新的輔助程式。",
+  "The update could not be installed: {0}": "無法安裝更新：{0}",
+  "Snake cannot replace itself here. Move it to the Applications folder, then check again.": "Snake 無法在目前的位置取代自己。請將它移到「應用程式」檔案夾，然後重新檢查。",
+  "The update is not signed by the developer of this app, so it was not installed.": "此更新沒有這個 App 開發者的簽章，因此未安裝。",
+  "The update could not be opened.": "無法打開更新。",
+  "Downloading Snake {0}…": "正在下載 Snake {0}…",
+  "Snake {0} needs macOS {1} or later.": "Snake {0} 需要 macOS {1} 或以上版本。",
+  "Snake {0} is available.": "Snake {0} 已可供使用。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

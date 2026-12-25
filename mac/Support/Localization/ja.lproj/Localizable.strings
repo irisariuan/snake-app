@@ -466,6 +466,7 @@
 "On or Off" = "オンまたはオフ";
 "On this network it finds %@ by itself. A phone can scan the code too." = "このネットワークでは、%1$@が自動的に見つかります。スマートフォンならコードを読み取ることもできます。";
 "On this network it finds %lld by itself. A phone can scan the code too." = "このネットワークでは、%1$lldが自動的に見つかります。スマートフォンならコードを読み取ることもできます。";
+"Once a day Snake asks GitHub for a newer version, downloads it and checks that it comes from the same developer. GitHub sees your address. It is installed when Snake restarts or quits. When the helper changed too, the Helper page offers the new one." = "Snake は 1 日に 1 回、新しいバージョンがあるか GitHub に問い合わせ、ダウンロードして、同じ開発者のものか確認します。GitHub にはあなたのアドレスが見えます。新しいバージョンは Snake の再起動時または終了時にインストールされます。ヘルパーも変わったときは、「ヘルパー」ページで新しいヘルパーをインストールできます。";
 "One app per line, as in a policy. Empty: every app." = "ポリシーと同じ書き方で、1 行に 1 つのアプリ。空の場合：すべてのアプリ。";
 "One of the Router's Policies" = "ルーターのポリシーの 1 つ";
 "One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those." = "1 行に 1 つ。example.com/shop のようにパスも付けられます。空の場合：このポリシーが開くすべてのサイト。ルールによって開くサイトが増えることはありません。";
@@ -577,6 +578,7 @@
 "Restart" = "再起動";
 "Restart Snake" = "Snake を再起動";
 "Restart Tunnel" = "トンネルを再起動";
+"Restart and Update" = "再起動してアップデート";
 "Result" = "結果";
 "Resume" = "再開";
 "Resume Routing" = "ルーティングを再開";
@@ -656,6 +658,8 @@
 "Sites and Addresses" = "サイトとアドレス";
 "Sites to Intercept" = "傍受するサイト";
 "Sites to Pause" = "一時停止するサイト";
+"Snake %@ is ready. It is installed when Snake restarts or quits." = "Snake %1$@ の準備ができました。Snake の再起動時または終了時にインストールされます。";
+"Snake %lld is ready. It is installed when Snake restarts or quits." = "Snake %1$lld の準備ができました。Snake の再起動時または終了時にインストールされます。";
 "Snake Client" = "Snake クライアント";
 "Snake Is Off" = "Snake はオフです";
 "Snake Server Not Available" = "Snake サーバーを利用できません";
@@ -850,6 +854,7 @@
 "Until Resumed" = "再開するまで";
 "Update" = "アップデート";
 "Update Helper…" = "ヘルパーをアップデート…";
+"Update Snake Automatically" = "Snake を自動でアップデート";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "相手の Snake をアップデートすると、この Mac からポリシーとトンネルを変更したりアクティビティを見たりできます。";
 "Updates" = "アップデート";
 "Upgrade Connections to ECH" = "接続を ECH にアップグレード";
@@ -869,6 +874,8 @@
 "VPN Profile" = "プロファイル";
 "Valid Until" = "有効期限";
 "Version" = "バージョン";
+"Version %@" = "バージョン %1$@";
+"Version %lld" = "バージョン %1$lld";
 "Via %@" = "%1$@ 経由";
 "Via %lld" = "%1$lld 経由";
 "Via a Router Not Saved Here" = "ここに保存されていないルーター経由";

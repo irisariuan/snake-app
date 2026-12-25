@@ -466,6 +466,7 @@
 "On or Off" = "开或关";
 "On this network it finds %@ by itself. A phone can scan the code too." = "在此网络中，设备会自动找到%1$@。手机也可以扫描二维码。";
 "On this network it finds %lld by itself. A phone can scan the code too." = "在此网络中，设备会自动找到%1$lld。手机也可以扫描二维码。";
+"Once a day Snake asks GitHub for a newer version, downloads it and checks that it comes from the same developer. GitHub sees your address. It is installed when Snake restarts or quits. When the helper changed too, the Helper page offers the new one." = "Snake 每天向 GitHub 询问一次是否有新版本，下载后会检查它是否来自同一开发者。GitHub 会看到你的地址。新版本会在 Snake 重新启动或退出时安装。如果辅助程序也有变化，“辅助程序”页面会提供新的辅助程序。";
 "One app per line, as in a policy. Empty: every app." = "每行一个 App，写法与策略中相同。留空：所有 App。";
 "One of the Router's Policies" = "路由器的某个策略";
 "One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those." = "每行一个，也可带路径：example.com/shop。留空：该策略打开的所有网站。规则不会把网站加入其中。";
@@ -577,6 +578,7 @@
 "Restart" = "重新启动";
 "Restart Snake" = "重新启动 Snake";
 "Restart Tunnel" = "重新启动隧道";
+"Restart and Update" = "重新启动并更新";
 "Result" = "结果";
 "Resume" = "恢复";
 "Resume Routing" = "恢复路由";
@@ -656,6 +658,8 @@
 "Sites and Addresses" = "网站和地址";
 "Sites to Intercept" = "要拦截的网站";
 "Sites to Pause" = "要暂停的网站";
+"Snake %@ is ready. It is installed when Snake restarts or quits." = "Snake %1$@ 已准备就绪，将在 Snake 重新启动或退出时安装。";
+"Snake %lld is ready. It is installed when Snake restarts or quits." = "Snake %1$lld 已准备就绪，将在 Snake 重新启动或退出时安装。";
 "Snake Client" = "Snake 客户端";
 "Snake Is Off" = "Snake 已关闭";
 "Snake Server Not Available" = "Snake 服务器不可用";
@@ -850,6 +854,7 @@
 "Until Resumed" = "直到手动恢复";
 "Update" = "更新";
 "Update Helper…" = "更新辅助程序…";
+"Update Snake Automatically" = "自动更新 Snake";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "请更新那里的 Snake，以便从这台 Mac 更改其策略和隧道并查看其活动。";
 "Updates" = "更新";
 "Upgrade Connections to ECH" = "将连接升级为 ECH";
@@ -869,6 +874,8 @@
 "VPN Profile" = "配置文件";
 "Valid Until" = "有效期至";
 "Version" = "版本";
+"Version %@" = "版本 %1$@";
+"Version %lld" = "版本 %1$lld";
 "Via %@" = "经由%1$@";
 "Via %lld" = "经由%1$lld";
 "Via a Router Not Saved Here" = "经由未在此处保存的路由器";

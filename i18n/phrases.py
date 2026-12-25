@@ -76,6 +76,9 @@ NOT_TEXTS = {
     "start: {0} (not told: another switch followed)", "DNS over TLS", "DNS over HTTPS",
     "the tunnel does not lead to the internet", "this can only be done on the computer itself", "this is no longer kept",  # compared with an answer
     "The core did not answer.", "no routing core",  # looked up in core.txt when shown
+    # What a signature must be (AppUpdater.swift).
+    "anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists", ' and identifier "{0}"',
+    ' and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "{0}"',
     # Examples of rules to type.
     "app:(id:com.android.chrome):example.com", "app:(name:curl):example.com",
 }

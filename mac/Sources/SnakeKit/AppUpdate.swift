@@ -3,10 +3,10 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Whether the code on GitHub is newer than this app. There are no
-/// releases of the app: everybody builds it, so what counts is the commit
-/// it was built from (Info.plist SnakeCommit, written by
-/// scripts/bundle.sh).
+/// Whether the code on GitHub is newer than this app, for an app built by
+/// hand: what counts is the commit it was built from (Info.plist
+/// SnakeCommit, written by scripts/bundle.sh). A downloaded one updates
+/// itself (AppRelease).
 public struct AppUpdate: Codable, Equatable, Sendable {
     /// The commit this was found for.
     public var commit: String
@@ -43,14 +43,19 @@ public struct AppUpdate: Codable, Equatable, Sendable {
         return r
     }
 
-    /// Reads GitHub's answer.
-    static func read(_ data: Data, status: Int, commit: String, now: Date = Date()) throws -> AppUpdate {
+    /// Throws unless GitHub answered with what was asked for.
+    public static func check(_ status: Int) throws {
         switch status {
         case 200: break
-        case 404: throw Problem(text: tr("GitHub does not know the version this app was built from."))
         case 403, 429: throw Problem(text: tr("GitHub answers no more questions from this network for now. Try again in an hour."))
         default: throw Problem(text: tr("GitHub answered with an error (\(status))."))
         }
+    }
+
+    /// Reads GitHub's answer.
+    static func read(_ data: Data, status: Int, commit: String, now: Date = Date()) throws -> AppUpdate {
+        if status == 404 { throw Problem(text: tr("GitHub does not know the version this app was built from.")) }
+        try check(status)
         struct Answer: Decodable { var ahead_by: Int }
         guard let a = try? JSONDecoder().decode(Answer.self, from: data), a.ahead_by >= 0 else {
             throw Problem(text: tr("GitHub's answer could not be read."))
