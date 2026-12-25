@@ -129,6 +129,21 @@ enum SelfTest {
                 }
                 let kept = try await helper.config()
                 check("a refused configuration changes nothing", kept == back)
+
+                // What the core adds to settings with rules for sites must
+                // not keep the app from saving them again.
+                var sites = kept
+                sites.policies[0].mitm = ["example.org"]
+                _ = try await helper.setConfig(sites)
+                for on in [true, false] {
+                    sites = try await helper.config()
+                    sites.intercepts.isOn = on
+                    sites.policies[0].enabled = !on
+                    _ = try await helper.setConfig(sites)
+                }
+                sites = try await helper.config()
+                check("settings with rules for sites are saved again", !sites.intercepts.isOn
+                    && sites.policies[0].enabled && sites.policies[0].mitm == ["example.org"])
             }
         } catch {
             check("the core answers", false, "\(error)")

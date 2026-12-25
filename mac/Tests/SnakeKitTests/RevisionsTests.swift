@@ -26,6 +26,29 @@ struct RevisionsTests {
         }
     }
 
+    /// The helper's answer once a policy has rules for sites, as after moving
+    /// the earlier list there. Its mark for them once made every save fail.
+    @Test func rulesForSitesCanBeSaved() throws {
+        var c = try ClientConfig.answer(Data(#"""
+            {"version":1,"mode":"isolated","tunnels":null,"policies":[
+              {"id":1,"name":"Others","enabled":true,"action":"direct","mitm":["example.com","drop:example.org/ads"]}],
+             "rule_lists":null,"mitm":{"on":true},"quoted_sites":true,"revision":"a-1"}
+            """#.utf8))
+        #expect(!c.newer)
+        // Switched off, the policy goes back with the mark.
+        c.policies[0].enabled = false
+        let sent = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(c)) as? [String: Any])
+        #expect(sent["quoted_sites"] as? Bool == true)
+        // The first rule: the helper adds the mark, and it is the same save.
+        var first = c
+        first.quotedSites = nil
+        #expect(c.holds(first))
+        // The last one gone: it takes the mark away.
+        c.policies[0].mitm = []
+        first.policies[0].mitm = []
+        #expect(first.holds(c))
+    }
+
     @Test func ownSavesAreFollowed() {
         var r = Revisions()
         #expect(r.newest(nil) == nil && r.newest("1") == "1")
