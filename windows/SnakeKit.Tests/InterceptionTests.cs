@@ -317,6 +317,7 @@ public class InterceptionTests
         Assert.Null(f.Take(" 200 ", "get,  post", "X-A: 1\rX-B: 2", "0,25", ""));
         Assert.Equal(["GET", "POST"], f.Methods);
         Assert.True(f.Part is null && f.DelayMs == 250 && f.Body == "a\nb\nc" && f.Headers.Count == 2);
+        Assert.Equal(["id=1", "q=a b"], Interception.Lines("id=1\r \v q=a b "));
         // A body that nobody changed keeps its new lines.
         f.Body = "a\r\nb";
         Assert.Equal("a\rb", f.BodyText);
