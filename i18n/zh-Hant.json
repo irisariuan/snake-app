@@ -285,14 +285,10 @@
   "Apps, ": "App，",
   "Are blocked": "被阻擋",
   "As \"Other routers\" says": "按「其他路由器」的設定",
-  "As above (now: {0})": "與上層相同（當前：{0}）",
   "As at other routers": "與其他路由器相同",
   "As in Go (RE2). (?i) at the start ignores upper and lower case.": "採用 Go（RE2）的寫法。開頭加上 (?i) 可忽略大小寫。",
   "As the Default page": "與「預設」頁面相同",
-  "As the Default page says (now: {0})": "遵循「預設」頁面（當前：{0}）",
   "As the folder": "與資料夾相同",
-  "As the folder or the Default page says (now: {0})": "遵循資料夾或「預設」頁面（當前：{0}）",
-  "As the folders above or the Default page say (now: {0})": "遵循上級資料夾或「預設」頁面（當前：{0}）",
   "As “{0}”": "與「{0}」相同",
   "Ask Again": "重新嘗試",
   "Ask Before Quitting": "結束前詢問",
@@ -856,8 +852,6 @@
   "In the network settings of a TV or a games console, enter these two by hand. Any device on that network may use them. ": "在電視或遊戲機的網路設定中，手動輸入這兩項。那個網路中的任何裝置都可以使用它們。",
   "In the network settings of a TV or a games console, enter these two by hand. Any device on this network may use them. ": "在電視或遊戲機的網路設定中，手動輸入這兩項。此網路中的任何裝置都可以使用它們。",
   "Include Programs These Apps Start": "包含這些 App 啟動的程式",
-  "Inherit ({0})": "繼承（{0}）",
-  "Inherited": "繼承",
   "Inside": "位於",
   "Inside folder": "所在資料夾",
   "Install": "安裝",
@@ -2046,9 +2040,7 @@
   "There is no policy “{0}” any more. If it was renamed, choose it again.": "策略「{0}」已不存在。如果它改了名，請重新選擇。",
   "There is no such name.": "沒有這個網域名稱。",
   "There is no tunnel yet. Add one on the {0}.": "還沒有通道。請在{0}中新增一個。",
-  "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says.": "此策略的流量透過通道時，這些設定會生效，與路由器的防洩漏相同。繼承：遵循資料夾設定，否則遵循「預設」頁面。",
   "These connections go to {0} through the tunnel {1}, and it routes them by its own policies.": "這些連線透過通道{1}到達{0}，由它按自己的策略進行路由。",
-  "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says.": "流量透過通道時，這些設定保護此策略的 App（策略未指定則為所有 App），就像路由器的防洩漏保護策略中的裝置一樣。繼承：遵循資料夾設定，否則遵循「預設」頁面。",
   "They Differ": "不一致",
   "They Match": "一致",
   "They are kept in the helper's settings file, which only the system and administrators can read.": "它們儲存在輔助程式的設定檔中，只有系統和管理員可以讀取。",
@@ -3306,7 +3298,12 @@
   "Discard Changes": "捨棄變更",
   "Keep Editing": "繼續編輯",
   "What you changed here is not saved yet.": "您在此處所做的變更尚未儲存。",
-  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "已開啟 1 個策略。網路介面卡：{0}。輔助程式 {1}。關閉此視窗後仍會繼續路由。"
+  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "已開啟 1 個策略。網路介面卡：{0}。輔助程式 {1}。關閉此視窗後仍會繼續路由。",
+  "{0} ({1})": "{0}（{1}）",
+  "As the Folder": "與資料夾相同",
+  "As the Default Page": "與「預設」頁面相同",
+  "These apply while this policy's traffic goes through a tunnel, like the router's leak protection.": "此策略的流量透過通道時，這些設定會生效，與路由器的防洩漏相同。",
+  "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "流量透過通道時，這些設定保護此策略的 App（策略未指定則為所有 App），就像路由器的防洩漏保護策略中的裝置一樣。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
@@ -4438,6 +4435,10 @@
   "write the text to look for": "請輸入要尋找的文字",
   "write the name of the header": "請輸入標頭名稱",
   "the address of this request cannot be read": "無法讀取此請求的位址",
-  "these are too many rules": "規則太多了"
+  "these are too many rules": "規則太多了",
+  "{0} has no IPv6 address": "{0} 沒有 IPv6 位址",
+  "{0} is not connected": "{0} 未連線",
+  "{0} is still connecting": "{0} 仍在連線",
+  "{0}; {1}": "{0}；{1}"
  }
 }

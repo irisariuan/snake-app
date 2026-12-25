@@ -478,7 +478,7 @@ public actor DemoHelper: HelperAPI {
             {"time":"\(now)","network":"tcp","app":{"pid":1203,"path":"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"},\
             "dst":"[2606:4700::6810:84e5]:443","name":"a-very-long-host-name-for-the-activity-page.example.net","verdict":{"action":"tunnel","policy":1,\
             "policy_name":"Browsers","tunnels":["tokyo","home"],"kill_switch":true,"rule":"app","matched":true},"via":"tokyo",\
-            "error":"no tunnel is usable and the kill switch is on: tokyo has no IPv6 address, home is not connected"}]
+            "error":"no tunnel is usable and the kill switch is on (tokyo has no IPv6 address; home is not connected)"}]
             """
         return try GoTime.decoder().decode([FlowRecord].self, from: Data(json.utf8))
     }

@@ -285,14 +285,10 @@
   "Apps, ": "アプリ、",
   "Are blocked": "ブロックされる",
   "As \"Other routers\" says": "「ほかのルーター」の設定に従う",
-  "As above (now: {0})": "上位と同じ（現在：{0}）",
   "As at other routers": "ほかのルーターと同じ",
   "As in Go (RE2). (?i) at the start ignores upper and lower case.": "Go（RE2）の書き方です。先頭に (?i) を付けると大文字と小文字を区別しません。",
   "As the Default page": "「デフォルト」ページと同じ",
-  "As the Default page says (now: {0})": "「デフォルト」ページに従う（現在：{0}）",
   "As the folder": "フォルダと同じ",
-  "As the folder or the Default page says (now: {0})": "フォルダまたは「デフォルト」ページに従う（現在：{0}）",
-  "As the folders above or the Default page say (now: {0})": "上位のフォルダまたは「デフォルト」ページに従う（現在：{0}）",
   "As “{0}”": "「{0}」と同じ",
   "Ask Again": "もう一度試す",
   "Ask Before Quitting": "終了前に確認",
@@ -856,8 +852,6 @@
   "In the network settings of a TV or a games console, enter these two by hand. Any device on that network may use them. ": "テレビやゲーム機のネットワーク設定で、この 2 つを手動で入力してください。そのネットワークのどのデバイスでも使えます。",
   "In the network settings of a TV or a games console, enter these two by hand. Any device on this network may use them. ": "テレビやゲーム機のネットワーク設定で、この 2 つを手動で入力してください。このネットワークのどのデバイスでも使えます。",
   "Include Programs These Apps Start": "これらのアプリが起動するプログラムを含める",
-  "Inherit ({0})": "継承（{0}）",
-  "Inherited": "継承",
   "Inside": "親フォルダ",
   "Inside folder": "親フォルダ",
   "Install": "インストール",
@@ -2046,9 +2040,7 @@
   "There is no policy “{0}” any more. If it was renamed, choose it again.": "ポリシー「{0}」はもうありません。名前を変更した場合は、選び直してください。",
   "There is no such name.": "そのような名前はありません。",
   "There is no tunnel yet. Add one on the {0}.": "トンネルはまだありません。{0}で追加してください。",
-  "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says.": "このポリシーの通信がトンネルを通っている間に適用されます。ルーターの漏洩防止と同じです。継承：フォルダの設定、なければ「デフォルト」ページに従います。",
   "These connections go to {0} through the tunnel {1}, and it routes them by its own policies.": "これらの接続はトンネル {1} で {0} に届き、ルーター自身のポリシーでルーティングされます。",
-  "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says.": "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。継承：フォルダの設定、なければ「デフォルト」ページに従います。",
   "They Differ": "違う",
   "They Match": "一致する",
   "They are kept in the helper's settings file, which only the system and administrators can read.": "これらはヘルパーの設定ファイルに保管され、システムと管理者だけが読み取れます。",
@@ -3306,7 +3298,12 @@
   "Discard Changes": "変更を破棄",
   "Keep Editing": "編集を続ける",
   "What you changed here is not saved yet.": "ここで変更した内容はまだ保存されていません。",
-  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "1 件のポリシーがオン。ネットワークアダプター：{0}。ヘルパー {1}。このウィンドウを閉じてもルーティングは続きます。"
+  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "1 件のポリシーがオン。ネットワークアダプター：{0}。ヘルパー {1}。このウィンドウを閉じてもルーティングは続きます。",
+  "{0} ({1})": "{0}（{1}）",
+  "As the Folder": "フォルダと同じ",
+  "As the Default Page": "「デフォルト」ページと同じ",
+  "These apply while this policy's traffic goes through a tunnel, like the router's leak protection.": "このポリシーの通信がトンネルを通っている間に適用されます。ルーターの漏洩防止と同じです。",
+  "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices.": "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -4438,6 +4435,10 @@
   "write the text to look for": "探すテキストを入力してください",
   "write the name of the header": "ヘッダの名前を入力してください",
   "the address of this request cannot be read": "このリクエストのアドレスを読み取れません",
-  "these are too many rules": "ルールが多すぎます"
+  "these are too many rules": "ルールが多すぎます",
+  "{0} has no IPv6 address": "{0} に IPv6 アドレスがありません",
+  "{0} is not connected": "{0} は接続されていません",
+  "{0} is still connecting": "{0} はまだ接続中です",
+  "{0}; {1}": "{0}；{1}"
  }
 }

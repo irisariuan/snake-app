@@ -208,7 +208,7 @@ fun TriState(title: String, text: String, value: Boolean?, inherited: Boolean?, 
             Choice(listOf(true to tr("On"), false to tr("Off")), value ?: false, enabled = enabled) { onChange(if (it) true else null) }
         } else {
             Choice(
-                listOf<Pair<Boolean?, String>>(null to "$above (${if (inherited) tr("on") else tr("off")})", true to tr("On"), false to tr("Off")),
+                listOf<Pair<Boolean?, String>>(null to tr("{0} ({1})", above, if (inherited) tr("on") else tr("off")), true to tr("On"), false to tr("Off")),
                 value,
                 enabled = enabled,
                 onChoose = onChange,
@@ -348,7 +348,7 @@ fun LeakFields(model: AppModel, config: Config, leak: Leak, inherited: Leak?, ab
         )
         val options = buildList {
             if (base != null) {
-                add("" to "$above (${DnsChoice.of(base).text})")
+                add("" to tr("{0} ({1})", above, DnsChoice.of(base).text))
                 add(DNS_ANNOUNCED to tr("The tunnel's own"))
             } else {
                 add("" to tr("The tunnel's own"))
@@ -410,7 +410,7 @@ fun LeakFields(model: AppModel, config: Config, leak: Leak, inherited: Leak?, ab
         )
         val options = buildList {
             if (base != null) {
-                add("" to "$above (${if (base.ipv6 == LEAK_IPV6_BLOCK) tr("refuse") else tr("through the tunnel")})")
+                add("" to tr("{0} ({1})", above, if (base.ipv6 == LEAK_IPV6_BLOCK) tr("refuse") else tr("through the tunnel")))
                 add(LEAK_IPV6_TUNNEL to tr("Through the tunnel"))
             } else {
                 add("" to tr("Through the tunnel"))
