@@ -21,6 +21,7 @@ import SwiftUI
 struct RuleEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.closeEditor) private var closeEditor
     @Binding var text: String
     let mode: RuleCheck.Mode
     /// The Apps box's text, for the Sites box: its lines use the tags.
@@ -31,13 +32,16 @@ struct RuleEditor: View {
     /// the wheel and the clicks past the text view, so a long list of
     /// rules could not be scrolled or copied from.
     var locked = false
+    /// The first line the helper would refuse, for the page around it.
+    var wrong: Binding<WrongRule?>?
     @State private var check = RuleCheck()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             RuleTextViewRepresentable(text: $text, check: $check, mode: mode, apps: apps, label: label, placeholder: placeholder, locked: locked,
-                                      helper: model.helper, filesHere: model.computer == nil, leave: { dismiss() })
+                                      helper: model.helper, filesHere: model.computer == nil, leave: { if let closeEditor { closeEditor() } else { dismiss() } })
                 .frame(minHeight: 140)
+                .onChange(of: check) { wrong?.wrappedValue = WrongRule(check, in: text) }
             RuleProblems(check: check)
         }
     }

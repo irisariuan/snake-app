@@ -213,6 +213,8 @@
 "Delete everything in this storage?" = "이 저장 공간의 모든 내용을 삭제하겠습니까?";
 "Delete the extension “%@”?" = "확장 기능 ‘%1$@’을(를) 삭제하겠습니까?";
 "Delete the extension “%lld”?" = "확장 기능 ‘%1$lld’을(를) 삭제하겠습니까?";
+"Delete the policy “%@”?" = "정책 “%1$@”을(를) 삭제하시겠습니까?";
+"Delete the policy “%lld”?" = "정책 “%1$lld”을(를) 삭제하시겠습니까?";
 "Delete the profile “%@”?" = "프로필 “%1$@”을(를) 삭제하시겠습니까?";
 "Delete the profile “%lld”?" = "프로필 “%1$lld”을(를) 삭제하시겠습니까?";
 "Delete the rule list “%@”?" = "규칙 목록 “%1$@”을(를) 삭제하시겠습니까?";
@@ -226,6 +228,8 @@
 "Devices’ Network" = "기기 네트워크";
 "Direct" = "직접";
 "Directly" = "직접";
+"Discard Changes" = "변경 내용 버리기";
+"Discard the changes?" = "변경 내용을 버리시겠습니까?";
 "Do Not Allow Any More" = "더 이상 허용 안 함";
 "Do these match the %@’s icons?" = "이 아이콘이 %1$@의 아이콘과 일치합니까?";
 "Do these match the %lld’s icons?" = "이 아이콘이 %1$lld의 아이콘과 일치합니까?";
@@ -337,12 +341,14 @@
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$lld에 연결할 수 없습니다.";
 "It is no longer in the list." = "더 이상 목록에 없습니다.";
 "Its Policies" = "라우터의 정책";
+"Its connections then follow the next policy that matches, or go out directly." = "그러면 해당 연결은 다음으로 일치하는 정책을 따르거나 직접 나갑니다.";
 "Its policies stay on the Policies page." = "정책은 정책 페이지에 그대로 남습니다.";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "해당 프로필은 영구적으로 작동하지 않게 됩니다. 다시 허용하려면 다시 추가하고 새 프로필을 전달하십시오.";
 "Its rules only block sites or leave them out." = "이 정책의 규칙은 사이트를 차단하거나 제외하는 데만 쓰입니다.";
 "Keep %@ Awake" = "%1$@ 잠자기 방지";
 "Keep %lld Awake" = "%1$lld 잠자기 방지";
 "Keep Both" = "둘 다 유지";
+"Keep Editing" = "계속 편집";
 "Keep Its Policies as My Own" = "정책을 내 것으로 유지";
 "Keep Mine" = "지금 버전 유지";
 "Keep Only on This Device" = "이 기기에만 유지";
@@ -898,6 +904,7 @@
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "도우미가 최근에 한 일이며 최신 항목이 먼저 나옵니다. 로그는 메모리에만 보관됩니다. 공유하기 전에 읽어 보십시오. 터널, 서버, 정책, 기기의 이름과 주소가 들어 있을 수 있습니다.";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "대신 이 기기에 있는 내용이 iCloud에 들어갑니다. 다른 기기는 다음에 동기화할 때 각자의 내용을 추가합니다.";
 "What to Pause" = "일시 정지할 항목";
+"What you changed here is not saved yet." = "여기에서 변경한 내용이 아직 저장되지 않았습니다.";
 "When It Is Found" = "찾았을 때";
 "When No Profile Runs" = "실행 중인 프로필이 없을 때";
 "When That Router Cannot Be Reached" = "해당 라우터에 연결할 수 없을 때";

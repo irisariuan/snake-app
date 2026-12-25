@@ -285,18 +285,27 @@ struct TunnelEditor: View {
     @State private var saving = false
     @State private var complaint: String?
     @State private var showsProfile: Bool
+    @State private var leaving = false
+    /// What the editor opened with.
+    private let first: Tunnel
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
 
     init(tunnel: Tunnel) {
         // SNAKE_TEST_PROFILE=1 starts with the profile open (for pictures).
         _showsProfile = State(initialValue: ProcessInfo.processInfo.environment["SNAKE_TEST_PROFILE"] == "1")
+        first = tunnel
         _tunnel = State(initialValue: tunnel)
         _username = State(initialValue: tunnel.username ?? "")
         _password = State(initialValue: tunnel.password ?? "")
     }
 
     @State private var path: ShownPath?
+
+    /// Something was changed and not saved: closing asks first.
+    private var changed: Bool {
+        tunnel != first || username != (first.username ?? "") || password != (first.password ?? "")
+    }
 
     private var fastHopText: String {
         knowsFastHop ? Tunnel.fastHopNote : tr("Fast Hop: the Snake that runs this tunnel is older and would not keep this. Update it first.")
@@ -435,10 +444,11 @@ struct TunnelEditor: View {
             }
             .formStyle(.grouped)
             .sheet(item: $path) { model.pathSheet($0) }
+            .asksToDiscard(changed, asking: $leaving) { dismiss() }
             .navigationTitle(tunnel.name.isEmpty ? tr("Tunnel") : tunnel.label)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") { if changed { leaving = true } else { dismiss() } }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }

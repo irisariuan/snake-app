@@ -300,16 +300,25 @@ struct TunnelEditor: View {
     @State private var password: String
     @State private var complaint: String?
     @State private var saving = false
+    @State private var leaving = false
+    /// What the editor opened with.
+    private let first: Tunnel
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
 
     init(tunnel: Tunnel) {
+        first = tunnel
         _tunnel = State(initialValue: tunnel)
         _username = State(initialValue: tunnel.username ?? "")
         _password = State(initialValue: tunnel.password ?? "")
     }
 
     @State private var path: ShownPath?
+
+    /// Something was changed and not saved: closing asks first.
+    private var changed: Bool {
+        tunnel != first || username != (first.username ?? "") || password != (first.password ?? "")
+    }
 
     private var fastHopText: String {
         knowsFastHop ? Tunnel.fastHopNote : tr("Fast Hop: the Snake that runs this tunnel is older and would not keep this. Update it first.")
@@ -454,11 +463,12 @@ struct TunnelEditor: View {
                 }
             }
             .sheet(item: $path) { model.pathSheet($0) }
+            .asksToDiscard(changed, asking: $leaving) { dismiss() }
             .navigationTitle("Tunnel")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") { if changed { leaving = true } else { dismiss() } }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }

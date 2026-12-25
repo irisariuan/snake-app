@@ -213,6 +213,8 @@
 "Delete everything in this storage?" = "要删除此存储空间中的所有内容吗？";
 "Delete the extension “%@”?" = "要删除扩展“%1$@”吗？";
 "Delete the extension “%lld”?" = "要删除扩展“%1$lld”吗？";
+"Delete the policy “%@”?" = "要删除策略“%1$@”吗？";
+"Delete the policy “%lld”?" = "要删除策略“%1$lld”吗？";
 "Delete the profile “%@”?" = "要删除方案“%1$@”吗？";
 "Delete the profile “%lld”?" = "要删除方案“%1$lld”吗？";
 "Delete the rule list “%@”?" = "要删除规则列表“%1$@”吗？";
@@ -226,6 +228,8 @@
 "Devices’ Network" = "设备网络";
 "Direct" = "直连";
 "Directly" = "直连";
+"Discard Changes" = "放弃更改";
+"Discard the changes?" = "要放弃更改吗？";
 "Do Not Allow Any More" = "不再允许";
 "Do these match the %@’s icons?" = "这些与%1$@的图标一致吗？";
 "Do these match the %lld’s icons?" = "这些与%1$lld的图标一致吗？";
@@ -337,12 +341,14 @@
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它会断开连接，重新配对之前无法再连接到%1$lld。";
 "It is no longer in the list." = "它已不在列表中。";
 "Its Policies" = "它的策略";
+"Its connections then follow the next policy that matches, or go out directly." = "之后其连接遵循下一个匹配的策略，或直连发出。";
 "Its policies stay on the Policies page." = "其中的策略仍保留在“策略”页面。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "它的配置文件将永久失效。要让它重新接入，请再次添加并给它新的配置文件。";
 "Its rules only block sites or leave them out." = "它的规则只用来拦截网站或将其排除。";
 "Keep %@ Awake" = "保持%1$@唤醒";
 "Keep %lld Awake" = "保持%1$lld唤醒";
 "Keep Both" = "两个都保留";
+"Keep Editing" = "继续编辑";
 "Keep Its Policies as My Own" = "保留其策略作为我自己的";
 "Keep Mine" = "保留我的版本";
 "Keep Only on This Device" = "仅保留在此设备上";
@@ -898,6 +904,7 @@
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "辅助程序最近做了什么，最新的在最前。日志只保存在内存中。分享前请先看一遍：其中可能有你的隧道、服务器、策略和设备的名称以及地址。";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "此设备上的内容会存入 iCloud 来代替它。你的其他设备会在下次同步时加入各自的内容。";
 "What to Pause" = "暂停的内容";
+"What you changed here is not saved yet." = "您在此处所做的更改尚未保存。";
 "When It Is Found" = "找到时";
 "When No Profile Runs" = "没有方案运行时";
 "When That Router Cannot Be Reached" = "无法连接该路由器时";

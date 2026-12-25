@@ -3299,7 +3299,13 @@
   "When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices.": "关闭后，此设备上策略和文件夹的开关状态由它自己决定，在方案中也是如此。来自其他设备的新策略在这里会处于关闭状态，你在这里新建的策略在其他设备上也会处于关闭状态。",
   "“{0}” is a new policy from another device. It is switched off here, because this device does not sync which policies are on.": "“{0}”是来自其他设备的新策略。由于此设备不同步策略的开关状态，它在这里处于关闭状态。",
   "These policies are new from other devices: {0}. They are switched off here, because this device does not sync which policies are on.": "以下是来自其他设备的新策略：{0}。由于此设备不同步策略的开关状态，它们在这里处于关闭状态。",
-  "The switches from iCloud could not all be used. Try again later.": "无法使用 iCloud 中的全部开关状态。请稍后再试。"
+  "The switches from iCloud could not all be used. Try again later.": "无法使用 iCloud 中的全部开关状态。请稍后再试。",
+  "Delete the policy “{0}”?": "要删除策略“{0}”吗？",
+  "Delete {0} policies?": "要删除 {0} 个策略吗？",
+  "Discard the changes?": "要放弃更改吗？",
+  "Discard Changes": "放弃更改",
+  "Keep Editing": "继续编辑",
+  "What you changed here is not saved yet.": "您在此处所做的更改尚未保存。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

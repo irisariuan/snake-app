@@ -34,6 +34,8 @@ struct PolicyOutline: NSViewRepresentable {
     var apply: (ClientConfig) -> Void
     var editPolicy: (Policy) -> Void
     var showPath: (Policy) -> Void
+    /// Asks, then deletes.
+    var deletePolicy: (Policy) -> Void
     /// A folder's settings, or what is followed for a router's.
     var editFolder: (String) -> Void
     /// Makes a router's policy the person's own (nil: the helper cannot).
@@ -427,12 +429,8 @@ struct PolicyOutline: NSViewRepresentable {
                     })
                 }
                 // A followed one would come back.
-                if policy?.from == nil { menu.addItem(ActionItem(tr("Delete")) { [weak self] in
-                    guard let self else { return }
-                    var c = self.config
-                    c.policies.removeAll { $0.id == id }
-                    c.groupFolders()
-                    self.parent.apply(c)
+                if policy?.from == nil { menu.addItem(ActionItem(tr("Delete…")) { [weak self] in
+                    if let p = self?.config.policies.first(where: { $0.id == id }) { self?.parent.deletePolicy(p) }
                 }) }
             case .folder(let name):
                 menu.addItem(moveMenu(allowed: folders.filter { $0 != name && !tree.isInside(.folder($0), folder: name) }))

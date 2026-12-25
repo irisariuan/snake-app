@@ -8,6 +8,8 @@ struct PoliciesView: View {
     /// The router whose policies a folder holds.
     @State private var following: RouterLink?
     @State private var making: Policy?
+    /// Policies to delete, while the question about them shows.
+    @State private var deleting: [Policy] = []
     @State private var testing = false
     @State private var copying = false
     @State private var path: ShownPath?
@@ -108,14 +110,11 @@ struct PoliciesView: View {
                                 .contextMenu { moveMenu(s.row, stays: tree.stays(s.row)) }
                             }
                             .onDelete { offsets in
-                                var c = model.config
                                 let ids = offsets.compactMap { i -> Int? in
                                     if case .policy(let id) = rows[i] { return id }
                                     return nil
                                 }
-                                let names = c.policies.filter { ids.contains($0.id) }.map(\.name)
-                                c.policies.removeAll { ids.contains($0.id) }
-                                model.apply(c, what: names.count == 1 ? tr("Deleting “\(names[0])”") : tr("Deleting \(names.count) policies"))
+                                deleting = model.config.policies.filter { ids.contains($0.id) }
                             }
                             .onMove { from, to in
                                 guard let f = from.first else { return }
@@ -168,6 +167,13 @@ struct PoliciesView: View {
         }
         .sheet(item: $following) { FollowSheet(host: model, router: $0).holdsNotices() }
         .makesOwn($making, host: model)
+        .confirmationDialog(deleting.count == 1 ? tr("Delete the policy “\(deleting[0].name)”?") : tr("Delete \(deleting.count) policies?"),
+                            isPresented: Binding(get: { !deleting.isEmpty }, set: { if !$0 { deleting = [] } }),
+                            titleVisibility: .visible, presenting: deleting) { gone in
+            Button("Delete", role: .destructive) { delete(gone) }
+        } message: { _ in
+            Text("Its connections then follow the next policy that matches, or go out directly.")
+        }
         .sheet(isPresented: $testing) { TestSheet() }
         .sheet(item: $path) { model.pathSheet($0) }
         .sheet(isPresented: $copying) { CopySheet() }
@@ -223,6 +229,12 @@ struct PoliciesView: View {
 
     private func add() {
         editing = Draft(policy: model.config.newPolicy(intercepts: model.computer == nil && model.status?.knows("mitm_auto") == true), isNew: true)
+    }
+
+    private func delete(_ gone: [Policy]) {
+        var c = model.config
+        c.policies.removeAll { p in gone.contains { $0.id == p.id } }
+        model.apply(c, what: gone.count == 1 ? tr("Deleting “\(gone[0].name)”") : tr("Deleting \(gone.count) policies"))
     }
 
     /// "Move To" in a row's menu: to the end of a folder, or of the
