@@ -268,7 +268,8 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
     var refusal by remember { mutableStateOf<String?>(null) }
     var onlyChanges by remember { mutableStateOf(false) }
     // It may run already: there is nothing to ask unless it changes.
-    val allowed = remember { work.list.value.firstOrNull { ExtensionCode.key(it.name) == ExtensionCode.key(name) }?.allowed == true }
+    val before = remember { work.list.value.firstOrNull { ExtensionCode.key(it.name) == ExtensionCode.key(name) } }
+    val allowed = before?.allowed == true
     val asks = !allowed || shown?.changed == true
     var asking by remember { mutableStateOf(false) }
     // The doors that are switched on.
@@ -338,6 +339,7 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
                         if (s.hasSwitches) tr("It has no access to files, nor to anything it does not ask for here.") else tr("It has no access to files or the network."),
                     ).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
                     if (s.hasSwitches) Wishes(s, open, enabled = !asking) { door, on -> open = if (on) open + door else open - door }
+                    if (!asks && before?.closed == true) Text(tr("It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here."), style = MaterialTheme.typography.titleSmall)
                     if (s.odd) WarningLine(tr("The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there."))
                     if (s.changed) {
                         Row(
@@ -387,7 +389,8 @@ private fun Wishes(s: ShownCode, open: Set<String>, enabled: Boolean, onChange: 
 @Composable
 private fun ExtensionStorages(model: AppModel, name: String, onClose: () -> Unit) {
     val work = model.extensions
-    val scope = rememberCoroutineScope()
+    val gone = remember(name) { AtomicBoolean(false) }
+    DisposableEffect(name) { onDispose { gone.set(true) } }
     var all by remember(name) { mutableStateOf<List<ExtensionStorage>?>(null) }
     // As they were before they were emptied, until that is done.
     val before = remember(name) { HashMap<String, ExtensionStorage>() }
@@ -406,12 +409,15 @@ private fun ExtensionStorages(model: AppModel, name: String, onClose: () -> Unit
         problem = null
         before.putIfAbsent(s.area, s)
         put(s.emptied())
-        scope.launch {
-            outcomeOf { work.empty(name, s.area) }.onSuccess {
+        // The model's: it goes on when this is closed.
+        model.scope.launch {
+            outcomeOf { work.empty(name, s.area) }.onSuccess { now ->
                 before.remove(s.area)
-                if (mine == turn) all = it
+                // What is still being emptied may not be in this answer.
+                if (mine == turn) all = now.map { if (it.area in before) it.emptied() else it }
             }.onFailure {
                 before.remove(s.area)?.let(::put)
+                if (gone.get()) model.storageKept(name, it.reason)
                 problem = it.reason
             }
         }

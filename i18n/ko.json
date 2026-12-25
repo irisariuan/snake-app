@@ -3112,7 +3112,9 @@
   "With all of it on, it could know this, and send it to the sites named above:": "모두 켜면 다음을 알 수 있고 위의 사이트로 보낼 수 있습니다.",
   "With all of it on, it could know this, and send it to the sites whose pages it changes:": "모두 켜면 다음을 알 수 있고 이 확장 기능이 바꾸는 페이지의 사이트로 보낼 수 있습니다.",
   "Storage…": "저장 공간…",
-  "Empty…": "비우기…"
+  "Empty…": "비우기…",
+  "It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here.": "안내받은 것보다 더 많이 알 수 있어 지금은 차단되어 있습니다. 저장하면 여기에 표시된 내용으로 허용합니다.",
+  "Could not empty the storage of “{0}”": "‘{0}’의 저장 공간을 비울 수 없습니다"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
@@ -4205,6 +4207,8 @@
   "the extension {0} does not keep up: messages are lost": "확장 기능 ‘{0}’이(가) 따라가지 못해 메시지가 버려집니다",
   "it does not keep up: messages or answers are lost": "따라가지 못해 메시지 또는 응답이 버려집니다",
   "it does not keep up": "따라가지 못합니다",
-  "a message or an answer is lost: {0}": "메시지 또는 응답 하나가 버려졌습니다: {0}"
+  "a message or an answer is lost: {0}": "메시지 또는 응답 하나가 버려졌습니다: {0}",
+  "the notes of an extension have at most 64 KB": "확장 기능의 메모는 최대 64 KB입니다",
+  "write it as in network.send({ url: \"https://example.com/\" })": "network.send({ url: \"https://example.com/\" })와 같이 쓰십시오"
  }
 }

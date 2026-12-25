@@ -283,6 +283,7 @@ struct ExtensionQuestion: View {
                          : tr("Read the code before you allow it. It runs on this device only, and Snake asks again when the code changes."))
                     ForEach(may, id: \.self) { Label($0, systemImage: "eye") }
                     if shown.hasSwitches { switches(shown) }
+                    if !asks, state.info(name)?.closed == true { Text("It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here.").bold() }
                     if shown.odd {
                         Label("The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there.",
                               systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
@@ -419,12 +420,14 @@ struct ExtensionStorages: View {
             }
             .navigationTitle(tr("Storage of “\(name)”"))
             .asSheet()
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            // It stays until it is known whether they were emptied.
+            .interactiveDismissDisabled(!before.isEmpty)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(!before.isEmpty) } }
             .confirmationDialog("Delete everything in this storage?", isPresented: Binding(get: { emptying != nil }, set: { if !$0 { emptying = nil } }),
                                 titleVisibility: .visible, presenting: emptying) { s in
                 Button("Empty", role: .destructive) { empty(s) }
                 Button("Cancel", role: .cancel) {}
-            }
+            } message: { Text(verbatim: $0.title) }
         }
         .task {
             do {
@@ -447,7 +450,8 @@ struct ExtensionStorages: View {
             do {
                 let now = try await helper.emptyExtensionStorage(name, area: s.area)
                 before[s.area] = nil
-                if mine == turn { all = now }
+                // What is still being emptied may not be in this answer.
+                if mine == turn { all = now.map { before[$0.area] == nil ? $0 : $0.emptied } }
             } catch {
                 if let was = before.removeValue(forKey: s.area) { put(was) }
                 problem = words(error.localizedDescription)

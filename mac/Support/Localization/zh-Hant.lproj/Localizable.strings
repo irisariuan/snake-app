@@ -317,6 +317,7 @@
 "It also asks for this. It runs without it too, so switch on only what you want:" = "它還要求以下各項。沒有它們也能執行，因此只開啟你想要的：";
 "It can no longer manage this Mac, until you pair it again." = "重新配對之前，它無法再管理這台 Mac。";
 "It could know more by now than you were told, so it reaches no site and changes no page. Look at its permissions again." = "它現在知道的可能比你被告知的更多，因此它不能存取網站，也不能更改網頁。請重新檢視它的權限。";
+"It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here." = "它目前已被關閉，因為它可能知道的比你被告知的更多。儲存即表示允許它知道此處列出的內容。";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$@。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$lld。";
 "It is no longer in the list." = "它已不在列表中。";

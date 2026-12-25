@@ -1159,3 +1159,5 @@ the extension {0} does not keep up: messages are lost
 it does not keep up: messages or answers are lost
 it does not keep up
 a message or an answer is lost: {0}
+the notes of an extension have at most 64 KB
+write it as in network.send({ url: "https://example.com/" })

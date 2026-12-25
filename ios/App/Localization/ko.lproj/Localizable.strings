@@ -292,6 +292,7 @@
 "Is Tunnel Connected" = "터널이 연결되어 있는지";
 "It also asks for this. It runs without it too, so switch on only what you want:" = "다음도 요청합니다. 없어도 실행되므로 원하는 것만 켜십시오.";
 "It could know more by now than you were told, so it reaches no site and changes no page. Look at its permissions again." = "이제 안내받은 것보다 더 많이 알 수 있으므로 사이트에 접근하거나 페이지를 바꾸지 않습니다. 권한을 다시 확인하십시오.";
+"It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here." = "안내받은 것보다 더 많이 알 수 있어 지금은 차단되어 있습니다. 저장하면 여기에 표시된 내용으로 허용합니다.";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$@에 연결할 수 없습니다.";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$lld에 연결할 수 없습니다.";
 "It is no longer in the list." = "더 이상 목록에 없습니다.";

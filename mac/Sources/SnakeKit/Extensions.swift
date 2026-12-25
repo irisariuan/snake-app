@@ -515,8 +515,8 @@ public final class ExtensionsState {
         waiting += 1
         if let i = list.firstIndex(where: { $0.id == name.extensionKey }) {
             (list[i].allowed, list[i].before) = (code != nil, code == nil ? list[i].before : nil)
+            list[i].closed = nil
             if code != nil {
-                list[i].closed = nil
                 for w in list[i].wishes.indices { list[i].wishes[w].open = grant.open.contains(list[i].wishes[w].door) }
             }
         }

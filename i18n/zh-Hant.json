@@ -3112,7 +3112,9 @@
   "With all of it on, it could know this, and send it to the sites named above:": "如果全部開啟，它可能知道以下內容，並傳送到上述網站：",
   "With all of it on, it could know this, and send it to the sites whose pages it changes:": "如果全部開啟，它可能知道以下內容，並傳送到它所更改網頁的網站：",
   "Storage…": "儲存空間…",
-  "Empty…": "清空…"
+  "Empty…": "清空…",
+  "It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here.": "它目前已被關閉，因為它可能知道的比你被告知的更多。儲存即表示允許它知道此處列出的內容。",
+  "Could not empty the storage of “{0}”": "無法清空「{0}」的儲存空間"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
@@ -4205,6 +4207,8 @@
   "the extension {0} does not keep up: messages are lost": "擴充功能「{0}」處理不過來：有訊息遺失",
   "it does not keep up: messages or answers are lost": "它處理不過來：有訊息或應答遺失",
   "it does not keep up": "它處理不過來",
-  "a message or an answer is lost: {0}": "有一則訊息或應答遺失：{0}"
+  "a message or an answer is lost: {0}": "有一則訊息或應答遺失：{0}",
+  "the notes of an extension have at most 64 KB": "一個擴充功能的筆記最多 64 KB",
+  "write it as in network.send({ url: \"https://example.com/\" })": "請寫成 network.send({ url: \"https://example.com/\" }) 這樣的形式"
  }
 }

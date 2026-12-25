@@ -222,6 +222,8 @@ public sealed class ExtensionsPage : LivePage
                     Ui.Text("• " + Tr.T("It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in.")),
                     Ui.Text("• " + (s.HasSwitches ? Tr.T("It has no access to files, nor to anything it does not ask for here.") : Tr.T("It has no access to files or the network.")))));
                 if (s.HasSwitches) body.Children.Add(Wishes(s, open));
+                if (!asks && infos.FirstOrDefault(i => ExtensionCode.Key(i.Name) == ExtensionCode.Key(name))?.Closed == true)
+                    body.Children.Add(Ui.Heading(Tr.T("It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here.")));
                 if (s.Odd) body.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", Tr.T("The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there.")));
                 if (s.Changed)
                 {
@@ -308,6 +310,7 @@ public sealed class ExtensionsPage : LivePage
         // As they were before they were emptied, until that is done.
         Dictionary<string, ExtensionStorage> before = [];
         var emptied = 0;
+        var closed = false;
 
         void Say(string? why)
         {
@@ -356,12 +359,15 @@ public sealed class ExtensionsPage : LivePage
             {
                 var now = await Model.Helper.EmptyExtensionStorageAsync(name, s.Area);
                 before.Remove(s.Area);
-                if (mine == emptied) Draw(now);
+                // What is still being emptied may not be in this answer.
+                if (mine == emptied) Draw(now.Select(x => before.ContainsKey(x.Area) ? x.Emptied() : x));
             }
             catch (Exception e)
             {
                 if (before.Remove(s.Area, out var was)) Draw(all.Select(x => x.Area == s.Area ? was : x));
-                Say(Format.Sentence(Model.Said(e)));
+                var why = Format.Sentence(Model.Said(e));
+                if (closed) await Ui.Tell(Root, Tr.F($"Could not empty the storage of \u201c{name}\u201d"), why);
+                else Say(why);
             }
         }
 
@@ -376,6 +382,7 @@ public sealed class ExtensionsPage : LivePage
         }
         _ = Read();
         await Ui.InTurn(dialog);
+        closed = true;
     }
 
     /// What a script wrote, and why answers of it are missing.

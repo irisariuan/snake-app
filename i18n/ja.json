@@ -3112,7 +3112,9 @@
   "With all of it on, it could know this, and send it to the sites named above:": "すべてオンにすると、次のことを知り、上記のサイトに送信できます：",
   "With all of it on, it could know this, and send it to the sites whose pages it changes:": "すべてオンにすると、次のことを知り、この拡張機能が書き換えるページのサイトに送信できます：",
   "Storage…": "ストレージ…",
-  "Empty…": "空にする…"
+  "Empty…": "空にする…",
+  "It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here.": "お知らせした以上のことを知る可能性があるため、現在は遮断されています。保存すると、ここに示した内容で許可します。",
+  "Could not empty the storage of “{0}”": "「{0}」のストレージを空にできませんでした"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -4205,6 +4207,8 @@
   "the extension {0} does not keep up: messages are lost": "拡張機能「{0}」の処理が追いつかず、メッセージが失われています",
   "it does not keep up: messages or answers are lost": "処理が追いつかず、メッセージまたは応答が失われています",
   "it does not keep up": "処理が追いついていません",
-  "a message or an answer is lost: {0}": "メッセージまたは応答が 1 件失われました：{0}"
+  "a message or an answer is lost: {0}": "メッセージまたは応答が 1 件失われました：{0}",
+  "the notes of an extension have at most 64 KB": "拡張機能のメモは最大 64 KB です",
+  "write it as in network.send({ url: \"https://example.com/\" })": "network.send({ url: \"https://example.com/\" }) のように書いてください"
  }
 }

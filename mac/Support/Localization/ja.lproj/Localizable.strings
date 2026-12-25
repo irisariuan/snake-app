@@ -317,6 +317,7 @@
 "It also asks for this. It runs without it too, so switch on only what you want:" = "次のことも求めています。なくても動作するので、必要なものだけをオンにしてください：";
 "It can no longer manage this Mac, until you pair it again." = "もう一度ペアリングするまで、そのデバイスはこの Mac を管理できなくなります。";
 "It could know more by now than you were told, so it reaches no site and changes no page. Look at its permissions again." = "以前お知らせした以上のことを今は知っている可能性があるため、サイトへのアクセスもページの変更も行いません。許可をもう一度確認してください。";
+"It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here." = "お知らせした以上のことを知る可能性があるため、現在は遮断されています。保存すると、ここに示した内容で許可します。";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$@に接続できなくなります。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$lldに接続できなくなります。";
 "It is no longer in the list." = "もうリストにありません。";

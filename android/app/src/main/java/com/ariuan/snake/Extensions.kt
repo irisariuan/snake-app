@@ -224,7 +224,7 @@ data class ShownCode(
     val odd: Boolean = lines.any { it.odd }
 
     companion object {
-        fun parse(text: String): ShownCode = JSONObject(text).let { o -> 
+        fun parse(text: String): ShownCode = JSONObject(text).let { o ->
             ShownCode(
                 o.optString("code"), o.objects("lines").map(ShownLine::from), o.objects("wishes").map(ExtensionWish::from),
                 o.objects("knows").map { ExtensionMark(it.optString("what"), it.optString("from")) }, o.strings("say"), o.optBoolean("pages"),
@@ -411,7 +411,7 @@ class ExtensionWork(private val call: suspend (method: String, path: String, bod
         list.value = was.map { x ->
             when {
                 ExtensionCode.key(x.name) != ExtensionCode.key(name) -> x
-                code == null -> x.copy(allowed = false)
+                code == null -> x.copy(allowed = false, closed = false)
                 else -> x.copy(allowed = true, changed = false, closed = false, wishes = x.wishes.map { it.copy(open = it.door in grant.open) })
             }
         }
