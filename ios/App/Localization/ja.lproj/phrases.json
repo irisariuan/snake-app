@@ -162,6 +162,7 @@
 "Continue": "続ける",
 "Copied, but the command does not hold all of the request. It can hold passwords and what keeps you logged in.": "コピーしましたが、コマンドにリクエストのすべては含まれていません。パスワードやログイン情報が含まれることがあります。",
 "Copied. The command can hold passwords and what keeps you logged in.": "コピーしました。コマンドにはパスワードやログイン情報が含まれることがあります。",
+"Copy Rule for {0}": "{0}のルールをコピー",
 "Copying the policies: {0}": "ポリシーのコピー：{0}",
 "Could Not Change What Is Followed": "フォローの変更ができませんでした",
 "Could Not Check the Tunnel": "トンネルを確認できませんでした",

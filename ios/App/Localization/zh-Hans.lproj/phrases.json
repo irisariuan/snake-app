@@ -162,6 +162,7 @@
 "Continue": "继续",
 "Copied, but the command does not hold all of the request. It can hold passwords and what keeps you logged in.": "已拷贝，但命令不包含完整的请求。其中可能含有密码和登录凭据。",
 "Copied. The command can hold passwords and what keeps you logged in.": "已拷贝。命令中可能含有密码和登录凭据。",
+"Copy Rule for {0}": "拷贝{0}的规则",
 "Copying the policies: {0}": "拷贝策略：{0}",
 "Could Not Change What Is Followed": "无法更改跟随设置",
 "Could Not Check the Tunnel": "无法检查隧道",

@@ -163,6 +163,7 @@
 "Continue": "続ける",
 "Copied, but the command does not hold all of the request. It can hold passwords and what keeps you logged in.": "コピーしましたが、コマンドにリクエストのすべては含まれていません。パスワードやログイン情報が含まれることがあります。",
 "Copied. The command can hold passwords and what keeps you logged in.": "コピーしました。コマンドにはパスワードやログイン情報が含まれることがあります。",
+"Copy Rule for {0}": "{0}のルールをコピー",
 "Copying the router's policies": "ルーターのポリシーのコピー",
 "Could Not Delete “{0}”": "「{0}」を削除できませんでした",
 "Could not check {0}. ": "{0} を確認できませんでした。",

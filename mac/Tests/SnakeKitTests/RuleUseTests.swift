@@ -71,7 +71,7 @@ import Testing
 
     @Test func aNewPolicyIsAskedFirst() {
         var c = config((1...2).map { policy($0) })
-        let use = c.newUse(of: app, taker: 2, intercepts: false)
+        let use = c.newUse(of: app, taker: 2, profile: nil, intercepts: false)
         #expect(use.isNew && use.policy.name == "News" && use.policy.apps == ["/Applications/News.app"])
         c.add(use.policy, before: use.before)
         #expect(c.policies.map(\.id) == [1, 3, 2])
@@ -88,5 +88,52 @@ import Testing
         c.add(policy(5) { $0.folder = "Work" }, before: 3)
         c.groupFolders()
         #expect(c.policies.map(\.id) == [1, 4, 2, 5, 3])
+    }
+
+    /// A rule added a moment ago decides, not the policy in the record.
+    @Test func aPolicyThatHasItEndsTheList() {
+        var c = config((1...3).map { policy($0) { $0.domains = ["example.org"] } })
+        c.policies[1].domains.append("github.com")
+        c.policies[1].cidrs = ["203.0.113.0/24"]
+        #expect(c.uses(of: site, taker: 3, profile: nil).map(\.policy.id) == [1])
+        let api = RecordRule(subject: "api.github.com", text: "api.github.com")
+        #expect(c.uses(of: api, taker: 3, profile: nil).map(\.policy.id) == [1])
+        #expect(c.uses(of: address, taker: 3, profile: nil).map(\.policy.id) == [1])
+        #expect(c.newUse(of: site, taker: 3, profile: nil, intercepts: false).before == 2)
+        c.policies[1].enabled = false
+        #expect(c.uses(of: site, taker: 3, profile: nil).map(\.policy.id) == [1])
+        #expect(c.newUse(of: site, taker: 3, profile: nil, intercepts: false).before == 3)
+    }
+
+    @Test func notWhereAnExceptionWins() {
+        let api = RecordRule(subject: "api.github.com", text: "api.github.com")
+        func offered(_ rule: RecordRule, _ exception: String) -> Bool {
+            !config([policy(1) { $0.domains = ["example.org", exception] }]).uses(of: rule, taker: nil, profile: nil).isEmpty
+        }
+        #expect(!offered(api, "!github.com"))
+        #expect(!offered(api, "!*.com"))
+        #expect(offered(api, "!hub.com"))
+        #expect(offered(api, "!203.0.113.9"))
+        for e in ["!203.0.113.9", "!cidr:203.0.113.9/32", "!203.0.113.0/24", "!ip:203.0.113.9"] { #expect(!offered(address, e)) }
+        #expect(offered(address, "!198.51.100.0/24"))
+        #expect(offered(address, "!github.com"))
+    }
+
+    @Test func ranges() {
+        #expect(PolicyRules.range("203.0.112.0/23", contains: "203.0.113.9/32"))
+        #expect(!PolicyRules.range("203.0.112.0/24", contains: "203.0.113.9/32"))
+        #expect(!PolicyRules.range("203.0.113.9/32", contains: "203.0.113.0/24"))
+        #expect(PolicyRules.range("2001:db8::/33", contains: "2001:db8::1"))
+        #expect(!PolicyRules.range("::/0", contains: "203.0.113.9"))
+        #expect(PolicyRules.range("0.0.0.0/0", contains: "203.0.113.9"))
+    }
+
+    @Test func aNewPolicyInAFolderAround() {
+        var c = config([policy(1) { $0.folder = "Work" }, policy(2) { $0.folder = "Inner" }, policy(3) { $0.folder = "Inner" }])
+        c.folders = [Folder(name: "Work"), Folder(name: "Inner")]
+        c.folders[1].parent = "Work"
+        c.add(policy(4) { $0.folder = "Work" }, before: 3)
+        c.groupFolders()
+        #expect(c.policies.map(\.id) == [1, 4, 2, 3])
     }
 }

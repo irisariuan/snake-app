@@ -3306,6 +3306,7 @@
   "As the folder or the Default page": "遵循資料夾或「預設」頁面",
   "Add {0} to…": "將{0}加入到…",
   "Copy Rule": "拷貝規則",
+  "Copy Rule for {0}": "拷貝{0}的規則",
   "New Policy…": "新建策略…",
   "The policy opens with the rule added. Nothing changes until you save it.": "策略會打開，其中已加入規則。儲存前不會有任何改變。"
  },

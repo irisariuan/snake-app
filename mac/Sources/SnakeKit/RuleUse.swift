@@ -12,57 +12,84 @@ public struct RuleUse: Identifiable, Equatable, Sendable {
     public var id: String { "\(policy.id) \(rule.text)" }
 }
 
+extension FlowRecord {
+    /// A policy's rule can change where such a connection goes. Not for what
+    /// is refused for all apps. Of a lookup the record can name a later
+    /// policy than the one that decides about the connection.
+    public var canChangePolicies: Bool {
+        !isLookup && !(verdict.matched && verdict.policy == nil)
+    }
+}
+
 extension ClientConfig {
     /// The policies that a connection's rule can be added to, so that they
     /// take connections like it, and only those more. Left out are policies
     /// - that come after the one that takes it now: they are not asked;
     /// - that are off;
+    /// - that leave it out: an exception wins over a rule;
     /// - where one more rule would narrow what they take: sites in a policy
     ///   for whole apps, or the other way round;
     /// - that take all traffic, or belong to a router.
     public func uses(of rule: RecordRule, taker: Int?, profile: Int?) -> [RuleUse] {
         guard let line = PolicyRules.parse(rule.text).first, line.problem == nil else { return [] }
-        let end = policies.firstIndex { $0.id == taker } ?? policies.count
-        return policies[..<end].compactMap { p in
-            guard p.from == nil, p.allTraffic != true, folderOn(p), isOn(p.id, in: profile) else { return nil }
-            switch line.kind {
-            case .app: guard p.takesApps, !p.narrowsApps else { return nil }
-            case .site, .address: guard p.apps.isEmpty, p.excludeApps.isEmpty, p.takesSites else { return nil }
-            default: return nil
-            }
+        return policies[..<firstTaker(of: line, taker: taker, profile: profile)].compactMap { p in
+            guard p.from == nil, p.allTraffic != true, runs(p, in: profile), !p.leavesOut(line) else { return nil }
             var changed = p
-            let lines = PolicyRules.parse(PolicyRules.text(of: p)).filter { $0.kind != .blank }
-            guard !lines.contains(where: { $0.kind == line.kind && $0.value == line.value }),
-                  !p.excludeApps.contains(line.value), !p.domains.contains("!" + line.value), !p.cidrs.contains("!" + line.value) else { return nil }
             switch line.kind {
-            case .app: changed.apps.append(line.value)
-            case .address: changed.cidrs.append(line.value)
-            default: changed.domains.append(line.value)
+            case .app:
+                guard p.takesApps, !p.narrowsApps else { return nil }
+                changed.apps.append(line.value)
+            case .site, .address:
+                guard p.apps.isEmpty, p.excludeApps.isEmpty, p.takesSites else { return nil }
+                if line.kind == .site { changed.domains.append(line.value) } else { changed.cidrs.append(line.value) }
+            default: return nil
             }
             return RuleUse(rule: rule, policy: changed, isNew: false, before: nil)
         }
     }
 
     /// A new policy with only this rule.
-    public func newUse(of rule: RecordRule, taker: Int?, intercepts: Bool) -> RuleUse {
+    public func newUse(of rule: RecordRule, taker: Int?, profile: Int?, intercepts: Bool) -> RuleUse {
         var p = newPolicy(intercepts: intercepts)
         p.name = rule.subject
-        _ = PolicyRules.apply(PolicyRules.parse(rule.text), to: &p)
-        return RuleUse(rule: rule, policy: p, isNew: true, before: taker)
+        let lines = PolicyRules.parse(rule.text)
+        _ = PolicyRules.apply(lines, to: &p)
+        let at = lines.first.map { firstTaker(of: $0, taker: taker, profile: profile) } ?? policies.count
+        return RuleUse(rule: rule, policy: p, isNew: true, before: at < policies.count ? policies[at].id : nil)
     }
 
-    /// Adds a new policy before another one, so that it is asked first. In
-    /// another folder it goes to the end of that folder.
+    /// The place of the policy that takes such a connection now: the one that
+    /// took it (taker), or one before it that has got a rule for it since.
+    private func firstTaker(of line: PolicyRules.Line, taker: Int?, profile: Int?) -> Int {
+        policies.firstIndex { p in
+            p.id == taker || runs(p, in: profile) && p.takes(line) && !p.leavesOut(line)
+        } ?? policies.count
+    }
+
+    private func runs(_ p: Policy, in profile: Int?) -> Bool { folderOn(p) && isOn(p.id, in: profile) }
+
+    /// Adds a new policy before another one, so that it is asked first. In a
+    /// folder that the other one is not in, it goes to that folder's end.
     public mutating func add(_ p: Policy, before other: Int?) {
-        guard let other, var at = policies.firstIndex(where: { $0.id == other }),
-              p.folder == nil || p.folder == policies[at].folder
-        else {
+        guard let other, var at = policies.firstIndex(where: { $0.id == other }) else {
             policies.append(p)
             return
         }
-        // Not into the middle of a folder it is not in.
-        if p.folder == nil, let root = folderChain(policies[at].folder).last?.name {
-            while at > 0, folder(policies[at - 1].folder, isIn: root) { at -= 1 }
+        let chain = folderChain(policies[at].folder).map(\.name)  // innermost first
+        // Before the whole folder that holds the other one, where this one
+        // is not in it.
+        let around: String?
+        if let own = p.folder {
+            guard let i = chain.firstIndex(of: own) else {
+                policies.append(p)
+                return
+            }
+            around = i > 0 ? chain[i - 1] : nil
+        } else {
+            around = chain.last
+        }
+        if let around {
+            while at > 0, folder(policies[at - 1].folder, isIn: around) { at -= 1 }
         }
         policies.insert(p, at: at)
     }
@@ -81,7 +108,44 @@ extension Policy {
     /// It has a rule that takes a site or address: with only exceptions and
     /// commands (drop:, redirect:), one site would change what it is for.
     fileprivate var takesSites: Bool {
-        !asns.isEmpty || !lists.isEmpty || cidrs.contains { !$0.hasPrefix("!") }
-            || domains.contains { d in d.contains(".") && d.allSatisfy { $0.isLetter || $0.isNumber || "-.*_".contains($0) } }
+        !asns.isEmpty || !lists.isEmpty || !cidrs.isEmpty || domains.contains { SitePattern.isPlain($0) }
+    }
+
+    /// One of its rules says that it takes this. Only plain rules are read:
+    /// not lists, network numbers and patterns.
+    fileprivate func takes(_ line: PolicyRules.Line) -> Bool {
+        switch line.kind {
+        case .app: !narrowsApps && apps.contains(line.value)
+        case .site: apps.isEmpty && domains.contains { SitePattern.isPlain($0) && SitePattern.covers($0, line.value) }
+        case .address: apps.isEmpty && cidrs.contains { PolicyRules.range($0, contains: line.value) }
+        default: false
+        }
+    }
+
+    /// It leaves this out, or may: an exception that is no plain name or
+    /// address is not read, and counts too.
+    fileprivate func leavesOut(_ line: PolicyRules.Line) -> Bool {
+        if line.kind == .app { return !excludeApps.isEmpty }
+        return domains.contains { rule in
+            guard rule.hasPrefix("!") else { return false }
+            var out = rule.dropFirst().trimmingCharacters(in: .whitespaces)
+            for word in ["cidr:", "ip:"] where out.hasPrefix(word) { out.removeFirst(word.count) }
+            if PolicyRules.isAddress(out) { return line.kind == .address && PolicyRules.range(out, contains: line.value) }
+            guard SitePattern.isPlain(out) else { return true }
+            return line.kind == .site && SitePattern.covers(out, line.value)
+        }
+    }
+}
+
+private enum SitePattern {
+    /// "example.com": a name and nothing else.
+    static func isPlain(_ rule: String) -> Bool {
+        rule.contains(".") && rule.allSatisfy { $0.isLetter || $0.isNumber || "-._".contains($0) }
+    }
+
+    /// A name stands for the names under it too.
+    static func covers(_ rule: String, _ site: String) -> Bool {
+        let rule = rule.lowercased(), site = site.lowercased()
+        return site == rule || site.hasSuffix("." + rule)
     }
 }

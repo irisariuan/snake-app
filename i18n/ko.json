@@ -3304,8 +3304,9 @@
   "How to write commands": "명령 작성 방법",
   "How to Write Commands": "명령 작성 방법",
   "As the folder or the Default page": "폴더 또는 “기본값” 페이지를 따름",
-  "Add {0} to…": "{0} 추가할 정책…",
+  "Add {0} to…": "{0}을(를) 추가할 정책…",
   "Copy Rule": "규칙 복사",
+  "Copy Rule for {0}": "{0}의 규칙 복사",
   "New Policy…": "새로운 정책…",
   "The policy opens with the rule added. Nothing changes until you save it.": "규칙이 추가된 상태로 정책이 열립니다. 저장하기 전에는 아무것도 바뀌지 않습니다."
  },

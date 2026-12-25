@@ -389,7 +389,8 @@ private struct RuleButtons: View {
 
     var body: some View {
         UseInPolicy(record: record, config: model.config, profile: model.shownProfile,
-                    intercepts: model.computer == nil && model.status?.knows("mitm_auto") == true) { text in
+                    intercepts: model.computer == nil && model.status?.knows("mitm_auto") == true,
+                    ready: model.status != nil) { text in
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
         } open: { using = $0 }
@@ -464,7 +465,7 @@ private struct ActivityDetail: View {
                 } header: {
                     Text("Use in a Policy")
                 } footer: {
-                    Text("The policy opens with the rule added. Nothing changes until you save it.")
+                    UseInPolicyNote(record: record)
                 }
             }
         }

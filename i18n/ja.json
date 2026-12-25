@@ -3306,6 +3306,7 @@
   "As the folder or the Default page": "フォルダまたは「デフォルト」ページに従う",
   "Add {0} to…": "{0}を追加…",
   "Copy Rule": "ルールをコピー",
+  "Copy Rule for {0}": "{0}のルールをコピー",
   "New Policy…": "新規ポリシー…",
   "The policy opens with the rule added. Nothing changes until you save it.": "ルールを追加した状態でポリシーが開きます。保存するまで何も変わりません。"
  },
