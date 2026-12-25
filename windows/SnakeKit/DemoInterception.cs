@@ -10,15 +10,13 @@ public sealed partial class DemoHelper
     private bool sentAgain;
     private int changes;
 
-    private static Interception SampleInterception() => new()
-    {
-        On = true,
-        Rules =
-        [
-            new ContentRule { Name = "No ads", Sites = ["news.example/api"], Pattern = "\"ads\":true", Action = ContentRule.Replace, Replacement = "\"ads\":false" },
-            new ContentRule { Name = "No tracking", Direction = ContentRule.Upload, Where = ContentRule.Url, Pattern = "/track?", Action = ContentRule.Block },
-        ],
-    };
+    private static Interception SampleInterception() => new() { On = true };
+
+    private static List<ContentRule> SampleContent() =>
+    [
+        new ContentRule { Name = "No ads", Sites = ["news.example/api"], Pattern = "\"ads\":true", Action = ContentRule.Replace, Replacement = "\"ads\":false" },
+        new ContentRule { Name = "No tracking", Direction = ContentRule.Upload, Where = ContentRule.Url, Pattern = "/track?", Action = ContentRule.Block },
+    ];
 
     private InterceptionStatus.Info SampleInfo() => new()
     {
@@ -38,10 +36,11 @@ public sealed partial class DemoHelper
     public Task<MovedSites> MoveSitesAsync(string name, CancellationToken ct = default)
     {
         var list = cfg.Mitm?.Entries.ToList() ?? [];
-        foreach (var p in cfg.Policies) p.Mitm = [.. list.Except(p.Mitm), .. p.Mitm];
+        var rules = cfg.Mitm?.Rules ?? [];
+        foreach (var p in cfg.Policies) (p.Mitm, p.Content) = ([.. list.Except(p.Mitm), .. p.Mitm], [.. rules, .. p.Content]);
         var moved = new MovedSites { Policies = [.. cfg.Policies.Select(p => p.Name)], Added = name };
-        cfg.Policies.Add(new Policy { Id = cfg.NextPolicyId(), Name = name, Kind = PolicyKind.Direct, Mitm = list });
-        cfg.Intercept(m => (m.Domains, m.SiteRules) = ([], []));
+        cfg.Policies.Add(new Policy { Id = cfg.NextPolicyId(), Name = name, Kind = PolicyKind.Direct, Mitm = list, Content = [.. rules] });
+        cfg.Intercept(m => m.Moved());
         return Task.FromResult(moved);
     }
 

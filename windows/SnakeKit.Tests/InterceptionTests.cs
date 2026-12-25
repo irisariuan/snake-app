@@ -90,11 +90,13 @@ public class InterceptionTests
         Assert.Equal("2 rules", new Interception { SiteRules = ["a.example", "# why", "drop:b.example/ads"] }.SitesText);
         var demo = new DemoHelper();
         var c = await demo.ConfigAsync();
-        c.Intercept(m => m.Domains = ["a.example"]);
+        c.Intercept(m => (m.Domains, m.Rules) = (["a.example"], [new ContentRule { Pattern = "p" }]));
+        Assert.Equal(["1 site: a.example", "Content rules: p"], c.Mitm!.Earlier);
         await demo.SetConfigAsync(c);
         var moved = await demo.MoveSitesAsync("New");
         var now = await demo.ConfigAsync();
-        Assert.Empty(now.Mitm!.Entries);
+        Assert.Empty(now.Mitm!.Earlier);
+        Assert.Equal("p", now.Policies[^1].Content[0].Pattern);
         Assert.Equal(["a.example"], now.Policies[^1].Mitm);
         Assert.Contains("New", moved.Text);
         Assert.Equal("There was nothing to move.", new MovedSites().Text);
@@ -111,18 +113,25 @@ public class InterceptionTests
     }
 
     [Fact]
-    public void RuleTakesItsPlace()
+    public void ContentRulesOfAPolicy()
     {
         ContentRule R(string pattern, bool? off = null) => new() { Pattern = pattern, Disabled = off };
-        var m = new Interception { Rules = [R("a"), R("b")] };
-        m.Save(R("a", true), R("a"));
-        Assert.Equal([true, null], m.Rules.Select(r => r.Disabled));
-        // Deleted meanwhile: it is added again.
-        m.Save(R("c"), R("gone"));
-        Assert.Equal("a b c", string.Join(" ", m.Rules.Select(r => r.Pattern)));
-        m.Remove(R("b"));
-        m.Remove(R("b"));
-        Assert.Equal(2, m.Rules.Count);
+        var p = new Policy { Id = 1, Name = "P", Content = [R("a"), R("b")], MitmHeld = true };
+        // Sent also when there are none: without the field the helper keeps them.
+        Assert.Contains("\"content\":[]", Json.Write(new Policy()));
+        // They wait together with the lines.
+        p.SetSites("");
+        Assert.True(p.HasMitm() && p.MitmHeld == true && !p.HasSites());
+        // They are this computer's, also of a router's policy.
+        var was = p.Copy();
+        Assert.True(was.SameSites(p));
+        p.Content[0] = R("a", true);
+        Assert.True(!was.SameSites(p) && p.SameOnRouter(was));
+        var c = new ClientConfig { Policies = [was] };
+        c.SaveOwn(p, was, [], []);
+        Assert.Equal([true, null], c.Policies[0].Content.Select(r => r.Disabled));
+        c.PutFollowed(new Policy { Id = 1, Name = "Q" });
+        Assert.Equal(2, c.Policies[0].Content.Count);
     }
 
     [Fact]

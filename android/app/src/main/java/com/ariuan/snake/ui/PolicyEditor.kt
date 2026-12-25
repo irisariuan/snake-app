@@ -102,6 +102,7 @@ import com.ariuan.snake.RuleText
 import com.ariuan.snake.intercepts
 import com.ariuan.snake.takesNothing
 import com.ariuan.snake.typedRule
+import com.ariuan.snake.withContent
 import com.ariuan.snake.withSites
 import com.ariuan.snake.with
 import com.ariuan.snake.tr
@@ -164,6 +165,9 @@ fun PolicyEditor(
     // The same, and base moves on with a warning.
     val opened = rememberDraft(drafts, "policy.opened") { original?.let { it to config.profilesUsing(it.id) } }
     val names = rememberDraft(drafts, "policy.names") { config.policies.map { it.name }.toSet() }
+    // The content rule that is edited: its place, -1 a new one.
+    var editingRule by rememberDraft(drafts, "policy.content") { if (sampleRules && startTab == MITM_TAB && p.content.isNotEmpty()) 0 else null }
+    val mitmScroll = rememberScrollState()
     val rules = RuleBoxes(
         apps = appsText,
         sites = sitesText,
@@ -234,6 +238,17 @@ fun PolicyEditor(
         onDone()
     }
 
+    val at = editingRule
+    if (at != null) {
+        ContentRuleEditor(
+            model, p.content.getOrNull(at), snackbar,
+            save = { p = p.withContent(it, at.takeIf { i -> i >= 0 }) },
+            delete = { p = p.copy(content = p.content.filterIndexed { i, _ -> i != at }) },
+            onDone = { editingRule = null },
+        )
+        return
+    }
+
     Scaffold(
         topBar = {
             Column {
@@ -261,7 +276,7 @@ fun PolicyEditor(
                 modifier = Modifier
                     .padding(padding)
                     .imePadding()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(if (tab == MITM_TAB) mitmScroll else rememberScrollState())
                     .padding(horizontal = 16.dp)
                     .padding(top = 12.dp, bottom = 32.dp),
             ) {
@@ -276,7 +291,7 @@ fun PolicyEditor(
                         1 -> AwayTab(model, config, p) { p = it }
                         2 -> RoutersTab(model, config, status, p, startRouter) { p = it }
                         MITM_TAB -> CompositionLocalProvider(LocalLocked provides (model.there != null)) {
-                            SitesTab(model, config, p, opens, { opens = it; p = p.withSites(it) }, { opensCheck = it }) { p = it }
+                            SitesTab(model, config, p, opens, { opens = it; p = p.withSites(it) }, { opensCheck = it }, { editingRule = it ?: -1 }) { p = it }
                         }
                         else -> {
                             if (from != null) FollowedOptions(model, p, asFollowed?.killForced != false) { p = it }
@@ -313,7 +328,7 @@ private fun Leads(led: List<String>) {
 
 /** What Snake opens of the connections the policy takes. Another computer takes this only from itself. */
 @Composable
-private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, onChange: (String) -> Unit, onCheck: (RuleCheck?) -> Unit, set: (Policy) -> Unit) {
+private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, onChange: (String) -> Unit, onCheck: (RuleCheck?) -> Unit, openRule: (Int?) -> Unit, set: (Policy) -> Unit) {
     val known = knows(model, "policy_mitm")
     val locked = LocalLocked.current
     // Rule lists can be long.
@@ -334,6 +349,7 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     }
     RuleEditor(model = model, text = text, onChange = onChange, mode = RULES_INTERCEPT, label = tr("Sites to intercept"), placeholder = "example.com", onCheck = onCheck, readOnly = !known || locked)
     FakeResponses(model, text, locked = !known || locked, onChange = onChange)
+    ContentRules(model, p, locked, openRule, set)
     Note(
         if (p.takesNothing) tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
         else tr("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself."),

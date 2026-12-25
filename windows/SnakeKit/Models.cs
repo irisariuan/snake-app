@@ -250,7 +250,10 @@ public sealed class Policy
     /// takes while HTTPS interception is on. Sent also when it is empty:
     /// without the field the helper keeps the rules.
     [JsonPropertyName("mitm")] public List<string> Mitm { get; set => field = value ?? []; } = [];
-    /// Those came from elsewhere: not used until the person says so.
+    /// Its content rules, which that tab has too. Sent also when there are
+    /// none, for the same reason.
+    [JsonPropertyName("content")] public List<ContentRule> Content { get; set => field = value ?? []; } = [];
+    /// Both came from elsewhere: not used until the person says so.
     [JsonPropertyName("mitm_held")] public bool? MitmHeld { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 

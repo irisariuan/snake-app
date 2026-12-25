@@ -309,7 +309,7 @@ extension ClientConfig {
         var part = ClientConfig()
         part.policies = policies.filter { $0.id == id }.map {
             var p = $0
-            (p.enabled, p.folder, p.mitm, p.mitmHeld) = (true, nil, [], nil)
+            (p.enabled, p.folder, p.mitm, p.content, p.mitmHeld) = (true, nil, [], [], nil)
             return p
         }
         return part
@@ -321,7 +321,7 @@ extension ClientConfig {
     public func withOwn(of id: Int, from now: ClientConfig) -> ClientConfig {
         guard var was = policies.first(where: { $0.id == id }), let p = now.policies.first(where: { $0.id == id }) else { return self }
         var c = self
-        (was.enabled, was.folder, was.mitm, was.mitmHeld) = (p.enabled, p.folder, p.mitm, p.mitmHeld)
+        (was.enabled, was.folder, was.mitm, was.content, was.mitmHeld) = (p.enabled, p.folder, p.mitm, p.content, p.mitmHeld)
         c.replace(was)
         c.profiles = now.profiles
         return c
@@ -332,7 +332,7 @@ extension ClientConfig {
     public mutating func putFollowed(_ changed: Policy) {
         guard let now = policies.first(where: { $0.id == changed.id }) else { return }
         var p = changed
-        (p.enabled, p.folder, p.mitm, p.mitmHeld) = (now.enabled, now.folder, now.mitm, now.mitmHeld)
+        (p.enabled, p.folder, p.mitm, p.content, p.mitmHeld) = (now.enabled, now.folder, now.mitm, now.content, now.mitmHeld)
         replace(p)
     }
 
@@ -382,7 +382,7 @@ extension Policy {
     /// (the switches, the folder and what is intercepted here).
     public func sameOnRouter(as other: Policy) -> Bool {
         var a = self
-        (a.enabled, a.folder, a.mitm, a.mitmHeld) = (other.enabled, other.folder, other.mitm, other.mitmHeld)
+        (a.enabled, a.folder, a.mitm, a.content, a.mitmHeld) = (other.enabled, other.folder, other.mitm, other.content, other.mitmHeld)
         return a == other
     }
 }
@@ -395,7 +395,7 @@ extension ClientConfig {
         guard var own = policies.first(where: { $0.id == p.id }) else { return }
         if p.enabled != opened.enabled { own.enabled = p.enabled }
         if p.folder != opened.folder { own.folder = p.folder }
-        if (p.mitm, p.mitmHeld) != (opened.mitm, opened.mitmHeld) { (own.mitm, own.mitmHeld) = (p.mitm, p.mitmHeld) }
+        if (p.mitm, p.content, p.mitmHeld) != (opened.mitm, opened.content, opened.mitmHeld) { (own.mitm, own.content, own.mitmHeld) = (p.mitm, p.content, p.mitmHeld) }
         replace(own)
         setProfiles(profiles(using: p.id).union(new.subtracting(were)).subtracting(were.subtracting(new)), for: p.id)
         groupFolders()

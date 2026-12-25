@@ -68,6 +68,7 @@ read that computer's tunnel keys and activity.
 
 Snake can open the HTTPS connections to sites you list, show them live, and
 record, block or change what is in them with content rules, in all four apps.
+Each policy has its own sites and content rules, in its MITM tab.
 It is off by default. The device answers for those sites with a
 certificate authority of its own, which you have to trust first (the page says
 how); its key never leaves the device. It is set on the device itself only,

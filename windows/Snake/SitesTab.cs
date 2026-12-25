@@ -10,6 +10,7 @@ internal sealed class SitesTab
     private readonly Policy opened;
     private readonly RuleEditor? sites;
     private readonly FakeForm? fakes;
+    private readonly ContentForm content;
     private readonly TextBlock about = Ui.Note("");
     private readonly Func<bool> takesNothing;
     /// The text of a box that was never on the screen is not read back.
@@ -54,12 +55,17 @@ internal sealed class SitesTab
         View.Children.Add(Ui.Heading(Tr.T("Sites to intercept")));
         View.Children.Add(sites?.View ?? Editors.RulesToRead(string.Join("\n", p.Mitm)));
         if (sites is not null) View.Children.Add((fakes = new FakeForm(model, sites)).View);
+        content = new ContentForm(model, p, here);
+        View.Children.Add(content.View);
         View.Children.Add(about);
         View.Children.Add(Ui.Note(Tr.T("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.")));
         View.Children.Add(Ui.Note(Tr.T("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open.")));
         if (known && (model.Status?.Knows("mitm_edit") ?? true)) View.Children.Add(Ui.Note(Tr.T("Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers.")));
         View.Children.Add(Ui.Note(Tr.T("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash.")));
     }
+
+    /// For screenshots: the form of the first content rule.
+    public void OpenRule() => content.OpenFirst();
 
     /// The tab is on the screen now.
     public void Shown()
@@ -73,13 +79,15 @@ internal sealed class SitesTab
 
     public async Task<string?> Problem() =>
         fakes?.Open == true ? Tr.T("Finish or cancel the fake response first (MITM).")
+        : content.Open ? Tr.T("Finish or cancel the content rule first (MITM).")
         : sites is not null && seen ? await sites.Problem() : null;
 
     /// Puts what the tab says into the policy.
     public void Apply(Policy p)
     {
-        (p.Mitm, p.MitmHeld) = ([.. opened.Mitm], held ? true : null);
+        (p.Mitm, p.Content, p.MitmHeld) = ([.. opened.Mitm], Json.Read<List<ContentRule>>(Json.Write(content.Rules)), held ? true : null);
         if (sites is not null && seen) p.SetSites(sites.Text());
+        if (!p.HasMitm()) p.MitmHeld = null;
     }
 
     public bool Edited

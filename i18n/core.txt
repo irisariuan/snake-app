@@ -709,6 +709,7 @@ this is no longer kept
 HTTPS interception can only be changed on the computer itself
 HTTPS interception: more than {0} sites
 HTTPS interception: more than {0} content rules
+the policy "{0}" would have more than {1} content rules: delete some first
 HTTPS interception: "{0}" is not the name of a site
 "{0}" is not the name of a site
 "{0}": the path is too long or has spaces in it

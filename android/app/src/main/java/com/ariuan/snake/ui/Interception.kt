@@ -42,12 +42,13 @@ import com.ariuan.snake.CONTENT_BLOCK
 import com.ariuan.snake.CONTENT_REPLACE
 import com.ariuan.snake.Config
 import com.ariuan.snake.ContentRule
-import com.ariuan.snake.Editing
 import com.ariuan.snake.Interception
 import com.ariuan.snake.InterceptionStatus
 import com.ariuan.snake.MovedSites
+import com.ariuan.snake.Policy
 import com.ariuan.snake.RULES_APPS
 import com.ariuan.snake.RuleCheck
+import com.ariuan.snake.controlsShown
 import com.ariuan.snake.hasSites
 import com.ariuan.snake.intercepting
 import com.ariuan.snake.intercepts
@@ -55,6 +56,7 @@ import com.ariuan.snake.outcomeOf
 import com.ariuan.snake.reason
 import com.ariuan.snake.sentence
 import com.ariuan.snake.tr
+import com.ariuan.snake.withContent
 import java.security.KeyStore
 import java.security.cert.CertificateFactory
 import java.time.Instant
@@ -160,9 +162,9 @@ private class InterceptionState(private val model: AppModel) {
     }
 }
 
-/** HTTPS interception on this phone: the certificate and the content rules. Which sites are opened is in the policies. */
+/** HTTPS interception on this phone: the switches and the certificate. Which sites are opened and the content rules are in the policies. */
 @Composable
-internal fun InterceptionPage(model: AppModel, config: Config, snackbar: SnackbarHostState, open: (Editing) -> Unit, onDone: () -> Unit) {
+internal fun InterceptionPage(model: AppModel, config: Config, snackbar: SnackbarHostState, onDone: () -> Unit) {
     val state = remember { InterceptionState(model) }
     val scope = rememberCoroutineScope()
     val m = config.intercepts
@@ -188,13 +190,15 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
         SectionTitle(tr("What is opened"))
         val names = config.policies.filter { it.hasSites }.map { it.name }
         Group { GroupItem(index = 0, count = 1, title = tr("Policies with rules"), supporting = names.joinToString().ifEmpty { tr("None") }) }
-        Note(tr("The MITM tab of a policy says which sites are opened."))
-        val waiting = config.policies.filter { it.hasSites && it.mitmHeld }.map { it.name }
+        Note(tr("The MITM tab of a policy says which sites are opened, and has its content rules."))
+        val waiting = config.policies.filter { (it.hasSites || it.content.isNotEmpty()) && it.mitmHeld }.map { it.name }
         if (waiting.isNotEmpty()) WarningLine(tr("These wait for your yes in that tab: {0}.", waiting.joinToString()))
-        if (m.list.isNotEmpty()) {
-            Group { GroupItem(index = 0, count = 1, title = tr("Earlier list"), supporting = m.sitesText + ": " + m.list.joinToString()) }
-            Note(tr("From before each policy had its own rules. It still counts for every connection. Moving it opens no other site and does not change where anything goes."))
-            OutlinedButton(enabled = !moving, onClick = {
+        if (m.earlier.isNotEmpty()) {
+            Group { GroupItem(index = 0, count = 1, title = tr("Earlier rules for all policies"), supporting = m.earlier.joinToString("\n")) }
+            Note(tr("From before each policy had its own rules. They still count for every connection. Moving them opens no other site and does not change where anything goes."))
+            val knowsMove = m.rules.isEmpty() || knows(model, "policy_content")
+            if (!knowsMove) Note(olderText())
+            OutlinedButton(enabled = knowsMove && !moving, onClick = {
                 moving = true
                 moveRefused = null
                 model.moveSites { to, why ->
@@ -213,19 +217,6 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
         SwitchRow(tr("Upgrade connections to ECH"), tr("Snake hides the site\u2019s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened."), !m.echAsSent, enabled = !m.echOnly) { on -> change { it.copy(echAsSent = !on) } }
         SwitchRow(tr("Open sites that apps hide (experimental)"), tr("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes.") + " " + tr("A browser that uses its own encrypted DNS must first have accepted Snake\u2019s certificate at another of these sites, each time Snake starts."), m.openEch) { on -> change { it.copy(openEch = on) } }
         SwitchRow(tr("Block apps that refuse the certificate"), tr("Off: their connections to the site go on unopened."), m.blockRefused) { on -> change { it.copy(blockRefused = on) } }
-
-        SectionTitle(tr("Content rules"))
-        Group {
-            m.rules.forEachIndexed { i, r ->
-                GroupItem(
-                    index = i, count = m.rules.size + 1, title = r.title, supporting = r.detail,
-                    trailing = { Switch(checked = !r.disabled, onCheckedChange = { on -> change { it.withRule(r.copy(disabled = !on), r) } }) },
-                    onClick = { open(Editing.OfContentRule(i)) },
-                )
-            }
-            GroupItem(index = m.rules.size, count = m.rules.size + 1, title = tr("Add a content rule"), onClick = { open(Editing.OfContentRule(null)) })
-        }
-        Note(tr("Look for a text in what apps send and sites answer, and record, block or replace it."))
 
         SectionTitle(tr("Live traffic"))
         val knowsKept = knows(model, "keep_bodies")
@@ -345,11 +336,31 @@ internal fun TypedField(label: String, value: String, placeholder: String = "", 
     )
 }
 
-/** A content rule. index null: a new one. */
+/** The content rules of a policy, in its MITM tab. They are saved with it. open: the editor of one (null: a new one). */
 @Composable
-internal fun ContentRuleEditor(model: AppModel, config: Config, index: Int?, snackbar: SnackbarHostState, onDone: () -> Unit) {
-    val original = index?.let { config.intercepts.rules.getOrNull(it) }
-    val base = rememberDraft(model.drafts, "content.base") { original }
+internal fun ContentRules(model: AppModel, p: Policy, locked: Boolean, open: (Int?) -> Unit, set: (Policy) -> Unit) {
+    val known = knows(model, "policy_content")
+    val may = known && !locked
+    SectionTitle(tr("Content rules"))
+    Group {
+        p.content.forEachIndexed { i, r ->
+            GroupItem(
+                index = i, count = p.content.size + 1, title = r.title.take(200).controlsShown(), supporting = r.detail,
+                trailing = { Switch(checked = !r.disabled, enabled = may, onCheckedChange = { on -> set(p.withContent(r.copy(disabled = !on), i)) }) },
+                onClick = if (may) ({ open(i) }) else null,
+            )
+        }
+        GroupItem(index = p.content.size, count = p.content.size + 1, title = tr("Add a content rule"), onClick = if (may) ({ open(null) }) else null)
+    }
+    Note(if (known) tr("Look for a text in what apps send and the sites above answer, and record, block or replace it. These rules open no site by themselves.") else olderText())
+}
+
+/** The names of what a content rule's editor keeps in the drafts. */
+private val contentDrafts = listOf("content", "content.sites", "content.apps")
+
+/** A content rule of the policy being edited. original null: a new one. save and delete change that policy, which saves them. */
+@Composable
+internal fun ContentRuleEditor(model: AppModel, original: ContentRule?, snackbar: SnackbarHostState, save: (ContentRule) -> Unit, delete: () -> Unit, onDone: () -> Unit) {
     var rule by rememberDraft(model.drafts, "content") { original ?: ContentRule() }
     var sites by rememberDraft(model.drafts, "content.sites") { rule.sites.joinToString("\n") }
     var apps by rememberDraft(model.drafts, "content.apps") { rule.appsText }
@@ -357,20 +368,18 @@ internal fun ContentRuleEditor(model: AppModel, config: Config, index: Int?, sna
     var complaint by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf(false) }
 
-    /** The rule as it is saved now, unless it was changed elsewhere (said once). */
-    fun known(): Boolean = model.unchanged(base, base.value?.takeIf { it in model.config.value.intercepts.rules })
-
-    val save: () -> Unit = save@{
-        if (!known()) return@save
-        complaint = rulesProblem(tr("Apps"), RULES_APPS, apps, check) ?: ContentRule.appsProblem(apps)
-        if (complaint != null) return@save
-        val c = model.config.value
-        // Shown at once; a refusal undoes it with a message (AppModel.save).
-        model.save(c.intercepting(c.intercepts.withRule(rule.tidied(sites, apps), base.value)), edit = Editing.OfContentRule(index))
+    val leave: () -> Unit = {
+        contentDrafts.forEach(model.drafts::remove)
         onDone()
     }
+    val done: () -> Unit = done@{
+        complaint = rulesProblem(tr("Apps"), RULES_APPS, apps, check) ?: ContentRule.appsProblem(apps)
+        if (complaint != null) return@done
+        save(rule.tidied(sites, apps))
+        leave()
+    }
 
-    EditorPage(if (index == null) tr("New content rule") else tr("Content rule"), snackbar, canSave = rule.pattern.isNotEmpty(), onSave = save, onBack = onDone) {
+    EditorPage(if (original == null) tr("New content rule") else tr("Content rule"), snackbar, canSave = rule.pattern.isNotEmpty(), onSave = done, onBack = leave) {
         complaint?.let { WarningLine(it) }
         OutlinedTextField(
             value = rule.name,
@@ -401,26 +410,23 @@ internal fun ContentRuleEditor(model: AppModel, config: Config, index: Int?, sna
         )
 
         TypedField(tr("Sites"), sites, "example.com/shop", lines = 3) { sites = it }
-        Note(tr("One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those."))
+        Note(tr("One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those."))
 
         SectionTitle(tr("Apps"))
         RuleEditor(model = model, text = apps, onChange = { apps = it }, mode = RULES_APPS, label = tr("Apps"), placeholder = "app:id:com.example.app", onCheck = { check = it })
         Note(tr("One app: rule per line, as in a policy. Empty: every app."))
 
-        if (index != null) OutlinedButton(onClick = { deleting = true }, modifier = Modifier.padding(top = 12.dp)) { Text(tr("Delete")) }
+        if (original != null) OutlinedButton(onClick = { deleting = true }, modifier = Modifier.padding(top = 12.dp)) { Text(tr("Delete")) }
     }
     if (deleting) {
         AlertDialog(
             onDismissRequest = { deleting = false },
-            title = { Text(tr("Delete the content rule \u201c{0}\u201d?", (base.value ?: rule).title)) },
+            title = { Text(tr("Delete the content rule \u201c{0}\u201d?", (original ?: rule).title)) },
             confirmButton = {
                 TextButton(onClick = {
                     deleting = false
-                    if (known()) {
-                        val c = model.config.value
-                        base.value?.let { old -> model.save(c.intercepting(c.intercepts.copy(rules = c.intercepts.rules - old))) }
-                        onDone()
-                    }
+                    delete()
+                    leave()
                 }) { Text(tr("Delete")) }
             },
             dismissButton = { TextButton(onClick = { deleting = false }) { Text(tr("Cancel")) } },

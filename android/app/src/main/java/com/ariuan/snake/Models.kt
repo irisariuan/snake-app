@@ -314,7 +314,9 @@ data class Policy(
     val from: Origin? = null,
     /** The rules of its MITM tab: what Snake opens of the connections it takes while HTTPS interception is on. */
     val mitm: List<String> = emptyList(),
-    /** Those came from elsewhere: not used until the person says so. */
+    /** Its content rules, which that tab has too. */
+    val content: List<ContentRule> = emptyList(),
+    /** Both came from elsewhere: not used until the person says so. */
     val mitmHeld: Boolean = false,
     val rest: Map<String, String> = emptyMap(),
 ) {
@@ -396,16 +398,17 @@ data class Policy(
         if (country.isNotEmpty()) put("expected_country", country)
         if (allTrafficRules) put("all_traffic_rules", true)
         from?.let { put("from", it.toJson()) }
-        // Also when it is empty: without the field the core keeps the rules.
+        // Also when they are empty: without the field the core keeps the rules.
         put("mitm", JSONArray(mitm))
-        if (mitmHeld && mitm.isNotEmpty()) put("mitm_held", true)
+        put("content", JSONArray().also { a -> content.forEach { a.put(it.toJson()) } })
+        if (mitmHeld && (mitm.isNotEmpty() || content.isNotEmpty())) put("mitm_held", true)
     }
 
     companion object {
         private val known = setOf(
             "id", "name", "enabled", "action", "via", "via_fallback", "at_routers", "other_routers", "tunnels", "router_policy",
             "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder", "drop_mode", "selection",
-            "expected_country", "all_traffic_rules", "from", "mitm", "mitm_held",
+            "expected_country", "all_traffic_rules", "from", "mitm", "content", "mitm_held",
         )
 
         fun from(o: JSONObject) = Policy(
@@ -436,6 +439,7 @@ data class Policy(
             allTrafficRules = o.optBoolean("all_traffic_rules"),
             from = Origin.of(o),
             mitm = o.strings("mitm"),
+            content = o.objects("content").map(ContentRule::from),
             mitmHeld = o.optBoolean("mitm_held"),
             rest = o.rest(known),
         )

@@ -61,6 +61,7 @@ shot policy-routers-other --es page policies --ez on true --ei policy 1 --es tab
 shot policy-routers-flat --es page policies --ez on true --ei policy 2 --es tab routers
 shot policy-leak --es page policies --ez on true --ei policy 1 --es tab leak-protection
 shot policy-mitm --es page policies --ez on true --ei policy 1 --es tab mitm
+shot policy-content-rule --es page policies --ez on true --ei policy 1 --es tab mitm --ez rules true
 shot settings --es page policies --ez on true --es screen settings
 shot folder --es page policies --ez on true --es folder Office
 shot folder-nested --es page policies --ez on true --es folder Chat
@@ -90,7 +91,6 @@ shot computers-client --es page router --es screen computers-client
 shot overview-paused --es page overview --ez on true --ei pause 30
 shot diagnostics --es page overview --ez on true --es screen diagnostics
 shot interception --es page overview --ez on true --es screen interception
-shot interception-rule --es page overview --ez on true --es screen interception-rule
 shot activity-live --es page activity --ez on true --es screen activity-live
 shot activity-request --es page activity --ez on true --es screen activity-request
 shot activity-picture --es page activity --ez on true --es screen activity-picture

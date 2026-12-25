@@ -146,7 +146,6 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.screen == "profiles" -> Editing.OfProfiles
             open.screen == "diagnostics" -> Editing.OfDiagnostics
             open.screen == "interception" -> Editing.OfInterception
-            open.screen == "interception-rule" -> Editing.OfContentRule(0)
             open.screen == "extensions" -> Editing.OfExtensions
             open.screen == "extension-allow" -> config.extensions.lastOrNull()?.let { Editing.OfExtensionYes(it.name) }
             open.screen == "extension" || open.screen == "extension-try" -> config.extensions.firstOrNull()?.let { Editing.OfExtension(it.name) }
@@ -230,7 +229,6 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                         e is Editing.OfProfile -> Editing.OfProfiles
                         e is Editing.OfList -> Editing.OfLists
                         e is Editing.OfExtension || e is Editing.OfExtensionYes -> Editing.OfExtensions
-                        e is Editing.OfContentRule -> Editing.OfInterception
                         e is Editing.OfFolder && e.fromSettings -> Editing.OfSettings
                         else -> null
                     },
@@ -238,7 +236,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             },
             startTab = startPolicyTab,
             startRouter = open?.router ?: "",
-            // Demo pictures: rules with a mistake and a half-typed app.
+            // Demo pictures: rules with a mistake and a half-typed app; on the MITM tab, a content rule.
             sampleRules = model.demo && open?.rules == true && e == Editing.OfPolicy(open.policy),
             startTrying = model.demo && open?.screen == "extension-try",
         )
@@ -423,7 +421,6 @@ private val EditingSaver = listSaver<Editing?, String>(
             is Editing.OfExtensionYes -> listOf("extension-allow", e.name)
             Editing.OfDiagnostics -> listOf("diagnostics")
             Editing.OfInterception -> listOf("interception")
-            is Editing.OfContentRule -> listOfNotNull("interception-rule", e.index?.toString())
             is Editing.OfList -> listOfNotNull("list", e.name)
             Editing.OfComputers -> listOf("computers")
             is Editing.OfProfile -> listOfNotNull("profile", e.id?.toString())
@@ -444,7 +441,6 @@ private val EditingSaver = listSaver<Editing?, String>(
             "extension-allow" -> l.getOrNull(1)?.let { Editing.OfExtensionYes(it) }
             "diagnostics" -> Editing.OfDiagnostics
             "interception" -> Editing.OfInterception
-            "interception-rule" -> Editing.OfContentRule(l.getOrNull(1)?.toIntOrNull())
             "list" -> Editing.OfList(l.getOrNull(1))
             "computers" -> Editing.OfComputers
             "profile" -> Editing.OfProfile(l.getOrNull(1)?.toIntOrNull())

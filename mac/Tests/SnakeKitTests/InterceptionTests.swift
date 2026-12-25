@@ -90,9 +90,11 @@ import Testing
         let demo = DemoHelper()
         var c = try await demo.config()
         c.intercepts.domains = ["a.example"]
+        c.intercepts.rules = DemoHelper.sampleContentRules()
+        #expect(c.intercepts.earlier == ["1 site: a.example", "Content Rules: No Ads, No Tracking"])
         _ = try await demo.setConfig(c)
         let moved = try await demo.moveSites(name: "New"), now = try await demo.config()
-        #expect(moved.added == "New" && now.intercepts.list.isEmpty && now.policies.last?.mitm == ["a.example"])
+        #expect(moved.added == "New" && now.intercepts.earlier.isEmpty && now.policies.last?.content.count == 2 && now.policies.last?.mitm == ["a.example"])
         #expect(moved.text.contains("“New”") && MovedSites().text == "There was nothing to move.")
     }
 
@@ -105,16 +107,25 @@ import Testing
         #expect(RuleCheck.local("slow[", mode: .intercept, cursor: 5).completion?.items.map(\.text) == ["delay=", "speed=", "method=", "status="])
     }
 
-    @Test func rules() {
-        var m = DemoHelper.sampleInterception()
-        let old = m.rules[1]
-        m.rules.swapAt(0, 1)
+    @Test func rules() throws {
+        var m = Policy(id: 1, name: "P")
+        // Sent also when there are none: without the field the helper keeps them.
+        #expect(try String(decoding: JSONEncoder().encode(m), as: UTF8.self).contains(#""content":[]"#))
+        m.content = DemoHelper.sampleContentRules()
+        let old = m.content[1]
+        m.content.swapAt(0, 1)
         var new = old
         new.pattern = "/t"
         m.save(new, replacing: old)
-        #expect(m.rules[0] == new && m.rules.count == 2)
+        #expect(m.content[0] == new && m.content.count == 2)
         m.save(old, replacing: old) // gone meanwhile
-        #expect(m.rules.count == 3 && m.rules[2] == old)
+        #expect(m.content.count == 3 && m.content[2] == old)
+        // They wait together with the lines.
+        m.mitmHeld = true
+        m.setSites("")
+        #expect(m.mitmHeld == true && !m.hasSites && (try JSONDecoder().decode(Policy.self, from: JSONEncoder().encode(m))) == m)
+        for r in m.content { m.delete(r) }
+        #expect(m.mitmHeld == nil && !m.hasMITM)
         new.direction = .download
         new.name = " "
         new.regex = false

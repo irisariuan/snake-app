@@ -457,7 +457,7 @@ jobs:
             wait $pid 2>/dev/null || true
           done
           # The sheets of the Server and the Computers page.
-          for sheet in policies-path lists-edit interception-rule extensions-allow extensions-edit extensions-try activity-live server-settings server-pair server-icons server-invite server-client server-wireguard \
+          for sheet in policies-path lists-edit extensions-allow extensions-edit extensions-try activity-live server-settings server-pair server-icons server-invite server-client server-wireguard \
             computers-computer computers-server computers-policies computers-tunnels computers-activity \
             computers-allApps computers-router computers-add computers-pair; do
             SNAKE_DEMO=1 SNAKE_PAGE=${sheet%%-*} SNAKE_TEST_EDIT=$sheet build/Snake.app/Contents/MacOS/Snake &
@@ -486,9 +486,11 @@ jobs:
           screencapture -x shots/policy-edit.png || true
           kill $pid
           wait $pid 2>/dev/null || true
-          # The rule editor: colours, a mistake underlined, suggestions.
-          for shot in rules complete options typed; do
-            if [ $shot = rules ]; then
+          # The rule editor: colours, a mistake underlined, suggestions; a content rule.
+          for shot in rules complete options typed content; do
+            if [ $shot = content ]; then
+              SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_TAB=mitm SNAKE_TEST_RULE=1 build/Snake.app/Contents/MacOS/Snake &
+            elif [ $shot = rules ]; then
               SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_RULES=1 build/Snake.app/Contents/MacOS/Snake &
             elif [ $shot = options ]; then
               SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_COMPLETE="drop[" build/Snake.app/Contents/MacOS/Snake &
@@ -717,9 +719,9 @@ jobs:
           $crash = Join-Path $env:TEMP 'snake-crash.txt'
           $trace = Join-Path $env:TEMP 'snake-trace.txt'
           # A page, or a page with one of its dialogs open (SNAKE_OPEN).
-          $shots = 'overview', 'policies', 'tunnels', 'profiles', 'profiles=profile:2=profile-edit', 'lists', 'lists=list:Trackers=list-edit', 'diagnostics=lookup=diagnostics', 'interception', 'interception=rule=interception-rule', 'extensions', 'extensions=allow=extensions-allow', 'extensions=edit=extensions-edit', 'extensions=try=extensions-try', 'activity=live=activity-live', 'activity=request=activity-request', 'activity=picture=activity-picture', 'activity=messages=activity-messages', 'activity=paused=activity-paused', 'overview=paused=overview-paused', 'router', 'activity', 'settings', 'helper',
+          $shots = 'overview', 'policies', 'tunnels', 'profiles', 'profiles=profile:2=profile-edit', 'lists', 'lists=list:Trackers=list-edit', 'diagnostics=lookup=diagnostics', 'interception', 'extensions', 'extensions=allow=extensions-allow', 'extensions=edit=extensions-edit', 'extensions=try=extensions-try', 'activity=live=activity-live', 'activity=request=activity-request', 'activity=picture=activity-picture', 'activity=messages=activity-messages', 'activity=paused=activity-paused', 'overview=paused=overview-paused', 'router', 'activity', 'settings', 'helper',
             'policies=collapse=policies-collapsed', 'policies=policy:1:0=policy-rules', 'policies=policy:2:0:try=policy-rules-check', 'policies=policy:4:1=policy-away', 'policies=policy:5:0=policy-all-traffic', 'policies=policy:1:2=policy-routers',
-            'policies=policy:2:3=policy-leak', 'policies=policy:1:4=policy-mitm', 'policies=folder:Work=folder', 'policies=test=policies-test', 'policies=path:1=policies-path', 'policies=folder:Meetings=folder-nested', 'policies=drag=policies-drag',
+            'policies=policy:2:3=policy-leak', 'policies=policy:1:4=policy-mitm', 'policies=policy:1:4:rule=policy-content-rule', 'policies=folder:Work=folder', 'policies=test=policies-test', 'policies=path:1=policies-path', 'policies=folder:Meetings=folder-nested', 'policies=drag=policies-drag',
             'router=router=router-sheet', 'router=copy=router-copy', 'router=follow=router-follow', 'router=follow-waiting=router-follow-waiting', 'router=follow-on=router-followed', 'policies=followed=policy-followed', 'policies=followed-list=policies-followed', 'policies=followed-own=policy-make-own', 'policies=followed:1=policy-followed-leak', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite', 'tunnels=paste=tunnel-paste', 'tunnels=pair=tunnel-pair', 'tunnels=pair-icons=tunnel-pair-icons', 'tunnels=tunnel:lab=tunnel-snakey', 'tunnels=tunnel:lab:protocols=tunnel-protocols', 'tunnels=added=snakey-added', 'tunnels=remove:home=tunnel-in-use',
             'server', 'server=server-settings=server-settings', 'server=server-pair=server-pair', 'server=server-icons=server-icons', 'server=server-invite=server-invite', 'server=server-client=server-client', 'server=server-wireguard=server-wireguard',
             'computers', 'computers=computers-computer=computers-computer', 'computers=computers-server=computers-server', 'computers=computers-policies=computers-policies', 'computers=computers-tunnels=computers-tunnels', 'computers=computers-activity=computers-activity', 'computers=computers-router=computers-router', 'computers=computers-settings=computers-settings', 'computers=computers-add=computers-add', 'computers=computers-pair=computers-pair',

@@ -134,7 +134,9 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     /// The rules of its MITM tab: what Snake opens of the connections it
     /// takes while HTTPS interception is on.
     @NullAsEmpty public var mitm: [String] = []
-    /// Those came from another device: not used until the person says so.
+    /// Its content rules, which that tab has too (interception of its own).
+    @NullAsEmpty public var content: [ContentRule] = []
+    /// Both came from another device: not used until the person says so.
     public var mitmHeld: Bool?
 
     /// Blocked connections stay silent (dropMode).
@@ -165,7 +167,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case from, folder
         case country = "expected_country"
         case dropMode = "drop_mode"
-        case uid, missing, mitm
+        case uid, missing, mitm, content
         case mitmHeld = "mitm_held"
     }
 

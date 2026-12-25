@@ -47,9 +47,6 @@ sealed interface Editing {
     /** HTTPS interception, on this phone only: the switches and what is left alone. */
     data object OfInterception : Editing
 
-    /** A content rule, by its place in the list (null: a new one). */
-    data class OfContentRule(val index: Int?) : Editing
-
     /** Other computers with Snake (which page: ComputersModel.pages). */
     data object OfComputers : Editing
 }
@@ -62,7 +59,6 @@ fun Editing.existsIn(config: Config): Boolean = when (this) {
     Editing.OfInterception, Editing.OfExtensions -> true
     is Editing.OfExtension -> name == null || config.extension(name) != null
     is Editing.OfExtensionYes -> config.extension(name) != null
-    is Editing.OfContentRule -> index == null || index in config.intercepts.rules.indices
     is Editing.OfFolder -> name == null || config.folder(name) != null
     is Editing.OfRouter -> config.savedRouter(key) != null
     is Editing.OfFollow -> config.savedRouter(key) != null

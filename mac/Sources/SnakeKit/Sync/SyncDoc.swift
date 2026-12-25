@@ -16,11 +16,12 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     /// 2: tunnels that are not saved in iCloud are not named. 3: for some
     /// policies each device chooses the tunnels (`OwnTunnels.apart`). 4: some
     /// policies name all their tunnels (PolicyTunnels.all). 5: there are
-    /// extensions, which such an app would take out for everyone.
-    public static let format = 5
+    /// extensions, which such an app would take out for everyone. 6: the same
+    /// for a policy's content rules.
+    public static let format = 6
 
     /// Without these an app that knows only 3 goes on with it.
-    var formatNeeded: Int { !extensions.isEmpty ? 5 : policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
+    var formatNeeded: Int { policies.contains { $0["content"] != nil } ? 6 : !extensions.isEmpty ? 5 : policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
 
     /// A tunnel as far as the others need to know it.
     public struct TunnelName: Codable, Equatable, Sendable {
