@@ -91,12 +91,13 @@ if [ "$what" = release ]; then
 		com.ariuan.snake "$app/Contents/embedded.provisionprofile" \
 		com.ariuan.snake.proxy "$ext/Contents/embedded.provisionprofile"
 	# A profile without one of these would let macOS end the app at its start.
-	for p in "$app" "$ext"; do
-		security cms -D -i "$p/Contents/embedded.provisionprofile" -o "$work/profile.plist" 2>/dev/null
+	for p in "$ext" "$app"; do
+		quiet "read the profile of $(basename "$p")" \
+			security cms -D -i "$p/Contents/embedded.provisionprofile" -o "$work/profile.plist"
 		grep -q app-proxy-provider-systemextension "$work/profile.plist" \
 			|| { echo "the profile of $(basename "$p") lacks Network Extensions" >&2; exit 1; }
 	done
-	security cms -D -i "$app/Contents/embedded.provisionprofile" -o "$work/profile.plist" 2>/dev/null
+	# The app's is the one read last.
 	for want in com.apple.developer.system-extension.install iCloud.com.ariuan.snake com.apple.developer.aps-environment; do
 		grep -q "$want" "$work/profile.plist" || { echo "the app's profile lacks $want" >&2; exit 1; }
 	done
@@ -124,13 +125,17 @@ quiet "check the signature" codesign --verify --deep --strict "$app"
 notarize() {
 	if ! xcrun notarytool submit "$1" --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" \
 		--wait --timeout 40m --output-format json > "$work/notary.json" 2>"$work/log"; then
-		grep -oE "HTTP status code: [0-9]+|[Aa]greement[a-z ]*|timed out|Timeout" "$work/log" "$work/notary.json" | sort -u >&2 || true
+		grep -ohE "HTTP status code: [0-9]+|[Aa]greement[a-z ]*|timed out|Timeout" "$work/log" "$work/notary.json" | sort -u >&2 || true
 	fi
-	[ "$(plutil -extract status raw "$work/notary.json" 2>/dev/null)" != Accepted ] || return 0
-	echo "Apple's check did not accept $(basename "$1"):" >&2
-	if id=$(plutil -extract id raw "$work/notary.json" 2>/dev/null); then
-		xcrun notarytool log "$id" --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" \
-			"$work/issues.json" >/dev/null 2>&1 || true
+	status=$(plutil -extract status raw "$work/notary.json" 2>/dev/null) || status=
+	id=$(plutil -extract id raw "$work/notary.json" 2>/dev/null) || id=
+	case "$status" in
+	Accepted) return 0 ;;
+	Invalid|Rejected) echo "Apple's check did not accept $(basename "$1"):" >&2 ;;
+	*) echo "no answer from Apple's check about $(basename "$1") (submission ${id:-not made})" >&2; exit 1 ;;
+	esac
+	if xcrun notarytool log "$id" --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" \
+			"$work/issues.json" >/dev/null 2>&1; then
 		# Only the file inside the app and what is wrong with it.
 		python3 -I -c '
 import json, sys
@@ -151,7 +156,12 @@ mkdir "$work/dmg"
 quiet "copy the app" ditto "$app" "$work/dmg/Snake.app"
 ln -s /Applications "$work/dmg/Applications"
 rm -f "$dmg"
-quiet "make the disk image" hdiutil create -volname Snake -srcfolder "$work/dmg" -fs HFS+ -format ULFO -ov "$dmg"
+# "Resource busy" happens on GitHub's Macs; it passes.
+for wait in 5 20 0; do
+	! hdiutil create -volname Snake -srcfolder "$work/dmg" -fs HFS+ -format ULFO -ov "$dmg" > "$work/log" 2>&1 || break
+	[ "$wait" != 0 ] || { echo "failed: make the disk image" >&2; exit 1; }
+	sleep "$wait"
+done
 if [ "$what" = release ]; then
 	quiet "sign the disk image" codesign --force --sign "$identity" "$@" "$dmg"
 	notarize "$dmg"

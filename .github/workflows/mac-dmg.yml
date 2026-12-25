@@ -1,9 +1,10 @@
 # Makes the Mac app people download: Actions > mac-dmg > Run workflow, on
 # main. The disk image goes to this repository's releases.
 #
-# Three jobs, so that nothing downloaded or compiled runs next to the
+# Jobs, so that nothing downloaded or compiled runs next to the
 # certificate, and what holds the certificate cannot write to GitHub:
-#   build    makes the app with the helper inside. No secrets. Pull requests
+#   helper, build
+#            make the app with the helper inside. No secrets. Pull requests
 #            that touch these files run it too, and pack it unsigned.
 #   sign     only by hand and only from main: signs it with the Developer ID
 #            certificate and has Apple check it.
@@ -41,57 +42,74 @@ concurrency:
 env:
   TEAM: 8HTD64FM7S
 jobs:
-  build:
-    # Xcode 27: older ones refuse the app icon.
-    runs-on: xcode-27
-    timeout-minutes: 40
+  helper:
+    # On the app's oldest macOS: Homebrew's libraries, which are linked in,
+    # are made for the macOS they are installed on.
+    runs-on: macos-26
+    timeout-minutes: 30
     outputs:
-      number: ${{ steps.number.outputs.number }}
-      core: ${{ steps.number.outputs.core }}
+      core: ${{ steps.core.outputs.core }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          path: snake-app
-          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: irisariuan/snake-core
           ref: ${{ inputs.core || 'main' }}
-          path: snake-core
           submodules: true
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version-file: snake-core/go.mod
+          go-version-file: go.mod
           cache: false
-      - id: number
+      - id: core
         run: |
-          git -C snake-app log --oneline -1
-          git -C snake-core log --oneline -1
-          echo "number=$(date -u +%Y%m%d.%H%M)" >> "$GITHUB_OUTPUT"
-          echo "core=$(git -C snake-core rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - name: the helper
-        env:
-          # The app's oldest macOS, not the runner's.
+          git log --oneline -1
+          echo "core=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - env:
           MACOSX_DEPLOYMENT_TARGET: "26.0"
         run: |
           brew install asio fmt lz4 openssl@3 autoconf automake libtool pkg-config
           mkdir -p "$RUNNER_TEMP/helper"
-          cd snake-core
           sh scripts/build-mac-helper.sh "$RUNNER_TEMP/helper/snaked"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/helper.tgz" helper
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helper
+          path: ${{ runner.temp }}/helper.tgz
+          retention-days: 1
+
+  build:
+    needs: helper
+    # Xcode 27: older ones refuse the app icon.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    outputs:
+      number: ${{ steps.number.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: helper
+          path: ${{ runner.temp }}
+      - id: number
+        run: |
+          git log --oneline -1
+          echo "number=$(date -u +%Y%m%d.%H%M)" >> "$GITHUB_OUTPUT"
       - name: the app
         env:
           DOWNLOAD: ${{ steps.number.outputs.number }}
         run: |
-          cd snake-app/mac
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/helper.tgz"
+          cd mac
           SNAKED="$RUNNER_TEMP/helper/snaked" sh scripts/bundle.sh build
           for f in snaked snake openvpn; do test -x "build/Snake.app/Contents/Resources/$f"; done
           # tar keeps links and modes.
           tar -C build -czf "$RUNNER_TEMP/Snake.app.tgz" Snake.app
       - name: pack it without a certificate
         run: |
-          cd snake-app/mac
+          cd mac
           sh scripts/dmg.sh try
           # It starts with the hardened runtime that Apple asks for.
           ./build/Snake.app/Contents/Resources/snaked version
@@ -149,7 +167,7 @@ jobs:
           retention-days: 7
 
   release:
-    needs: [build, sign]
+    needs: [helper, build, sign]
     if: inputs.publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -162,10 +180,9 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ needs.build.outputs.number }}
-          CORE: ${{ needs.build.outputs.core }}
+          CORE: ${{ needs.helper.outputs.core }}
         run: |
-          # The tag begins with "mac-": the app looks for its updates by it.
           gh release create "mac-$NUMBER" Snake.dmg --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Snake for Mac $NUMBER" --notes "Open Snake.dmg and drag Snake into Applications. Needs macOS 26 or later.
+            --title "Snake for Mac $NUMBER" --notes "Open Snake.dmg and drag Snake into Applications. Needs a Mac with Apple silicon and macOS 26 or later.
 
           Built from snake-app $GITHUB_SHA and [snake-core $CORE](https://github.com/irisariuan/snake-core/tree/$CORE)."

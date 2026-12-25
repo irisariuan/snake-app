@@ -23,7 +23,8 @@
 #
 # DOWNLOAD=<build number> with TEAM makes the app that scripts/dmg.sh signs
 # for download: the extension and the widgets are inside, but no account or
-# certificate is used here (.github/workflows/mac-dmg.yml).
+# certificate is used here (.github/workflows/mac-dmg.yml). It is for Macs
+# with Apple silicon, as the helper is.
 set -eu
 # Paths given relative to where the script was started from.
 if [ -n "${SNAKED:-}" ]; then
@@ -71,7 +72,7 @@ if [ -n "${DOWNLOAD:-}" ]; then
 	mkdir -p "$out"
 	if ! xcodebuild -project Xcode/Snake.xcodeproj -scheme Snake -configuration Release \
 		-destination "generic/platform=macOS" -derivedDataPath "$dd" -skipPackagePluginValidation \
-		DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$DOWNLOAD" build > "$out/xcodebuild.log" 2>&1; then
+		ARCHS=arm64 DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$DOWNLOAD" build > "$out/xcodebuild.log" 2>&1; then
 		grep -E "error|BUILD|ld:" "$out/xcodebuild.log" | head -60 >&2
 		exit 1
 	fi
