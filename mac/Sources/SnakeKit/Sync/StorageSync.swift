@@ -20,22 +20,39 @@ public final class StorageSync {
     enum Problem: LocalizedError {
         /// This device cannot open what is there.
         case locked
-        case other(String)
 
         var errorDescription: String? {
-            switch self {
-            case .locked: tr("This device cannot open what your extensions stored in iCloud: its key has not come here yet. Check on all devices that Passwords and Keychain is on in the iCloud settings. If it never comes, start over: iCloud then has what is on your devices.")
-            case .other(let why): why
-            }
+            tr("This device cannot open what your extensions stored in iCloud: its key has not come here yet. Check on all devices that Passwords and Keychain is on in the iCloud settings. If it never comes, start over: iCloud then has what is on your devices.")
         }
     }
 
+    /// Whether a storage was emptied and iCloud was not told yet. The extension
+    /// may be deleted by then.
+    nonisolated static var owed: Bool {
+        get { UserDefaults.standard.bool(forKey: "extensionStoragesOwed") }
+        set { UserDefaults.standard.set(newValue ? true : nil, forKey: "extensionStoragesOwed") }
+    }
+
     /// One round. Nothing is read or written unless an extension here asks for
-    /// a storage in iCloud.
+    /// a storage in iCloud, or did until one was emptied.
     /// - Parameter fresh: what is in iCloud is replaced without a look at it.
     func round(fresh: Bool = false) async throws {
-        guard let helper = helper(), try await helper.status().knows("extensions_cloud"),
-              try await helper.extensions().contains(where: { $0.wishes.contains { $0.icloud == true } }) else { return }
+        guard let helper = helper(), try await helper.status().knows("extensions_cloud") else { return }
+        let owed = Self.owed
+        if !owed {
+            guard try await helper.extensions().contains(where: { $0.wishes.contains { $0.icloud == true } }) else { return }
+        }
+        // One that is emptied meanwhile sets it again.
+        Self.owed = false
+        do {
+            try await exchange(with: helper, fresh: fresh)
+        } catch {
+            if owed { Self.owed = true }
+            throw error
+        }
+    }
+
+    private func exchange(with helper: any HelperAPI, fresh: Bool) async throws {
         for _ in 0..<5 {
             let copy = try await cloud.read()
             var key: String?, doc = ""

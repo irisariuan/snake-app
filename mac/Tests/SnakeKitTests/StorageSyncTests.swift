@@ -4,7 +4,7 @@ import Testing
 
 /// How what extensions store gets to iCloud and back.
 @MainActor
-@Suite struct StorageSyncTests {
+@Suite(.serialized) struct StorageSyncTests {
     /// Stands for the core of a device: puts words together, as that does
     /// with values.
     @MainActor
@@ -44,6 +44,11 @@ import Testing
         let other = await Device(cloud, safe, ["c"], asks: false)
         try await other.storages.round()
         #expect(other.words == ["c"])
+        // But when one was emptied before its extension was deleted.
+        StorageSync.owed = true
+        try await other.storages.round()
+        #expect(other.words == ["a", "b", "c"])
+        #expect(!StorageSync.owed)
     }
 
     @Test func startsOverWithoutTheKey() async throws {
@@ -52,6 +57,10 @@ import Testing
         try await mac.storages.round()
         await #expect(throws: StorageSync.Problem.self) { try await phone.storages.round() }
         #expect(phone.words == ["b"])
+        StorageSync.owed = true
+        await #expect(throws: StorageSync.Problem.self) { try await phone.storages.round() }
+        #expect(StorageSync.owed)
+        StorageSync.owed = false
         #expect(await cloud.written == 1)
         try await phone.storages.round(fresh: true)
         try await phone.storages.round()

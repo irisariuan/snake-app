@@ -336,6 +336,7 @@ extension HelperAPI {
     /// Deletes all that is in one of them.
     public func emptyExtensionStorage(_ name: String, area: String) async throws -> [ExtensionStorage] {
         let now: [ExtensionStorage] = try await ask("DELETE", place(name) + "/storage?area=" + pathSegment(area))
+        if area.hasPrefix("icloud/") { StorageSync.owed = true }
         NotificationCenter.default.post(name: .extensionStorages, object: nil)
         return now
     }

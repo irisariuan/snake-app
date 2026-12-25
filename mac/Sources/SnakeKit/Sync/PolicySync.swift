@@ -233,8 +233,15 @@ public final class PolicySync {
             (storageProblem, storagesLocked) = (StorageSync.Problem.locked.localizedDescription, true)
         } catch {
             // What passes by itself is not worth a word.
-            let passes = (error as? CloudError)?.passes == true || error is HelperError || error is CancellationError
-            (storageProblem, storagesLocked) = (passes ? nil : error.localizedDescription, false)
+            var passes = (error as? CloudError)?.passes == true || error is CancellationError, unread = false
+            switch error as? HelperError {
+            case .notRunning, .badReply: passes = true
+            case .refused(let why):
+                passes = HelperError.notRouting(error)
+                unread = why.contains("cannot be read") // what is in iCloud
+            case nil: break
+            }
+            (storageProblem, storagesLocked) = (passes ? nil : error.localizedDescription, unread)
         }
     }
 
