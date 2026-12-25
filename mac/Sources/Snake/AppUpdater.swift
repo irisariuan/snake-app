@@ -28,7 +28,7 @@ final class AppUpdater {
         let number: AppRelease.Number
         let folder: URL
         /// The person had it looked for, rather than the daily look.
-        let asked: Bool
+        var asked: Bool
     }
 
     let mine: AppRelease.Number
@@ -65,7 +65,15 @@ final class AppUpdater {
         }
     }
 
+    /// Before the first download: what an earlier run left goes away.
+    private func tidyOnce() async {
+        guard !tidied else { return }
+        tidied = true
+        await Task.detached { Self.tidy() }.value
+    }
+
     private func lookIfDue() async {
+        if work == nil { await tidyOnce() }
         guard UpdateNotice.isOn else { return }
         // One that is known but not here yet: the download failed, or it
         // could not be put in place when Snake quit.
@@ -87,10 +95,7 @@ final class AppUpdater {
         guard work == nil else { return }
         work = .looking
         defer { work = nil }
-        if !tidied {
-            tidied = true
-            await Task.detached { Self.tidy() }.value
-        }
+        await tidyOnce()
         do {
             let found = try await AppRelease.newest()
             (checked, newest) = (Date(), found?.number)
@@ -98,6 +103,7 @@ final class AppUpdater {
             UserDefaults.standard.set(newest?.description, forKey: Self.newestKey)
             guard let found, found.number > (ready?.number ?? mine) else {
                 (problem, refused) = (nil, nil)
+                if asked { ready?.asked = true }
                 return
             }
             if !asked, let refused, refused.number == found.number, !AppUpdate.due(refused.at) { return }
@@ -172,6 +178,12 @@ final class AppUpdater {
         }
         let folder = place.appending(path: UUID().uuidString)
         try files.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        // "This method works only when" both are "on the same volume"
+        // (FileManager.replaceItemAt).
+        guard volume(folder) == volume(app) else {
+            try? files.removeItem(at: folder)
+            throw Problem(errorDescription: tr("Snake cannot replace itself here. Move it to the Applications folder, then check again."))
+        }
         do {
             let session = URLSession(configuration: .ephemeral)
             defer { session.finishTasksAndInvalidate() }
@@ -185,6 +197,10 @@ final class AppUpdater {
             try? files.removeItem(at: folder)
             throw error
         }
+    }
+
+    private nonisolated static func volume(_ place: URL) -> NSObject? {
+        (try? place.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? NSObject
     }
 
     private nonisolated static func unpack(_ image: URL, _ number: AppRelease.Number, _ team: String, in folder: URL) throws {
