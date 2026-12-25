@@ -101,7 +101,7 @@ extension ParsedExchange.Body {
             if kind == "left_out" { return whole.cut == true ? tr("Only the start is kept, and it cannot be shown. Save it to open it with another app.") : tr("This is not a text or picture that can be shown. Save it to open it with another app.") }
             if cut == true, whole.cut != true { return tr("Only the start is shown. Save it to see all of it.") }
         }
-        if kind == "left_out" { return tr("Not kept. Snake keeps only texts, and a few pictures that are not too large.") }
+        if kind == "left_out" { return tr("Not kept. Snake keeps only texts, Protobuf, and a few pictures that are not too large.") }
         return cut == true ? tr("Only the start is kept.") : nil
     }
 

@@ -95,11 +95,18 @@ class MitmChanges(from: List<String>, to: List<String>) {
     val added: List<String>
     val removed: List<String>
 
+    /**
+     * What stays is in another order, or there more or less often. The first
+     * line that fits counts, so this matters too.
+     */
+    val reordered: Boolean
+
     init {
         val was = from.toHashSet()
         val now = to.toHashSet()
         added = to.filter { it !in was }
         removed = from.filter { it !in now }
+        reordered = from.filter { it in now } != to.filter { it in was }
     }
 
     /** Sites that were left alone and no longer are. */
@@ -199,9 +206,11 @@ data class MitmListTimes(private val looks: Map<String, Look> = emptyMap()) {
         RuleListDownload.address(l.source) != null && (next == null || next <= now || next > now + PAUSE)
     }
 
-    /** answered: the address said something, also when it was nothing of use. */
-    fun looked(source: String, answered: Boolean, now: Long): MitmListTimes {
-        val failed = if (answered) 0 else minOf((looks[source]?.failed ?: 0) + 1, 10)
+    fun failed(source: String): Int = looks[source]?.failed ?: 0
+
+    /** answered: the address said something, also when it was nothing of use. before: how many looks in a row had failed. */
+    fun looked(source: String, answered: Boolean, now: Long, before: Int = failed(source)): MitmListTimes {
+        val failed = if (answered) 0 else minOf(before + 1, 10)
         val wait = if (answered) PAUSE else minOf(AGAIN shl (failed - 1), PAUSE)
         return MitmListTimes(looks + (source to Look(now + wait, failed)))
     }
@@ -336,14 +345,16 @@ class MitmListWork(private val model: AppModel) {
                 },
             )
             if (why != null && model.config.value.mitmList(name) != null) said.value += name to why
+            val failed = times().failed(list.source)
             looked(list.source, answered)
             // Shown at once; a refusal undoes it with a message (AppModel.save).
             changed?.let { c ->
                 model.save(c) { saved ->
                     if (saved) return@save
-                    // What it has is not offered yet: asked again soon.
+                    // What it has is not offered yet: asked again soon, and
+                    // later each time.
                     said.value -= name
-                    looked(list.source, false)
+                    looked(list.source, false, failed)
                 }
             }
         } finally {
@@ -351,8 +362,8 @@ class MitmListWork(private val model: AppModel) {
         }
     }
 
-    private fun looked(source: String, answered: Boolean) {
-        times = times().keeping(model.config.value.mitmLists).looked(source, answered, System.currentTimeMillis())
+    private fun looked(source: String, answered: Boolean, before: Int = times().failed(source)) {
+        times = times().keeping(model.config.value.mitmLists).looked(source, answered, System.currentTimeMillis(), before)
         prefs.edit { putString("times", times().toJson().toString()) }
     }
 

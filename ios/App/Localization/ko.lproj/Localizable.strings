@@ -429,7 +429,6 @@
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
 "One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "정책의 MITM 탭과 마찬가지로 한 줄에 규칙 하나입니다. !name은 이 목록을 쓰는 모든 정책에서 그 사이트를 건드리지 않게 합니다. 웹에서 가져온 목록은 저장하기 전에 읽어 보십시오. 그 규칙이 Snake가 어느 사이트의 암호화된 트래픽을 읽고 바꿀 수 있는지를 정합니다.";
 "Only on This Device" = "이 기기에만 있음";
-"Only the order of the rules is different." = "규칙의 순서만 다릅니다.";
 "Open All Listed Sites" = "목록의 모든 사이트 열기";
 "Open Settings…" = "설정 열기…";
 "Open Sites That Apps Hide (Experimental)" = "앱이 숨기는 사이트 열기(실험적)";
@@ -676,6 +675,7 @@
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "기기가 %1$lld에 연결할 때 사용하는 이름 또는 공인 주소(포트 제외). 기기가 내 네트워크에서만 연결하거나 밖에서는 Krait로만 연결한다면 비워 두십시오. 페어링한 기기는 그곳에서 %2$@의 주소를 사용합니다.";
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "기기가 %1$lld에 연결할 때 사용하는 이름 또는 공인 주소(포트 제외). 기기가 내 네트워크에서만 연결하거나 밖에서는 Krait로만 연결한다면 비워 두십시오. 페어링한 기기는 그곳에서 %2$lld의 주소를 사용합니다.";
 "The one there is stops working at once: remove its profile in Settings, then install the new one." = "현재 인증서는 즉시 작동을 멈춥니다. 설정에서 해당 프로파일을 제거한 다음 새 프로파일을 설치하십시오.";
+"The order of the rules is different, or how often one is there: see the whole new version below." = "규칙의 순서나 같은 규칙의 개수가 다릅니다. 아래의 새 버전 전체를 확인하십시오.";
 "The policies keep the order of the %@: the first that matches a connection decides." = "정책은 %1$@의 순서를 유지합니다. 연결과 처음으로 일치하는 정책이 결정합니다.";
 "The policies keep the order of the %lld: the first that matches a connection decides." = "정책은 %1$lld의 순서를 유지합니다. 연결과 처음으로 일치하는 정책이 결정합니다.";
 "The policies stay as they were last, and get no more changes from the router." = "정책은 마지막 상태로 유지되며 라우터의 변경 사항을 더 이상 받지 않습니다.";

@@ -2,6 +2,7 @@ package com.ariuan.snake
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -45,6 +46,9 @@ class MitmListsTest {
         assertEquals(listOf("shop.example"), changes.added)
         assertEquals(listOf("# by x", "!bank.example"), changes.removed)
         assertEquals(1, changes.opened)
+        assertFalse(changes.reordered)
+        assertTrue(MitmChanges(listOf("a", "b"), listOf("b", "c", "a")).reordered)
+        assertTrue(MitmChanges(listOf("a"), listOf("a", "a")).reordered)
         // Turned down: not again, until the address has something else.
         val no = l.answered(false)
         assertEquals(followed.copy(skipped = "2"), no)
@@ -123,6 +127,10 @@ class MitmListsTest {
         repeat(70) { t = t.looked(followed.source, false, now) }
         assertEquals(0, t.count(now + 23 * hour))
         assertEquals(1, t.count(now + 24 * hour))
+        // Answered, but what it had could not be saved: the failures count on.
+        t = day.looked(followed.source, true, now).looked(followed.source, false, now, 2)
+        assertEquals(0, t.count(now + 3 * hour))
+        assertEquals(1, t.count(now + 4 * hour))
         assertEquals(MitmListTimes(), MitmListTimes.parse("x"))
     }
 }

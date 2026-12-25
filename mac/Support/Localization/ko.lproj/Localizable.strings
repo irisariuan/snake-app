@@ -454,7 +454,6 @@
 "One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "정책의 MITM 탭과 마찬가지로 한 줄에 규칙 하나입니다. !name은 이 목록을 쓰는 모든 정책에서 그 사이트를 건드리지 않게 합니다. 웹에서 가져온 목록은 저장하기 전에 읽어 보십시오. 그 규칙이 Snake가 어느 사이트의 암호화된 트래픽을 읽고 바꿀 수 있는지를 정합니다.";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "여기에서 페어링한 기기만, 같은 네트워크에서만 가능합니다. 여기에서 할 수 있는 거의 모든 것을 할 수 있습니다. 활동과 터널 키를 보고 모든 설정을 변경할 수 있습니다. 도우미를 중지하거나 누가 이 Mac을 관리할지 선택할 수는 없습니다. 기기를 Control-클릭하여 제거하십시오.";
 "Only on This Device" = "이 기기에만 있음";
-"Only the order of the rules is different." = "규칙의 순서만 다릅니다.";
 "Open All Listed Sites" = "목록의 모든 사이트 열기";
 "Open Settings…" = "설정 열기…";
 "Open Sites That Apps Hide (Experimental)" = "앱이 숨기는 사이트 열기(실험적)";
@@ -710,6 +709,7 @@
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "기기가 %1$lld에 연결할 때 사용하는 이름 또는 공인 주소(포트 제외). 기기가 내 네트워크에서만 연결하거나 밖에서는 Krait로만 연결한다면 비워 두십시오. 페어링한 기기는 그곳에서 %2$@의 주소를 사용합니다.";
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "기기가 %1$lld에 연결할 때 사용하는 이름 또는 공인 주소(포트 제외). 기기가 내 네트워크에서만 연결하거나 밖에서는 Krait로만 연결한다면 비워 두십시오. 페어링한 기기는 그곳에서 %2$lld의 주소를 사용합니다.";
 "The one there is stops working at once. macOS has to trust the new one before sites open again." = "현재 인증서는 즉시 작동을 멈춥니다. macOS가 새 인증서를 신뢰해야 사이트가 다시 열립니다.";
+"The order of the rules is different, or how often one is there: see the whole new version below." = "규칙의 순서나 같은 규칙의 개수가 다릅니다. 아래의 새 버전 전체를 확인하십시오.";
 "The policies keep the order of the Policies page: the first that matches a connection decides." = "정책은 정책 페이지의 순서를 유지합니다. 연결과 처음으로 일치하는 정책이 결정합니다.";
 "The policies stay as they were last, and get no more changes from the router." = "정책은 마지막 상태로 유지되며 라우터의 변경 사항을 더 이상 받지 않습니다.";
 "The policy “%@” asks it. Its rule then gets no answer." = "정책 ‘%1$@’이(가) 이 확장 기능에 묻습니다. 삭제하면 그 규칙은 답을 받지 못합니다.";

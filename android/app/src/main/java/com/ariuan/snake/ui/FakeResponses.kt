@@ -112,6 +112,13 @@ private fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) 
         }
         Note(tr("With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it."))
 
+        if (knows(model, "mitm_where")) {
+            TypedField(tr("URL parameters (optional)"), form.params, "id=1", lines = 2) { set(form.copy(params = it)) }
+            Note(tr("One per line, as in {0}. With only the name any value will do, and * is any text. A request needs all of them.", "id=1"))
+            TypedField(tr("Request headers (optional)"), form.reqHeaders, "X-Test: 1", lines = 2) { set(form.copy(reqHeaders = it)) }
+            Note(tr("One per line, as in {0}. With only the name any value will do, and * is any text. A request needs all of them.", "X-Test: 1"))
+        }
+
         SectionTitle(tr("Answer"))
         TypedField(tr("Status"), form.status, "200") { set(form.copy(status = it)) }
         TypedField(tr("Content type (empty: automatic)"), fake.type, "text/html") { set(form.copy(fake = fake.copy(type = it))) }

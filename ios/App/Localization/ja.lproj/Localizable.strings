@@ -429,7 +429,6 @@
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "ポリシーと同じく、1 行に 1 ルールです。example.com はサイトとそのサブドメイン、asn:13335 はネットワーク、cidr:203.0.113.0/24 またはアドレスだけならアドレス範囲、# はコメントです。";
 "One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "ポリシーの「MITM」タブと同じく、1 行に 1 ルールです。!name と書くと、このリストを使うすべてのポリシーで、そのサイトには手を触れません。ウェブのリストは、保存する前に読んでください。そのルールで、どのサイトの暗号化された通信を Snake が読み取り、変更できるかが決まります。";
 "Only on This Device" = "このデバイスにのみあるもの";
-"Only the order of the rules is different." = "違うのはルールの順番だけです。";
 "Open All Listed Sites" = "リストのすべてのサイトを開く";
 "Open Settings…" = "設定を開く…";
 "Open Sites That Apps Hide (Experimental)" = "アプリが隠すサイトを開く（試験的）";
@@ -676,6 +675,7 @@
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "デバイスが%1$lldに接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合や、外からは Krait だけで接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$@のアドレスを使います。";
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "デバイスが%1$lldに接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合や、外からは Krait だけで接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$lldのアドレスを使います。";
 "The one there is stops working at once: remove its profile in Settings, then install the new one." = "現在の証明書はすぐに使えなくなります。「設定」でそのプロファイルを削除してから、新しいものをインストールしてください。";
+"The order of the rules is different, or how often one is there: see the whole new version below." = "ルールの順序か、同じルールの数が違います。下の新しいバージョン全体を確認してください。";
 "The policies keep the order of the %@: the first that matches a connection decides." = "ポリシーの順番は%1$@と同じです。接続に最初に一致したものが使われます。";
 "The policies keep the order of the %lld: the first that matches a connection decides." = "ポリシーの順番は%1$lldと同じです。接続に最初に一致したものが使われます。";
 "The policies stay as they were last, and get no more changes from the router." = "ポリシーは最後の状態のまま残り、ルーターからの変更は届きません。";

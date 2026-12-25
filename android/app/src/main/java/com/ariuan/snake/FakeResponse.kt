@@ -9,6 +9,9 @@ data class FakeResponse(
     /** With a path, as in the line. */
     val site: String = "",
     val methods: List<String> = emptyList(),
+    /** What a request must have in its address, as id=1 or only id, and its headers, as X-Test: 1. */
+    val params: List<String> = emptyList(),
+    val reqHeaders: List<String> = emptyList(),
     /** What a request must contain, in part of it ("": anywhere). */
     val text: String = "",
     val part: String = "",
@@ -30,6 +33,8 @@ data class FakeResponse(
         put("site", site)
         put("status", status)
         if (methods.isNotEmpty()) put("methods", JSONArray(methods))
+        if (params.isNotEmpty()) put("params", JSONArray(params))
+        if (reqHeaders.isNotEmpty()) put("req_headers", JSONArray(reqHeaders))
         if (text.isNotEmpty()) {
             put("text", text)
             if (part.isNotEmpty()) put("part", part)
@@ -49,6 +54,8 @@ data class FakeResponse(
         fun from(o: JSONObject) = FakeResponse(
             site = o.optString("site"),
             methods = o.strings("methods"),
+            params = o.strings("params"),
+            reqHeaders = o.strings("req_headers"),
             text = o.optString("text"),
             part = o.optString("part"),
             regex = o.optBoolean("regex"),
@@ -94,6 +101,9 @@ data class FakeForm(
     val old: FakeEntry?,
     val status: String,
     val methods: String,
+    /** Conditions, one a line. */
+    val params: String,
+    val reqHeaders: String,
     /** "Name: value", one a line. */
     val headers: String,
     /** In seconds. */
@@ -112,6 +122,8 @@ data class FakeForm(
             site = fake.site.trim(),
             status = number,
             methods = methods.split(Regex("""[,\s]+""")).filter { it.isNotEmpty() }.map { it.uppercase(java.util.Locale.ROOT) },
+            params = params.lines().map { it.trim() }.filter { it.isNotEmpty() },
+            reqHeaders = reqHeaders.lines().map { it.trim() }.filter { it.isNotEmpty() },
             headers = lines.map { it.substringBefore(':').trim() to it.substringAfter(':').trim() },
             body = if (fake.binary) fake.body.filterNot { it.isWhitespace() } else fake.body,
             delayMs = (seconds * 1000).roundToLong(),
@@ -125,6 +137,8 @@ data class FakeForm(
             old = old,
             status = f.status.toString(),
             methods = f.methods.joinToString(", "),
+            params = f.params.joinToString("\n"),
+            reqHeaders = f.reqHeaders.joinToString("\n"),
             headers = f.headers.joinToString("\n") { "${it.first}: ${it.second}" },
             delay = when {
                 f.delayMs == 0L -> ""

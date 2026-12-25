@@ -181,7 +181,7 @@ internal fun MitmUpdatePage(model: AppModel, config: Config, name: String, snack
         item {
             Note(tr("Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change."))
             if (changes.opened > 0) WarningLine(tr("It no longer leaves everything alone that your version does: see the removed lines with !."))
-            if (changes.added.isEmpty() && changes.removed.isEmpty()) Note(tr("Only the order of the rules is different."))
+            if (changes.reordered) Note(tr("The order of the rules is different, or how often one is there: see the whole new version below."))
             FlowRow(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { answer(true) }) { Text(tr("Use new version")) }
                 OutlinedButton(onClick = { answer(false) }) { Text(tr("Keep mine")) }
@@ -189,6 +189,7 @@ internal fun MitmUpdatePage(model: AppModel, config: Config, name: String, snack
         }
         lines(tr("Added lines"), changes.added, "+ ")
         lines(tr("Removed lines"), changes.removed, "\u2212 ")
+        if (changes.reordered) lines(tr("Rules"), new.lines, "")
     }
 }
 
