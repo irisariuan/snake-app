@@ -371,8 +371,76 @@ public static class Editors
     /// screen already, so the dialog closes at once; when the helper
     /// refuses it, a message says why and offers "Edit again", which shows
     /// this same dialog again with everything typed in it.
-    public static void OnSave(ContentDialog dialog, InfoBar problem, Func<Task<Saved>> save) =>
+    /// Cancel and Esc ask before they drop what was typed or chosen.
+    public static void OnSave(ContentDialog dialog, InfoBar problem, Func<Task<Saved>> save)
+    {
         dialog.PrimaryButtonClick += (sender, args) => _ = Run(dialog, problem, args, save);
+        string? first = null;
+        dialog.Opened += (_, _) =>
+        {
+            // "Edit again" shows the same dialog: what counts is how it was at first.
+            first ??= Typed(dialog.Content);
+            dialog.Tag = null;
+        };
+        dialog.Closing += (_, args) =>
+        {
+            // Cancelled already: Esc only closed a part of the dialog.
+            if (args.Cancel || ReferenceEquals(dialog.Tag, sure) || args.Result != ContentDialogResult.None || first is null || Typed(dialog.Content) == first) return;
+            args.Cancel = true;
+            // A dialog cannot open another one, so the question is in this one.
+            problem.Tag ??= problem.Title;
+            problem.Severity = InfoBarSeverity.Warning;
+            problem.Title = Tr.T("Discard the changes?");
+            problem.Message = Tr.T("What you changed here is not saved yet.");
+            problem.ActionButton = Ui.Button(Tr.T("Discard Changes"), null, () => Close(dialog));
+            problem.IsOpen = true;
+            problem.StartBringIntoView();
+        };
+    }
+
+    private static readonly object sure = new();
+
+    /// Closes a dialog without the question about changes.
+    public static void Close(ContentDialog dialog)
+    {
+        dialog.Tag = sure;
+        dialog.Hide();
+    }
+
+    /// In the Tag of an element in a dialog: what it and everything in it
+    /// hold, in place of its controls' own values. A control that only
+    /// chooses what is shown holds nothing.
+    public sealed class Holds(Func<string?> now)
+    {
+        public static Holds Nothing { get; } = new(() => null);
+        public string? Now => now();
+    }
+
+    /// What the controls in a dialog hold, as text: tells whether something was changed.
+    private static string Typed(object? content) => string.Join("\u001f", Ui.Inside(content, e => e.Tag is Holds).Select(c => c switch
+    {
+        { Tag: Holds h } => h.Now,
+        TextBox { IsReadOnly: false } t => t.Text.Replace("\r\n", "\r").Replace('\n', '\r'),
+        PasswordBox p => p.Password,
+        ComboBox b => b.SelectedIndex.ToString(),
+        RadioButtons r => r.SelectedIndex.ToString(),
+        ToggleSwitch s => s.IsOn ? "on" : "off",
+        // Its name too: ticked tunnels can change places.
+        Microsoft.UI.Xaml.Controls.Primitives.ToggleButton t => $"{t.IsChecked} {t.Content as string}",
+        _ => null,
+    }).OfType<string>());
+
+    /// Says why in the dialog's bar, or closes the bar (null).
+    internal static void Say(InfoBar problem, string? why)
+    {
+        problem.Severity = InfoBarSeverity.Error;
+        // The question took the title's place.
+        if (problem.Tag is string title) problem.Title = title;
+        problem.Tag = null;
+        problem.ActionButton = null;
+        problem.Message = why ?? "";
+        problem.IsOpen = why is not null;
+    }
 
     /// The same for the dialog's second button (Delete, Remove folder).
     public static void OnSecond(ContentDialog dialog, InfoBar problem, Func<Saved> save) =>
@@ -386,8 +454,7 @@ public static class Editors
             var saved = await save();
             // Refused before it was sent (nothing to save it on yet).
             var said = saved.Sending is { IsCompletedSuccessfully: true } done ? done.Result : saved.Problem;
-            problem.Message = said ?? "";
-            problem.IsOpen = said is not null;
+            Say(problem, said);
             args.Cancel = said is not null;
             if (said is null && saved.Sending is { } sending) _ = Follow(dialog, problem, saved, sending);
         }
@@ -404,8 +471,7 @@ public static class Editors
         var title = dialog.Title;
         if (await sending is not { } why) return;
         if (!await Ui.Refused(dialog.XamlRoot, saved.Title, Tr.F($"{saved.What} was undone. {why}"))) return;
-        problem.Message = why;
-        problem.IsOpen = true;
+        Say(problem, why);
         dialog.Title = Ui.WithoutAsk(title);
         await Ui.InTurn(dialog);
     }

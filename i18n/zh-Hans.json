@@ -3305,7 +3305,8 @@
   "Discard the changes?": "要放弃更改吗？",
   "Discard Changes": "放弃更改",
   "Keep Editing": "继续编辑",
-  "What you changed here is not saved yet.": "您在此处所做的更改尚未保存。"
+  "What you changed here is not saved yet.": "您在此处所做的更改尚未保存。",
+  "1 policy on. Network adapter: {0}. Helper {1}. Closing this window keeps routing.": "已开启 1 个策略。网络适配器：{0}。辅助程序 {1}。关闭此窗口后仍会继续路由。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
