@@ -313,7 +313,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
             if (has == null || has.parent != f.parent) c = c.setParent(n, f.parent.ifEmpty { null })
             finish(c)
         },
-        onBack = onDone,
+        onBack = leaving(model.drafts, "folder", { listOf(f, dns) }, onDone),
     ) {
         OutlinedTextField(
             value = f.name,

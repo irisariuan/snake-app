@@ -212,7 +212,7 @@ private fun ComputerEditor(model: AppModel, computer: Computer, snackbar: Snackb
             if (next != computer) computers.change(next)
             onBack()
         },
-        onBack = onBack,
+        onBack = leaving(model.drafts, "computer.${computer.id}", { listOf(name, addr) }, onBack),
     ) {
         Field(tr("Name"), name) { name = it }
         Field(tr("Address"), addr, placeholder = "192.168.1.20:7446", keyboard = KeyboardType.Uri) { addr = it }

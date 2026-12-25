@@ -6,6 +6,7 @@ import com.ariuan.snake.FEATURE_TRY
 import com.ariuan.snake.withPolicyIn
 import com.ariuan.snake.profilesForNewPolicy
 import com.ariuan.snake.profilesUsing
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -243,6 +244,7 @@ fun PolicyEditor(
         onDone()
     }
 
+    val leave = leaving(drafts, "policy", { listOf(p, dns, inProfiles, appsText, sitesText, opens) }, onDone)
     val at = editingRule
     if (at != null) {
         ContentRuleEditor(
@@ -254,13 +256,24 @@ fun PolicyEditor(
         return
     }
 
+    BackHandler { leave() }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    if (deleting && original != null) {
+        Confirm(tr("Delete the policy \u201c{0}\u201d?", original.name), tr("Its connections then follow the next policy that matches, or go out directly."), tr("Delete"), onClose = { deleting = false }) {
+            // Shown at once; a refusal undoes it with a message (AppModel.save).
+            val now = model.config.value
+            model.save(now.copy(policies = now.policies.filter { it.id != original.id }))
+            onDone()
+        }
+    }
+
     Scaffold(
         topBar = {
             Column {
                 TopAppBar(
                     title = { Text(if (original == null) tr("New policy") else p.name.ifBlank { tr("Policy") }) },
                     navigationIcon = {
-                        IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back")) }
+                        IconButton(onClick = leave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back")) }
                     },
                     actions = {
                         TextButton(onClick = save, enabled = !saving && p.name.isNotBlank()) { Text(tr("Save")) }
@@ -308,12 +321,7 @@ fun PolicyEditor(
                 if (tab == 0 && original != null && from == null) {
                     Spacer(Modifier.height(16.dp))
                     OutlinedButton(
-                        onClick = {
-                            // Shown at once; a refusal undoes it with a message (AppModel.save).
-                            val now = model.config.value
-                            model.save(now.copy(policies = now.policies.filter { it.id != original.id }))
-                            onDone()
-                        },
+                        onClick = { deleting = true },
                         enabled = !saving,
                     ) { Text(tr("Delete policy"), color = MaterialTheme.colorScheme.error) }
                 }

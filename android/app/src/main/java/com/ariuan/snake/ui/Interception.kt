@@ -359,7 +359,7 @@ internal fun ContentRules(model: AppModel, p: Policy, locked: Boolean, open: (In
 }
 
 /** The names of what a content rule's editor keeps in the drafts. */
-private val contentDrafts = listOf("content", "content.sites", "content.apps")
+private val contentDrafts = listOf("content", "content.sites", "content.apps", "content.first")
 
 /** A content rule of the policy being edited. original null: a new one. save and delete change that policy, which saves them. */
 @Composable
@@ -382,7 +382,7 @@ internal fun ContentRuleEditor(model: AppModel, original: ContentRule?, snackbar
         leave()
     }
 
-    EditorPage(if (original == null) tr("New content rule") else tr("Content rule"), snackbar, canSave = rule.pattern.isNotEmpty(), onSave = done, onBack = leave) {
+    EditorPage(if (original == null) tr("New content rule") else tr("Content rule"), snackbar, canSave = rule.pattern.isNotEmpty(), onSave = done, onBack = leaving(model.drafts, "content", { listOf(rule, sites, apps) }, leave)) {
         complaint?.let { WarningLine(it) }
         OutlinedTextField(
             value = rule.name,

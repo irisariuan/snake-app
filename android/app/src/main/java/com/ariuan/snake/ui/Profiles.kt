@@ -178,7 +178,7 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
         snackbar = snackbar,
         canSave = !saving && p.name.isNotBlank(),
         onSave = save,
-        onBack = onDone,
+        onBack = leaving(model.drafts, "profile", { listOf(p, isDefault) }, onDone),
     ) {
         OutlinedTextField(
             value = p.name,
