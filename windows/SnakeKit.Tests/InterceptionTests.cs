@@ -307,7 +307,7 @@ public class InterceptionTests
     [Fact]
     public void FormOfAFake()
     {
-        const string text = """{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["name:curl"],"comment":"why"}""";
+        const string text = """{"site":"a.example/x","methods":["GET"],"params":["id=1","x"],"req_headers":["X-A: 1"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["name:curl"],"comment":"why"}""";
         var f = Json.Read<FakeResponse>(text);
         Assert.Equal(("1.5", "Location: https://b.example/", "app:name:curl"), (f.DelayText, f.HeadersText, f.AppsText));
         Assert.Null(f.Take("302", "GET", f.HeadersText, f.DelayText, f.AppsText));

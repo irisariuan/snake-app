@@ -236,14 +236,15 @@ class InterceptionTest {
     @Test
     fun formOfAFake() {
         val fake = FakeResponse.from(
-            JSONObject("""{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["com.example.app"],"comment":"why"}"""),
+            JSONObject("""{"site":"a.example/x","methods":["GET"],"params":["id=1","x"],"req_headers":["X-A: 1"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["com.example.app"],"comment":"why"}"""),
         )
         val form = FakeForm.of(fake)
         assertTrue(form.delay == "1.5" && form.headers == "Location: https://b.example/" && form.apps == "app:com.example.app")
         assertEquals(fake to null, form.read())
         assertEquals(fake, FakeResponse.from(fake.toJson()))
-        val read = form.copy(fake = fake.copy(text = ""), methods = "get,  post", delay = "0,25").read().first!!
+        val read = form.copy(fake = fake.copy(text = ""), params = " q=a b \n\n", methods = "get,  post", delay = "0,25").read().first!!
         assertEquals(listOf("GET", "POST"), read.methods)
+        assertEquals(listOf("q=a b"), read.params)
         assertTrue(read.delayMs == 250L && !read.toJson().has("part"))
         for (bad in listOf("", "0", "x")) assertNotNull(form.copy(status = bad).read().second)
         for (bad in listOf("61", "-1", "x", "NaN")) assertNotNull(form.copy(delay = bad).read().second)
