@@ -955,7 +955,8 @@ enum EditDraft {
         switch self {
         case .policy, .folder, .profile, .list, .mitmList, .extension: return .policies
         case .tunnel: return .tunnels
-        case .server, .router: return .settings
+        case .server: return .overview // of another computer
+        case .router: return .settings
         }
     }
 }
