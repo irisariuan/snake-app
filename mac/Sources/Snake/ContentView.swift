@@ -55,6 +55,7 @@ extension View {
 private struct ShowsNotices: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(\.appearsActive) private var active
+    @Environment(\.openWindow) private var openWindow
     let inSettings: Bool
 
     private var here: Bool { model.settingsInFront == inSettings }
@@ -68,7 +69,10 @@ private struct ShowsNotices: ViewModifier {
                 presenting: model.notice
             ) { notice in
                 if model.canEditAgain(notice) {
-                    Button("Edit Again") { model.dismissNotice(notice.id, editAgain: true) }
+                    Button("Edit Again") {
+                        model.dismissNotice(notice.id, editAgain: true)
+                        if inSettings { openWindow(id: "main") } // the editor is there
+                    }
                 }
                 Button("OK", role: .cancel) {}
             } message: { notice in
