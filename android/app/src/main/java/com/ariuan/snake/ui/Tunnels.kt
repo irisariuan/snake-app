@@ -12,6 +12,7 @@ import android.os.Build
 import android.provider.Settings
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -238,12 +239,30 @@ fun TunnelEditor(
         onDone()
     }
 
+    val leave = leaving(model.drafts, "tunnel", { listOf(name, conf, username, password, fastHop) }, onDone)
+    BackHandler { leave() }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    if (deleting && original != null) {
+        Confirm(tr("Delete the tunnel \u201c{0}\u201d?", original.label), tr("Its keys are removed from {0}.", model.here), tr("Delete"), onClose = { deleting = false }) {
+            val now = model.config.value
+            // A policy may have begun to use it meanwhile.
+            val problem = now.deleteProblem(original.id)
+            if (problem != null) {
+                model.report(problem)
+            } else {
+                // Shown at once; a refusal undoes it with a message (AppModel.save).
+                model.save(now.copy(tunnels = now.tunnels.filter { it.id != original.id }))
+                onDone()
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(if (original == null) tr("Add tunnel") else tr("Tunnel")) },
                 navigationIcon = {
-                    IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back")) }
+                    IconButton(onClick = leave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back")) }
                 },
                 actions = {
                     if (!fromInvite) {
@@ -427,14 +446,8 @@ fun TunnelEditor(
                     onClick = {
                         // A tunnel a policy uses stays until it is taken
                         // out of that policy (as on the Mac).
-                        val now = model.config.value
-                        now.deleteProblem(original.id)?.let {
-                            model.report(it)
-                            return@OutlinedButton
-                        }
-                        // Shown at once; a refusal undoes it with a message (AppModel.save).
-                        model.save(now.copy(tunnels = now.tunnels.filter { it.id != original.id }))
-                        onDone()
+                        val problem = model.config.value.deleteProblem(original.id)
+                        if (problem != null) model.report(problem) else deleting = true
                     },
                     enabled = !saving,
                 ) { Text(tr("Delete tunnel"), color = MaterialTheme.colorScheme.error) }

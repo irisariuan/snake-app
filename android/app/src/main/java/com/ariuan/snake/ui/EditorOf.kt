@@ -1,6 +1,5 @@
 package com.ariuan.snake.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,7 +39,6 @@ internal fun EditorOf(
     key(model.drafts.restored) {
         when (e) {
             is Editing.OfPolicy -> {
-                BackHandler { back() }
                 key(e) {
                     PolicyEditor(
                         model = model,
@@ -93,7 +91,6 @@ internal fun EditorOf(
             is Editing.OfFollow -> key(e) { FollowPage(model, config, status, e.key, snackbar, onDone = back) }
 
             is Editing.OfTunnel -> {
-                BackHandler { back() }
                 // A fresh editor for each tunnel: after an invite, the new tunnel's page opens.
                 key(e.id) {
                     TunnelEditor(
