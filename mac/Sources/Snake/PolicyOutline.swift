@@ -70,6 +70,9 @@ struct PolicyOutline: NSViewRepresentable {
         outline.doubleAction = #selector(Coordinator.doubleClicked(_:))
         outline.setAccessibilityLabel(tr("Policies"))
         outline.menuForRow = { [weak coordinator = context.coordinator] row in coordinator?.menu(forRow: row) }
+        outline.keyOnRow = { [weak coordinator = context.coordinator] row, deletes in
+            coordinator?.key(onRow: row, deletes: deletes) ?? false
+        }
         outline.dragLeft = { [weak coordinator = context.coordinator] in coordinator?.hideLine() }
         context.coordinator.outline = outline
 
@@ -136,14 +139,44 @@ struct PolicyOutline: NSViewRepresentable {
             let new = PolicyTree(parent.config)
             config = parent.config
             if !loaded || new != tree {
+                let old = loaded ? tree : nil
                 tree = new
                 loaded = true
-                reload()
+                if let old, slide(from: old) {
+                    syncExpansion(under: nil)
+                    refreshCells()
+                } else {
+                    reload()
+                }
             } else {
                 refreshCells()
                 syncExpansion(under: nil)
             }
             if outline.window != nil { writeRowsForTest() }
+        }
+
+        /// Policies that came or went slide in and out, and the others keep
+        /// their place and mark. False: more than that changed.
+        private func slide(from old: PolicyTree) -> Bool {
+            guard let outline, dragged == nil else { return false }
+            let (before, after) = (old.shown().map(\.row), tree.shown().map(\.row))
+            let (gone, came) = (Set(before).subtracting(after), Set(after).subtracting(before))
+            guard gone.count + came.count == 1, !gone.union(came).contains(where: \.isFolder),
+                  before.filter({ !gone.contains($0) }) == after.filter({ !came.contains($0) }),
+                  let row = gone.first ?? came.first else { return false }
+            let folder = (gone.isEmpty ? tree : old).path(of: row).last
+            // The others are where they were, in the same folders.
+            for other in after where other != row && old.path(of: other) != tree.path(of: other) { return false }
+            let inside = folder.map { item(for: .folder($0)) }
+            guard inside == nil || outline.isItemExpanded(inside),
+                  let at = (gone.isEmpty ? tree : old).rows(in: folder).firstIndex(of: row) else { return false }
+            if gone.isEmpty {
+                outline.insertItems(at: [at], inParent: inside, withAnimation: [.effectFade, .slideDown])
+            } else {
+                outline.removeItems(at: [at], inParent: inside, withAnimation: [.effectFade, .slideUp])
+                items[row] = nil
+            }
+            return true
         }
 
         private func reload() {
@@ -277,6 +310,27 @@ struct PolicyOutline: NSViewRepresentable {
             case .policy(let id):
                 if let policy = config.policies.first(where: { $0.id == id }) { parent.editPolicy(policy) }
             }
+        }
+
+        /// Return opens a policy's editor or a folder's settings; Delete
+        /// asks, then deletes a policy, as the menu does.
+        func key(onRow r: Int, deletes: Bool) -> Bool {
+            guard let row = (outline?.item(atRow: r) as? RowItem)?.row else { return false }
+            switch row {
+            case .folder(let name):
+                if deletes { return false }
+                parent.editFolder(name)
+            case .policy(let id):
+                guard let policy = config.policies.first(where: { $0.id == id }) else { return false }
+                if deletes {
+                    // A followed one would come back.
+                    if policy.from != nil { return false }
+                    parent.deletePolicy(policy)
+                } else {
+                    parent.editPolicy(policy)
+                }
+            }
+            return true
         }
 
         // MARK: Dragging
@@ -508,6 +562,8 @@ struct PolicyOutline: NSViewRepresentable {
 final class PolicyOutlineView: NSOutlineView {
     var menuForRow: ((Int) -> NSMenu?)?
     var dragLeft: (() -> Void)?
+    /// Return and Delete on the marked row; false: not for it.
+    var keyOnRow: ((_ row: Int, _ deletes: Bool) -> Bool)?
 
     /// How far a folder's triangle starts to the left of its row's content.
     private var triangleLead: CGFloat?
@@ -535,6 +591,17 @@ final class PolicyOutlineView: NSOutlineView {
         frame.origin.x -= lead
         frame.size.width += lead
         return frame
+    }
+
+    override func keyDown(with event: NSEvent) {
+        // Return, Enter; Delete, Forward Delete. With Command and the like: not ours.
+        let plain = event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift])
+        if plain, selectedRow >= 0, let key = event.specialKey {
+            let opens = key == .carriageReturn || key == .enter
+            let deletes = key == .delete || key == .deleteForward
+            if opens || deletes, keyOnRow?(selectedRow, deletes) == true { return }
+        }
+        super.keyDown(with: event)
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {

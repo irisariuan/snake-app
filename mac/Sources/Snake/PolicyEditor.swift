@@ -526,7 +526,7 @@ struct PolicyEditor: View {
                 }
             }
         }
-        .frame(minWidth: 660, minHeight: 640)
+        .frame(minWidth: 660, idealWidth: 660, minHeight: 440, idealHeight: 640)
         .asksToDiscard(changed, asking: $leaving) { dismiss() }
         .asksToSave($asking, sync: model.sync) { save(saving: $0) }
         .onAppear {
