@@ -303,10 +303,13 @@ struct TunnelEditor: View {
     @State private var leaving = false
     /// What the editor opened with.
     private let first: Tunnel
+    /// "Edit Again": what it opened with was not saved either.
+    private let refused: Bool
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
 
-    init(tunnel: Tunnel) {
+    init(tunnel: Tunnel, refused: Bool = false) {
+        self.refused = refused
         first = tunnel
         _tunnel = State(initialValue: tunnel)
         _username = State(initialValue: tunnel.username ?? "")
@@ -317,7 +320,7 @@ struct TunnelEditor: View {
 
     /// Something was changed and not saved: closing asks first.
     private var changed: Bool {
-        tunnel != first || username != (first.username ?? "") || password != (first.password ?? "")
+        refused || tunnel != first || username != (first.username ?? "") || password != (first.password ?? "")
     }
 
     private var fastHopText: String {
