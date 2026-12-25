@@ -128,6 +128,7 @@
 "Blocked Connections Are" = "被阻擋的連線";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these." = "阻擋後，App 會退回普通 DNS，由 Snake 透過該名稱對應策略選擇的通道自行回應。「由各策略決定」會使用覆蓋該 App 的策略的防洩漏設定。在策略或資料夾中作出的選擇優先於這些設定。";
 "Body" = "本文";
+"Both Together" = "兩者綜合最好的通道";
 "Bring Back" = "恢復";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "將儲存在 iCloud 中的通道連同其金鑰、使用者名稱和密碼同步到此裝置。它們在 iCloud 中用只有你的裝置才擁有的金鑰（儲存在 iCloud 鑰匙圈中）鎖定。大多數伺服器只允許一個金鑰同時由一部裝置使用：兩部裝置同時使用同一通道時，可能會互相斷線。如果某部裝置已有自己的同名通道，則會保留自己的通道。";
 "Browsers and other tools can open the file. Without logins, Snake leaves out cookies, login headers and what looks like a login in addresses. Bodies stay as they are, and can hold passwords." = "瀏覽器和其他工具可以打開此檔案。不含登入資訊時，Snake 會去掉 Cookie、登入標頭以及位址中看似登入資訊的內容。本文保持原樣，可能含有密碼。";
@@ -261,6 +262,8 @@
 "Failed" = "失敗";
 "Fake Responses" = "偽造回應";
 "Fast Hop" = "快速直達";
+"Fastest to Answer" = "回應最快的通道";
+"Fastest to Download" = "下載最快的通道";
 "Fill In Parts of the Request" = "填入請求中的內容";
 "Fill in what you know. One field is enough." = "填寫你知道的內容。填一項就夠了。";
 "Finding the path…" = "正在尋找路徑…";
@@ -707,7 +710,6 @@
 "Test on a Request…" = "用請求測試…";
 "Text to Look For" = "要尋找的文字";
 "The Body Is Base64" = "本文是 base64";
-"The Fastest" = "最快的通道";
 "The Router's Tunnels Here" = "路由器的通道在這裡對應";
 "The Rule" = "規則";
 "The Snake that runs the policies is older and cannot make rules from requests. Update it first." = "執行策略的 Snake 版本較舊，無法用請求建立規則。請先更新它。";
@@ -882,7 +884,6 @@
 "When they change on the router, they change here too." = "它們在路由器上更改時，這裡也會隨之更改。";
 "Where Your Policies Say" = "依你的策略";
 "Which Requests" = "哪些請求";
-"Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device." = "它使用哪些通道在路由器上選擇。只要其中有一條不在此裝置上，這裡的斷網保護就始終開啟。";
 "While Serving" = "提供服務時";
 "Who Is Responsible" = "由誰負責";
 "WireGuard Server" = "WireGuard 伺服器";

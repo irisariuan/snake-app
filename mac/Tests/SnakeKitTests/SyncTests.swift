@@ -488,7 +488,7 @@ import Testing
         try a.sync(&cloud)
         #expect(cloud?.policies[0]["future"] == .string("x"))
         #expect(cloud?.policies[0]["leak"] == .object(["later": .bool(true), "block_quic": .bool(true)]))
-        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":8,"policies":7}"#.utf8)) }
+        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":\#(SyncDoc.format + 1),"policies":7}"#.utf8)) }
     }
 
     @Test func whatItCannotReadStopsTheRound() throws {
@@ -893,6 +893,15 @@ import Testing
         try a.sync(&cloud)
         #expect(a.config.ruleLists.first?.domains == ["news.example"])
         #expect(a["One"].folder == "F" && a.config.folders.map(\.name) == ["F"])
+    }
+
+    /// An older helper refuses the settings of a policy that goes by speed.
+    @Test(arguments: [("latency", 3), ("speed", 8), ("balanced", 8)]) func choiceGoesAlong(_ word: String, _ format: Int) throws {
+        var (a, b, cloud) = try pair()
+        a["One"].selection = word
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b["One"].selection == word && cloud?.format == format)
     }
 
     // Extensions.

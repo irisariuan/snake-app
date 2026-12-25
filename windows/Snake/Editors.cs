@@ -58,6 +58,35 @@ public static class Editors
             : typed.Text.Trim() is { Length: > 0 } name ? name : null);
     }
 
+    /// Which of its tunnels the policy uses first; read gives Policy.UseFirst.
+    public static (RadioButtons view, Func<string> read) UseFirst(HelperStatus? status, Policy p)
+    {
+        var speeds = status?.Knows("selection_speed") ?? true;
+        // Also there when it is chosen already, so that it shows.
+        (string word, string name)[] all = [("", Tr.T("The top one")), ("latency", Tr.T("Fastest to answer")), ("speed", Tr.T("Fastest to download")), ("balanced", Tr.T("Both together"))];
+        var words = all.Where(x => speeds || x.word is "" or "latency" || x.word == p.UseFirst).ToList();
+        var view = new RadioButtons { Header = Tr.T("Use first"), MaxColumns = 2 };
+        foreach (var (_, name) in words) view.Items.Add(name);
+        view.SelectedIndex = words.FindIndex(x => x.word == p.UseFirst);
+        // A word this app does not know stays as it is.
+        return (view, () => view.SelectedIndex >= 0 ? words[view.SelectedIndex].word : p.UseFirst);
+    }
+
+    /// What that choice means. listed: the tunnels are shown in their order.
+    public static string UseFirstNote(HelperStatus? status, string word, bool listed = true)
+    {
+        var text = word switch
+        {
+            "" => listed ? Tr.T("The tunnels are tried in the order above.") : "",
+            "speed" => Tr.T("The tunnel with the fastest downloads is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake downloads about 5 MB from speed.cloudflare.com through each, about once an hour while you use them and after a change of network. Phones do not do this on mobile data, but computers also do it on a phone’s hotspot. Until the speeds are known, the tunnel that answers fastest is used."),
+            "balanced" => Tr.T("The tunnel that is best at both, a fast answer and fast downloads, is tried first, then the others from the top. It changes only for one that is clearly better, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake downloads about 5 MB from speed.cloudflare.com through each, about once an hour while you use them and after a change of network. Phones do not do this on mobile data, but computers also do it on a phone’s hotspot. Until the speeds are known, the tunnel that answers fastest is used."),
+            "latency" => Tr.T("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them."),
+            _ => "", // a word of a newer app
+        };
+        var older = status?.Knows("selection_speed") ?? true ? "" : Tr.T("To choose by download speed, update the Snake that runs the policies.");
+        return string.Join("\n", new[] { text, older }.Where(x => x.Length > 0));
+    }
+
     /// The tunnels in priority order: ticked ones are used, the first
     /// that works carries the connection.
     public static (StackPanel view, Func<List<string>> read) TunnelOrder(ClientConfig config, IEnumerable<string> chosen, string emptyNote, RadioButtons? first = null)
@@ -66,8 +95,8 @@ public static class Editors
         var picked = order.ToHashSet();
         order.AddRange(config.Tunnels.Select(t => t.Id).Where(id => !picked.Contains(id)));
         var view = new StackPanel { Spacing = 4 };
-        // The second choice of first: the fastest goes first, not number 1.
-        bool Fastest() => first?.SelectedIndex == 1;
+        // Any but the first choice of first: the best goes first, not number 1.
+        bool Measured() => first is not null && first.SelectedIndex != 0;
         void Draw()
         {
             view.Children.Clear();
@@ -98,7 +127,7 @@ public static class Editors
                 down.IsEnabled = isOn && at + 1 < order.Count && picked.Contains(order[at + 1]);
                 view.Children.Add(Ui.Row(box, Ui.Across(4, up, down)));
             }
-            view.Children.Add(Ui.Note(picked.Count == 0 ? emptyNote : picked.Count == 1 ? Tr.T("This tunnel carries the connections.") : Fastest() ? Tr.T("The fastest one is used; the others take over from the top while it does not work.") : Tr.T("Number 1 is used; the next one takes over while it does not work.")));
+            view.Children.Add(Ui.Note(picked.Count == 0 ? emptyNote : picked.Count == 1 ? Tr.T("This tunnel carries the connections.") : Measured() ? Tr.T("The best one is used; the others take over from the top while it does not work.") : Tr.T("Number 1 is used; the next one takes over while it does not work.")));
         }
         Draw();
         if (first is not null) first.SelectionChanged += (_, _) => Draw();

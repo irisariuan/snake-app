@@ -43,6 +43,9 @@ interface CoreApi {
 
     /** The device lost its real network (false) or has one again (true): mobile.Core.SetOnline. */
     fun setOnline(online: Boolean)
+
+    /** Whether data costs on this network; until told, the core takes it that it does: mobile.Core.SetMetered. */
+    fun setMetered(metered: Boolean)
 }
 
 /** Stands in for a core that did not open: every call says why, so the app opens and can show it. */
@@ -58,6 +61,7 @@ class UnopenedCore(val why: String) : CoreApi {
     override fun networkChanged() = Unit
     override fun setNetworks(networks: String) = Unit
     override fun setOnline(online: Boolean) = Unit
+    override fun setMetered(metered: Boolean) = Unit
 }
 
 /** What the core asks the app (snake-core mobile.Host). */

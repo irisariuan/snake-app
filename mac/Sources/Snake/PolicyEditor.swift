@@ -708,12 +708,12 @@ struct PolicyEditor: View {
         }
         Section {
             TunnelListEditor(tunnels: $policy.tunnels, missing: $policy.missing, inherited: above.tunnels,
-                             inheritedMissing: above.missing, ordered: !policy.fastest)
+                             inheritedMissing: above.missing, ordered: policy.ordered)
             TriPicker(title: tr("Kill Switch"), value: $policy.killSwitch, inherited: above.killSwitch ?? false)
         } header: {
             Text("My Tunnels")
         } footer: {
-            Text(policy.fastest
+            Text(!policy.ordered
                 ? tr("Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page.")
                 : tr("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page."))
         }
@@ -722,17 +722,10 @@ struct PolicyEditor: View {
             PolicyTunnelsSection(sync: sync, policy: uid, tunnels: model.config.tunnels.filter { used.contains($0.id) })
         }
         Section {
-            Picker("Use First", selection: $policy.fastest) {
-                Text("The Top One").tag(false)
-                Text("The Fastest").tag(true)
-            }
-            .disabled(!knowsSelection)
+            TunnelChoice(policy: $policy, status: model.status)
+                .disabled(!knowsSelection)
         } footer: {
-            Text(!knowsSelection
-                ? tr("The Snake that runs the policies is older and would not keep this. Update it first.")
-                : policy.fastest
-                ? tr("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
-                : tr("The tunnels are tried in the order above."))
+            Text(TunnelChoice.note(policy, status: model.status))
         }
         Section {
             Picker("Must Come Out In", selection: Binding(get: { policy.country ?? "" },

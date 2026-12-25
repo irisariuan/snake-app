@@ -74,6 +74,11 @@ public final class TunnelCore: @unchecked Sendable {
     /// offline, the tunnels stop trying to connect.
     public func setOnline(_ online: Bool) { core.setOnline(online) }
 
+    /// Whether data costs on this network: nothing large is downloaded there
+    /// to compare tunnels. True before setNetwork, false after it. Until it is
+    /// told, the core takes it that it does.
+    public func setMetered(_ metered: Bool) { core.setMetered(metered) }
+
     public func woke() { core.woke() }
     public func stop() { core.stop() }
 
@@ -121,6 +126,7 @@ public final class TunnelCore: @unchecked Sendable {
     public func inject(_ packet: Data) {}
     public func setNetwork(name: String, index: Int, resolvers: [String]) {}
     public func setOnline(_ online: Bool) {}
+    public func setMetered(_ metered: Bool) {}
     public func woke() {}
     public func stop() {}
 }

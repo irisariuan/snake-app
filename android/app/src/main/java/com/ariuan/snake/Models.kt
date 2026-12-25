@@ -304,7 +304,7 @@ data class Policy(
     val folder: String = "",
     /** What blocked connections see: "" or "reject" (refused at once) or "pretend" (opened, never answered). See pretends. */
     val dropMode: String = "",
-    /** How it chooses among its tunnels: "" in their order, "latency" the one that answers fastest. See fastest. */
+    /** How it chooses among its tunnels: "" in their order, "latency" the one that answers fastest, "speed" the one with the fastest downloads, "balanced" by both. See ordered. */
     val selection: String = "",
     /** The country its tunnels must come out in, a code of two letters ("" any). */
     val country: String = "",
@@ -327,10 +327,8 @@ data class Policy(
 
     fun pretending(on: Boolean) = copy(dropMode = if (on) "pretend" else "")
 
-    /** The tunnel that answers fastest goes first. */
-    val fastest: Boolean get() = selection == "latency"
-
-    fun choosingFastest(on: Boolean) = copy(selection = if (on) "latency" else "")
+    /** It goes by the order of its tunnels, not by what they measure. */
+    val ordered: Boolean get() = selection.isEmpty() || selection == "priority"
 
     val effectiveAction: String get() = action.ifEmpty { ACTION_TUNNEL }
 

@@ -242,7 +242,8 @@ public sealed class Policy
     /// "pretend" (opened, never answered).
     [JsonPropertyName("drop_mode")] public string? DropMode { get; set; }
     /// How it chooses among its tunnels: null in their order, "latency" the
-    /// one that answers fastest.
+    /// one that answers fastest, "speed" the one with the fastest downloads,
+    /// "balanced" by both.
     [JsonPropertyName("selection")] public string? Selection { get; set; }
     /// The country its tunnels must come out in, a code of two letters; null: any.
     [JsonPropertyName("expected_country")] public string? Country { get; set; }
@@ -268,12 +269,12 @@ public sealed class Policy
         set { if (value != Pretends) DropMode = value ? "pretend" : null; }
     }
 
-    /// The tunnel that answers fastest goes first.
+    /// Selection as a choice: "" for the order of the tunnels.
     [JsonIgnore]
-    public bool Fastest
+    public string UseFirst
     {
-        get => Selection == "latency";
-        set { if (value != Fastest) Selection = value ? "latency" : null; }
+        get => Selection is null or "priority" ? "" : Selection;
+        set { if (value != UseFirst) Selection = value.Length == 0 ? null : value; }
     }
 
     /// What the policy does; no action in the file means "tunnel".

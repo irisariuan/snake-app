@@ -11,6 +11,9 @@ public struct TunnelHealth: Codable, Equatable, Sendable {
     public var error: String?
     /// How long an answer takes, in milliseconds.
     public var rttMs: Double?
+    /// How fast downloads through it are, in Mbit/s, while a policy goes by
+    /// that.
+    public var mbps: Double?
     /// How the internet sees the tunnel's connections: the address, and
     /// the country's code of two letters.
     public var exitIP: String?
@@ -18,7 +21,7 @@ public struct TunnelHealth: Codable, Equatable, Sendable {
     public var countryError: String?
 
     enum CodingKeys: String, CodingKey {
-        case checked, ok, down, error, country
+        case checked, ok, down, error, country, mbps
         case rttMs = "rtt_ms"
         case exitIP = "exit_ip"
         case countryError = "country_error"
@@ -39,6 +42,10 @@ public struct TunnelHealth: Codable, Equatable, Sendable {
         }
         var parts: [String] = []
         if let rttMs { parts.append(tr("Answers in \(max(1, Int(rttMs.rounded()))) ms")) }
+        if let mbps, mbps > 0 {
+            let shown = max(mbps, 0.1).formatted(.number.precision(.fractionLength(mbps < 9.95 ? 1 : 0)))
+            parts.append(tr("downloads at \(shown) Mbit/s"))
+        }
         if let country, !country.isEmpty {
             parts.append(tr("comes out in \(Country.name(country))") + (exitIP.map { " (\($0))" } ?? ""))
         } else if let countryError, !countryError.isEmpty {

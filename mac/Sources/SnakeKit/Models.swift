@@ -119,7 +119,8 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     /// known to come out elsewhere is not used. Nil: any.
     public var country: String?
     /// How it chooses among its tunnels: nil in their order, "latency" the
-    /// one that answers fastest.
+    /// one that answers fastest, "speed" the one with the fastest downloads,
+    /// "balanced" by both.
     public var selection: String?
 
     /// What an app sees of a connection this policy blocks: nil refused at
@@ -147,11 +148,14 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         set { dropMode = newValue ? "pretend" : nil }
     }
 
-    /// It goes by speed (selection).
-    public var fastest: Bool {
-        get { selection == "latency" }
-        set { selection = newValue ? "latency" : nil }
+    /// selection as a picker's value: "" for the order of the tunnels.
+    public var useFirst: String {
+        get { selection == "priority" ? "" : selection ?? "" }
+        set { if newValue != useFirst { selection = newValue.isEmpty ? nil : newValue } }
     }
+
+    /// It goes by the order of its tunnels, not by what they measure.
+    public var ordered: Bool { useFirst.isEmpty }
 
     enum CodingKeys: String, CodingKey {
         case id, name, enabled, action, tunnels, selection

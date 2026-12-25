@@ -46,17 +46,23 @@ import Testing
 
     @Test func policyKeepsItsChoice() throws {
         var p = Policy(id: 1, name: "p")
-        #expect(!p.fastest)
-        p.fastest = true
+        #expect(p.ordered && p.useFirst == "")
+        p.useFirst = "latency"
         let back = try JSONDecoder().decode(Policy.self, from: JSONEncoder().encode(p))
-        #expect(back.selection == "latency" && back.fastest && back == p)
+        #expect(back.selection == "latency" && !back.ordered && back == p)
         #expect(!p.pretends)
         p.pretends = true
         let silent = try JSONDecoder().decode(Policy.self, from: JSONEncoder().encode(p))
         #expect(silent.dropMode == "pretend" && silent == p)
         p.pretends = false
         #expect(p.dropMode == nil)
-        p.fastest = false
+        p.selection = "priority"
+        #expect(p.ordered)
+        p.useFirst = ""
+        #expect(p.selection == "priority") // nothing was changed
+        p.useFirst = "speed"
+        #expect(p.selection == "speed" && !p.ordered)
+        p.useFirst = ""
         #expect(p == Policy(id: 1, name: "p"))
     }
 

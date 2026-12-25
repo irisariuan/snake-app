@@ -79,6 +79,17 @@ class SnakeVpnService : VpnService() {
     /** Another real network became the best one; the core has not been told yet. Callback thread only. */
     private var moved = false
 
+    /** Whether data costs on [network], and what the core was told. Callback thread only. */
+    private var metered = true
+    private var toldMetered: Boolean? = null
+
+    private fun tellMetered() {
+        if (metered == toldMetered) return
+        toldMetered = metered
+        val now = metered
+        tell?.post { Snake.core(this).setMetered(now) }
+    }
+
     private val names = AppNames(::nameOf)
 
     // Apps were installed, updated or removed: what was kept about the
@@ -116,6 +127,21 @@ class SnakeVpnService : VpnService() {
             setUnderlyingNetworks(arrayOf(n))
         }
 
+        // Between onAvailable and onLinkPropertiesChanged, and whenever it
+        // changes: nothing large is downloaded where data costs. The core
+        // hears that before it moves to the network, and that data is free
+        // only afterwards. Mobile data
+        // counts in any case, as the apps say so; for the rest, Android's
+        // docs: "to query whether a network costs money to the user, do not
+        // look at the transport, but instead look at the absence or presence
+        // of NET_CAPABILITY_NOT_METERED".
+        // https://developer.android.com/reference/android/net/NetworkCapabilities
+        override fun onCapabilitiesChanged(n: Network, c: NetworkCapabilities) {
+            synchronized(networksLock) { if (n != network) return }
+            metered = !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) || c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+            if (metered || !moved) tellMetered()
+        }
+
         // Always follows onAvailable. The core is told of another
         // network only here, when its gateway and resolvers are known.
         override fun onLinkPropertiesChanged(n: Network, lp: LinkProperties) {
@@ -126,6 +152,7 @@ class SnakeVpnService : VpnService() {
             if (moved) {
                 moved = false
                 tell?.post { report.moved() }
+                tellMetered()
             }
         }
 

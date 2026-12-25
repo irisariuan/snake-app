@@ -45,4 +45,6 @@ private class GoCore(dir: File, host: CoreHost) : CoreApi {
     override fun setNetworks(networks: String) = core.setNetworks(networks)
 
     override fun setOnline(online: Boolean) = core.setOnline(online)
+
+    override fun setMetered(metered: Boolean) = core.setMetered(metered)
 }
