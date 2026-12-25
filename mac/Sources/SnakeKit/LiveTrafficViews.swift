@@ -113,7 +113,10 @@ public struct RequestLines: View {
 /// All about one request and its answer. `connection` is a section about the
 /// connection it came on.
 public struct ExchangeForm<Connection: View>: View {
-    private let helper: any HelperAPI
+    private let host: any FollowHost
+    private var helper: any HelperAPI { host.helper }
+    /// The policy that took its connection, if that is known.
+    private let policy: Int?
     @State private var exchange: Exchange
     @State private var problem: String?
     /// `exchange` is more than the list's.
@@ -129,8 +132,9 @@ public struct ExchangeForm<Connection: View>: View {
     @State private var waited: Bool
 
     /// Another exchange needs another `id` of the view.
-    public init(helper: any HelperAPI, exchange: Exchange, kept: Bool, again: Bool, @ViewBuilder connection: () -> Connection) {
-        self.helper = helper
+    public init(host: any FollowHost, exchange: Exchange, policy: Int?, kept: Bool, again: Bool, @ViewBuilder connection: () -> Connection) {
+        self.host = host
+        self.policy = policy
         self.kept = kept
         self.again = again
         _exchange = State(initialValue: exchange)
@@ -141,6 +145,21 @@ public struct ExchangeForm<Connection: View>: View {
     private var actions: some View {
         RequestActions(exchange: exchange, helper: helper,
                        unable: !again ? RequestActions.older : kept ? nil : tr("Switch live traffic on to use this request.")) { turn += 1 }
+    }
+
+    @ViewBuilder private var newRule: some View {
+        let known = host.status?.canTryRules ?? true
+        Section {
+            NewRuleButton(host: host, exchange: exchange, policy: policy, enabled: known && kept)
+        } header: {
+            Text("Rules")
+        } footer: {
+            if !known {
+                Text("The Snake that runs the policies is older and cannot make rules from requests. Update it first.")
+            } else if !kept {
+                Text("Switch live traffic on to use this request.")
+            }
+        }
     }
 
     private struct Reading: Equatable {
@@ -164,6 +183,7 @@ public struct ExchangeForm<Connection: View>: View {
                 if let error = exchange.error { LabeledContent("Problem", value: said(error).escapingControls) }
             }
             if !waited { actions }
+            newRule
             if !exchange.matches.isEmpty {
                 Section("Content Rules") {
                     ForEach(Array(exchange.matches.enumerated()), id: \.offset) { _, m in
@@ -174,6 +194,7 @@ public struct ExchangeForm<Connection: View>: View {
             if read, !exchange.missing.isEmpty {
                 Section { ForEach(exchange.missing, id: \.self) { Text($0).foregroundStyle(.secondary) } }
             }
+            if let changes = exchange.parsed?.changes { ChangesSections(changes: changes) }
             ExchangeContents(helper: helper, exchange: exchange, read: read)
             Complaint(problem.map { said($0) })
             connection

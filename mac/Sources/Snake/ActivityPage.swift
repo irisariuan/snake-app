@@ -148,7 +148,7 @@ struct ActivityPage: View {
                             ActivityDetail(record: r, went: went(r), symbol: symbol(r), tunnels: r.verdict.tunnels.map(model.tunnelName),
                                            requests: ActivityItem.requests(on: r, in: requests), open: { open(.request($0)) })
                         case .request(let e)?:
-                            ExchangeForm(helper: model.helper, exchange: e, kept: traffic.live.content, again: again) { connection(of: e) }
+                            ExchangeForm(host: model, exchange: e, policy: policy(of: e), kept: traffic.live.content, again: again) { connection(of: e) }
                                 .id(e.id)
                         case nil:
                             EmptyView()
@@ -196,6 +196,10 @@ struct ActivityPage: View {
     private func open(_ item: ActivityItem) {
         shown = item
         selected = item.id
+    }
+
+    private func policy(of e: Exchange) -> Int? {
+        ActivityItem.row(of: e, in: ActivityRow.rows(for: model.records))?.record.verdict.policy
     }
 
     @ViewBuilder private func connection(of e: Exchange) -> some View {

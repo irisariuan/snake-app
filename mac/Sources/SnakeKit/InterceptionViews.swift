@@ -118,6 +118,9 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
             .disabled(!known || elsewhere)
         ContentRulesSection(policy: $policy, known: host.status?.knows("policy_content") ?? true, apps: apps)
             .disabled(elsewhere)
+        if !elsewhere, host.status?.canTryRules ?? true, policy.hasMITM || !sites.isEmpty {
+            TryRulesButton(host: host, text: sites, content: policy.content)
+        }
     }
 }
 
@@ -242,7 +245,7 @@ private struct FakeOpener<Apps: View>: View {
         }
         .onChange(of: entry?.line) { problem = nil } // the row is another line's now
         .sheet(item: $draft) { d in
-            FakeResponseEditor(helper: host.helper, draft: d, apps: apps) { line in
+            FakeResponseEditor(helper: host.helper, draft: d, apps: apps) { line, _ in
                 text = FakeLines.putting(line, for: d.old, in: text)
             }
         }
@@ -262,7 +265,7 @@ private struct FakeOpener<Apps: View>: View {
     }
 }
 
-/// The form of a fake response. It gives back a line for the box.
+/// The form of a fake response. It gives back a line for the box, and what it says.
 struct FakeResponseEditor<Apps: View>: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: FakeDraft
@@ -272,9 +275,9 @@ struct FakeResponseEditor<Apps: View>: View {
     @State private var left = false
     private let helper: any HelperAPI
     private let apps: (Binding<String>) -> Apps
-    private let save: (String) -> Void
+    private let save: (String, FakeResponse) -> Void
 
-    init(helper: any HelperAPI, draft: FakeDraft, apps: @escaping (Binding<String>) -> Apps, save: @escaping (String) -> Void) {
+    init(helper: any HelperAPI, draft: FakeDraft, apps: @escaping (Binding<String>) -> Apps, save: @escaping (String, FakeResponse) -> Void) {
         self.helper = helper
         _draft = State(initialValue: draft)
         self.apps = apps
@@ -384,7 +387,7 @@ struct FakeResponseEditor<Apps: View>: View {
             do {
                 let line = try await helper.line(of: fake)
                 guard !left else { return }
-                save(line)
+                save(line, fake)
                 dismiss()
             } catch {
                 complaint = said(error.localizedDescription)

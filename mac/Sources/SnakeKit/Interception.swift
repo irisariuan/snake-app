@@ -688,7 +688,7 @@ private struct BodyPiece: Decodable {
 extension HelperAPI {
     static var noInterception: String { tr("The Snake that runs the policies is older and cannot intercept HTTPS. Update it first.") }
 
-    private func ask<T: Decodable>(_ method: String, _ path: String, _ body: Data? = nil) async throws -> T {
+    func askInterception<T: Decodable>(_ method: String, _ path: String, _ body: Data? = nil) async throws -> T {
         do {
             let said = try await interceptionCall(method, "/v1/mitm" + path, body: body)
             do { return try GoTime.decoder().decode(T.self, from: said) } catch { throw HelperError.badReply("\(error)") }
@@ -697,32 +697,32 @@ extension HelperAPI {
         }
     }
 
-    public func interception() async throws -> InterceptionStatus { try await ask("GET", "") }
+    public func interception() async throws -> InterceptionStatus { try await askInterception("GET", "") }
     /// The authority; it is made when interception is first switched on.
-    public func authority() async throws -> Authority { try await ask("GET", "/ca") }
+    public func authority() async throws -> Authority { try await askInterception("GET", "/ca") }
     /// Puts the list for all connections into the policies. name: of a new
     /// policy, when one is needed.
-    public func moveSites(name: String) async throws -> MovedSites { try await ask("POST", "/move", JSONEncoder().encode(["name": name])) }
-    func fakeCall(_ body: Data) async throws -> FakeLine { try await ask("POST", "/fake", body) }
-    public func newAuthority() async throws -> Authority { try await ask("POST", "/ca") }
+    public func moveSites(name: String) async throws -> MovedSites { try await askInterception("POST", "/move", JSONEncoder().encode(["name": name])) }
+    func fakeCall(_ body: Data) async throws -> FakeLine { try await askInterception("POST", "/fake", body) }
+    public func newAuthority() async throws -> Authority { try await askInterception("POST", "/ca") }
     /// Tries again the apps and sites that were left alone.
-    public func askAgain() async throws -> InterceptionStatus { try await ask("DELETE", "/passed") }
+    public func askAgain() async throws -> InterceptionStatus { try await askInterception("DELETE", "/passed") }
     // quiet: the requests are looked at only while they are kept with their
     // contents, so that opening the Activity page alone starts nothing.
-    public func liveTraffic(after seq: UInt64) async throws -> LiveTraffic { try await ask("GET", "/live?quiet=1&after=\(seq)") }
-    public func exchange(_ id: UInt64) async throws -> Exchange { try await ask("GET", "/live/\(id)?parsed=1") }
+    public func liveTraffic(after seq: UInt64) async throws -> LiveTraffic { try await askInterception("GET", "/live?quiet=1&after=\(seq)") }
+    public func exchange(_ id: UInt64) async throws -> Exchange { try await askInterception("GET", "/live/\(id)?parsed=1") }
     /// All that is kept of a message.
-    public func message(_ n: UInt64, of id: UInt64) async throws -> SocketMessage.Whole { try await ask("GET", "/live/\(id)/messages/\(n)") }
-    public func keepContent(_ on: Bool) async throws -> LiveTraffic { try await ask("PUT", "/live?quiet=1", JSONEncoder().encode(["content": on])) }
-    public func requestDraft(_ id: UInt64) async throws -> RequestDraft { try await ask("GET", "/live/\(id)/request") }
+    public func message(_ n: UInt64, of id: UInt64) async throws -> SocketMessage.Whole { try await askInterception("GET", "/live/\(id)/messages/\(n)") }
+    public func keepContent(_ on: Bool) async throws -> LiveTraffic { try await askInterception("PUT", "/live?quiet=1", JSONEncoder().encode(["content": on])) }
+    public func requestDraft(_ id: UInt64) async throws -> RequestDraft { try await askInterception("GET", "/live/\(id)/request") }
     /// Sends it the way that the app's own would go. The answer is in the list.
     public func sendAgain(_ draft: RequestDraft) async throws {
-        let _: SentRequest = try await ask("POST", "/send", JSONEncoder().encode(draft))
+        let _: SentRequest = try await askInterception("POST", "/send", JSONEncoder().encode(draft))
     }
     /// Has requests to these sites wait, in place of those before. None: nothing waits.
-    public func hold(_ sites: [String]) async throws -> LiveTraffic { try await ask("PUT", "/hold?quiet=1", JSONEncoder().encode(["sites": sites])) }
-    public func letGo(_ id: UInt64, _ answer: HeldAnswer) async throws -> LiveTraffic { try await ask("POST", "/live/\(id)/go?quiet=1", JSONEncoder().encode(answer)) }
-    public func curl(_ id: UInt64) async throws -> CurlCommand { try await ask("GET", "/live/\(id)/curl") }
+    public func hold(_ sites: [String]) async throws -> LiveTraffic { try await askInterception("PUT", "/hold?quiet=1", JSONEncoder().encode(["sites": sites])) }
+    public func letGo(_ id: UInt64, _ answer: HeldAnswer) async throws -> LiveTraffic { try await askInterception("POST", "/live/\(id)/go?quiet=1", JSONEncoder().encode(answer)) }
+    public func curl(_ id: UInt64) async throws -> CurlCommand { try await askInterception("GET", "/live/\(id)/curl") }
     /// What the helper says when it keeps none of the requests asked for.
     private static var isGone: String { "this is no longer kept" }
     /// A HAR file of these requests (none: of all). Of many it is asked for
@@ -752,13 +752,13 @@ extension HelperAPI {
         var from: Int64 = 0
         repeat {
             try Task.checkCancellation()
-            let piece: BodyPiece = try await ask("GET", "/live/\(id)/body?of=\(sent ? "request" : "answer")&from=\(from)")
+            let piece: BodyPiece = try await askInterception("GET", "/live/\(id)/body?of=\(sent ? "request" : "answer")&from=\(from)")
             try out.write(contentsOf: piece.data)
             from = piece.next ?? 0
         } while from > 0
     }
 
-    public func clearLive() async throws -> LiveTraffic { try await ask("DELETE", "/live?quiet=1") }
+    public func clearLive() async throws -> LiveTraffic { try await askInterception("DELETE", "/live?quiet=1") }
 
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
         throw HelperError.refused(Self.noInterception)
