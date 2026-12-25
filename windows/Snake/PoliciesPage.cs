@@ -13,7 +13,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         Model.Problem, Model.Config.Policies, Model.Config.Folders, Model.Config.Profiles, rp = Model.Status?.Profile?.Id, Model.Config.Global, Model.Config.Routers,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(), Model.Status?.Stopped, home = Model.Status?.Home?.Key,
         ways = Model.Status?.Policies?.Select(w => w.Text).ToList(), paused = Model.Status?.Paused is not null,
-        own = KnowsOwn, Model.Config.Mitm, KnowsMove, moving, moved, moveRefused,
+        own = KnowsOwn, updates = Model.Config.UpdatesWaiting(), Model.Config.Mitm, KnowsMove, moving, moved, moveRefused,
     });
 
     /// The rules for all connections, from before each policy had its own,
@@ -28,6 +28,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     {
         if (Model.Config.WaitingForYes() is { Count: > 0 } waiting)
             page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "", Tr.F($"Interception rules wait for your yes in the MITM tab of these policies: {string.Join(", ", waiting)}.")));
+        if (Model.Config.UpdatesWaiting() is { Count: > 0 } updates)
+            page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "", Tr.F($"These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {string.Join(", ", updates.Select(MitmLists.Shown))}.")));
         if (Model.Config.Mitm?.Earlier is { Count: > 0 } earlier)
         {
             var move = Ui.Button(Tr.T("Move into policies"), null, () => _ = MoveRules());
@@ -654,7 +656,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var changed = Model.Watch(x =>
         {
             if (x.Policies.Find(y => y.Id == id)?.Copy() is not { } q) return null;
-            (q.Enabled, q.Folder, q.Mitm, q.Content, q.MitmHeld) = (true, null, [], [], null);
+            (q.Enabled, q.Folder, q.Mitm, q.Content, q.MitmLists, q.MitmHeld) = (true, null, [], [], [], null);
             return q;
         });
 
