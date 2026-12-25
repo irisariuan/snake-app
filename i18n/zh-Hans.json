@@ -3306,8 +3306,10 @@
   "As the folder or the Default page": "遵循文件夹或“默认”页面",
   "Add {0} to…": "将{0}添加到…",
   "Copy Rule": "拷贝规则",
+  "Copy rule": "拷贝规则",
   "Copy Rule for {0}": "拷贝{0}的规则",
   "New Policy…": "新建策略…",
+  "New policy…": "新建策略…",
   "The policy opens with the rule added. Nothing changes until you save it.": "策略会打开，其中已添加规则。保存前不会有任何改变。"
  },
  "core": {

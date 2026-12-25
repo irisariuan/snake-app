@@ -356,6 +356,10 @@ public sealed partial class ActivityPage : LivePage
         Line(Tr.T("Via the router"), v.Via);
         Line(Tr.T("DNS server"), v.DnsServer);
         Line(Tr.T("Problem"), r.Error is { } said ? Tr.Said(said) : null);
+        var rules = r.Rules();
+        var uses = Ui.Stack(8); // under each other: their names can be long
+        if (r.CanChangePolicies())
+            foreach (var rule in rules) uses.Children.Add(new DropDownButton { Content = Tr.F($"Add {rule.Subject} to\u2026"), Flyout = UseMenu(r, rule, rules) });
         var actions = Ui.Across(8);
         if (r.App.Pid is > 0)
             actions.Children.Add(Ui.Button(Tr.T("Copy rule for this process"), null, () => Ui.Copy($"app:pid:{r.App.Pid}")));
@@ -368,8 +372,39 @@ public sealed partial class ActivityPage : LivePage
         row.Requests = new StackPanel { Spacing = 10 };
         FillRequests(row, r.Conn is { } conn ? Requests.Where(e => e.Conn == conn).ToList() : []);
         var all = Ui.Stack(10, grid, row.Requests);
+        if (uses.Children.Count > 0)
+        {
+            all.Children.Add(uses);
+            all.Children.Add(Ui.Note(Tr.T("The policy opens with the rule added. Nothing changes until you save it.")));
+        }
         all.Children.Add(actions);
         all.Children.Add(Ui.Note(Tr.T("Paste a copied rule into a policy's rule list (Policies, Edit, Rules).")));
         return all;
+    }
+
+    /// The policies that can take a connection's rule, a new one, and the
+    /// rule to copy. Filled when it opens: the policies may have changed.
+    private MenuFlyout UseMenu(FlowRecord r, RecordRule rule, List<RecordRule> all)
+    {
+        var menu = new MenuFlyout();
+        menu.Opening += (_, _) =>
+        {
+            menu.Items.Clear();
+            var c = Model.Config;
+            var profile = c.ShownProfile(Model.Status);
+            var ready = Model.ConfigRead && Model.Problem is null;
+            void Item(string text, bool on, Action act)
+            {
+                var item = new MenuFlyoutItem { Text = text, IsEnabled = on };
+                item.Click += (_, _) => act();
+                menu.Items.Add(item);
+            }
+            void Open(RuleUse use) => _ = new PoliciesPage(Model, MainWindow.Main).Use(use);
+            foreach (var use in c.UsesOf(rule, all, r.Verdict.Policy, profile)) Item(use.Name, ready, () => Open(use));
+            if (menu.Items.Count > 0) menu.Items.Add(new MenuFlyoutSeparator());
+            Item(Tr.T("New policy\u2026"), ready, () => Open(c.NewUseOf(rule, all, r.Verdict.Policy, profile)));
+            Item(Tr.T("Copy rule"), true, () => Ui.Copy(rule.Text));
+        };
+        return menu;
     }
 }

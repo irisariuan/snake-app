@@ -358,7 +358,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                         }
                     }
                     val records by model.records.collectAsStateWithLifecycle()
-                    ActivityScreen(records = records, routing = routing, model = model, test = open?.screen.orEmpty())
+                    ActivityScreen(records = records, routing = routing, model = model, test = open?.screen.orEmpty()) { openWith(it, model.drafts) { e -> edit(e) } }
                 }
                 Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model, onRouter = { edit(Editing.OfRouter(it)) }, onFollow = { edit(Editing.OfFollow(it)) }, onComputers = { edit(Editing.OfComputers) }, copyAtOnce = open?.screen == "copy")
             } } }
