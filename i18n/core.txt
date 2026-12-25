@@ -817,7 +817,7 @@ block every request to a site, or what contains a text
 mark a site's requests in the live traffic
 only what contains this text
 every site that other lines open
-rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, slow:, extension: and fake:
+rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, rewrite:, slow:, extension: and fake:
 write a name behind the *, as in *.example.com
 write options as in drop[in=upload;part=body]:example.com;text:secret
 write ! in front of the line, as in !example.com
@@ -827,7 +827,7 @@ say what to put in its place, as in replace:example.com;text:old;to:new, or use 
 behind the site goes ;text: with the text to look for, as in drop:example.com;text:secret
 behind the site goes ;text: and then ;to:, as in replace:example.com;text:old;to:new
 say in front what to do, as in drop:example.com;text:secret
-a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, slow:, extension: or fake:, as in drop:example.com
+a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, rewrite:, slow:, extension: or fake:, as in drop:example.com
 this is not a whole site name: write one such as block.example, or =block for a device with that name
 a path ends before ? and #: for a parameter behind them write drop[param="id=1"]:example.com
 in=, part= and regex= need a text to look for, as in drop[in=upload]:example.com;text:secret
@@ -1065,6 +1065,12 @@ this header is only about the connection: a line cannot go by it
 only with this in the address, as in "id=1"
 only if the request has this header, as in "X-Test: 1"
 only if the answer has this header, as in "Content-Type: text/html*"
+behind the site goes ;to: with the new path, as in rewrite:example.com/v1;to:/v2
+write the new path as in rewrite:example.com/v1;to:/v2: the site and what is behind ? stay the same, and it has no spaces, no // and no ..
+end both paths in the same way, with * or without, as in rewrite:example.com/v1*;to:/v2*
+the new path is the same as the old one
+ask the site for another path
+the new path, such as /v2
 
 # snake-core extensions: storage, network and messages
 Keep its own values on this device
