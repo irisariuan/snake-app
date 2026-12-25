@@ -58,6 +58,9 @@ extension DemoHelper {
         let parts = path.prefix { $0 != "?" }.split(separator: "/").map(String.init).dropFirst(2)
         let name = parts.first?.removingPercentEncoding?.lowercased() ?? ""
         switch (method, parts.last ?? "") {
+        case ("POST", "cloud"):
+            guard let doc = await sampleMeet?(asked["doc"] as? String ?? "") else { return Data("{}".utf8) }
+            return try e.encode(["doc": doc])
         case ("POST", "check"):
             var t = ExtensionTrial()
             t.info = .init(functions: ["connection", "request", "answer"].filter { code.contains("function \($0)(") })
@@ -91,11 +94,15 @@ extension DemoHelper {
         })
     }
 
+    /// For tests.
+    func setCloud(asks: Bool, _ meet: @escaping @Sendable (String) async -> String?) { (sampleAsksCloud, sampleMeet) = (asks, meet) }
+
     private func wishes(of name: String) -> [ExtensionWish] {
         guard name == "block-list" else { return [] }
         return Self.sampleWishes.map { w in
             var w = w
             w.open = sampleOpen.contains(w.door)
+            w.icloud = sampleAsksCloud && w.kind == "storage" ? true : nil
             return w
         }
     }

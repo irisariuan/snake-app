@@ -427,7 +427,7 @@ struct ExtensionStorages: View {
                                 titleVisibility: .visible, presenting: emptying) { s in
                 Button("Empty", role: .destructive) { empty(s) }
                 Button("Cancel", role: .cancel) {}
-            } message: { Text(verbatim: $0.title) }
+            } message: { Text(verbatim: $0.title + ($0.icloud == true ? "\n" + tr("It is emptied on your other devices too.") : "")) }
         }
         .task {
             do {

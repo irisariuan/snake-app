@@ -208,6 +208,7 @@ final class AppModel {
                     if let why, saves.undoneWithLast > 0 { self?.alert = tr("The policies from iCloud were refused on this device: \(why)") }
                     return why
                 }),
+            helper: { [weak self] in self?.helper },
             listen: { UIApplication.shared.registerForRemoteNotifications() })
         // SNAKE_TEST_SYNC=1 (sample data only) switches it on, for pictures.
         if demo, ProcessInfo.processInfo.environment["SNAKE_TEST_SYNC"] == "1" { Task { await sync?.turnOn() } }

@@ -76,6 +76,8 @@ public struct ExtensionWish: Codable, Equatable, Sendable {
     /// In the helper's words.
     public var text: String
     public var open: Bool?
+    /// A storage meant for all devices of the person.
+    public var icloud: Bool?
 
     /// A site that the network leaves out: that counts in any case.
     public var hasSwitch: Bool { kind != "except" }
@@ -108,6 +110,8 @@ public struct ExtensionStorage: Codable, Equatable, Identifiable, Sendable {
     public var area: String
     /// Of a shared one.
     public var name: String?
+    /// It is on the person's other devices too.
+    public var icloud: Bool?
     public var size: Int
     public var count: Int
     /// The first ones, long ones cut.
@@ -123,7 +127,10 @@ public struct ExtensionStorage: Codable, Equatable, Identifiable, Sendable {
         return s
     }
 
-    var title: String { name.map { tr("Shared storage “\($0.escapingControls)”") } ?? tr("Its own storage") }
+    var title: String {
+        if icloud == true { return name.map { tr("Shared storage “\($0.escapingControls)” in iCloud") } ?? tr("Its own storage in iCloud") }
+        return name.map { tr("Shared storage “\($0.escapingControls)”") } ?? tr("Its own storage")
+    }
 
     var detail: String {
         guard count > 0 else { return tr("Nothing in it") }
@@ -321,12 +328,22 @@ extension HelperAPI {
     /// Lets it run with this code on this device; the helper refuses when the
     /// code is another by now.
     public func allowExtension(_ name: String, code: String, _ grant: ExtensionGrant = .init()) async throws -> [ExtensionInfo] {
-        try await ask("POST", place(name) + "/allow", JSONEncoder().encode(Permission(code: code, open: grant.open, told: grant.told)))
+        let now: [ExtensionInfo] = try await ask("POST", place(name) + "/allow", JSONEncoder().encode(Permission(code: code, open: grant.open, told: grant.told)))
+        NotificationCenter.default.post(name: .extensionStorages, object: nil)
+        return now
     }
     public func extensionStorage(_ name: String) async throws -> [ExtensionStorage] { try await ask("GET", place(name) + "/storage") }
     /// Deletes all that is in one of them.
     public func emptyExtensionStorage(_ name: String, area: String) async throws -> [ExtensionStorage] {
-        try await ask("DELETE", place(name) + "/storage?area=" + pathSegment(area))
+        let now: [ExtensionStorage] = try await ask("DELETE", place(name) + "/storage?area=" + pathSegment(area))
+        NotificationCenter.default.post(name: .extensionStorages, object: nil)
+        return now
+    }
+    /// Puts the storages in iCloud ("": none yet) together with those here.
+    /// Returns what iCloud should have; nil: just that.
+    func meetInCloud(_ doc: String) async throws -> String? {
+        let met: [String: String] = try await ask("POST", "/cloud", JSONEncoder().encode(["doc": doc]))
+        return met["doc"]
     }
     public func stopExtension(_ name: String) async throws -> [ExtensionInfo] { try await ask("DELETE", place(name) + "/allow") }
     public func extensionLog(_ name: String) async throws -> [ExtensionLogLine] { try await ask("GET", place(name) + "/log") }
