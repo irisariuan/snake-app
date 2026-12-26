@@ -240,7 +240,7 @@ public sealed partial class ActivityPage
         }
         Fill();
         var looking = false;
-        var last = e.Done; // the last of an answer is there shortly after its end
+        var last = false; // the last of an answer is there shortly after its end, which builds this anew
         panel.Loaded += async (_, _) =>
         {
             if (looking) return;
