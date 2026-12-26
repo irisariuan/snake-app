@@ -242,7 +242,8 @@ private struct TwoLines: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             title
-            note.font(.caption).foregroundStyle(.secondary)
+            // Color: plain .secondary is a pale tint inside a button.
+            note.font(.caption).foregroundStyle(Color.secondary)
         }
         .multilineTextAlignment(.leading)
     }
@@ -320,7 +321,8 @@ private struct DeviceView: View {
             ForEach(card.tunnels) { t in
                 LabeledContent(t.label, value: app.status?.tunnels.first { $0.id == t.id }?.shortState ?? tr("Off"))
             }
-            if card.tunnels.isEmpty, let c = card.computer, let there, !card.isRouter, there.pages.fullAccess, there.status != nil {
+            // An older Snake does not say which tunnel ends at it.
+            if card.tunnels.isEmpty, let c = card.computer, c.system != nil, let there, !card.isRouter, there.pages.fullAccess, there.status != nil {
                 if app.computers.joining.contains(c.id) { ProgressView() } else {
                     Button { app.useAsTunnel(c, there) } label: {
                         TwoLines(Text("Use It as a Tunnel"), Text("Connections go out from there, through its Snake Server"))
