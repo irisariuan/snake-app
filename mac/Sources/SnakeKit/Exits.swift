@@ -88,9 +88,8 @@ public struct Exit: Codable, Equatable, Identifiable, Sendable {
     /// The policy as this exit has it route.
     func give(_ policy: Policy) -> Policy {
         var p = policy
-        let lacks = !(missing ?? []).isEmpty
         (p.tunnels, p.selection, p.country, p.leak, p.missing) = (tunnels, selection, country, leak ?? Leak(), missing)
-        p.killSwitch = killSwitch || lacks
+        p.killSwitch = holds
         (p.via, p.viaFallback, p.atRouters, p.routerPolicy, p.groupPolicies) = (nil, nil, nil, nil, nil)
         switch kind {
         case .tunnels: p.awayAction = .tunnel
@@ -434,7 +433,7 @@ extension Profile {
 public struct PolicyExits: Equatable, Sendable {
     /// The profiles it is in.
     public var profiles: Set<Int>
-    /// Those there were: what came since says itself what the policy does.
+    /// Those there were when this was read (meet).
     private(set) var known: Set<Int>
     /// Those where it has another exit than its own.
     public var other: [Int: String] = [:]
@@ -445,6 +444,23 @@ public struct PolicyExits: Equatable, Sendable {
         for prof in c.profiles {
             if let id = prof.exits?[String(p.id)], !id.isEmpty { other[prof.id] = id }
         }
+    }
+
+    /// Takes in what came since: the profiles, and the exits that were made of
+    /// the policy's settings while it had none here.
+    public mutating func meet(_ c: ClientConfig, _ p: inout Policy) {
+        let new = c.profiles.filter { !known.contains($0.id) }
+        known.formUnion(new.map(\.id))
+        guard let now = c.policies.first(where: { $0.id == p.id }) else { return }
+        for prof in new where prof.policies.contains(p.id) { profiles.insert(prof.id) }
+        guard p.from == nil, let own = now.exit, !own.isEmpty else { return }
+        let unread = p.exit?.isEmpty != false
+        if unread { p.exit = own }
+        for prof in unread ? c.profiles : new {
+            // On by its own exit, it goes on that way.
+            other[prof.id] = prof.exits?[String(p.id)] ?? (prof.policies.contains(p.id) ? own : nil)
+        }
+        other = other.filter { $0.value != p.exit }
     }
 
     public func isOn(_ p: Policy, in profile: Int?) -> Bool { profile.map(profiles.contains) ?? p.enabled }
@@ -486,16 +502,9 @@ public struct PolicyExits: Equatable, Sendable {
 
 extension ClientConfig {
     /// Saves where a policy is on and its exits; its own is in the policy.
-    /// Profiles made since `way` was read stay as they are.
     public mutating func apply(_ way: PolicyExits, to policy: Int) {
-        setOn(way, policy)
-        var other = way.other
-        for p in profiles where !way.known.contains(p.id) { other[p.id] = p.exits?[String(policy)] }
-        setExits(policies.first { $0.id == policy }?.exit, in: other, policy: policy)
-    }
-
-    private mutating func setExit(_ id: String, policy: Int, pinned profile: Int) {
-        if let i = profiles.firstIndex(where: { $0.id == profile }) { profiles[i].setExit(id, policy: policy) }
+        setProfiles(way.profiles, for: policy)
+        setExits(policies.first { $0.id == policy }?.exit, in: way.other, policy: policy)
     }
 
     /// A profile from its editor, which opened before the settings went by
@@ -510,29 +519,12 @@ extension ClientConfig {
         return p
     }
 
-    private mutating func setOn(_ way: PolicyExits, _ policy: Int) {
-        setProfiles(way.profiles.union(profiles(using: policy).subtracting(way.known)), for: policy)
-    }
-
-    /// Saves a policy from its editor, a new one before `before`. Without an
-    /// exit in the editor it keeps those that were made while that was open.
+    /// Saves a policy from its editor, a new one before `before`.
     public mutating func save(_ policy: Policy, _ way: PolicyExits, before: Int? = nil) {
-        guard let i = policies.firstIndex(where: { $0.id == policy.id }) else {
-            add(policy, before: before)
-            return apply(way, to: policy.id)
-        }
-        let old = policies[i].exit, made = policy.from == nil && (policy.exit ?? "").isEmpty ? old : nil
-        // Where it went by its own exit in a profile that came meanwhile, it
-        // goes on that way.
-        if let old, !old.isEmpty {
-            for p in profiles where !way.known.contains(p.id) && p.policies.contains(policy.id) && p.exits?[String(policy.id)] == nil {
-                setExit(old, policy: policy.id, pinned: p.id)
-            }
-        }
-        policies[i] = policy
-        guard let made, !made.isEmpty else { return apply(way, to: policy.id) }
-        policies[i].exit = made
-        setOn(way, policy.id)
+        var (policy, way) = (policy, way)
+        way.meet(self, &policy)
+        if let i = policies.firstIndex(where: { $0.id == policy.id }) { policies[i] = policy } else { add(policy, before: before) }
+        apply(way, to: policy.id)
     }
 }
 
@@ -571,6 +563,44 @@ extension Policy {
 // MARK: iCloud, which has only the older settings
 
 extension ClientConfig {
+    /// What says where the policies go, for the next round to compare with.
+    var exitsOnly: ClientConfig? {
+        guard useExits == true else { return nil }
+        var c = ClientConfig()
+        (c.useExits, c.exits, c.profiles, c.defaultProfile) = (true, exits, profiles, defaultProfile)
+        c.routers = routers.map { RouterLink(key: $0.key) }
+        c.policies = policies.filter { $0.from == nil }.map { p in
+            var q = Policy(id: p.id, name: "")
+            (q.uid, q.exit) = (p.uid, p.exit)
+            return q
+        }
+        return c
+    }
+
+    /// The older settings of a policy that say something new since `was`, by
+    /// what its exits are and not by how they are written. nil: where it goes
+    /// is another, or was not known.
+    func newSince(_ was: ClientConfig, uid: String) -> Set<String>? {
+        guard let p = was.policies.first(where: { $0.uid == uid }), let q = policies.first(where: { $0.uid == uid }), p.exit?.isEmpty == false else { return nil }
+        guard was.defaultProfile == defaultProfile else { return nil }
+        var pairs = [(was.exit(p.exit), exit(q.exit))]
+        for a in was.profiles {
+            guard let b = profiles.first(where: { $0.id == a.id }) else { continue }
+            guard Set(a.routers) == Set(b.routers) else { return nil }
+            pairs.append((was.exit(was.exitID(of: p, in: a.id)), exit(exitID(of: q, in: a.id))))
+        }
+        func way(_ e: Exit) -> [String?] { [e.kind.rawValue, e.router ?? "", e.routerPolicy ?? "", e.routerTunnel ?? "", e.fallback ?? ""] + e.tunnels }
+        var out = Set<String>()
+        for case (let a?, let b?) in pairs {
+            guard way(a) == way(b) else { return nil }
+            if a.killSwitch != b.killSwitch { out.insert("kill_switch") }
+            if (a.country ?? "") != (b.country ?? "") { out.insert("expected_country") }
+            if (a.selection ?? "") != (b.selection ?? "") { out.insert("selection") }
+            if (a.leak ?? Leak()) != (b.leak ?? Leak()) { out.insert("leak") }
+        }
+        return out
+    }
+
     /// The kill switch in a policy's older settings is only on as something it
     /// names is missing here: that is not for the other devices.
     func killsOnlyHere(_ p: Policy) -> Bool {

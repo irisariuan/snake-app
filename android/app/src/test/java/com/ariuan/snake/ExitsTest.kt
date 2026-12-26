@@ -156,6 +156,14 @@ class ExitsTest {
         assertEquals("e1", e.saving(p.copy(exit = Exit.DIRECT_ID), own).let { it.exitOf(it.policies[0], 9) })
         val (q, way9) = own.choosing(Exit.BLOCK_ID, p, 9)
         assertEquals(Exit.BLOCK_ID, e.saving(q, way9).let { it.exitOf(it.policies[0], 9) })
+        // Nothing is left over without a change, and off counts too.
+        assertEquals(e, e.saving(p, own))
+        val (r, met) = own.meeting(e, p)
+        assertTrue(met.isOn(r, 9))
+        assertFalse(1 in met.switched(false, r, 9).let { e.saving(it.first, it.second) }.profile(9)!!.policies)
+        // Exits that were made while it was open are shown and can be changed.
+        val (made, ways) = way.meeting(config, old)
+        assertTrue(made.exit == "e1" && ways == config.waysOf(1))
     }
 
     @Test

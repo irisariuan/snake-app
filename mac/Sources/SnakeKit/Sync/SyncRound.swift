@@ -164,6 +164,7 @@ public struct SyncRound: Sendable {
         s.saved = state.saved
         s.device = device
         s.own = own.all(in: self.config, names: before)
+        s.exits = self.config.exitsOnly
         s.base = theirs
         s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all, own: own, names: names($0, since: state.base))) } ?? SyncLocal()
         pulled = s

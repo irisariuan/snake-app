@@ -249,6 +249,7 @@ struct ProfileEditor: View {
             }
         }
         .frame(minWidth: 460, minHeight: 520)
+        .onChange(of: model.config.useExits) { takeMade() }
         .onAppear {
             guard !loaded else { return }
             loaded = true
@@ -270,7 +271,15 @@ struct ProfileEditor: View {
                 })
     }
 
+    /// The settings go by exits since it opened: it goes on with those.
+    private func takeMade() {
+        guard let had = linked, model.config.useExits == true else { return }
+        linked = nil
+        if !isNew { profile = model.config.withMade(profile, linked: had) }
+    }
+
     private func save() {
+        takeMade()
         if !isNew, let changed = model.changedElsewhere(&base, { c in
             var part = ClientConfig()
             part.profiles = c.profiles.filter { $0.id == profile.id }
@@ -288,7 +297,6 @@ struct ProfileEditor: View {
         if isNew {
             p.id = c.addProfile(name: p.name).id
         }
-        if !isNew, let linked { p = c.withMade(p, linked: linked) }
         let routers = p.routers
         if let i = c.profiles.firstIndex(where: { $0.id == p.id }) {
             c.profiles[i] = p
