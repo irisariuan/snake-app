@@ -48,15 +48,15 @@ shot policies-closed --es page policies --ez on true --es closed Office
 shot policies-reorder --es page policies --ez on true --es screen reorder
 shot policies-test --es page policies --ez on true --es screen test
 shot policies-path --es page policies --ez on true --es screen path
-shot exits --es page exits --ez on true
-shot tunnels-restart --es page exits --ez on true --es restart tokyo
+shot exits --es page tunnels --ez on true
+shot tunnels-restart --es page tunnels --ez on true --es restart tokyo
 shot activity --es page activity --ez on true
 shot router --es page router --ez on true
 # The editors, opened by the demo build's own start arguments.
 shot policy-rules --es page policies --ez on true --ei policy 1 --es tab rules
 shot rule-editor --es page policies --ez on true --ei policy 1 --es tab rules --ez rules true
-shot exit --es page exits --ez on true --es exit e1
-shot exit-router --es page exits --ez on true --es exit e2
+shot exit --es page tunnels --ez on true --es exit e1
+shot exit-router --es page tunnels --ez on true --es exit e2
 shot policy-mitm --es page policies --ez on true --ei policy 1 --es tab mitm
 shot policy-content-rule --es page policies --ez on true --ei policy 1 --es tab mitm --ez rules true
 shot settings --es page policies --ez on true --es screen settings
@@ -70,10 +70,10 @@ shot follow-ask --es page router --es screen follow
 shot follow-list --es page policies --es follow allowed --es closed Office
 shot follow-policy --es page policies --es follow allowed --ei policy 6 --es tab rules
 shot follow-policy-leak --es page policies --es follow allowed --ei policy 6 --es tab leak-protection
-shot tunnel-snakey --es page exits --ez on true --es tunnel home-vps
-shot tunnel-invite --es page exits --ez on true --es screen invite
-shot tunnel-pair --es page exits --ez on true --es screen pair
-shot tunnel-pair-icons --es page exits --ez on true --es screen pair-icons
+shot tunnel-snakey --es page tunnels --ez on true --es tunnel home-vps
+shot tunnel-invite --es page tunnels --ez on true --es screen invite
+shot tunnel-pair --es page tunnels --ez on true --es screen pair
+shot tunnel-pair-icons --es page tunnels --ez on true --es screen pair-icons
 shot computers --es page router --es screen computers
 shot computers-computer --es page router --es screen computers-computer
 shot computers-policies --es page router --es screen computers-policies

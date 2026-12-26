@@ -79,6 +79,7 @@ import com.ariuan.snake.Policy
 import com.ariuan.snake.PolicyExits
 import com.ariuan.snake.waysOf
 import com.ariuan.snake.withWays
+import com.ariuan.snake.saving
 import com.ariuan.snake.withoutOlder
 import com.ariuan.snake.withoutPolicy
 import com.ariuan.snake.Rule
@@ -171,7 +172,7 @@ fun PolicyEditor(
     var showsSites by rememberSaveable { mutableStateOf(false) }
     // What it was opened with, and the names there were: another app may
     // change them meanwhile (a computer's policies).
-    val base = rememberDraft(drafts, "policy.base") { original?.let { it.asKept() to config.waysOf(it.id) } }
+    val base = rememberDraft(drafts, "policy.base") { original?.let { it.asKept() to config.waysOf(it.id).copy(known = null) } }
     // The same, and base moves on with a warning.
     val opened = rememberDraft(drafts, "policy.opened") { original?.let { it.asKept() to config.waysOf(it.id) } }
     val names = rememberDraft(drafts, "policy.names") { config.policies.map { it.name }.toSet() }
@@ -221,9 +222,9 @@ fun PolicyEditor(
         val whole = if (p.name == was?.first?.name) p else p.copy(name = p.name.trim())
         val changesRouter = has?.from != null && was != null && !whole.sameOnRouter(was.first)
         val same = when {
-            has?.from == null || was == null -> model.unchanged(base, has?.let { it.asKept() to now.waysOf(it.id) })
+            has?.from == null || was == null -> model.unchanged(base, has?.let { it.asKept() to now.waysOf(it.id).copy(known = null) })
             // The switches, the folder, the profiles and the MITM tab are not the router's.
-            changesRouter -> model.unchanged(base, has.keepingOwn(was.first) to was.second)
+            changesRouter -> model.unchanged(base, has.keepingOwn(was.first) to was.second.copy(known = null))
             else -> true
         }
         if (!same) return@save
@@ -242,9 +243,9 @@ fun PolicyEditor(
             onDone()
             return@save
         }
-        val policies = if (has == null) now.adding(out, use?.before) else now.policies.map { if (it.id == out.id) out else it }
+        val next = if (has == null) now.copy(policies = now.adding(out, use?.before)).withWays(way, out.id) else now.saving(out, way)
         // Shown at once; a refusal undoes it with a message (AppModel.save).
-        model.save(now.copy(policies = policies).withWays(way, out.id), edit = Editing.OfPolicy(has?.id))
+        model.save(next, edit = Editing.OfPolicy(has?.id))
         onDone()
     }
 

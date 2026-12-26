@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.ariuan.snake.ACTION_VIA
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
@@ -69,6 +70,13 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             .padding(horizontal = 16.dp)
             .padding(bottom = 24.dp),
     ) {
+        if (!config.watchesRouters && !config.useExits) {
+            // Without exits, looking for a router would change where the
+            // policies go at home.
+            ExitsNote(model, config)
+            if (model.there == null) ComputersRow(onComputers)
+            return@Column
+        }
         if (!config.watchesRouters) {
             FilledTonalButton(
                 onClick = { model.save(model.config.value.copy(mode = MODE_CONNECTED)) { ok -> if (ok) model.checkHome() } },
@@ -396,10 +404,12 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
 
         var forgetting by rememberSaveable { mutableStateOf(false) }
         if (forgetting) {
+            val own = if (config.useExits) emptyList() else config.policies.filter { it.action == ACTION_VIA && it.via == key }
             Confirm(
                 tr("Forget the router \u201c{0}\u201d?", original.label),
                 tr("Nothing goes through it any more, until you save it again.") +
                     (if (mine.isEmpty()) "" else tr(" These exits go through it: {0}. Each then uses its own tunnels. The policies of one without any go out directly, or are blocked if they may not leave without a tunnel.", mine.joinToString(", ") { it.name })) +
+                    (if (own.isEmpty()) "" else tr(" These policies go via it: {0}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.", own.joinToString(", ") { it.name })) +
                     if (status.following(key) != null) tr(" The policies followed from it stay, as your own.") else "",
                 tr("Forget"), onClose = { forgetting = false },
             ) { finish(model.config.value.forgetRouter(key)) }

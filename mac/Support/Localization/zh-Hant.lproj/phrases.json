@@ -12,6 +12,7 @@
 " The policies followed from it stay, as your own.": " 跟隨它而來的策略會保留，成為你自己的策略。",
 " The {0} changes made after it were undone too.": "之後所做的 {0} 項更改也已撤銷。",
 " These exits go through it: {0}. Each then uses its own tunnels. The policies of one without any go out directly, or are blocked if they may not leave without a tunnel.": " 以下出口經過它：{0}。之後它們各自使用自己的通道。沒有通道的出口，其策略會直接連線送出；如果不允許不經通道送出，則會被阻擋。",
+" These policies go via it: {0}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.": "以下策略經由它：{0}。每個策略會改用自己的通道。沒有通道的策略之後會直接連線；如果不允許它在沒有通道時外出，則會被阻擋。",
 " This app carries a newer helper: choose Update Helper on the Helper page.": "此 App 附帶更新的輔助程式：請在「輔助程式」頁面選擇「更新輔助程式」。",
 " When no tunnel works, it goes out directly.": "沒有可用通道時會直接發出。",
 " When no tunnel works, it is blocked.": "沒有可用通道時會被阻擋。",

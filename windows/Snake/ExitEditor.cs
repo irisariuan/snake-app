@@ -10,14 +10,17 @@ namespace Snake;
 public static class ExitEditor
 {
     /// Said until the settings go by exits: this computer's own do from the
-    /// app's first start on. saved: what the helper said, null when saved.
-    public static UIElement Note(AppModel model, Func<string?, Task> saved)
+    /// app's first start on. saved: what the helper said, null when saved;
+    /// not in an editor, as the open policy would change below it.
+    public static UIElement Note(AppModel model, Func<string?, Task>? saved)
     {
         if (model.Status?.Knows("exits") == false)
             return Ui.Note(Tr.T("The Snake that runs the policies is older and does not know exits. Until you update it, its policies go on as they are, and where they go cannot be changed here."));
+        var note = Ui.Note(Tr.T("The policies still say themselves where they go. Snake can make exits of that, which policies share. Nothing changes its way."));
+        if (saved is null) return Ui.Stack(8, note, Ui.Note(Tr.F($"You can do that on the {model.PageName(Tr.T("Exits"))}.")));
         var make = Ui.Button(Tr.T("Make exits"), null, () => { });
         make.Click += async (_, _) => await saved(await model.Save(c => c.UseExits = true));
-        return Ui.Stack(8, Ui.Note(Tr.T("The policies still say themselves where they go. Snake can make exits of that, which policies share. Nothing changes its way.")), make);
+        return Ui.Stack(8, note, make);
     }
 
     public static string Glyph(Exit e) => e.Kind switch
@@ -244,7 +247,8 @@ public static class ExitEditor
             {
                 if (filling || follows.SelectedIndex < 0) return;
                 (policy, tunnel) = (follows.SelectedIndex > 0 ? names[follows.SelectedIndex - 1] : "", "");
-                Fill();
+                // Not the box that is telling: it keeps its list.
+                FillPicks();
             };
             picks.SelectionChanged += (_, _) =>
             {
@@ -268,11 +272,6 @@ public static class ExitEditor
             follows.Items.Add(Tr.T("The router’s own rules"));
             foreach (var n in names) follows.Items.Add(n);
             follows.SelectedIndex = names.IndexOf(policy) + 1;
-            tunnels = [("", Tr.T("Automatic")), .. (Live?.Choices ?? []).Select(x => (x.Tunnel, x.Label))];
-            if (tunnel.Length > 0 && !tunnels.Exists(x => x.Id == tunnel)) tunnels.Add((tunnel, TunnelType.RouterLabel(tunnel, null)));
-            picks.Items.Clear();
-            foreach (var (_, n) in tunnels) picks.Items.Add(n);
-            picks.SelectedIndex = tunnels.FindIndex(x => x.Id == tunnel);
             filling = false;
             away.Visibility = Ui.Shown(r is not null && string.IsNullOrEmpty(r.Tunnel));
             follows.Visibility = Ui.Shown(r is not null);
@@ -280,6 +279,19 @@ public static class ExitEditor
                 ? Tr.T("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\".")
                 : Tr.F($"This router's policies show here once {model.Here} has been on its network with Snake on, or has reached it through the tunnel to it.");
             nothing.Visibility = Ui.Shown(r is not null && names.Count == 0);
+            FillPicks();
+        }
+
+        /// The tunnels of the router's policy, when it lets devices pick.
+        private void FillPicks()
+        {
+            filling = true;
+            tunnels = [("", Tr.T("Automatic")), .. (Live?.Choices ?? []).Select(x => (x.Tunnel, x.Label))];
+            if (tunnel.Length > 0 && !tunnels.Exists(x => x.Id == tunnel)) tunnels.Add((tunnel, TunnelType.RouterLabel(tunnel, null)));
+            picks.Items.Clear();
+            foreach (var (_, n) in tunnels) picks.Items.Add(n);
+            picks.SelectedIndex = tunnels.FindIndex(x => x.Id == tunnel);
+            filling = false;
             picks.Visibility = Ui.Shown(policy.Length > 0 && tunnels.Count > 1);
             Explain();
         }
@@ -322,14 +334,14 @@ public static class ExitEditor
 
     /// In a policy's editor: the exit it has, in each profile. It writes to p
     /// and way as the person chooses.
-    public static StackPanel GoesTo(AppModel model, Policy p, PolicyExits way, Func<string?, Task> saved)
+    public static StackPanel GoesTo(AppModel model, Policy p, PolicyExits way)
     {
         var c = model.Config;
         var view = Ui.Stack(12, Ui.Heading(Tr.T("Goes to")));
         var chooses = c.UseExits == true;
         var filling = false;
         Action show = () => { };
-        if (!chooses) view.Children.Add(Note(model, saved));
+        if (!chooses) view.Children.Add(Note(model, null));
         else
         {
             var one = way.Single(p);
@@ -348,7 +360,7 @@ public static class ExitEditor
                 var now = way.Single(p);
                 all.PlaceholderText = string.IsNullOrEmpty(p.Exit) ? Tr.T("Choose…") : Tr.T("Depends on the profile");
                 all.SelectedIndex = choices.FindIndex(x => x.Id == now);
-                leads.Text = c.ExitOf(now) is { } e ? c.Summary(e, model.Here) : "";
+                leads.Text = c.ExitOf(now) is { } e ? c.Detail(e, model.Here) : "";
                 leads.Visibility = Ui.Shown(leads.Text.Length > 0);
             };
             view.Children.Add(all);

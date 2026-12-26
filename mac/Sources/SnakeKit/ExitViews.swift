@@ -23,8 +23,13 @@ public struct ExitDraft: Equatable, Identifiable, Sendable {
 /// Whether the settings go by exits, and what to do when they do not yet.
 public struct ExitsNote: View {
     private let host: any FollowHost
+    /// Not in an editor: the policy that is open there would change below it.
+    private let makes: Bool
 
-    public init(host: any FollowHost) { self.host = host }
+    public init(host: any FollowHost, makes: Bool = true) {
+        self.host = host
+        self.makes = makes
+    }
 
     public static func shows(_ host: any FollowHost) -> Bool { host.config.useExits != true }
 
@@ -35,7 +40,11 @@ public struct ExitsNote: View {
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 Text("The policies still say themselves where they go. Snake can make exits of that, which policies share. Nothing changes its way.")
-                Button("Make Exits") { host.change(tr("Making exits")) { $0.useExits = true } }
+                if makes {
+                    Button("Make Exits") { host.change(tr("Making exits")) { $0.useExits = true } }
+                } else {
+                    Text("You can do that on the Exits page.")
+                }
             }
         }
     }
@@ -59,7 +68,7 @@ public struct ExitRow: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: exit.name).foregroundStyle(.primary)
-                    Text(verbatim: detail).font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: host.config.detail(of: exit, here: host.here)).font(.caption).foregroundStyle(.secondary)
                 }
             } icon: {
                 Image(systemName: exit.symbol).foregroundStyle(blocked ? .orange : .accentColor)
@@ -71,15 +80,6 @@ public struct ExitRow: View {
 
     /// Its tunnels or router are not on this device.
     private var blocked: Bool { !exit.isBuiltIn && exit.kind == .tunnels && exit.tunnels.isEmpty }
-
-    private var detail: String {
-        var parts = [host.config.summary(of: exit, here: host.here)]
-        if let code = exit.country { parts.append(tr("only in \(Country.name(code))")) }
-        if exit.kind == .tunnels || exit.kind == .router {
-            parts.append(exit.killSwitch || exit.fallback == "block" ? tr("else blocked") : tr("else out directly"))
-        }
-        return parts.joined(separator: " · ")
-    }
 }
 
 /// The editor of an exit, and the question before one is deleted.
@@ -135,6 +135,8 @@ public struct ExitEditor: View {
     @State private var base: ClientConfig?
     @State private var complaint: String?
     @State private var leaving = false
+    /// Tunnels that come to policies that share their whole list.
+    @State private var asking: [Tunnel] = []
     @Environment(\.dismiss) private var dismiss
 
     public init(host: any FollowHost, draft: ExitDraft) {
@@ -198,6 +200,7 @@ public struct ExitEditor: View {
         .frame(minWidth: 540, idealWidth: 560, minHeight: 460, idealHeight: 640)
         #endif
         .asksToDiscard(changed, asking: $leaving) { dismiss() }
+        .asksToSave($asking, sync: host.sync) { save(saving: $0) }
         .onAppear { if base == nil { base = host.editorBase() } }
     }
 
@@ -311,7 +314,8 @@ public struct ExitEditor: View {
         }
     }
 
-    private func save() {
+    /// - Parameter saving: the tunnels to save in iCloud too; nil: not asked.
+    private func save(saving: Set<String>? = nil) {
         complaint = nil
         var e = exit
         e.name = e.name.trimmingCharacters(in: .whitespaces)
@@ -343,7 +347,12 @@ public struct ExitEditor: View {
         // The id may have been taken meanwhile, by another app.
         if first.isNew { e.id = c.newExit().id }
         c.saveExit(e)
+        if saving == nil, let new = host.sync?.toAsk(c, since: host.config), !new.isEmpty {
+            asking = new
+            return
+        }
         host.save(c, exit: ExitDraft(e, isNew: first.isNew), base: base)
+        if let saving, let sync = host.sync { Task { await sync.saveInICloud(saving) } }
         dismiss()
     }
 }
@@ -548,7 +557,7 @@ public struct GoesTo: View {
     public var body: some View {
         let c = host.config
         if ExitsNote.shows(host), policy.from == nil {
-            Section("Goes To") { ExitsNote(host: host) }
+            Section("Goes To") { ExitsNote(host: host, makes: false) }
         }
         Section {
             if policy.from == nil, !ExitsNote.shows(host) {
@@ -558,7 +567,7 @@ public struct GoesTo: View {
                     ExitChoices(c, chosen: one)
                 }
                 if let e = c.exit(one) {
-                    Text(verbatim: c.summary(of: e, here: host.here)).font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: c.detail(of: e, here: host.here)).font(.caption).foregroundStyle(.secondary)
                 }
             }
             if c.profiles.isEmpty { Toggle("On", isOn: $policy.enabled) }
@@ -654,6 +663,9 @@ private struct WayPicker<L: View>: View {
 public struct ProfileTable: View {
     private let host: any FollowHost
     private let running: Int?
+    /// Waits for the answer about tunnels that are not in iCloud.
+    @State private var asking: [Tunnel] = []
+    @State private var waiting: ((inout ClientConfig) -> Void, String)?
 
     /// - Parameter running: the profile that runs now.
     public init(host: any FollowHost, running: Int?) {
@@ -684,6 +696,26 @@ public struct ProfileTable: View {
             .padding(.vertical, 4)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .asksToSave($asking, sync: host.sync) { saving in
+            guard let (edit, what) = waiting else { return }
+            host.change(what, edit)
+            if let sync = host.sync { Task { await sync.saveInICloud(saving) } }
+        }
+        if host.sync?.isOn == true, c.profiles.contains(where: { $0.exits?.isEmpty == false && $0.from == nil && $0.id != c.defaultProfile && $0.routers.isEmpty }) {
+            Text("Exits of a profile that no router starts are not synced: they stay on \(host.here).")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func change(_ what: String, _ edit: @escaping (inout ClientConfig) -> Void) {
+        var c = host.config
+        edit(&c)
+        if let new = host.sync?.toAsk(c, since: host.config), !new.isEmpty {
+            (waiting, asking) = ((edit, what), new)
+        } else {
+            host.change(what, edit)
+        }
     }
 
     private func head(_ name: String, runs: Bool) -> some View {
@@ -695,7 +727,7 @@ public struct ProfileTable: View {
 
     private func cell(_ p: Policy, in profile: Profile?) -> some View {
         WayPicker(host: host, policy: p, profile: profile) { new in
-            host.change(tr("Changing “\(p.name)”")) { c in
+            change(tr("Changing “\(p.name)”")) { c in
                 if let profile {
                     guard let i = c.profiles.firstIndex(where: { $0.id == profile.id }) else { return }
                     c.profiles[i].setWay(new, of: p)

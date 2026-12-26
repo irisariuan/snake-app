@@ -60,6 +60,10 @@ public struct Exit: Codable, Equatable, Identifiable, Sendable {
 
     public var isBuiltIn: Bool { id == Self.directID || id == Self.blockID }
 
+    /// Nothing leaves without its way: by its settings, or as something it
+    /// names is not on this device.
+    public var holds: Bool { killSwitch || fallback == "block" || !(missing ?? []).isEmpty }
+
     /// It goes by the order of its tunnels, not by what they measure.
     public var ordered: Bool { (selection ?? "").isEmpty || selection == "priority" }
 
@@ -179,6 +183,14 @@ extension ClientConfig {
         }
     }
 
+    /// The same, with what happens while that cannot be used.
+    public func detail(of e: Exit, here: String) -> String {
+        var parts = [summary(of: e, here: here)]
+        if let code = e.country { parts.append(tr("only in \(Country.name(code))")) }
+        if e.kind == .tunnels || e.kind == .router { parts.append(e.holds ? tr("else blocked") : tr("else out directly")) }
+        return parts.joined(separator: " · ")
+    }
+
     // MARK: Choosing
 
     /// The saved tunnels and routers that no exit is about alone.
@@ -209,7 +221,7 @@ extension ClientConfig {
         func ids() -> [String] { policies.compactMap(\.exit) + profiles.flatMap { ($0.exits ?? [:]).values } }
         for tag in Set(ids()).sorted() {
             guard var e = exitToMake(tag) else { continue }
-            if let same = exits.first(where: { $0.kind == e.kind && $0.tunnels == e.tunnels && $0.router == e.router && (e.kind == .tunnels || ($0.routerPolicy ?? "").isEmpty) }) {
+            if let same = exits.first(where: { $0.kind == e.kind && $0.tunnels == e.tunnels && $0.router == e.router && $0.killSwitch == e.killSwitch && (e.kind == .tunnels || ($0.routerPolicy ?? "").isEmpty) }) {
                 e.id = same.id
             } else {
                 e.id = nextExitID
@@ -248,10 +260,12 @@ extension ClientConfig {
         return e
     }
 
-    /// The exit a new policy starts with: the person's first one, else their
-    /// first tunnel or router. nil: there is none to choose yet.
+    /// The exit a new policy starts with: the person's first one that lets
+    /// nothing out without its tunnel, else a tunnel without an exit, else
+    /// what there is. nil: there is none to choose yet.
     var usualExit: String? {
-        exits.first { $0.kind == .tunnels && !$0.tunnels.isEmpty }?.id ?? tunnels.first { $0.enabled }.map { Exit.only(tunnel: $0.id) }
+        let own = exits.filter { $0.kind == .tunnels && !$0.tunnels.isEmpty }
+        return own.first(where: \.holds)?.id ?? tunnelsWithoutExit.first { $0.enabled }.map { Exit.only(tunnel: $0.id) } ?? own.first?.id
             ?? exits.first { $0.kind == .router }?.id ?? routers.first.map { Exit.only(router: $0.key) }
     }
 
@@ -285,7 +299,9 @@ extension ClientConfig {
         if e.kind == .direct || e.kind == .block { (e.tunnels, e.selection, e.country, e.missing) = ([], nil, nil, nil) }
         // What another device uses here was settled by choosing.
         if !e.tunnels.isEmpty { e.missing?.removeAll { $0.isElsewhere } }
-        if !e.tunnels.isEmpty || e.kind == .router { e.missing?.removeAll { $0.kind == Missing.choice } }
+        // It was blocked for want of a way: until it has one.
+        let ends = savedRouter(key: e.router ?? "")?.tunnel.map { id in tunnels.contains { $0.id == id } } ?? false
+        if !e.tunnels.isEmpty || e.kind == .router && (ends || e.fallback == "block") { e.missing?.removeAll { $0.kind == Missing.choice } }
         if e.missing?.isEmpty == true { e.missing = nil }
         if let i = exits.firstIndex(where: { $0.id == e.id }) { exits[i] = e } else { exits.append(e) }
     }
@@ -372,7 +388,8 @@ extension ClientConfig {
     /// as it did while the router could not be reached.
     mutating func takeFromExits(router key: String) {
         for e in exits where e.kind == .router && e.router == key {
-            let strict = e.killSwitch || e.fallback == "block"
+            // One that waits for something is blocked now, and stays so.
+            let strict = e.holds
             if e.tunnels.isEmpty && (e.missing ?? []).allSatisfy({ $0.kind != Missing.tunnel }) || policies(usingExit: e.id).isEmpty {
                 removeExit(id: e.id, for: strict ? Exit.blockID : Exit.directID)
             } else if let i = exits.firstIndex(where: { $0.id == e.id }) {
@@ -408,11 +425,14 @@ extension Profile {
 public struct PolicyExits: Equatable, Sendable {
     /// The profiles it is in.
     public var profiles: Set<Int>
+    /// Those there were: what came since says itself what the policy does.
+    let known: Set<Int>
     /// Those where it has another exit than its own.
     public var other: [Int: String] = [:]
 
     public init(_ p: Policy, in c: ClientConfig, profiles: Set<Int>? = nil) {
         self.profiles = profiles ?? c.profiles(using: p.id)
+        known = Set(c.profiles.map(\.id))
         for prof in c.profiles {
             if let id = prof.exits?[String(p.id)], !id.isEmpty { other[prof.id] = id }
         }
@@ -455,9 +475,30 @@ public struct PolicyExits: Equatable, Sendable {
 
 extension ClientConfig {
     /// Saves where a policy is on and its exits; its own is in the policy.
+    /// Profiles made since `way` was read stay as they are.
     public mutating func apply(_ way: PolicyExits, to policy: Int) {
-        setProfiles(way.profiles, for: policy)
-        setExits(policies.first { $0.id == policy }?.exit, in: way.other, policy: policy)
+        setOn(way, policy)
+        var other = way.other
+        for p in profiles where !way.known.contains(p.id) { other[p.id] = p.exits?[String(policy)] }
+        setExits(policies.first { $0.id == policy }?.exit, in: other, policy: policy)
+    }
+
+    private mutating func setOn(_ way: PolicyExits, _ policy: Int) {
+        setProfiles(way.profiles.union(profiles(using: policy).subtracting(way.known)), for: policy)
+    }
+
+    /// Saves a policy from its editor, a new one before `before`. Without an
+    /// exit in the editor it keeps those that were made while that was open.
+    public mutating func save(_ policy: Policy, _ way: PolicyExits, before: Int? = nil) {
+        guard let i = policies.firstIndex(where: { $0.id == policy.id }) else {
+            add(policy, before: before)
+            return apply(way, to: policy.id)
+        }
+        let made = policy.from == nil && (policy.exit ?? "").isEmpty ? policies[i].exit : nil
+        policies[i] = policy
+        guard let made, !made.isEmpty else { return apply(way, to: policy.id) }
+        policies[i].exit = made
+        setOn(way, policy.id)
     }
 }
 
@@ -478,5 +519,62 @@ extension Policy {
         (p.leak, p.via, p.viaFallback, p.atRouters, p.otherRouters) = (nil, nil, nil, nil, nil)
         (p.country, p.selection, p.missing) = (nil, nil, nil)
         return p
+    }
+
+    /// What an editor compares: the helper writes the older settings anew.
+    public var bySettings: Policy { (exit ?? "").isEmpty ? self : withoutOlder }
+
+    /// With those of another.
+    func withOlder(of q: Policy) -> Policy {
+        var p = self
+        (p.action, p.tunnels, p.killSwitch, p.routerPolicy, p.groupPolicies) = (q.action, q.tunnels, q.killSwitch, q.routerPolicy, q.groupPolicies)
+        (p.leak, p.via, p.viaFallback, p.atRouters, p.otherRouters) = (q.leak, q.via, q.viaFallback, q.atRouters, q.otherRouters)
+        (p.country, p.selection, p.missing) = (q.country, q.selection, q.missing)
+        return p
+    }
+}
+
+// MARK: iCloud, which has only the older settings
+
+extension ClientConfig {
+    /// The kill switch in a policy's older settings is only on as something it
+    /// names is missing here: that is not for the other devices.
+    func killsOnlyHere(_ p: Policy) -> Bool {
+        guard p.killSwitch == true, !(p.missing ?? []).isEmpty, p.exit?.isEmpty == false else { return false }
+        if exit(exitID(of: p, in: defaultProfile))?.kind == .direct { return false }
+        return !([p.exit] + profiles.map { $0.exits?[String(p.id)] }).contains { exit($0)?.killSwitch == true }
+    }
+
+    /// A policy's older settings, as iCloud has them.
+    func olderFields(_ p: Policy) -> SyncFields {
+        let rest = SyncFields(of: p.withoutOlder)
+        var f = SyncFields(of: p).filter { rest[$0.key] != $0.value }
+        if killsOnlyHere(p) { f["kill_switch"] = .bool(false) }
+        return f
+    }
+
+    /// Where iCloud changed the older settings, the exits made of the old ones
+    /// say nothing any more: the helper makes them anew. Those of a profile
+    /// that is only picked by hand stay, as no older setting is about it
+    /// (KeepExits in snake-core).
+    mutating func dropExits(changedSince old: ClientConfig) {
+        guard useExits == true else { return }
+        let before = Dictionary(old.policies.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var changed: [Int: String] = [:]
+        for i in policies.indices {
+            guard policies[i].from == nil, let was = before[policies[i].id], let exit = was.exit, !exit.isEmpty else { continue }
+            if olderFields(policies[i]) == old.olderFields(was) {
+                policies[i] = policies[i].withOlder(of: was)
+            } else {
+                changed[policies[i].id] = exit
+                policies[i].exit = nil
+            }
+        }
+        for i in profiles.indices {
+            let byHand = old.profiles.contains { $0.id == profiles[i].id } && profiles[i].id != defaultProfile && profiles[i].routers.isEmpty
+            for (policy, exit) in changed {
+                profiles[i].setExit(byHand ? profiles[i].exits?[String(policy)] ?? exit : nil, policy: policy)
+            }
+        }
     }
 }

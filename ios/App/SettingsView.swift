@@ -390,7 +390,11 @@ struct RouterView: View {
 
     var body: some View {
         Form {
-            if model.ready, !model.config.watchesRouters {
+            if model.ready, !model.config.watchesRouters, ExitsNote.shows(model) {
+                // Without exits, looking for a router would change where the
+                // policies go at home.
+                Section { ExitsNote(host: model) }
+            } else if model.ready, !model.config.watchesRouters {
                 Section {
                     Button("Look for a Router") {
                         var c = model.config

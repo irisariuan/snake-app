@@ -30,7 +30,9 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     protected override void Build(StackPanel page)
     {
         var uses = Model.Config.UseExits == true;
-        page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Exits"))), Editing(Ui.Button(Tr.T("New exit"), Ui.Glyph.Add, () => _ = ExitEditor.Edit(Model, Root, null), accent: true))));
+        var add = Editing(Ui.Button(Tr.T("New exit"), Ui.Glyph.Add, () => _ = ExitEditor.Edit(Model, Root, null), accent: true));
+        if (!uses) add.IsEnabled = false;
+        page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Exits"))), add));
         if (HelperProblem(page)) return;
         if (!uses) page.Children.Add(Ui.Card(ExitEditor.Note(Model, Report)));
         else

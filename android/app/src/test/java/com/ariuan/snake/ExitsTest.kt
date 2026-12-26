@@ -104,10 +104,48 @@ class ExitsTest {
         assertFalse(has.copy(exits = has.exits.map { it.copy(killSwitch = false) }).holds(config))
     }
 
+    /** Blocked for want of a way, it opens only when it has one. */
+    @Test
+    fun blockedStaysBlocked() {
+        val waits = config.exits[1].copy(missing = listOf(Missing(Missing.CHOICE)))
+        val c = config.copy(routers = listOf(config.routers[0].copy(tunnel = "")), exits = listOf(config.exits[0], waits))
+        assertTrue(c.withExit(waits.copy(name = "Other")).exits[1].let { it.missing.size == 1 && it.holds })
+        assertTrue(c.detail(waits, "this phone").endsWith("else blocked"))
+        assertEquals(Exit.BLOCK_ID, c.forgetRouter("R").let { it.exitOf(it.policies[0], 1) })
+        assertTrue(config.withExit(waits).exits[1].missing.isEmpty())
+        // One with a tunnel left keeps to that.
+        val left = waits.copy(tunnels = listOf("a"), missing = listOf(Missing(Missing.TUNNEL, name = "X")))
+        assertTrue(c.copy(exits = listOf(c.exits[0], left)).forgetRouter("R").exits[1].let { it.kind == ExitKind.TUNNELS && it.killSwitch })
+    }
+
+    @Test
+    fun anEditorKeepsWhatWasMadeMeanwhile() {
+        val old = config.policies[0].copy(exit = "", name = "New name")
+        val way = config.copy(policies = listOf(old), profiles = listOf(config.profiles[1])).waysOf(1)
+        val c = config.saving(old, way)
+        assertTrue(c.policies[0].name == "New name" && c.policies[0].exit == "e1")
+        assertEquals(config.profiles, c.profiles)
+        // Chosen in the editor, it counts; the new profile stays.
+        val d = config.saving(old.copy(exit = Exit.BLOCK_ID), way)
+        assertTrue(d.policies[0].exit == Exit.BLOCK_ID && d.profiles == config.profiles)
+    }
+
+    @Test
+    fun makingExitsIsOneSave() {
+        val sent = config.copy(exits = emptyList(), policies = config.policies.map { it.copy(exit = "") }, profiles = config.profiles.map { it.copy(exits = emptyMap()) })
+        val has = config.copy(profiles = config.profiles + Profile(3, "Router"), defaultProfile = 3)
+        assertTrue(has.holds(sent))
+        assertFalse(has.copy(policies = has.policies.map { it.copy(name = "Else") }).holds(sent))
+        // The core may say outright that an exit is one of tunnels.
+        assertFalse(Config.answer("""{"version":1,"exits":[{"id":"e1","name":"One","kind":"tunnels"}]}""").newer)
+    }
+
     @Test
     fun newPolicies() {
         var c = config
         assertEquals("e1", c.newPolicy(false).exit)
+        // One that lets traffic out without its tunnel is not the usual one.
+        assertEquals("tunnel:b", c.copy(exits = c.exits.map { it.copy(killSwitch = false) }).newPolicy(false).exit)
         c = c.copy(exits = emptyList())
         assertEquals("tunnel:a", c.newPolicy(false).exit)
         c = c.copy(tunnels = emptyList())

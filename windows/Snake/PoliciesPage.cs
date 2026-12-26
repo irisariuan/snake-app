@@ -152,7 +152,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var ask = new ContentDialog
         {
             XamlRoot = Root, Title = Tr.F($"Make \u201c{p.Name}\u201d your own?"),
-            Content = Ui.Text(Tr.T("You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy.")),
+            Content = Ui.Text(Tr.T("You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it.")),
             PrimaryButtonText = Tr.T("Replace it"), SecondaryButtonText = Tr.T("Keep both"), CloseButtonText = Tr.T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
@@ -277,6 +277,14 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
 
     /// The editor with a connection's rule added that is not saved yet (from
     /// the Activity page; this page need not be on screen).
+    /// Without what the helper writes by its exit: that is no change.
+    private static Policy? BySettings(Policy? policy)
+    {
+        var p = policy?.Copy();
+        if (!string.IsNullOrEmpty(p?.Exit)) p.DropOlder();
+        return p;
+    }
+
     public Task Use(RuleUse use) => Edit(use.PolicyId, use: use);
 
     /// The editor, for a new policy (id null) or an existing one. It stays
@@ -291,7 +299,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             await EditFollowed(p, tab);
             return;
         }
-        var changed = id is null ? null : Model.Watch(x => new { p = x.Policies.Find(y => y.Id == id), on = x.Profiles.Select(y => new { y.Id, on = y.Policies.Contains(id.Value), exit = y.Exits?.GetValueOrDefault(id.Value) }) });
+        var changed = id is null ? null : Model.Watch(x => new { p = BySettings(x.Policies.Find(y => y.Id == id)), on = x.Profiles.Select(y => new { y.Id, on = y.Policies.Contains(id.Value), exit = y.Exits?.GetValueOrDefault(id.Value) }) });
         var known = c.Policies.Select(x => x.Id).ToHashSet();
 
         // Rules
@@ -329,7 +337,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             way = new PolicyExits();
             if ((Model.Status?.Profile?.Id ?? c.DefaultProfile) is { } at) way.Switch(true, p, at);
         }
-        var goesTo = ExitEditor.GoesTo(Model, p, way, Report);
+        var goesTo = ExitEditor.GoesTo(Model, p, way);
         // "Route all traffic" takes every site, so the Sites box and the rule
         // lists are hidden. They stay in the policy and are not used
         // meanwhile. An older helper leaves private networks out, and goes
@@ -480,9 +488,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 // The number may have been taken meanwhile, by another app.
                 if (id is null) p.Id = cfg.NextPolicyId();
                 // A copy: saving settles its exit (SettleExits).
-                cfg.Put(p.Copy());
+                cfg.Put(p.Copy(), way);
                 if (id is null) cfg.PutBefore(p.Id, use?.Before);
-                cfg.SetWays(way, p.Id);
                 if (newFolder is not null && cfg.Folders.All(f => f.Name != newFolder)) cfg.Folders.Add(new Folder { Name = newFolder });
             }));
         });

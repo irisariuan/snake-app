@@ -139,11 +139,72 @@ public class ExitsTests
         Assert.False(has.Holds(Config()));
     }
 
+    /// Blocked for want of a way, it opens only when it has one.
+    [Fact]
+    public void BlockedStaysBlocked()
+    {
+        var c = Config();
+        c.Routers[0].Tunnel = null;
+        c.Exits[1].Missing.Add(new() { Kind = Missing.Choice });
+        var e = c.Exits[1].Copy();
+        c.PutExit(e);
+        Assert.True(c.Exits[1].Missing.Count == 1 && c.Exits[1].Holds);
+        Assert.EndsWith("else blocked", c.Detail(c.Exits[1], "this PC"));
+        var gone = c.Copy();
+        gone.ForgetRouter("R");
+        Assert.Equal(Exit.BlockId, gone.ExitIdOf(gone.Policies[0], 1));
+        c.Routers[0].Tunnel = "b";
+        c.PutExit(e);
+        Assert.Empty(c.Exits[1].Missing);
+        // One with a tunnel left keeps to that.
+        c.Exits[1].Tunnels = ["a"];
+        c.Exits[1].Missing.Add(new() { Kind = Missing.Tunnel, Name = "X" });
+        c.ForgetRouter("R");
+        Assert.True(c.Exits[1].Kind == ExitKind.Tunnels && c.Exits[1].KillSwitch);
+    }
+
+    [Fact]
+    public void AnEditorKeepsWhatWasMadeMeanwhile()
+    {
+        var c = Config();
+        var before = c.Copy();
+        before.Profiles.RemoveAt(0);
+        var old = before.Policies[0];
+        (old.Exit, old.Name) = (null, "New name");
+        var way = before.WaysOf(1);
+        c.Put(old.Copy(), way);
+        Assert.Equal(("New name", "e1"), (c.Policies[0].Name, c.Policies[0].Exit));
+        Assert.Equal(Json.Write(Config().Profiles), Json.Write(c.Profiles));
+        // Chosen in the editor, it counts; the new profile stays.
+        old.Exit = Exit.BlockId;
+        c.Put(old.Copy(), way);
+        Assert.Equal(Exit.BlockId, c.Policies[0].Exit);
+        Assert.Equal(Json.Write(Config().Profiles), Json.Write(c.Profiles));
+    }
+
+    [Fact]
+    public void MakingExitsIsOneSave()
+    {
+        var sent = Config();
+        sent.Exits = [];
+        sent.Profiles[0].Exits = null;
+        foreach (var p in sent.Policies) p.Exit = null;
+        var has = Config();
+        has.Profiles.Add(new() { Id = 3, Name = "Router" });
+        has.DefaultProfile = 3;
+        Assert.True(has.Holds(sent));
+        has.Policies[0].Name = "Else";
+        Assert.False(has.Holds(sent));
+    }
+
     [Fact]
     public void NewPolicies()
     {
         var c = Config();
         Assert.Equal("e1", c.NewPolicy().Exit);
+        // One that lets traffic out without its tunnel is not the usual one.
+        c.Exits[0].KillSwitch = false;
+        Assert.Equal("tunnel:b", c.NewPolicy().Exit);
         c.Exits = [];
         Assert.Equal("tunnel:a", c.NewPolicy().Exit);
         c.Tunnels = [];

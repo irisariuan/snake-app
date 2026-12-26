@@ -48,6 +48,13 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         page.Children.Add(Ui.Title(Titled(Tr.T("Routers"))));
         if (HelperProblem(page)) return;
         var c = Model.Config;
+        if (!c.WatchesRouters && c.UseExits != true)
+        {
+            // Without exits, looking for a router would change where the
+            // policies go at home.
+            page.Children.Add(Ui.Card(ExitEditor.Note(Model, Report)));
+            return;
+        }
         if (!c.WatchesRouters)
         {
             var look = Ui.Button(Tr.T("Look for a router"), null, () => { }, accent: true);
@@ -353,8 +360,10 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
     {
         var c = Model.Config;
         var through = Through(c, key).Select(e => e.Name).ToList();
+        var own = c.UseExits == true ? [] : c.Policies.Where(p => p.Action == Words.Via && p.Via == key).Select(p => p.Name).ToList();
         var message = Tr.T("Nothing goes through it any more, until you save it again.") +
             (through.Count > 0 ? Tr.F($" These exits go through it: {string.Join(", ", through)}. Each then uses its own tunnels. The policies of one without any go out directly, or are blocked if they may not leave without a tunnel.") : "") +
+            (own.Count > 0 ? Tr.F($" These policies go via it: {string.Join(", ", own)}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.") : "") +
             (Model.Status?.FollowOf(key) is not null ? Tr.T(" The policies followed from it stay, as your own.") : "");
         if (!await Ui.Confirm(Root, Tr.F($"Forget {c.RouterName(key)}?"), message, Tr.T("Forget"))) return;
         await Report(await Model.Save(cfg => cfg.ForgetRouter(key)));

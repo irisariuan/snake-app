@@ -64,6 +64,10 @@ public sealed class Exit
     [JsonIgnore] public bool IsOrdered => string.IsNullOrEmpty(Selection) || Selection == "priority";
     [JsonIgnore] public bool BlocksWithoutRouter => Fallback == Words.FallbackBlock;
 
+    /// Nothing leaves without its way: by its settings, or as something it
+    /// names is not on this device.
+    [JsonIgnore] public bool Holds => KillSwitch || BlocksWithoutRouter || Missing.Count > 0;
+
     public Exit Copy() => Json.Read<Exit>(Json.Write(this));
 
     public static Exit Direct => new() { Id = DirectId, Name = Tr.T("Direct"), Kind = ExitKind.Direct };
@@ -110,6 +114,9 @@ public sealed class PolicyExits
     public HashSet<int> Profiles { get; } = [];
     /// Those where it has another exit than its own.
     public Dictionary<int, string> Other { get; private set; } = [];
+    /// The profiles there were: what came since says itself what the policy
+    /// does. Null: all.
+    public HashSet<int>? Known { get; init; }
 
     public bool IsOn(Policy p, int? profile) => profile is { } id ? Profiles.Contains(id) : p.Enabled;
 
@@ -232,7 +239,7 @@ public static class Exits
     {
         var parts = new List<string> { c.Summary(e, here) };
         if (!string.IsNullOrEmpty(e.Country)) parts.Add(Tr.F($"only in {Countries.Name(e.Country)}"));
-        if (e.Kind is ExitKind.Tunnels or ExitKind.Router) parts.Add(e.KillSwitch || e.BlocksWithoutRouter ? Tr.T("else blocked") : Tr.T("else out directly"));
+        if (e.Kind is ExitKind.Tunnels or ExitKind.Router) parts.Add(e.Holds ? Tr.T("else blocked") : Tr.T("else out directly"));
         return string.Join(" · ", parts);
     }
 
@@ -281,7 +288,7 @@ public static class Exits
         foreach (var tag in c.Policies.Select(p => p.Exit).Concat(c.Profiles.SelectMany(p => p.Exits?.Values ?? Enumerable.Empty<string>())).OfType<string>().Distinct().Order(StringComparer.Ordinal).ToList())
         {
             if (c.Exits.Exists(e => e.Id == tag) || c.ToMake(tag) is not { } made) continue;
-            var same = c.Exits.Find(e => e.Kind == made.Kind && e.Tunnels.SequenceEqual(made.Tunnels) && (e.Router ?? "") == (made.Router ?? "") &&
+            var same = c.Exits.Find(e => e.Kind == made.Kind && e.Tunnels.SequenceEqual(made.Tunnels) && (e.Router ?? "") == (made.Router ?? "") && e.KillSwitch == made.KillSwitch &&
                 (e.Kind == ExitKind.Tunnels || string.IsNullOrEmpty(e.RouterPolicy)));
             var id = same?.Id ?? c.NextExitId();
             if (same is null)
@@ -320,13 +327,18 @@ public static class Exits
         return new() { Id = c.NextExitId(), Name = free, KillSwitch = true, Leak = UsualLeak };
     }
 
-    /// The exit a new policy starts with: the person's first one, else their
-    /// first tunnel or router. Null: there is none to choose yet.
-    internal static string? UsualExit(this ClientConfig c) =>
-        c.Exits.Find(e => e.Kind == ExitKind.Tunnels && e.Tunnels.Count > 0)?.Id
-        ?? (c.Tunnels.Find(t => t.Enabled) is { } t ? Exit.OnlyTunnel(t.Id) : null)
-        ?? c.Exits.Find(e => e.Kind == ExitKind.Router)?.Id
-        ?? (c.Routers.Count > 0 ? Exit.OnlyRouter(c.Routers[0].Key) : null);
+    /// The exit a new policy starts with: the person's first one that lets
+    /// nothing out without its tunnel, else a tunnel without an exit, else
+    /// what there is. Null: there is none to choose yet.
+    internal static string? UsualExit(this ClientConfig c)
+    {
+        var own = c.Exits.FindAll(e => e.Kind == ExitKind.Tunnels && e.Tunnels.Count > 0);
+        return own.Find(e => e.Holds)?.Id
+            ?? (c.TunnelsWithoutExit().Find(t => t.Enabled) is { } t ? Exit.OnlyTunnel(t.Id) : null)
+            ?? own.FirstOrDefault()?.Id
+            ?? c.Exits.Find(e => e.Kind == ExitKind.Router)?.Id
+            ?? (c.Routers.Count > 0 ? Exit.OnlyRouter(c.Routers[0].Key) : null);
+    }
 
     // Changing
 
@@ -339,7 +351,9 @@ public static class Exits
         if (e.Kind is ExitKind.Direct or ExitKind.Block) (e.Tunnels, e.Selection, e.Country, e.Missing) = ([], null, null, []);
         // What another device uses here was settled by choosing.
         if (e.Tunnels.Count > 0) e.Missing.RemoveAll(m => m.IsElsewhere);
-        if (e.Tunnels.Count > 0 || e.Kind == ExitKind.Router) e.Missing.RemoveAll(m => m.Kind == Missing.Choice);
+        // It was blocked for want of a way: until it has one.
+        var ends = c.Routers.Find(r => r.Key == e.Router)?.Tunnel is { } end && c.Tunnels.Exists(t => t.Id == end);
+        if (e.Tunnels.Count > 0 || (e.Kind == ExitKind.Router && (ends || e.BlocksWithoutRouter))) e.Missing.RemoveAll(m => m.Kind == Missing.Choice);
         if (e.Leak is { IsEmpty: true }) e.Leak = null;
         var at = c.Exits.FindIndex(x => x.Id == e.Id);
         if (at >= 0) c.Exits[at] = e;
@@ -413,7 +427,8 @@ public static class Exits
     {
         foreach (var e in c.Exits.Where(e => e.Kind == ExitKind.Router && e.Router == key).ToList())
         {
-            var strict = e.KillSwitch || e.BlocksWithoutRouter;
+            // One that waits for something is blocked now, and stays so.
+            var strict = e.Holds;
             if ((e.Tunnels.Count == 0 && !e.Missing.Exists(m => m.Kind == Missing.Tunnel)) || c.PoliciesWithExit(e.Id).Count == 0)
             {
                 c.RemoveExit(e.Id, strict ? Exit.BlockId : Exit.DirectId);
@@ -438,7 +453,7 @@ public static class Exits
 
     public static PolicyExits WaysOf(this ClientConfig c, int policy)
     {
-        var way = new PolicyExits();
+        var way = new PolicyExits { Known = [.. c.Profiles.Select(p => p.Id)] };
         foreach (var p in c.Profiles)
         {
             if (p.Policies.Contains(policy)) way.Profiles.Add(p.Id);
@@ -448,12 +463,27 @@ public static class Exits
     }
 
     /// Writes where a policy is on and its exits; its own is in the policy.
+    /// Profiles made since way was read stay as they are.
     public static void SetWays(this ClientConfig c, PolicyExits way, int policy)
     {
         if (c.Policies.Find(p => p.Id == policy) is not { } own) return;
-        c.SetProfilesOf(policy, way.Profiles);
+        c.SetOn(way, policy);
         if (own.From is not null) return;
-        foreach (var p in c.Profiles) p.SetExit(policy, way.Other.TryGetValue(p.Id, out var other) && other != own.Exit ? other : null);
+        foreach (var p in c.Profiles.Where(p => way.Known?.Contains(p.Id) != false)) p.SetExit(policy, way.Other.TryGetValue(p.Id, out var other) && other != own.Exit ? other : null);
+    }
+
+    private static void SetOn(this ClientConfig c, PolicyExits way, int policy) =>
+        c.SetProfilesOf(policy, way.Profiles.Concat(c.Profiles.Where(p => way.Known?.Contains(p.Id) == false && p.Policies.Contains(policy)).Select(p => p.Id)).ToList());
+
+    /// Puts a policy from its editor in. Without an exit in the editor it
+    /// keeps those that were made while that was open.
+    public static void Put(this ClientConfig c, Policy policy, PolicyExits way)
+    {
+        var made = policy.From is null && string.IsNullOrEmpty(policy.Exit) ? c.Policies.Find(p => p.Id == policy.Id)?.Exit : null;
+        if (!string.IsNullOrEmpty(made)) policy.Exit = made;
+        c.Put(policy);
+        if (string.IsNullOrEmpty(made)) c.SetWays(way, policy.Id);
+        else c.SetOn(way, policy.Id);
     }
 
     /// A switch or an exit of the profile table; profile null: while none runs.

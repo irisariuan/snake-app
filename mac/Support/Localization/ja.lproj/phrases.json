@@ -12,6 +12,7 @@
 " The policies followed from it stay, as your own.": " フォローしていたポリシーは、自分のものとして残ります。",
 " The {0} changes made after it were undone too.": "その後の {0} 件の変更も取り消されました。",
 " These exits go through it: {0}. Each then uses its own tunnels. The policies of one without any go out directly, or are blocked if they may not leave without a tunnel.": " 次の出口がこのルーターを通っています：{0}。今後はそれぞれ自身のトンネルを使います。トンネルのない出口のポリシーは直接送り出されるか、トンネルなしで出ることが許されていなければブロックされます。",
+" These policies go via it: {0}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.": "次のポリシーがこれを経由しています：{0}。それぞれ自分のトンネルに切り替わります。トンネルがないものは以後直接接続するか、トンネルなしで外に出ることが許可されていない場合はブロックされます。",
 " This app carries a newer helper: choose Update Helper on the Helper page.": "この App には新しいヘルパーが入っています。「ヘルパー」ページで「ヘルパーをアップデート」を選んでください。",
 " When no tunnel works, it goes out directly.": "使えるトンネルがなければ直接通信します。",
 " When no tunnel works, it is blocked.": "使えるトンネルがなければブロックされます。",

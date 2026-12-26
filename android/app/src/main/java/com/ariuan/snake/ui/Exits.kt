@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,7 +57,7 @@ import com.ariuan.snake.PolicyExits
 import com.ariuan.snake.Problem
 import com.ariuan.snake.Profile
 import com.ariuan.snake.Status
-import com.ariuan.snake.countryName
+import com.ariuan.snake.detail
 import com.ariuan.snake.exit
 import com.ariuan.snake.exitChoices
 import com.ariuan.snake.exitNameTaken
@@ -73,14 +74,15 @@ import com.ariuan.snake.withoutExit
 // Exits (Exits.kt): their list and editor, where a policy goes in each
 // profile, and the profiles' table.
 
-/** Said until the settings go by exits: this phone's own do from its first start on. */
+/** Said until the settings go by exits: this phone's own do from its first start on. makes: not in an editor, the open policy would change below it. */
 @Composable
-internal fun ExitsNote(model: AppModel, config: Config) {
+internal fun ExitsNote(model: AppModel, config: Config, makes: Boolean = true) {
     if (!knows(model, "exits")) {
         Note(tr("The Snake that runs the policies is older and does not know exits. Until you update it, its policies go on as they are, and where they go cannot be changed here."))
         return
     }
     Note(tr("The policies still say themselves where they go. Snake can make exits of that, which policies share. Nothing changes its way."))
+    if (!makes) return Note(tr("You can do that on the {0}.", model.page(tr("Exits"))))
     FilledTonalButton(onClick = { model.save(model.config.value.copy(useExits = true)) }) { Text(tr("Make exits")) }
 }
 
@@ -94,7 +96,7 @@ internal fun ExitList(model: AppModel, config: Config, exits: List<Exit> = confi
                 index = i,
                 count = exits.size,
                 title = e.name,
-                supporting = exitDetail(model, config, e) + "\n" + when (users) {
+                supporting = config.detail(e, model.here) + "\n" + when (users) {
                     0 -> tr("Not used")
                     1 -> tr("1 policy")
                     else -> tr("{0} policies", users)
@@ -104,12 +106,6 @@ internal fun ExitList(model: AppModel, config: Config, exits: List<Exit> = confi
         }
     }
 }
-
-private fun exitDetail(model: AppModel, config: Config, e: Exit): String = buildList {
-    add(config.summary(e, model.here))
-    if (e.country.isNotEmpty()) add(tr("only in {0}", countryName(e.country)))
-    if (e.kind == ExitKind.TUNNELS || e.kind == ExitKind.ROUTER) add(if (e.killSwitch || e.fallback == FALLBACK_BLOCK) tr("else blocked") else tr("else out directly"))
-}.joinToString(" · ")
 
 /** One exit. id null: a new one. */
 @Composable
@@ -332,11 +328,11 @@ internal fun GoesTo(model: AppModel, config: Config, p: Policy, way: PolicyExits
     if (p.from == null) {
         SectionTitle(tr("Goes to"))
         if (!config.useExits) {
-            ExitsNote(model, config)
+            ExitsNote(model, config, makes = false)
         } else {
             val one = way.single(p)
             Pick(one, config.exitChoices(one), if (p.exit.isEmpty()) tr("Choose…") else tr("Depends on the profile"), Modifier.padding(start = 16.dp), tr("Goes to")) { put(way.choosingAll(it, p)) }
-            config.exit(one)?.let { Note(config.summary(it, model.here)) }
+            config.exit(one)?.let { Note(config.detail(it, model.here)) }
             Note(tr("An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Change exits on the {0}.", model.page(tr("Exits"))))
         }
     }
@@ -345,7 +341,7 @@ internal fun GoesTo(model: AppModel, config: Config, p: Policy, way: PolicyExits
         return
     }
     SectionTitle(tr("In each profile"))
-    (config.profiles.map { it.id } + null).forEach { id ->
+    (config.profiles.map { it.id } + null).forEach { id -> key(id) {
         val name = id?.let { config.profile(it) }?.let { it.name.ifEmpty { tr("Profile {0}", it.id) } } ?: tr("When no profile runs")
         val on = way.isOn(p, id)
         if (!chooses) {
@@ -358,7 +354,7 @@ internal fun GoesTo(model: AppModel, config: Config, p: Policy, way: PolicyExits
                 }
             }
         }
-    }
+    } }
     Note(tr("Switching the profile switches this too: a policy can be off in one and go elsewhere in another."))
 }
 
@@ -383,10 +379,12 @@ private fun WayRow(title: String, pick: @Composable () -> Unit) {
  * "" on, as it was.
  */
 @Composable
-private fun WayPick(config: Config, p: Policy, profile: Profile?, label: String, modifier: Modifier, set: (String?) -> Unit) {
+private fun WayPick(config: Config, choices: List<Pair<String, String>>, p: Policy, profile: Profile?, label: String, modifier: Modifier, set: (String?) -> Unit) {
     val on = profile?.let { p.id in it.policies } ?: p.enabled
     val exit = (profile?.exits?.get(p.id) ?: p.exit)
-    val options = if (p.from != null || !config.useExits) listOf(OFF to tr("Off"), "" to tr("On")) else wayOptions(config, exit) + listOfNotNull(("" to tr("On")).takeIf { exit.isEmpty() })
+    val options = if (p.from != null || !config.useExits) listOf(OFF to tr("Off"), "" to tr("On")) else listOf(OFF to tr("Off"), null) +
+        listOfNotNull((exit to tr("An exit that is gone")).takeIf { exit.isNotEmpty() && config.exit(exit) == null }) + choices +
+        listOfNotNull(("" to tr("On")).takeIf { exit.isEmpty() })
     val now = if (!on) OFF else if (p.from != null || !config.useExits) "" else exit
     Pick(now, options, tr("Choose…"), modifier, label) { set(if (it == OFF) null else it) }
 }
@@ -394,16 +392,18 @@ private fun WayPick(config: Config, p: Policy, profile: Profile?, label: String,
 /** The policies of one profile: off, or the exit each has while it runs. */
 @Composable
 internal fun ProfilePolicies(config: Config, profile: Profile, set: (Profile) -> Unit) {
-    config.policies.forEach { p ->
+    val choices = config.exitChoices("")
+    config.policies.forEach { p -> key(p.id) {
         val name = p.name.ifEmpty { tr("Policy {0}", p.id) }
-        WayRow(name) { WayPick(config, p, profile, name, Modifier.width(180.dp)) { set(profile.withWay(it, p)) } }
-    }
+        WayRow(name) { WayPick(config, choices, p, profile, name, Modifier.width(180.dp)) { set(profile.withWay(it, p)) } }
+    } }
 }
 
 /** Policies down, profiles across: what each does where. Changes apply at once. */
 @Composable
 internal fun ProfileTable(model: AppModel, config: Config, running: Int?) {
     val columns: List<Profile?> = config.profiles + null
+    val choices = remember(config) { config.exitChoices("") }
     Row {
         // The names stay while the profiles scroll.
         Column(Modifier.width(112.dp)) {
@@ -413,22 +413,22 @@ internal fun ProfileTable(model: AppModel, config: Config, running: Int?) {
             }
         }
         Row(Modifier.horizontalScroll(rememberScrollState())) {
-            columns.forEach { profile ->
+            columns.forEach { profile -> key(profile?.id) {
                 val title = if (profile == null) tr("No profile") else profile.name.ifEmpty { tr("Profile {0}", profile.id) }
                 Column(Modifier.width(152.dp)) {
                     Cell {
                         Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         if (profile?.id == running) Icon(Icons.Filled.CheckCircle, contentDescription = tr("Running"), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp).height(16.dp))
                     }
-                    config.policies.forEach { p ->
+                    config.policies.forEach { p -> key(p.id) {
                         Cell {
-                            WayPick(config, p, profile, tr("{0} in {1}", p.name, title), Modifier.padding(end = 8.dp)) { new ->
+                            WayPick(config, choices, p, profile, tr("{0} in {1}", p.name, title), Modifier.padding(end = 8.dp)) { new ->
                                 model.save(model.config.value.withWay(new, p, profile?.id))
                             }
                         }
-                    }
+                    } }
                 }
-            }
+            } }
         }
     }
 }
