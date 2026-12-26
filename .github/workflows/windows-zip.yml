@@ -34,6 +34,7 @@ jobs:
     timeout-minutes: 40
     outputs:
       number: ${{ steps.number.outputs.number }}
+      version: ${{ steps.number.outputs.version }}
       core: ${{ steps.core.outputs.core }}
     defaults:
       run:
@@ -63,6 +64,7 @@ jobs:
         run: |
           git -C snake-app log --oneline -1
           "number=$([DateTime]::UtcNow.ToString('yyyyMMdd.HHmm'))" >> $env:GITHUB_OUTPUT
+          "version=$((Get-Content snake-app/VERSION).Trim())" >> $env:GITHUB_OUTPUT
       - name: the helper, with OpenVPN inside, and the snake command
         run: |
           $env:SNAKE_VERSION = git -C snake-core describe --tags --always
@@ -107,9 +109,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ needs.build.outputs.number }}
+          VERSION: ${{ needs.build.outputs.version }}
           CORE: ${{ needs.build.outputs.core }}
         run: |
           gh release create "windows-$NUMBER" Snake-windows-x64.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
-            --title "Snake for Windows $NUMBER" --notes "Unpack Snake-windows-x64.zip and start Snake.exe (Windows 10 version 2004 or later, 64-bit x86). The app is not signed, so Windows may warn before the first start, and blocks it where Smart App Control is on. Quit Snake before you replace an older folder, then press Update helper on the Helper page.
+            --title "Snake for Windows $VERSION ($NUMBER)" --notes "Unpack Snake-windows-x64.zip and start Snake.exe (Windows 10 version 2004 or later, 64-bit x86). The app is not signed, so Windows may warn before the first start, and blocks it where Smart App Control is on. Quit Snake before you replace an older folder, then press Update helper on the Helper page.
 
           Built from snake-app $GITHUB_SHA and [snake-core $CORE](https://github.com/irisariuan/snake-core/tree/$CORE)."

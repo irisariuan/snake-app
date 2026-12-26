@@ -41,6 +41,7 @@ jobs:
     timeout-minutes: 40
     outputs:
       number: ${{ steps.number.outputs.number }}
+      version: ${{ steps.number.outputs.version }}
       core: ${{ steps.core.outputs.core }}
     steps:
       - uses: actions/checkout@v4
@@ -74,6 +75,8 @@ jobs:
           echo "number=$(date -u -d "@$now" +%Y%m%d.%H%M)" >> "$GITHUB_OUTPUT"
           # Minutes since 1970: always higher, and far below Android's limit.
           echo "code=$((now / 60))" >> "$GITHUB_OUTPUT"
+          sh snake-app/scripts/version.sh
+          echo "version=$(cat snake-app/VERSION)" >> "$GITHUB_OUTPUT"
       - name: the routing core
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
@@ -81,22 +84,21 @@ jobs:
           sh snake-core/scripts/build-android.sh "$PWD/snake-app/android/app/libs/snakecore.aar"
       - name: the app
         env:
-          NUMBER: ${{ steps.number.outputs.number }}
           CODE: ${{ steps.number.outputs.code }}
         run: |
           cd snake-app/android
-          sh scripts/gradle.sh assembleFullRelease "-PsnakeVersionCode=$CODE" "-PsnakeVersionName=$NUMBER"
+          sh scripts/gradle.sh assembleFullRelease "-PsnakeVersionCode=$CODE"
           cp app/build/outputs/apk/full/release/app-full-release-unsigned.apk "$RUNNER_TEMP/Snake-unsigned.apk"
       - name: check it
         env:
-          NUMBER: ${{ steps.number.outputs.number }}
+          VERSION: ${{ steps.number.outputs.version }}
           CODE: ${{ steps.number.outputs.code }}
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
           cd "$RUNNER_TEMP"
           "$tools/aapt2" dump badging Snake-unsigned.apk > badging
           grep '^package:' badging
-          grep -q "^package: name='com.ariuan.snake' versionCode='$CODE' versionName='$NUMBER'" badging
+          grep -q "^package: name='com.ariuan.snake' versionCode='$CODE' versionName='$VERSION'" badging
           if grep -q '^application-debuggable' badging; then echo "a debug build"; exit 1; fi
           "$tools/zipalign" -c -P 16 4 Snake-unsigned.apk
           for abi in arm64-v8a armeabi-v7a x86_64; do
@@ -160,9 +162,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ needs.build.outputs.number }}
+          VERSION: ${{ needs.build.outputs.version }}
           CORE: ${{ needs.build.outputs.core }}
         run: |
           gh release create "android-$NUMBER" Snake.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
-            --title "Snake for Android $NUMBER" --notes "Open Snake.apk on a phone or tablet with Android 12 or later. Android asks once whether your browser may install apps.
+            --title "Snake for Android $VERSION ($NUMBER)" --notes "Open Snake.apk on a phone or tablet with Android 12 or later. Android asks once whether your browser may install apps.
 
           Built from snake-app $GITHUB_SHA and [snake-core $CORE](https://github.com/irisariuan/snake-core/tree/$CORE)."
