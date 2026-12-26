@@ -31,7 +31,7 @@ another order. A text without a translation shows in English.
 2. `python3 i18n/phrases.py --missing` prints what has no translation.
 3. Add it to the four language files, then run `python3 i18n/phrases.py`.
 
-CI runs `python3 i18n/phrases.py --check`. It fails when a translation is
+Run `python3 i18n/phrases.py --check` before a pull request (CI does not). It fails when a translation is
 missing or no longer used, when its values are not those of the English
 text, when a file was not written again, and when a text that looks like
 one people read is not marked. Something nobody reads goes in `NOT_TEXTS`
