@@ -13,7 +13,8 @@ public sealed class DevicePage : LivePage
     private readonly List<string> ids;
     private readonly Action<AppModel, string> open;
     private readonly RouterParts parts;
-    private bool looking;
+    /// Counts the times it came on screen: the loop of an earlier one ends.
+    private int round;
     /// The model of the computer, while the page listens to it.
     private AppModel? there;
 
@@ -23,23 +24,23 @@ public sealed class DevicePage : LivePage
         parts = new(model, Rebuild);
         Loaded += async (_, _) =>
         {
-            if (looking) return;
-            looking = true;
-            while (looking)
+            var mine = ++round;
+            Follow();
+            while (mine == round)
             {
                 // Closed to the tray, nobody looks at it.
                 if (MainWindow.Main.AppWindow.IsVisible)
                 {
                     await Model.RefreshComputers();
-                    if (looking) Follow();
-                    if (looking && there is not null) await there.Refresh();
+                    if (mine == round) Follow();
+                    if (mine == round && there is not null) await there.Refresh();
                 }
                 await Task.Delay(2000);
             }
         };
         Unloaded += (_, _) =>
         {
-            looking = false;
+            round++;
             if (there is not null) there.Changed -= Redraw;
             there = null;
         };
@@ -60,7 +61,7 @@ public sealed class DevicePage : LivePage
         Redraw();
     }
 
-    private ComputerSections? Sections => there is { } t ? new(t, page => open(t, page), Rebuild) : null;
+    private ComputerSections? Sections => there is { } t && Card?.Computer?.Id == t.Computer?.Id ? new(t, page => open(t, page), Rebuild) : null;
 
     protected override string Key()
     {

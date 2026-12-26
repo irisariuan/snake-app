@@ -118,7 +118,7 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
 
         form.Children.Add(Ui.Heading(Tr.T("Switch to it on these routers")));
         var routerBoxes = new List<(string key, CheckBox box)>();
-        if (c.Routers.Count == 0) form.Children.Add(Ui.Note(Tr.T("No saved routers yet: save one on the Devices page.")));
+        if (c.Routers.Count == 0) form.Children.Add(Ui.Note(Tr.F($"No saved routers yet. Save a router on the {Model.PageName(Model.Computer is null ? Tr.T("Devices") : Tr.T("Routers"))} to switch to this profile on its network.")));
         foreach (var r in c.Routers)
         {
             var other = c.Profiles.FirstOrDefault(x => x.Id != p.Id && x.Routers?.Contains(r.Key) == true);

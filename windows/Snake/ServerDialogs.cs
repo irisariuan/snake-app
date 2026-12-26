@@ -237,7 +237,7 @@ public static class ServerDialogs
                         body.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Older version"), Tr.T("A device with an older version tried to connect. To compare icons with it, start again.")));
                         body.Children.Add(Ui.Button(Tr.T("Start again"), null, Start));
                     }
-                    var says = Ui.Stack(10, Busy(Tr.T("Waiting for a device…")), Ui.Text(toManage ? Tr.T("On the other device, open Snake, go to Computers and choose Add a computer.") : Tr.T("On the other device, open Snake, add a Snakey tunnel and choose to pair.")));
+                    var says = Ui.Stack(10, Busy(Tr.T("Waiting for a device…")), Ui.Text(toManage ? Tr.T("On the other device, open Snake, go to Devices (Computers in an older one) and pair a device there.") : Tr.T("On the other device, open Snake, add a Snakey tunnel and choose to pair.")));
                     if (pairing.Nearby) says.Children.Add(Ui.Note(Tr.F($"On this network it finds {model.Here} by itself. A phone can scan the code too.")));
                     body.Children.Add(string.IsNullOrEmpty(pairing.Qr) ? says : Ui.Lead(QrCode(pairing.Qr, Tr.F($"QR code with the address of {model.Here}")), says));
                     if (pairing.Addresses.Count > 0)

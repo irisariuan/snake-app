@@ -1118,7 +1118,6 @@
   "No answer: it connected, but nothing came back": "無回應：已連線，但沒有返回任何資料",
   "No computer is waiting on this network.": "此網路中沒有等待配對的電腦。",
   "No connections yet.": "還沒有連線。",
-  "No device can manage this computer until routing starts on the Overview page.": "在「概覽」頁面開始路由之前，沒有裝置可以管理此電腦。",
   "No device yet.": "還沒有裝置。",
   "No exit follows it": "沒有出口遵循它",
   "no exit goes through it": "沒有出口經過它",
@@ -1239,7 +1238,6 @@
   "On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere.": "在裝有 Snake 的路由器的網路中，可在此儲存它。之後策略就能經過它，在別處也可以。",
   "On the other device, open Snake, add a Snakey tunnel and choose to pair.": "在另一台裝置上打開 Snake，新增 Snakey 通道並選擇配對。",
   "On the router’s network the traffic is handed to it. Elsewhere it goes there through the tunnel to the router.": "在路由器的網路中，流量直接交給它。在別處，流量透過通往路由器的通道到那裡。",
-  "On the other device, open Snake, go to Computers and choose Add a computer.": "在另一台裝置上打開 Snake，進入「電腦」，選擇「新增電腦」。",
   "On the server, start pairing first: \"Pair a device\" on the router's Snakey server, or \"snakey device pair\" on a computer.": "請先在伺服器上開始配對：在路由器的 Snakey 伺服器上選擇「Pair a device」，或在電腦上執行「snakey device pair」。",
   "On the server, start pairing first: “Pair a device” on the router's Snakey server, or “snakey device pair” on a computer.": "請先在伺服器上開始配對：在路由器的 Snakey 伺服器上選擇「Pair a device」，或在電腦上執行「snakey device pair」。",
   "On the server, start pairing first: “Pair a device” on the router’s Snakey server, or “snakey device pair” on a computer.": "請先在伺服器上開始配對：在路由器的 Snakey 伺服器上選擇「Pair a device」，或在電腦上執行「snakey device pair」。",
@@ -3275,14 +3273,14 @@
   "device": "裝置",
   "Devices waiting nearby": "附近等待配對的裝置",
   "The other device shows it under its QR code. Both must be on the same network.": "另一台裝置會在 QR Code 下方顯示它。兩者必須在同一網路中。",
-  "No saved routers yet: save one on the Devices page.": "還沒有儲存的路由器：請在「裝置」頁面儲存一台。",
   "Name, group and tunnel…": "名稱、群組和通道…",
   "Forget this router…": "移除此路由器…",
   "Name and address…": "名稱和位址…",
   "Stop managing it…": "停止管理它…",
   "To connect here…": "用於連線到這裡…",
   "No longer let it connect…": "不再允許它連線…",
-  "Remove its {0} profile…": "移除它的 {0} 設定檔…"
+  "Remove its {0} profile…": "移除它的 {0} 設定檔…",
+  "Until it starts on the Overview page, no router is looked for and no device can manage this computer.": "在「概覽」頁面開始路由之前，不會尋找路由器，也沒有裝置可以管理此電腦。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

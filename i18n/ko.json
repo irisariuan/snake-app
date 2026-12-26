@@ -1118,7 +1118,6 @@
   "No answer: it connected, but nothing came back": "응답 없음: 연결되었지만 돌아온 데이터가 없음",
   "No computer is waiting on this network.": "이 네트워크에 대기 중인 컴퓨터가 없습니다.",
   "No connections yet.": "아직 연결이 없습니다.",
-  "No device can manage this computer until routing starts on the Overview page.": "개요 페이지에서 라우팅을 시작할 때까지 어떤 기기도 이 컴퓨터를 관리할 수 없습니다.",
   "No device yet.": "아직 기기가 없습니다.",
   "No exit follows it": "이를 따르는 출구 없음",
   "no exit goes through it": "이를 통과하는 출구 없음",
@@ -1239,7 +1238,6 @@
   "On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere.": "Snake가 설치된 라우터의 네트워크에서 여기에 저장하십시오. 그러면 다른 곳에서도 정책이 그 라우터를 통과할 수 있습니다.",
   "On the other device, open Snake, add a Snakey tunnel and choose to pair.": "다른 기기에서 Snake를 열고 Snakey 터널을 추가한 다음 페어링을 선택하십시오.",
   "On the router’s network the traffic is handed to it. Elsewhere it goes there through the tunnel to the router.": "라우터의 네트워크에서는 트래픽을 라우터에 바로 넘깁니다. 다른 곳에서는 라우터로 가는 터널을 통해 보냅니다.",
-  "On the other device, open Snake, go to Computers and choose Add a computer.": "다른 기기에서 Snake를 열고 “컴퓨터”로 이동하여 “컴퓨터 추가”를 선택하십시오.",
   "On the server, start pairing first: \"Pair a device\" on the router's Snakey server, or \"snakey device pair\" on a computer.": "먼저 서버에서 페어링을 시작하십시오. 라우터의 Snakey 서버에서는 “Pair a device”, 컴퓨터에서는 “snakey device pair”입니다.",
   "On the server, start pairing first: “Pair a device” on the router's Snakey server, or “snakey device pair” on a computer.": "먼저 서버에서 페어링을 시작하십시오. 라우터의 Snakey 서버에서는 “Pair a device”, 컴퓨터에서는 “snakey device pair”입니다.",
   "On the server, start pairing first: “Pair a device” on the router’s Snakey server, or “snakey device pair” on a computer.": "먼저 서버에서 페어링을 시작하십시오. 라우터의 Snakey 서버에서는 “Pair a device”, 컴퓨터에서는 “snakey device pair”입니다.",
@@ -3275,14 +3273,14 @@
   "device": "기기",
   "Devices waiting nearby": "근처에서 대기 중인 기기",
   "The other device shows it under its QR code. Both must be on the same network.": "다른 기기의 QR 코드 아래에 표시됩니다. 둘 다 같은 네트워크에 있어야 합니다.",
-  "No saved routers yet: save one on the Devices page.": "아직 저장된 라우터가 없습니다. 기기 페이지에서 저장하십시오.",
   "Name, group and tunnel…": "이름, 그룹 및 터널…",
   "Forget this router…": "이 라우터 지우기…",
   "Name and address…": "이름 및 주소…",
   "Stop managing it…": "관리 중단…",
   "To connect here…": "여기에 연결하도록…",
   "No longer let it connect…": "더 이상 연결 허용 안 함…",
-  "Remove its {0} profile…": "{0} 프로필 제거…"
+  "Remove its {0} profile…": "{0} 프로필 제거…",
+  "Until it starts on the Overview page, no router is looked for and no device can manage this computer.": "개요 페이지에서 라우팅을 시작할 때까지 라우터를 찾지 않으며 어떤 기기도 이 컴퓨터를 관리할 수 없습니다."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

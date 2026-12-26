@@ -14,7 +14,8 @@ public sealed class DevicesPage : LivePage
     /// Shows a page of a computer, by the page's name.
     private readonly Action<AppModel, string> openPage;
     private readonly RouterParts parts;
-    private bool shown;
+    /// Counts the times it came on screen: the loop of an earlier one ends.
+    private int round;
 
     public DevicesPage(AppModel model, Action<List<string>> open, Action<AppModel, string> openPage) : base(model)
     {
@@ -22,31 +23,31 @@ public sealed class DevicesPage : LivePage
         parts = new(model, Rebuild);
         Loaded += async (_, _) =>
         {
-            if (shown) return;
-            shown = true;
+            var mine = ++round;
             var asked = "";
-            while (shown)
+            while (mine == round)
             {
-                if (Model.Status is not null)
+                // Closed to the tray, nobody looks at it.
+                if (Model.Status is not null && MainWindow.Main.AppWindow.IsVisible)
                 {
                     await Model.RefreshComputers();
                     await Model.RefreshServer();
                     // A computer says who it is only when it is asked: once while the page is open.
                     var ids = string.Join("\n", Model.Computers?.Select(c => c.Id) ?? []);
-                    if (ids != asked) _ = Ask(Model.Computers ?? []);
+                    if (ids != asked) _ = Ask(Model.Computers ?? [], mine);
                     asked = ids;
                 }
                 await Task.Delay(2000);
             }
         };
-        Unloaded += (_, _) => shown = false;
+        Unloaded += (_, _) => round++;
     }
 
-    private async Task Ask(List<Computer> list)
+    private async Task Ask(List<Computer> list, int mine)
     {
         foreach (var c in list.Where(c => c.System is null))
         {
-            if (!shown) return;
+            if (mine != round) return;
             // One that does not answer stays "Computer".
             try { await Model.Helper.Remote(c.Id).StatusAsync(); }
             catch (Exception) { }
@@ -140,7 +141,7 @@ public sealed class DevicesPage : LivePage
         if (Model.ComputersProblem is { } why) page.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("Computers are not available"), why));
         else if (Model.Computers is null) page.Children.Add(Ui.Note(Tr.T("Asking the helper…")));
         // The router of this network has its card once it is saved.
-        if (!parts.LookFor(page) && Model.Status?.Home?.State != HomeStatus.Home) parts.Here(page);
+        if (!parts.LookFor(page) && !Stopped && Model.Status?.Home?.State != HomeStatus.Home) parts.Here(page);
     }
 
     public static string Glyph(DeviceCard d) => d.IsRouter ? Ui.Glyph.Network : Ui.Glyph.Computer;
@@ -148,9 +149,9 @@ public sealed class DevicesPage : LivePage
     private void ThisOne(StackPanel page)
     {
         page.Children.Add(Ui.Heading(Tr.T("This computer")));
-        if (Model.Status?.Stopped == true)
+        if (Stopped)
         {
-            page.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Routing is stopped"), Tr.T("No device can manage this computer until routing starts on the Overview page.")));
+            page.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Routing is stopped"), Tr.T("Until it starts on the Overview page, no router is looked for and no device can manage this computer.")));
             return;
         }
         if (Model.Control is not { } v)
@@ -176,10 +177,12 @@ public sealed class DevicesPage : LivePage
         page.Children.Add(card);
     }
 
-    private List<DeviceVisitor> Visitors => DeviceVisitor.All(Model.Server?.Config, Model.Control);
+    private List<DeviceVisitor> Visitors => DeviceVisitor.All(Model.Server?.Config, Stopped ? null : Model.Control);
+    /// Nothing can be asked or changed then; what was read before is old.
+    private bool Stopped => Model.Status?.Stopped == true;
     /// The helper pairs only once it listens.
-    private bool Connects => Model.Server is { Config.On: true, Status.On: true };
-    private bool Manages => Model.Control is { On: true, Status.Running: true };
+    private bool Connects => !Stopped && Model.Server is { Config.On: true, Status.On: true };
+    private bool Manages => !Stopped && Model.Control is { On: true, Status.Running: true };
 
     /// The devices that come to this computer, each once.
     private void Coming(StackPanel page)

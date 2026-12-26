@@ -42,7 +42,7 @@ public sealed class MainWindow : Window
             ["overview"] = () => new OverviewPage(model, Show) { FollowsTheme = true },
             ["policies"] = () => new PoliciesPage(model, this) { FollowsTheme = true },
             ["tunnels"] = () => new TunnelsPage(model, this) { FollowsTheme = true },
-            ["devices"] = () => new DevicesPage(model, ShowDevice, (there, page) => ShowComputer(there, page, [DeviceCard.OfComputer(there.Computer!.Id)])),
+            ["devices"] = () => new DevicesPage(model, ShowDevice, (there, page) => ShowComputer(there, page, [DeviceCard.OfComputer(there.Computer!.Id)])) { FollowsTheme = true },
             ["server"] = () => new ServerPage(model, this),
             ["lists"] = () => new RuleListsPage(model, this) { FollowsTheme = true },
             ["profiles"] = () => new ProfilesPage(model) { FollowsTheme = true },
@@ -465,7 +465,7 @@ public sealed class MainWindow : Window
 
     private UIElement Kept(string tag, Func<UIElement> make)
     {
-        if (tag is not ("policies" or "tunnels" or "lists" or "profiles" or "activity")) return make();
+        if (tag is not ("policies" or "tunnels" or "lists" or "profiles" or "activity" or "devices")) return make();
         if (!kept.TryGetValue(tag, out var page)) kept[tag] = page = make();
         return page;
     }

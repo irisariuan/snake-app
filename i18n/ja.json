@@ -1118,7 +1118,6 @@
   "No answer: it connected, but nothing came back": "応答なし：接続しましたが、何も返ってきませんでした",
   "No computer is waiting on this network.": "このネットワークで待機中のコンピュータはありません。",
   "No connections yet.": "接続はまだありません。",
-  "No device can manage this computer until routing starts on the Overview page.": "「概要」ページでルーティングを開始するまで、どのデバイスもこのコンピュータを管理できません。",
   "No device yet.": "デバイスはまだありません。",
   "No exit follows it": "これに従う出口はありません",
   "no exit goes through it": "これを通る出口はありません",
@@ -1239,7 +1238,6 @@
   "On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere.": "Snake を入れたルーターのネットワークにいるときに、ここで保存します。その後は、ほかの場所からでもポリシーをそのルーターに通せます。",
   "On the other device, open Snake, add a Snakey tunnel and choose to pair.": "もう一方のデバイスで Snake を開き、Snakey トンネルを追加してペアリングを選んでください。",
   "On the router’s network the traffic is handed to it. Elsewhere it goes there through the tunnel to the router.": "ルーターのネットワークでは通信をそのまま渡します。ほかの場所では、ルーターへのトンネルを通して送ります。",
-  "On the other device, open Snake, go to Computers and choose Add a computer.": "もう一方のデバイスで Snake を開き、「コンピュータ」で「コンピュータを追加」を選んでください。",
   "On the server, start pairing first: \"Pair a device\" on the router's Snakey server, or \"snakey device pair\" on a computer.": "先にサーバーでペアリングを始めてください。ルーターの Snakey サーバーでは「Pair a device」、コンピュータでは「snakey device pair」です。",
   "On the server, start pairing first: “Pair a device” on the router's Snakey server, or “snakey device pair” on a computer.": "先にサーバーでペアリングを始めてください。ルーターの Snakey サーバーでは「Pair a device」、コンピュータでは「snakey device pair」です。",
   "On the server, start pairing first: “Pair a device” on the router’s Snakey server, or “snakey device pair” on a computer.": "先にサーバーでペアリングを始めてください。ルーターの Snakey サーバーでは「Pair a device」、コンピュータでは「snakey device pair」です。",
@@ -3275,14 +3273,14 @@
   "device": "デバイス",
   "Devices waiting nearby": "近くで待機中のデバイス",
   "The other device shows it under its QR code. Both must be on the same network.": "相手のデバイスの QR コードの下に表示されます。両方が同じネットワークにある必要があります。",
-  "No saved routers yet: save one on the Devices page.": "保存したルーターはまだありません。「デバイス」ページで保存してください。",
   "Name, group and tunnel…": "名前、グループ、トンネル…",
   "Forget this router…": "このルーターの登録を解除…",
   "Name and address…": "名前とアドレス…",
   "Stop managing it…": "管理をやめる…",
   "To connect here…": "ここに接続するため…",
   "No longer let it connect…": "接続の許可を取り消す…",
-  "Remove its {0} profile…": "その {0} プロファイルを削除…"
+  "Remove its {0} profile…": "その {0} プロファイルを削除…",
+  "Until it starts on the Overview page, no router is looked for and no device can manage this computer.": "「概要」ページでルーティングを開始するまで、ルーターは検出されず、どのデバイスもこのコンピュータを管理できません。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
