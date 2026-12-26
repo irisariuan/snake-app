@@ -62,6 +62,7 @@ import com.ariuan.snake.exitChoices
 import com.ariuan.snake.exitNameTaken
 import com.ariuan.snake.newExit
 import com.ariuan.snake.policiesWithExit
+import com.ariuan.snake.profile
 import com.ariuan.snake.routerTunnelLabel
 import com.ariuan.snake.summary
 import com.ariuan.snake.tr
