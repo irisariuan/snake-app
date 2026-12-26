@@ -119,8 +119,8 @@ jobs:
       - run: swift test
       - name: the network extension compiles (unsigned)
         run: |
-          xcodebuild -project Xcode/Snake.xcodeproj -target SnakeProxy -configuration Debug -skipPackagePluginValidation \
-            ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1 || { grep -E "error|BUILD|ld:" xcodebuild.log | head -60; tail -20 xcodebuild.log; exit 1; }
+          xcodebuild -project Xcode/Snake.xcodeproj -scheme SnakeProxy -configuration Debug -destination "generic/platform=macOS" -derivedDataPath build/ext -skipPackagePluginValidation \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1 || { grep -E "error|BUILD|ld:" xcodebuild.log | head -60; tail -20 xcodebuild.log; exit 1; }
 
   windows:
     # The Windows app's code behind the pages (SnakeKit).
@@ -162,5 +162,5 @@ jobs:
         run: cd Kit && swift test
       - name: the tunnel extension compiles (unsigned)
         run: |
-          xcodebuild -project Snake.xcodeproj -target SnakeTunnel -configuration Debug -sdk iphoneos -skipPackagePluginValidation \
+          xcodebuild -project Snake.xcodeproj -scheme SnakeTunnel -configuration Debug -destination "generic/platform=iOS" -derivedDataPath build/ext -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1 || { grep -E "error|BUILD|ld:" xcodebuild.log | head -60; tail -20 xcodebuild.log; exit 1; }
