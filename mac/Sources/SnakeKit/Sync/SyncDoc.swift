@@ -168,7 +168,7 @@ struct SyncLocal: Codable, Equatable, Sendable {
 
     init(_ c: ClientConfig, but brought: FromRouters) {
         let own = c.policies.filter { !brought.policies.contains($0.id) }
-        policies = own.map { SyncFields(of: $0).without(["id", "mitm_held"]) }
+        policies = own.map { SyncFields(of: $0).without(["id", "mitm_held", "exit"]) }
         folders = c.folders.filter { !brought.folders.contains($0.name) }.map(SyncFields.init(of:))
         lists = c.ruleLists.filter { !brought.lists.contains($0.name) }.map(SyncFields.init(of:))
         // What waits for a yes, or got a no, is about this device alone.
@@ -178,7 +178,9 @@ struct SyncLocal: Codable, Equatable, Sendable {
         routers = Set(c.routers.map(\.key))
         let uids = Dictionary(own.compactMap { p in p.uid.map { (p.id, $0) } }, uniquingKeysWith: { a, _ in a })
         for p in c.profiles where !brought.profiles.contains(p.id) {
-            var f = SyncFields(of: p).without(["id"])
+            // Each device makes exits of the older settings, which say the
+            // same (Exits.swift).
+            var f = SyncFields(of: p).without(["id", "exits", "beside"])
             f.set("policies", p.policies.compactMap { uids[$0] })
             profiles.append(f)
             if p.id == c.defaultProfile { defaultProfile = p.uid }

@@ -619,7 +619,7 @@ struct PolicyEditor: View {
 
     private func remove() {
         var c = model.config
-        c.policies.removeAll { $0.id == policy.id }
+        c.removePolicy(id: policy.id)
         model.apply(c, what: tr("Deleting “\(policy.name)”"))
         dismiss()
     }

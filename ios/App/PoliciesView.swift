@@ -233,7 +233,7 @@ struct PoliciesView: View {
 
     private func delete(_ gone: [Policy]) {
         var c = model.config
-        c.policies.removeAll { p in gone.contains { $0.id == p.id } }
+        for p in gone { c.removePolicy(id: p.id) }
         model.apply(c, what: gone.count == 1 ? tr("Deleting “\(gone[0].name)”") : tr("Deleting \(gone.count) policies"))
     }
 

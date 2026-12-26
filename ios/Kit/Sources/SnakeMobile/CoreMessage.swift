@@ -72,7 +72,7 @@ public struct TransportHelper: HelperAPI {
             throw HelperError.refused(tr("the settings hold something this version of Snake does not know and would remove; update Snake on this device"))
         }
         let path = "/v1/config" + (config.revision.map { "?revision=" + pathSegment($0) } ?? "")
-        return try await call("PUT", path, body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
+        return try await call("PUT", path, body: JSONEncoder().encode(config.asSent), timeout: HelperClient.saveTimeout)
     }
 
     public func records() async throws -> [FlowRecord] {

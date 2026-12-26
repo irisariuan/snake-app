@@ -79,7 +79,7 @@ struct PoliciesPage: View {
                             presenting: deleting) { gone in
             Button("Delete", role: .destructive) {
                 var c = model.config
-                c.policies.removeAll { $0.id == gone.id }
+                c.removePolicy(id: gone.id)
                 c.groupFolders()
                 model.apply(c)
             }

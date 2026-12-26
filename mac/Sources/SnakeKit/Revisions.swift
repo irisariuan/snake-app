@@ -39,6 +39,7 @@ extension ClientConfig {
         var a = self
         a.revision = other.revision
         a.newer = other.newer
+        a.olderWords = other.olderWords
         return a == other
     }
 
@@ -60,7 +61,12 @@ extension ClientConfig {
             c.folders[i].tunnels?.removeAll { !tunnels.contains($0) }
             if let f = c.folders[i].parent, !folders.contains(f) { c.folders[i].parent = nil }
         }
-        for i in c.policies.indices { c.policies[i].tunnels.removeAll { !tunnels.contains($0) } }
+        for i in c.policies.indices {
+            c.policies[i].tunnels.removeAll { !tunnels.contains($0) }
+            // The helper writes these by the exit.
+            if c.policies[i].exit?.isEmpty == false { c.policies[i] = c.policies[i].withoutOlder }
+        }
+        for i in c.exits.indices { c.exits[i].tunnels.removeAll { !tunnels.contains($0) } }
         for i in c.routers.indices {
             if let t = c.routers[i].tunnel, !tunnels.contains(t) { c.routers[i].tunnel = nil }
         }
@@ -68,12 +74,14 @@ extension ClientConfig {
             c.profiles[i].name = c.profiles[i].name.trimmingCharacters(in: .whitespaces)
             c.profiles[i].policies = Self.kept(c.profiles[i].policies, in: policies)
             c.profiles[i].routers = Self.kept(c.profiles[i].routers, in: routers)
+            c.profiles[i].exits = c.profiles[i].exits?.filter { id, _ in Int(id).map(policies.contains) == true }
         }
         let profiles = Set(c.profiles.map(\.id))
         c.defaultProfile = c.defaultProfile.flatMap { profiles.contains($0) ? $0 : nil }
         c.profilePick = c.profilePick.flatMap { profiles.contains($0) ? $0 : nil }
         c.profileSwitches = true
         c.quotedSites = nil // the helper sets it by the rules it has
+        c.exitsKnown = nil
         if c.mitm?.keepBodies == 0 { c.mitm?.keepBodies = nil }
         guard let json = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(c)) else { return nil }
         return try? JSONSerialization.data(withJSONObject: Self.filled(json), options: .sortedKeys)

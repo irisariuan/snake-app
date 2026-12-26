@@ -393,6 +393,7 @@ public final class PolicySync {
                     let (revision, newer) = (c.revision, c.newer)
                     c = there.new
                     (c.revision, c.newer) = (revision, newer)
+                    c.olderWords = true
                 }) {
                     problem = why
                     return nil
@@ -528,6 +529,7 @@ public final class PolicySync {
                         let (revision, newer) = (c.revision, c.newer)
                         c = round.config
                         (c.revision, c.newer) = (revision, newer)
+                        c.olderWords = true
                     }
                     if let why {
                         let said = Refused(errorDescription: tr("The policies from iCloud were refused on this device: \(why)"))

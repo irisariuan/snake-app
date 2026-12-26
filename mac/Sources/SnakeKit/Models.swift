@@ -169,6 +169,8 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     @MissingAsOff public var mitmAuto: Bool = false
     /// All of these came from another device: not used until the person says so.
     public var mitmHeld: Bool?
+    /// The exit it has where a profile says no other (Exits.swift).
+    public var exit: String?
 
     /// Blocked connections stay silent (dropMode).
     public var pretends: Bool {
@@ -201,7 +203,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case from, folder
         case country = "expected_country"
         case dropMode = "drop_mode"
-        case uid, missing, mitm, content
+        case uid, missing, mitm, content, exit
         case mitmLists = "mitm_lists"
         case mitmAuto = "mitm_auto"
         case mitmHeld = "mitm_held"
@@ -590,6 +592,16 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     /// is the set that is on in it). nil: an older app's configuration,
     /// see adoptProfileSwitches().
     public var profileSwitches: Bool?
+    /// Where policies send what they catch (Exits.swift).
+    @NullAsEmpty public var exits: [Exit] = []
+    /// true: every policy has an exit. The helper makes them of the older
+    /// settings when this is saved the first time.
+    public var useExits: Bool?
+    /// Sent with a save, never read (asSent).
+    var exitsKnown: Bool?
+    /// What changed here was said in the settings from before exits, as iCloud
+    /// has them (asSent). Not part of the settings.
+    public var olderWords = false
     /// Which of the helper's settings these are, or were made from (nil:
     /// it does not say). Not part of the settings themselves.
     public var revision: String?
@@ -616,6 +628,9 @@ public struct ClientConfig: Codable, Equatable, Sendable {
         case defaultProfile = "default_profile"
         case profilePick = "profile_pick"
         case profileSwitches = "profile_switches"
+        case exits
+        case useExits = "use_exits"
+        case exitsKnown = "exits_known"
     }
 
     public init() {
@@ -792,6 +807,11 @@ public struct Profile: Codable, Equatable, Identifiable, Sendable {
     public var from: Origin?
     /// Its identity on all of the person's devices (Policy.uid).
     public var uid: String?
+    /// The exits of policies (by their ids) that have another in this profile.
+    public var exits: [String: String]?
+    /// The profile of a followed router that this one was split from: the
+    /// helper keeps the two alike.
+    public var beside: Int?
 
     public init(id: Int, name: String) {
         self.id = id
