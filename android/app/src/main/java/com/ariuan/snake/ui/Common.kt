@@ -237,7 +237,7 @@ internal fun olderText(): String = tr("The Snake that runs the policies is older
 @Composable
 fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, ordered: Boolean = true, onChange: (List<String>) -> Unit) {
     if (config.tunnels.isEmpty()) {
-        Note(tr("There is no tunnel yet. Add one on the {0}.", model.page(tr("Tunnels"))))
+        Note(tr("There is no tunnel yet. Add one on the {0}.", model.page(tr("Exits"))))
         return
     }
     if (tunnels.isNotEmpty()) {
