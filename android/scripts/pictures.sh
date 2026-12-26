@@ -48,18 +48,15 @@ shot policies-closed --es page policies --ez on true --es closed Office
 shot policies-reorder --es page policies --ez on true --es screen reorder
 shot policies-test --es page policies --ez on true --es screen test
 shot policies-path --es page policies --ez on true --es screen path
-shot tunnels --es page tunnels --ez on true
+shot exits --es page tunnels --ez on true
 shot tunnels-restart --es page tunnels --ez on true --es restart tokyo
 shot activity --es page activity --ez on true
 shot router --es page router --ez on true
 # The editors, opened by the demo build's own start arguments.
 shot policy-rules --es page policies --ez on true --ei policy 1 --es tab rules
 shot rule-editor --es page policies --ez on true --ei policy 1 --es tab rules --ez rules true
-shot policy-away --es page policies --ez on true --ei policy 3 --es tab away
-shot policy-routers --es page policies --ez on true --ei policy 1 --es tab routers
-shot policy-routers-other --es page policies --ez on true --ei policy 1 --es tab routers --es router other
-shot policy-routers-flat --es page policies --ez on true --ei policy 2 --es tab routers
-shot policy-leak --es page policies --ez on true --ei policy 1 --es tab leak-protection
+shot exit --es page tunnels --ez on true --es exit e1
+shot exit-router --es page tunnels --ez on true --es exit e2
 shot policy-mitm --es page policies --ez on true --ei policy 1 --es tab mitm
 shot policy-content-rule --es page policies --ez on true --ei policy 1 --es tab mitm --ez rules true
 shot settings --es page policies --ez on true --es screen settings
@@ -80,7 +77,7 @@ shot tunnel-pair-icons --es page tunnels --ez on true --es screen pair-icons
 shot computers --es page router --es screen computers
 shot computers-computer --es page router --es screen computers-computer
 shot computers-policies --es page router --es screen computers-policies
-shot computers-tunnels --es page router --es screen computers-tunnels
+shot computers-exits --es page router --es screen computers-exits
 shot computers-routers --es page router --es screen computers-routers
 shot computers-activity --es page router --es screen computers-activity
 shot computers-server --es page router --es screen computers-server

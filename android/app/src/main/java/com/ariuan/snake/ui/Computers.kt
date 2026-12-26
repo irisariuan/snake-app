@@ -362,7 +362,7 @@ private fun PageThere(computers: ComputersModel, there: ComputerModel, page: Com
         floatingActionButton = {
             val (text, new) = when (page) {
                 ComputerPage.POLICIES -> tr("New policy") to Editing.OfPolicy(null)
-                ComputerPage.TUNNELS -> tr("Add tunnel") to Editing.OfTunnel(null)
+                ComputerPage.EXITS -> tr("Add tunnel") to Editing.OfTunnel(null)
                 else -> return@Scaffold
             }
             if (ready) ExtendedFloatingActionButton(text = { Text(text) }, icon = { Icon(Icons.Filled.Add, contentDescription = null) }, onClick = { edit(new) })
@@ -387,7 +387,7 @@ private fun PageThere(computers: ComputersModel, there: ComputerModel, page: Com
                         onFolder = { edit(Editing.OfFolder(it, false)) },
                         onDefault = { edit(Editing.OfSettings) },
                     )
-                    ComputerPage.TUNNELS -> TunnelsScreen(config, status, model) { edit(Editing.OfTunnel(it)) }
+                    ComputerPage.EXITS -> ExitsScreen(config, status, model, onExit = { edit(Editing.OfExit(it)) }) { edit(Editing.OfTunnel(it)) }
                     ComputerPage.ROUTERS -> RouterScreen(config, status, routing = status.running, model, onRouter = { edit(Editing.OfRouter(it)) }, onFollow = { edit(Editing.OfFollow(it)) }, onComputers = {})
                     ComputerPage.ACTIVITY -> {
                         val records by model.records.collectAsStateWithLifecycle()

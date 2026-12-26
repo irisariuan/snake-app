@@ -195,11 +195,12 @@ record[status=4xx]:example.com
 
 ### Working with a router
 
-The Routers page says how the Snake Client works: alone, or with your
-router. With a router, on the home network the router carries the
+The Routers page shows the saved routers and the one on this network. An
+exit can go through a saved router: on its network the router carries the
 traffic and the Mac only tells it which of the router's offered policies
-a connection follows; away from home the Mac uses its own tunnels. The
-router never gives its tunnel keys to the Mac. Pairing is one click: the
+a connection follows; elsewhere the traffic goes there through the tunnel
+to the router, or through the exit's own tunnels. The router never gives
+its tunnel keys to the Mac. Pairing is one click: the
 page shows the key fingerprint of the Snake router it found, and
 "Save This Router…" saves that key.
 
@@ -379,16 +380,15 @@ routing core is the same Go code as on the Mac, built as a library
   an emulator).
 - `full` is the real app; `.github/workflows/android-apk.yml` builds it with
   the core inside.
-- A policy says what it does per place, in tabs: Rules (one list of apps,
-  excluded apps, sites, networks by AS number, address ranges, and
-  "Route all traffic"), Away (own tunnels in priority order, through a
-  saved router with a fallback, direct or block), Routers (one saved
-  router at a time from a picker, or "Other routers": that router's
-  policy, the router decides, or any of the away actions), and
-  Leak protection. Policies are numbered and tried
-  in that order; folders and the global settings fill in what a policy
-  leaves open (policy > folder > global). Tap a folder's name to close
-  or open it; closed folders are remembered on the phone.
+- A policy has the tabs Rules (one list of apps, excluded apps, sites,
+  networks by AS number, address ranges, and "Route all traffic") and
+  MITM. Where it goes is an exit, chosen above its rules, also another
+  one per profile: tunnels in priority order or a saved router, with a
+  kill switch and leak protection. Exits are on the page of the tunnels,
+  and Profiles has a table of what each policy does in each profile.
+  Policies are numbered and tried in that order; folders keep them
+  together. Tap a folder's name to close or open it; closed folders are
+  remembered on the phone.
 - Every change shows at once (switches, reordering, pause and resume,
   the profile choice, editors' Save and Delete): the app does not wait
   for the core. When the core refuses a change, it is undone and a

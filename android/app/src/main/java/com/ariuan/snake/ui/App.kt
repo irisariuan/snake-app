@@ -73,7 +73,9 @@ import kotlinx.coroutines.delay
 enum class Tab(private val words: String, val icon: ImageVector) {
     Overview("Snake", Icons.Filled.Home),
     Policies(mark("Policies"), Icons.Filled.CheckCircle),
-    Tunnels(mark("Tunnels"), Icons.Filled.Lock),
+    // Named as before there were exits: the open tab is saved by its name,
+    // also over an update of the app.
+    Tunnels(mark("Exits"), Icons.Filled.Lock),
     Activity(mark("Activity"), Icons.AutoMirrored.Filled.List),
     Router(mark("Router"), Icons.Filled.Share);
 
@@ -83,10 +85,10 @@ enum class Tab(private val words: String, val icon: ImageVector) {
 /**
  * For pictures of the demo build: an editor to open at the start.
  * policy with tab (a name of policyTabs), "settings", a folder's name
- * or "router" (the first saved one), a tunnel by its id, or "invite"
+ * or "router" (the first saved one), a tunnel or an exit by its id, or "invite"
  * (a new tunnel from a snakey invite).
  */
-data class Open(val policy: Int = 0, val tab: String = "", val screen: String = "", val folder: String = "", val router: String = "", val tunnel: String = "", val rules: Boolean = false)
+data class Open(val policy: Int = 0, val tab: String = "", val screen: String = "", val folder: String = "", val exit: String = "", val tunnel: String = "", val rules: Boolean = false)
 
 @Composable
 fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) {
@@ -142,6 +144,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             }
             open.screen == "router" -> config.routers.firstOrNull()?.let { Editing.OfRouter(it.key) }
             open.screen == "follow" -> config.routers.firstOrNull()?.let { Editing.OfFollow(it.key) }
+            open.exit.isNotEmpty() -> Editing.OfExit(open.exit)
             open.screen == "invite" -> Editing.OfTunnel(null, from = "invite")
             open.screen == "pair" -> Editing.OfTunnel(null, from = "pair")
             open.screen == "pair-icons" -> Editing.OfTunnel(null, from = "pair", pairAtOnce = "192.168.50.1:7445")
@@ -241,7 +244,6 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             },
             startTab = startPolicyTab,
             atInterception = open?.screen == "interception",
-            startRouter = open?.router ?: "",
             // Demo pictures: rules with a mistake and a half-typed app; on the MITM tab, a content rule.
             sampleRules = model.demo && open?.rules == true && e == Editing.OfPolicy(open.policy),
             startTrying = model.demo && open?.screen == "extension-try",
@@ -341,10 +343,11 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     startTesting = open?.screen == "test",
                 )
 
-                Tab.Tunnels -> TunnelsScreen(
+                Tab.Tunnels -> ExitsScreen(
                     config = config,
                     status = status,
                     model = model,
+                    onExit = { edit(Editing.OfExit(it)) },
                     onEdit = { edit(Editing.OfTunnel(it)) },
                 )
 
@@ -371,9 +374,9 @@ private fun subtitle(tab: Tab, status: com.ariuan.snake.Status, config: com.ariu
     return when (tab) {
         Tab.Overview -> (if (!routing) tr("Off") else if (status.paused != null) tr("Paused") else tr("Routing this device")) + sample
         Tab.Policies -> config.shownProfile(status).let { shown -> tr("{0} of {1} on", config.policies.count { config.isOn(it, shown) }, config.policies.size) }
-        Tab.Tunnels -> tr("{0} of {1} connected", status.tunnels.count { it.running }, config.tunnels.size)
+        Tab.Tunnels -> tr("{0} of {1} tunnels connected", status.tunnels.count { it.running }, config.tunnels.size)
         Tab.Activity -> tr("What went where")
-        Tab.Router -> if (config.mode == com.ariuan.snake.MODE_CONNECTED) tr("Working with my router") else tr("Working alone")
+        Tab.Router -> if (status.home.state == "home") tr("At a saved router") else if (config.routers.size == 1) tr("1 saved router") else tr("{0} saved routers", config.routers.size)
     }
 }
 
@@ -415,6 +418,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             is Editing.OfPolicy -> listOfNotNull("policy", e.id?.toString())
             // pairAtOnce (CI pictures) is left out: a restored editor never connects by itself.
             is Editing.OfTunnel -> listOfNotNull("tunnel", e.from, e.id)
+            is Editing.OfExit -> listOfNotNull("exit", e.id)
             Editing.OfSettings -> listOf("settings")
             Editing.OfDnsLists -> listOf("dns-lists")
             is Editing.OfFolder -> listOfNotNull("folder", e.fromSettings.toString(), e.name)
@@ -437,6 +441,7 @@ private val EditingSaver = listSaver<Editing?, String>(
         when (l.firstOrNull()) {
             "policy" -> Editing.OfPolicy(l.getOrNull(1)?.toIntOrNull())
             "tunnel" -> Editing.OfTunnel(l.getOrNull(2), from = l.getOrNull(1)?.takeIf { it == "pair" || it == "invite" } ?: "file")
+            "exit" -> Editing.OfExit(l.getOrNull(1))
             "settings" -> Editing.OfSettings
             "dns-lists" -> Editing.OfDnsLists
             "folder" -> Editing.OfFolder(l.getOrNull(2), fromSettings = l.getOrNull(1) == "true")

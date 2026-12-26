@@ -39,16 +39,20 @@ private class DemoCore : CoreApi {
           {"id":"office","name":"Office","type":"wireguard","enabled":true,"conf":"[Interface]\nPrivateKey = (sample)\nAddress = 10.20.0.7/32\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 10.20.0.0/16\nEndpoint = vpn.example.com:51820\n"},
           {"id":"home-vps","name":"Home VPS","type":"snakey","enabled":true,"conf":"__SNAKEY__"}],
          "policies":[
-          {"id":1,"name":"Browsers","enabled":true,"tunnels":["tokyo","office"],"kill_switch":true,"apps":["id:com.android.chrome","id:org.mozilla.firefox"],"exclude_apps":["id:com.android.vending"],"domains":["example.jp","redirect:old.example.com;to:new.example.com"],"asns":[13335],"mitm":["example.com","!bank.example.com","news.example","drop:news.example/ads"],"mitm_lists":["No Ads in Pages"],"mitm_auto":true,"content":${DemoInterception.CONTENT},
-           "at_routers":{"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=":{"action":"router_policy","router_policy":"Tokyo apps"}},"leak":{"block_quic":true,"ipv6":"block"}},
-          {"id":2,"name":"Work","enabled":true,"folder":"Office","domains":["corp.example.com","*.internal.example.com"],"cidrs":["10.20.0.0/16"]},
-          {"id":3,"name":"Work chat","enabled":true,"folder":"Chat","apps":["id:com.example.chat"],"action":"via","via":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","via_fallback":"block"},
-          {"id":4,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org","telemetry.example.org"],"lists":["Trackers"]},
-          {"id":5,"name":"Everything else","enabled":false,"all_traffic":true,"tunnels":["tokyo"]}],
+          {"id":1,"name":"Browsers","enabled":true,"exit":"e1","apps":["id:com.android.chrome","id:org.mozilla.firefox"],"exclude_apps":["id:com.android.vending"],"domains":["example.jp","redirect:old.example.com;to:new.example.com"],"asns":[13335],"mitm":["example.com","!bank.example.com","news.example","drop:news.example/ads"],"mitm_lists":["No Ads in Pages"],"mitm_auto":true,"content":${DemoInterception.CONTENT}},
+          {"id":2,"name":"Work","enabled":true,"exit":"e3","folder":"Office","domains":["corp.example.com","*.internal.example.com"],"cidrs":["10.20.0.0/16"]},
+          {"id":3,"name":"Work chat","enabled":true,"folder":"Chat","apps":["id:com.example.chat"],"exit":"e4"},
+          {"id":4,"name":"Trackers","enabled":true,"exit":"block","domains":["ads.example.org","telemetry.example.org"],"lists":["Trackers"]},
+          {"id":5,"name":"Everything else","enabled":false,"all_traffic":true,"exit":"e1"}],
+         "use_exits":true,"exits":[
+          {"id":"e1","name":"Tokyo first","tunnels":["tokyo","office"],"kill_switch":true,"leak":{"block_dot":true,"block_quic":true,"ipv6":"block"}},
+          {"id":"e2","name":"Flat: Tokyo apps","kind":"router","router":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","router_policy":"Tokyo apps","tunnels":["tokyo"],"kill_switch":true,"leak":{"block_dot":true}},
+          {"id":"e3","name":"Office","tunnels":["office"],"leak":{"dns_server":"10.20.0.53"}},
+          {"id":"e4","name":"Flat","kind":"router","router":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","fallback":"block","kill_switch":true}],
          "rule_lists":${DemoLists.SAMPLES},"mitm_lists":${DemoLists.MITM},"mitm":${DemoInterception.SAMPLE},"extensions":${DemoExtensions.SAMPLES},
-         "global":{"kill_switch":true,"leak":{"block_dot":true}},"other_dns":"tokyo",
-         "folders":[{"name":"Office","tunnels":["office"],"leak":{"dns_server":"10.20.0.53"}},{"name":"Chat","parent":"Office"}],
-         "profiles":[{"id":1,"name":"Home","routers":["O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik="],"policies":[1,4,5]},{"id":2,"name":"Work","policies":[1,2,3,4]}],"default_profile":2,"profile_switches":true,
+         "other_dns":"tokyo",
+         "folders":[{"name":"Office"},{"name":"Chat","parent":"Office"}],
+         "profiles":[{"id":1,"name":"Home","routers":["O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik="],"policies":[1,4,5],"exits":{"1":"e2"}},{"id":2,"name":"Work","policies":[1,2,3,4]}],"default_profile":2,"profile_switches":true,
          "routers":[{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Flat","group":"Home","tags":["family","fibre"],"tunnel":"tokyo","offered":["Tokyo apps","Work"]},{"key":"q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=","name":"Office","group":"Work"}]}
     """.trimIndent()
 
@@ -213,16 +217,19 @@ private class DemoCore : CoreApi {
     /** Sample live ways in the core's phrases (snake-core daemon/way.go). */
     private fun demoWays(c: Config, running: Int?, atHome: Boolean): JSONArray {
         val out = JSONArray()
-        for (p in c.policies) {
+        val key = "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik="
+        for (policy in c.policies) {
+            val p = c.effective(policy, running)
             val (state, text) = when {
                 !c.folderOn(p) || !c.switchOn(p.id, running) -> "off" to "Off"
                 p.effectiveAction == ACTION_BLOCK -> "block" to "Blocked"
                 p.effectiveAction == ACTION_DIRECT -> "direct" to "Not tunnelled"
-                p.effectiveAction == ACTION_VIA -> "router" to "Connected through router \u201c${c.savedRouter(p.via)?.name ?: "Router"}\u201d"
-                atHome && p.routerPolicyNames.isNotEmpty() ->
-                    if (p.id == 1) "server" to "Connected straight to the server of \u201c${p.routerPolicyNames.first()}\u201d"
-                    else "router" to "Connected through router \u201cFlat\u201d to \u201c${p.routerPolicyNames.first()}\u201d"
-                else -> c.tunnelsOf(p).firstOrNull()?.let { "tunnel" to "Connected to tunnel \u201c${c.tunnel(it)?.name ?: it}\u201d" }
+                p.effectiveAction == ACTION_VIA || atHome && p.atRouters[key]?.action == PLACE_ROUTER_POLICY -> {
+                    val there = p.atRouters[key]?.routerPolicy.orEmpty()
+                    if (there.isEmpty()) "router" to "Connected through router \u201c${c.savedRouter(p.via)?.name ?: "Router"}\u201d"
+                    else "server" to "Connected straight to the server of \u201c$there\u201d"
+                }
+                else -> p.tunnels.firstOrNull()?.let { "tunnel" to "Connected to tunnel \u201c${c.tunnel(it)?.name ?: it}\u201d" }
                     ?: ("block" to "Blocked: no tunnel is chosen")
             }
             out.put(JSONObject().put("id", p.id).put("state", state).put("text", text))
@@ -281,7 +288,7 @@ private class DemoCore : CoreApi {
             .also { o -> if (changes > 0) o.put("config_revision", "demo-$changes") }
             .put("follows", follow.status())
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
-            .put("features", JSONArray(listOf("country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "keep_bodies", "all_private", "path", "extensions", "policy_content", "mitm_lists", "mitm_try", "mitm_auto")))
+            .put("features", JSONArray(listOf("exits", "country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "keep_bodies", "all_private", "path", "extensions", "policy_content", "mitm_lists", "mitm_try", "mitm_auto")))
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
             .put("policies", demoWays(parsed, running?.first?.id, connected && on))
             .put(

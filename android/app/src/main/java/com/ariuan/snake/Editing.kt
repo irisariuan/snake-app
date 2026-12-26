@@ -8,6 +8,9 @@ sealed interface Editing {
     /** id null: a new tunnel; from: "file", "pair" (pairAtOnce: connect at once) or "invite". */
     data class OfTunnel(val id: String?, val from: String = "file", val pairAtOnce: String? = null) : Editing
 
+    /** id null: a new exit. */
+    data class OfExit(val id: String?) : Editing
+
     /** The global settings and the list of folders. */
     data object OfSettings : Editing
 
@@ -61,6 +64,7 @@ sealed interface Editing {
 fun Editing.existsIn(config: Config): Boolean = when (this) {
     is Editing.OfPolicy -> id == null || config.policies.any { it.id == id }
     is Editing.OfTunnel -> id == null || config.tunnel(id) != null
+    is Editing.OfExit -> id == null || config.exits.any { it.id == id }
     Editing.OfSettings, Editing.OfProfiles, Editing.OfLists, Editing.OfDiagnostics, Editing.OfComputers,
     Editing.OfExtensions, Editing.OfDnsLists -> true
     is Editing.OfExtension -> name == null || config.extension(name) != null
