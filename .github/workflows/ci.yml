@@ -39,6 +39,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
+      - name: the apps have the same version number
+        run: sh scripts/version.sh
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
