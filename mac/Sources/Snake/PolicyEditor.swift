@@ -43,7 +43,7 @@ struct PolicyEditor: View {
     @State private var wrongSite: WrongRule?
     /// What the editor opened with. After a refused save that is not saved
     /// either.
-    private let first: Policy
+    @State private var first: Policy
     private let refused: Bool
     @State private var firstWay: PolicyExits?
     @State private var saving = false
@@ -74,7 +74,7 @@ struct PolicyEditor: View {
         self.before = before
         _showsRules = State(initialValue: refused)
         self.isNew = isNew
-        first = policy
+        _first = State(initialValue: policy)
         self.refused = refused
         _sites = State(initialValue: policy.sitesText)
         _policy = State(initialValue: policy)
@@ -112,6 +112,15 @@ struct PolicyEditor: View {
     private var changed: Bool {
         refused || policy != first || rules != PolicyRules.sitesText(of: first) || apps != PolicyRules.appsText(of: first) || sites != first.sitesText || leak != oldLeak
             || dnsDraft.shown(leak).missing != nil || (firstWay != nil && way != firstWay)
+    }
+
+    /// The editor goes on with the profiles and exits that came since: they
+    /// are no change made in it.
+    private func meet() {
+        let c = model.config
+        way.meet(c, &policy)
+        firstWay?.meet(c, &first)
+        opened?.profiles += c.profiles.filter { new in opened?.profiles.contains { $0.id == new.id } == false }
     }
 
     private func leave() {
@@ -173,8 +182,8 @@ struct PolicyEditor: View {
         .frame(minWidth: 660, idealWidth: 660, minHeight: 440, idealHeight: 640)
         .asksToDiscard(changed, asking: $leaving) { dismiss() }
         .asksToSave($asking, sync: model.sync) { save(saving: $0) }
-        .onChange(of: [model.config.useExits == true ? 1 : 0] + model.config.profiles.map(\.id)) {
-            if profilesRead { way.meet(model.config, &policy) }
+        .onChange(of: [model.config.hasExits ? 1 : 0] + model.config.profiles.map(\.id)) {
+            if profilesRead { meet() }
         }
         .onAppear {
             ruleCounts = model.config.ruleCounts

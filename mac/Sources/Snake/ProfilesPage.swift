@@ -249,7 +249,7 @@ struct ProfileEditor: View {
             }
         }
         .frame(minWidth: 460, minHeight: 520)
-        .onChange(of: model.config.useExits) { takeMade() }
+        .onChange(of: model.config.hasExits) { takeMade() }
         .onAppear {
             guard !loaded else { return }
             loaded = true
@@ -273,7 +273,7 @@ struct ProfileEditor: View {
 
     /// The settings go by exits since it opened: it goes on with those.
     private func takeMade() {
-        guard let had = linked, model.config.useExits == true else { return }
+        guard let had = linked, model.config.hasExits else { return }
         linked = nil
         if !isNew { profile = model.config.withMade(profile, linked: had) }
     }

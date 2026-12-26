@@ -93,7 +93,7 @@ import Testing
 
     @Test func goesWithThePolicies() async throws {
         let cloud = MemoryCloud(), device = await Device(cloud, MemorySafe(), ["a"])
-        let sync = PolicySync(cloud: MemoryCloud(), safe: MemorySafe(), settings: .init(ready: { .yes }, read: { ClientConfig() }, change: { _ in nil }),
+        let sync = PolicySync(cloud: MemoryCloud(), safe: MemorySafe(), settings: .init(ready: { .yes }, read: { ClientConfig() }, change: { _ in nil }, changes: { 0 }),
                               storages: device.storages, file: nil)
         await sync.sync()
         #expect(await cloud.written == 0)

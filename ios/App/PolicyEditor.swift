@@ -41,7 +41,7 @@ struct PolicyEditor: View {
     @State private var wrongSite: WrongRule?
     /// What the editor opened with. After a refused save that is not saved
     /// either.
-    private let first: Policy
+    @State private var first: Policy
     private let refused: Bool
     @State private var firstWay: PolicyExits?
     @State private var saving = false
@@ -71,7 +71,7 @@ struct PolicyEditor: View {
     init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, way: PolicyExits? = nil, refused: Bool = false) {
         self.isNew = isNew
         self.before = before
-        first = policy
+        _first = State(initialValue: policy)
         self.refused = refused
         _sites = State(initialValue: policy.sitesText)
         typedWay = way
@@ -113,6 +113,15 @@ struct PolicyEditor: View {
             || dnsDraft.shown(leak).missing != nil || (firstWay != nil && way != firstWay)
     }
 
+    /// The editor goes on with the profiles and exits that came since: they
+    /// are no change made in it.
+    private func meet() {
+        let c = model.config
+        way.meet(c, &policy)
+        firstWay?.meet(c, &first)
+        opened?.profiles += c.profiles.filter { new in opened?.profiles.contains { $0.id == new.id } == false }
+    }
+
     private func leave() {
         if changed { leaving = true } else { dismiss() }
     }
@@ -148,8 +157,8 @@ struct PolicyEditor: View {
                     }
                 }
             }
-            .onChange(of: [model.config.useExits == true ? 1 : 0] + model.config.profiles.map(\.id)) {
-                if profilesRead { way.meet(model.config, &policy) }
+            .onChange(of: [model.config.hasExits ? 1 : 0] + model.config.profiles.map(\.id)) {
+                if profilesRead { meet() }
             }
             .onAppear {
                 ruleCounts = model.config.ruleCounts

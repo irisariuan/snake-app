@@ -33,7 +33,7 @@ import Testing
                     saved = c
                     saves += 1
                     return nil
-                }), file: file, wait: .milliseconds(20))
+                }, changes: { [unowned self] in saves }), file: file, wait: .milliseconds(20))
         }
 
         func add(_ name: String, tunnels: [String] = ["Home-here"]) {
