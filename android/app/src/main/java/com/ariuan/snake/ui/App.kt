@@ -73,7 +73,9 @@ import kotlinx.coroutines.delay
 enum class Tab(private val words: String, val icon: ImageVector) {
     Overview("Snake", Icons.Filled.Home),
     Policies(mark("Policies"), Icons.Filled.CheckCircle),
-    Exits(mark("Exits"), Icons.Filled.Lock),
+    // Named as before there were exits: the open tab is saved by its name,
+    // also over an update of the app.
+    Tunnels(mark("Exits"), Icons.Filled.Lock),
     Activity(mark("Activity"), Icons.AutoMirrored.Filled.List),
     Router(mark("Router"), Icons.Filled.Share);
 
@@ -286,7 +288,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     onClick = { edit(Editing.OfPolicy(null)) },
                 )
 
-                Tab.Exits -> ExtendedFloatingActionButton(
+                Tab.Tunnels -> ExtendedFloatingActionButton(
                     text = { Text(tr("Add tunnel")) },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                     onClick = { edit(Editing.OfTunnel(null)) },
@@ -341,7 +343,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     startTesting = open?.screen == "test",
                 )
 
-                Tab.Exits -> ExitsScreen(
+                Tab.Tunnels -> ExitsScreen(
                     config = config,
                     status = status,
                     model = model,
@@ -372,7 +374,7 @@ private fun subtitle(tab: Tab, status: com.ariuan.snake.Status, config: com.ariu
     return when (tab) {
         Tab.Overview -> (if (!routing) tr("Off") else if (status.paused != null) tr("Paused") else tr("Routing this device")) + sample
         Tab.Policies -> config.shownProfile(status).let { shown -> tr("{0} of {1} on", config.policies.count { config.isOn(it, shown) }, config.policies.size) }
-        Tab.Exits -> tr("{0} of {1} tunnels connected", status.tunnels.count { it.running }, config.tunnels.size)
+        Tab.Tunnels -> tr("{0} of {1} tunnels connected", status.tunnels.count { it.running }, config.tunnels.size)
         Tab.Activity -> tr("What went where")
         Tab.Router -> if (status.home.state == "home") tr("At a saved router") else if (config.routers.size == 1) tr("1 saved router") else tr("{0} saved routers", config.routers.size)
     }

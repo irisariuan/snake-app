@@ -12,6 +12,7 @@
 " The policies followed from it stay, as your own.": " 따르던 정책은 내 정책으로 남습니다.",
 " The {0} changes made after it were undone too.": " 이후의 변경 {0}개도 취소되었습니다.",
 " These exits go through it: {0}. Each then uses its own tunnels. The policies of one without any go out directly, or are blocked if they may not leave without a tunnel.": " 다음 출구가 이 라우터를 통과합니다: {0}. 이후에는 각자의 터널을 사용합니다. 터널이 없는 출구의 정책은 직접 나가거나, 터널 없이 나갈 수 없도록 되어 있으면 차단됩니다.",
+" These policies go via it: {0}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.": " 다음 정책이 이 라우터를 경유합니다: {0}. 각 정책은 자체 터널로 바뀝니다. 터널이 없는 정책은 이후 직접 연결되며, 터널 없이 나갈 수 없는 정책이면 차단됩니다.",
 " This app carries a newer helper: choose Update Helper on the Helper page.": " 이 앱에 더 새로운 도우미가 있습니다. 도우미 페이지에서 “도우미 업데이트”를 선택하십시오.",
 " When no tunnel works, it goes out directly.": " 작동하는 터널이 없으면 직접 나갑니다.",
 " When no tunnel works, it is blocked.": " 작동하는 터널이 없으면 차단됩니다.",

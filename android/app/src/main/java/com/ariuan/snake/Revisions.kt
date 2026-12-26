@@ -40,10 +40,29 @@ fun Config.Companion.answer(text: String): Config {
  * These, from the core, are what was sent as the core saves it: it leaves
  * out what is empty and what names a thing that is gone.
  */
-fun Config.holds(sent: Config): Boolean = tidied() == sent.tidied()
+fun Config.holds(sent: Config): Boolean = tidied(sent) == sent.tidied(sent)
 
-/** As config.Validate and validateProfiles in snake-core leave them, in values that can be compared. */
-private fun Config.tidied(): Any? {
+/**
+ * As config.Validate and validateProfiles in snake-core leave them, in values
+ * that can be compared, without what it makes of sent by itself: the exits of
+ * policies that have none, with the profiles these need.
+ */
+private fun Config.tidied(sent: Config): Any? {
+    val made = if (sent.useExits) sent.policies.filter { it.from == null && it.exit.isEmpty() }.map { it.id }.toSet() else emptySet()
+    if (made.isNotEmpty()) {
+        val hasExit = sent.exits.map { it.id }.toSet()
+        val hadProfile = sent.profiles.map { it.id }.toSet()
+        return copy(
+            policies = policies.map { if (it.id in made) it.withoutOlder().copy(exit = "") else it },
+            exits = exits.filter { it.id in hasExit },
+            profiles = profiles.filter { it.id in hadProfile }.map { it.copy(routers = emptyList(), exits = it.exits - made, rest = it.rest - "beside") },
+            defaultProfile = 0,
+        ).tidiedAlone()
+    }
+    return tidiedAlone()
+}
+
+private fun Config.tidiedAlone(): Any? {
     val hasTunnel = tunnels.map { it.id }.toSet()
     val hasRouter = routers.map { it.key }.toSet()
     val hasPolicy = policies.map { it.id }.toSet()
@@ -112,6 +131,8 @@ private fun lacks(known: Any?, there: Any?): Boolean = when (there) {
 
 /** The rest of an earlier choice, which says nothing beside the action chosen now: this app leaves it out. */
 private fun isLeftOver(name: String, of: JSONObject): Boolean = when (name) {
+    // Said outright: no kind is the same.
+    "kind" -> of.optString("kind") == "tunnels"
     "via", "via_fallback" -> of.optString("action") != ACTION_VIA
     "router_policy", "router_tunnel" -> of.has("action") && of.optString("action") != PLACE_ROUTER_POLICY
     else -> false

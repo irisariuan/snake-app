@@ -46,15 +46,18 @@ extension ClientConfig {
     /// These, from the helper, are `sent` as the helper saves it: it leaves
     /// out what is empty and what names a thing that is gone.
     public func holds(_ sent: ClientConfig) -> Bool {
-        guard let a = tidied, let b = sent.tidied else { return same(as: sent) }
+        guard let a = tidied(by: sent), let b = sent.tidied(by: sent) else { return same(as: sent) }
         return a == b
     }
 
-    /// As config.Validate and validateProfiles in snake-core leave them.
-    private var tidied: Data? {
+    /// As config.Validate and validateProfiles in snake-core leave them,
+    /// without what it makes of `sent` by itself: the exits of policies that
+    /// have none, with the profiles these need.
+    private func tidied(by sent: ClientConfig) -> Data? {
         var c = self
         let tunnels = Set(c.tunnels.map(\.id)), routers = Set(c.routers.map(\.key))
         let policies = Set(c.policies.map(\.id)), folders = Set(c.folders.map(\.name))
+        let made = Set(sent.useExits == true ? sent.policies.filter { $0.from == nil && ($0.exit ?? "").isEmpty }.map(\.id) : [])
         c.otherDNS = c.otherDNS.flatMap { tunnels.contains($0) ? $0 : nil }
         c.global?.tunnels?.removeAll { !tunnels.contains($0) }
         for i in c.folders.indices {
@@ -63,8 +66,25 @@ extension ClientConfig {
         }
         for i in c.policies.indices {
             c.policies[i].tunnels.removeAll { !tunnels.contains($0) }
-            // The helper writes these by the exit.
-            if c.policies[i].exit?.isEmpty == false { c.policies[i] = c.policies[i].withoutOlder }
+            let p = c.policies[i], isMade = made.contains(p.id)
+            if isMade { c.policies[i].exit = nil }
+            // The helper writes these by the exit, except when they are what
+            // was sent (what iCloud changed).
+            if !sent.olderWords {
+                if isMade || p.exit?.isEmpty == false { c.policies[i] = c.policies[i].withoutOlder }
+            } else if isMade {
+                c.policies[i] = c.policies[i].plainOlder
+            }
+        }
+        if !made.isEmpty {
+            let exits = Set(sent.exits.map(\.id)), profiles = Set(sent.profiles.map(\.id))
+            c.exits.removeAll { !exits.contains($0.id) }
+            c.profiles.removeAll { !profiles.contains($0.id) }
+            c.defaultProfile = nil
+            for i in c.profiles.indices {
+                (c.profiles[i].routers, c.profiles[i].beside) = ([], nil)
+                for id in made { c.profiles[i].exits?[String(id)] = nil }
+            }
         }
         for i in c.exits.indices { c.exits[i].tunnels.removeAll { !tunnels.contains($0) } }
         for i in c.routers.indices {
@@ -117,5 +137,25 @@ extension ClientConfig {
 
     private static func isEmpty(_ value: Any) -> Bool {
         value is NSNull || (value as? [Any])?.isEmpty == true || (value as? [String: Any])?.isEmpty == true
+    }
+}
+
+extension Policy {
+    /// The older settings without what is the same as saying nothing, which
+    /// the helper writes out.
+    fileprivate var plainOlder: Policy {
+        var p = self
+        if p.killSwitch == false || !(p.missing ?? []).isEmpty { p.killSwitch = nil }
+        let out = Place(action: p.awayAction, via: p.via)
+        if p.otherRouters == out { p.otherRouters = nil }
+        p.atRouters = p.atRouters?.filter { $0.value != out }
+        if p.action == PlaceAction.tunnel.rawValue { p.action = nil }
+        guard var l = p.leak else { return p }
+        func off(_ b: Bool?) -> Bool? { b == true ? true : nil }
+        (l.blockDoT, l.blockDoH, l.blockQUIC, l.webRTC) = (off(l.blockDoT), off(l.blockDoH), off(l.blockQUIC), off(l.webRTC))
+        if l.dnsServer == "announced" { l.dnsServer = nil }
+        if l.ipv6 == "tunnel" { l.ipv6 = nil }
+        p.leak = l.isEmpty ? nil : l
+        return p
     }
 }

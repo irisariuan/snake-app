@@ -236,6 +236,8 @@
 "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant." = "所有流量暂时直连，断网保护也不起作用。隧道保持连接，因此可以立即恢复。";
 "Everything goes out directly, kill switches too." = "所有流量直连，断网保护也不起作用。";
 "Exits" = "出口";
+"Exits of a profile that no router starts are not synced: they stay on %@." = "不由路由器启动的方案，其出口不会同步，只留在%1$@上。";
+"Exits of a profile that no router starts are not synced: they stay on %lld." = "不由路由器启动的方案，其出口不会同步，只留在%1$lld上。";
 "Exits that name these go by their kill switch here: blocked when it is on, sent out without a tunnel when it is off." = "指定了这些策略的出口在此处按各自的断网保护处理：打开时拦截，关闭时不经隧道发出。";
 "Export" = "导出";
 "Extensions" = "扩展";
@@ -837,7 +839,8 @@
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填写网址后，“刷新”会重新下载列表并替换下面的规则。";
 "With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "填写网址后，Snake 大约每天检查一次有没有新版本。在你同意之前，新版本不会被使用。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此顺序，颜色也要相同。只有输入正确图标的设备才会被添加；输错会结束等待，并需要新的图标。";
-"You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "你可以编辑和移动自己的策略，它不再随路由器变化。如果用它替换路由器的策略，之后可以在路由器文件夹的设置中恢复那一个。如果两个都保留，路由器的那一个会在此关闭。在路由器自己的网络上，仍由路由器决定，直到你在策略中更改这一点。";
+"You can do that on the Exits page." = "可在“出口”页面进行。";
+"You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "你可以编辑和移动自己的策略，它不再随路由器变化。如果用它替换路由器的策略，之后可以在路由器文件夹的设置中恢复那一个。如果两个都保留，路由器的那一个会在此关闭。在路由器自己的网络上，仍由路由器决定，直到你为它选择另一个出口。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "这些策略分别由你自己的策略代替。恢复后，它会重新跟随路由器，与你自己的策略并存。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请在拥有该隧道的设备上将其保存到 iCloud，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请打开“同步保存在 iCloud 中的隧道”以获取其中已保存到 iCloud 的隧道，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";

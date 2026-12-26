@@ -252,6 +252,8 @@
 "Existing Groups" = "既存のグループ";
 "Exits" = "出口";
 "Exits Through This Router" = "このルーターを通る出口";
+"Exits of a profile that no router starts are not synced: they stay on %@." = "ルーターで開始されないプロファイルの出口は同期されず、%1$@にだけ残ります。";
+"Exits of a profile that no router starts are not synced: they stay on %lld." = "ルーターで開始されないプロファイルの出口は同期されず、%1$lldにだけ残ります。";
 "Exits that name these go by their kill switch here: blocked when it is on, sent out without a tunnel when it is off." = "これらを指定した出口は、ここでは自身のキルスイッチに従います。オンならブロックされ、オフならトンネルなしで送り出されます。";
 "Export…" = "書き出す…";
 "Failed" = "失敗";
@@ -898,7 +900,8 @@
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "メニューバー項目を表示している場合、ウインドウを閉じると Snake は Dock から消え、メニューバーに残ります。表示していない場合、ウインドウを閉じると Snake は終了します。Snake を終了すると、再び開くまでルーティングが停止します。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
 "Works For" = "代理元";
-"You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "自分のポリシーは編集や移動ができ、ルーターの変更は反映されなくなります。ルーターのものを置き換えた場合は、ルーターのフォルダの設定で元に戻せます。両方を残した場合、ルーターのものはここではオフになります。ルーター自身のネットワークでは、ポリシーで変更するまで引き続きルーターが決めます。";
+"You can do that on the Exits page." = "「出口」ページで作成できます。";
+"You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "自分のポリシーは編集や移動ができ、ルーターの変更は反映されなくなります。ルーターのものを置き換えた場合は、ルーターのフォルダの設定で元に戻せます。両方を残した場合、ルーターのものはここではオフになります。ルーター自身のネットワークでは、別の出口を選ぶまで引き続きルーターが決めます。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "これらの代わりに自分のポリシーが使われます。元に戻すと、自分のポリシーとは別に、再びルーターをフォローします。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。そのトンネルがあるデバイスで iCloud に保存するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにして iCloud に保存されているものを取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";

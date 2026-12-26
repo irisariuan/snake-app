@@ -198,6 +198,7 @@ extension SyncRound {
                 c.policies[i].missing = [Missing(kind: Missing.choice)]
             }
         }
+        c.dropExits(changedSince: config)
         return c
     }
 }

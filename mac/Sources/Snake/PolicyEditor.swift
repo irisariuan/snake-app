@@ -424,7 +424,7 @@ struct PolicyEditor: View {
         if !isNew, p.from == nil || changesRouter, let changed = model.changedElsewhere(&base, { c in
             if p.from != nil { return c.routersPart(of: p.id) }
             var part = ClientConfig()
-            part.policies = c.policies.filter { $0.id == p.id }
+            part.policies = c.policies.filter { $0.id == p.id }.map(\.bySettings)
             part.profiles = c.profiles.map {
                 var prof = Profile(id: $0.id, name: "")
                 if $0.policies.contains(p.id) { prof.policies = [p.id] }
@@ -449,23 +449,18 @@ struct PolicyEditor: View {
             complaint = tr("“\(p.name)” is on the list already. Save again to add another one, or cancel to keep that one.")
             return
         }
-        if saving == nil, let new = model.sync?.toAsk(model.config.effective(p, in: nil), since: was.map { (opened ?? model.config).effective($0, in: nil) }, in: model.config), !new.isEmpty {
-            asking = new
-            return
-        }
         var c = model.config
         // The number may have been taken meanwhile, by another app.
         if isNew { p.id = c.nextPolicyID }
         if let f = p.folder, !c.folders.contains(where: { $0.name == f }) {
             c.folders.append(Folder(name: f))
         }
-        if let i = c.policies.firstIndex(where: { $0.id == p.id }) {
-            c.policies[i] = p
-        } else {
-            c.add(p, before: before)
-        }
-        c.apply(way, to: p.id)
+        c.save(p, way, before: before)
         c.groupFolders()
+        if saving == nil, let new = model.sync?.toAsk(c, since: opened ?? model.config, policy: p.id), !new.isEmpty {
+            asking = new
+            return
+        }
         // Shown at once; a refusal is undone with an alert (AppModel.apply).
         model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, way: way, before: before), base: base, onSaved: { [sync = model.sync] in
             if let saving, let sync { Task { await sync.saveInICloud(saving) } }
