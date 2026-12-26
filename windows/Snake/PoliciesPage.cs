@@ -5,12 +5,12 @@ using SnakeKit;
 
 namespace Snake;
 
-/// The policies: which programs and destinations go where, at which place.
+/// The policies: which programs and sites go to which exit.
 public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model)
 {
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Model.Config.Policies, Model.Config.Folders, Model.Config.Profiles, rp = Model.Status?.Profile?.Id, Model.Config.Global, Model.Config.Routers,
+        Model.Problem, Model.Config.Policies, Model.Config.Folders, Model.Config.Profiles, rp = Model.Status?.Profile?.Id, Model.Config.Exits, Model.Config.UseExits, Model.Config.Global, Model.Config.Routers,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(), Model.Status?.Stopped, home = Model.Status?.Home?.Key,
         ways = Model.Status?.Policies?.Select(w => w.Text).ToList(), paused = Model.Status?.Paused is not null,
         own = KnowsOwn, updates = Model.Config.UpdatesWaiting(),
@@ -67,7 +67,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (HelperProblem(page)) return;
         // Interception is only this computer's own.
         if (Model.Computer is null) Notices(page);
-        page.Children.Add(Ui.Note(Tr.T("A connection follows the first policy in this list that matches it; the numbers show the order. A connection no policy matches goes out directly. A setting a policy leaves alone comes from its folder, then the folders that one is in, then from the Default page.")));
+        page.Children.Add(Ui.Note(Tr.T("A connection follows the first policy in this list that matches it; the numbers show the order. A connection no policy matches goes out directly.")));
         var c = Model.Config;
         var list = c.Policies;
         if (list.Count == 0)
@@ -121,7 +121,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         up.IsEnabled = c.CanStep(row, -1, f => !IsOpen(f));
         var down = Editors.Down(() => _ = Step(row, 1));
         down.IsEnabled = c.CanStep(row, 1, f => !IsOpen(f));
-        var glyph = p.Kind switch { PolicyKind.Block => Ui.Glyph.Blocked, PolicyKind.Direct => Ui.Glyph.Globe, PolicyKind.Via => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
+        var glyph = c.Effective(p, shown).Kind switch { PolicyKind.Block => Ui.Glyph.Blocked, PolicyKind.Direct => Ui.Glyph.Globe, PolicyKind.Via => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
         // The number sits where a folder's arrow sits, so a level lines up.
         var number = new TextBlock { Text = (c.Policies.IndexOf(p) + 1).ToString(), MinWidth = 28, Width = Math.Max(28, numberWidth), TextAlignment = TextAlignment.Center, Foreground = Ui.Brush("TextFillColorSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center };
         // What it covers, then how its connections go right now (the
@@ -152,7 +152,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var ask = new ContentDialog
         {
             XamlRoot = Root, Title = Tr.F($"Make \u201c{p.Name}\u201d your own?"),
-            Content = Ui.Text(Tr.T("You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy.")),
+            Content = Ui.Text(Tr.T("You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it.")),
             PrimaryButtonText = Tr.T("Replace it"), SecondaryButtonText = Tr.T("Keep both"), CloseButtonText = Tr.T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
@@ -190,9 +190,6 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var f = Model.Config.Folders.FirstOrDefault(x => x.Name == name);
         var says = new List<string>();
         if (f?.Off == true) says.Add(Tr.T("turned off"));
-        if (f?.Tunnels is { Count: > 0 }) says.Add(Tr.T("has its own tunnels"));
-        if (f?.KillSwitch is { } k) says.Add(k ? Tr.T("kill switch on") : Tr.T("kill switch off"));
-        if (f?.Leak is { IsEmpty: false }) says.Add(Tr.T("has leak protection settings"));
         says.Insert(0, count == 1 ? Tr.T("1 policy") : Tr.F($"{count} policies"));
         if (folders > 0) says.Insert(1, folders == 1 ? Tr.T("1 folder") : Tr.F($"{folders} folders"));
         var followed = f?.From is not null;
@@ -238,7 +235,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var p = Model.Config.Policies.FirstOrDefault(x => x.Id == id);
         if (p is null or { From: not null }) return;
         if (!await Ui.Confirm(Root, Tr.F($"Remove \"{p.Name}\"?"), Tr.T("Its connections then follow the next policy that matches, or go out directly."), Tr.T("Remove"))) return;
-        await Report(await Model.Save(cfg => cfg.Policies.RemoveAll(x => x.Id == id)));
+        await Report(await Model.Save(cfg => cfg.RemovePolicy(id)));
     }
 
     /// The programs running in this sign-in session, sorted by name;
@@ -278,6 +275,14 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         return menu;
     }
 
+    /// Without what the helper writes by its exit: that is no change.
+    private static Policy? BySettings(Policy? policy)
+    {
+        var p = policy?.Copy();
+        if (!string.IsNullOrEmpty(p?.Exit)) p.DropOlder();
+        return p;
+    }
+
     /// The editor with a connection's rule added that is not saved yet (from
     /// the Activity page; this page need not be on screen).
     public Task Use(RuleUse use) => Edit(use.PolicyId, use: use);
@@ -294,7 +299,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             await EditFollowed(p, tab);
             return;
         }
-        var changed = id is null ? null : Model.Watch(x => new { p = x.Policies.Find(y => y.Id == id), on = x.Profiles.Where(y => y.Policies.Contains(id.Value)).Select(y => y.Id).Order() });
+        var changed = id is null ? null : Model.Watch(x => new { p = BySettings(x.Policies.Find(y => y.Id == id)), on = x.Profiles.Select(y => new { y.Id, on = y.Policies.Contains(id.Value), exit = y.Exits?.GetValueOrDefault(id.Value) }) });
         var known = c.Policies.Select(x => x.Id).ToHashSet();
 
         // Rules
@@ -324,15 +329,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var listBoxes = c.RuleLists.Select(l => (l.Name, box: new CheckBox { Content = l.Name, IsChecked = p.Lists.Contains(l.Name) })).ToList();
         foreach (var gone in p.Lists.Where(n => c.RuleLists.All(l => l.Name != n)))
             listBoxes.Add((gone, new CheckBox { Content = gone + Tr.T(" (no longer saved)"), IsChecked = true }));
-        // Profiles this policy is in; a new one joins the running profile
-        // (else the default) so it works right away.
-        var runningProfile = Model.Status?.Profile?.Id ?? c.DefaultProfile;
-        var profileBoxes = c.Profiles.Select(pr => (pr.Id, box: new CheckBox
+        // Where it goes in each profile; a new one is on in the running
+        // profile (else the default) so it works right away.
+        var way = c.WaysOf(p.Id);
+        if (id is null)
         {
-            Content = pr.Name, IsChecked = id is null ? pr.Id == runningProfile : pr.Policies.Contains(p.Id),
-        })).ToList();
-        // With profiles, the policy's own switch counts only while none runs.
-        var ownSwitch = new CheckBox { Content = Tr.T("When no profile runs"), IsChecked = p.Enabled };
+            way = new PolicyExits();
+            if ((Model.Status?.Profile?.Id ?? c.DefaultProfile) is { } at) way.Switch(true, p, at);
+        }
+        var goesTo = ExitEditor.GoesTo(Model, p, way);
         // "Route all traffic" takes every site, so the Sites box and the rule
         // lists are hidden. They stay in the policy and are not used
         // meanwhile. An older helper leaves private networks out, and goes
@@ -364,7 +369,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         all.Checked += (_, _) => ShowSites(false);
         all.Unchecked += (_, _) => ShowSites(true);
         ShowSites(all.IsChecked != true);
-        var rulesTab = Ui.Stack(12, name, folder,
+        var rulesTab = Ui.Stack(12, name, folder, goesTo,
             Ui.Stack(2, all, Ui.Note(Tr.T("Takes every destination of its programs, or of every program when it names none, private networks behind the tunnel included. Only the network the computer is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list it works like an ordinary VPN; last it catches what no other policy took.")), hiddenNote),
             both,
             Ui.Heading(Tr.T("Apps")),
@@ -392,114 +397,6 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         rulesTab.Children.Add(Ui.Note(Tr.T("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")));
         rulesTab.Children.Add(Ui.Note(Tr.T("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it.")));
         rulesTab.Children.Add(Ui.Note(Tr.T("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone.")));
-        if (profileBoxes.Count > 0)
-        {
-            rulesTab.Children.Add(Ui.Heading(Tr.T("On in")));
-            rulesTab.Children.Add(Ui.Note(Tr.T("Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now.")));
-            foreach (var (_, box) in profileBoxes) rulesTab.Children.Add(box);
-            rulesTab.Children.Add(ownSwitch);
-        }
-
-        // Away
-        var kind = new RadioButtons { Header = Tr.T("Away from saved routers, matching connections"), MaxColumns = 1 };
-        kind.Items.Add(Tr.T("Go through my tunnels"));
-        kind.Items.Add(Tr.T("Go via a saved router, which routes them by its own rules"));
-        kind.Items.Add(Tr.T("Go out directly"));
-        kind.Items.Add(Tr.T("Are blocked"));
-        kind.SelectedIndex = (int)p.Kind;
-        var inherited = c.Inherited(p.Folder);
-        var inheritedNames = inherited.tunnels.Select(c.TunnelLabel).ToList();
-        var knowsSelection = Model.Status?.Knows("selection") ?? true;
-        var (first, readFirst) = Editors.UseFirst(Model.Status, p);
-        first.IsEnabled = knowsSelection;
-        var firstNote = Ui.Note("");
-        var tunnelsTitle = Ui.Heading("");
-        void ShowFirst()
-        {
-            tunnelsTitle.Text = first.SelectedIndex != 0 ? Tr.T("Tunnels") : Tr.T("Tunnels, in priority order");
-            firstNote.Text = Editors.UseFirstNote(Model.Status, readFirst());
-        }
-        first.SelectionChanged += (_, _) => ShowFirst();
-        ShowFirst();
-        var (tunnels, readTunnels) = Editors.TunnelOrder(c, p.Tunnels,
-            inheritedNames.Count > 0 ? Tr.F($"None ticked: the tunnels of the folder, or of the Default page, are used ({string.Join(Tr.T(", then "), inheritedNames)}).") : Tr.T("Tick at least one tunnel."), first);
-        var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), p.KillSwitch, Editors.AsAbove(Editors.LevelAbove, inherited.kill ? Tr.T("refuse") : Tr.T("go out directly")),
-            Tr.T("Refuse these connections"), Tr.T("Let them go out directly"));
-        var knowsCountry = Model.Status?.Knows("country") ?? true;
-        var countries = Countries.All(p.Country);
-        var country = new ComboBox { Header = Tr.T("Must come out in"), HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = knowsCountry };
-        country.Items.Add(Tr.T("Any country"));
-        foreach (var (_, called) in countries) country.Items.Add(called);
-        country.SelectedIndex = countries.FindIndex(x => x.Code == p.Country) + 1;
-        var tunnelPart = Ui.Stack(12, tunnelsTitle, tunnels, first, knowsSelection ? firstNote : Editors.Older(false), country,
-            knowsCountry ? Ui.Note(Tr.T("A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used.")) : Editors.Older(false),
-            kill);
-        var via = new ComboBox { Header = Tr.T("Router"), HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = c.Routers.Count == 0 ? Tr.T("No saved routers yet") : Tr.T("Choose a router") };
-        foreach (var r in c.Routers) via.Items.Add(r.Shown + (string.IsNullOrEmpty(r.Tunnel) ? Tr.T("  (no tunnel to it yet)") : ""));
-        via.SelectedIndex = c.Routers.FindIndex(r => r.Key == p.Via);
-        var fallback = new RadioButtons { Header = Tr.T("While that router cannot be reached"), MaxColumns = 1 };
-        fallback.Items.Add(Tr.T("Use my tunnels from this policy, then its kill switch"));
-        fallback.Items.Add(Tr.T("Block these connections"));
-        fallback.SelectedIndex = p.ViaFallback == Words.FallbackBlock ? 1 : 0;
-        var viaPart = Ui.Stack(12, via,
-            Ui.Note(Tr.F($"On that router's own network the connections go out as they are. Elsewhere they travel through the tunnel of {Model.Here} to the router, which you choose on the Routers page.")),
-            fallback);
-        var awayTab = Ui.Stack(12, kind, viaPart, tunnelPart);
-        void ShowParts()
-        {
-            viaPart.Visibility = kind.SelectedIndex == (int)PolicyKind.Via ? Visibility.Visible : Visibility.Collapsed;
-            var needsTunnels = kind.SelectedIndex == (int)PolicyKind.Tunnel || (kind.SelectedIndex == (int)PolicyKind.Via && fallback.SelectedIndex == 0);
-            tunnelPart.Visibility = needsTunnels ? Visibility.Visible : Visibility.Collapsed;
-        }
-        kind.SelectionChanged += (_, _) => ShowParts();
-        fallback.SelectionChanged += (_, _) => ShowParts();
-        ShowParts();
-
-        // Routers: one tab, with the router chosen at the top. "Other
-        // routers" is what counts at saved routers without a choice of
-        // their own.
-        var which = new ComboBox { Header = Tr.T("Router"), HorizontalAlignment = HorizontalAlignment.Stretch, Tag = Editors.Holds.Nothing };
-        var places = new Grid();
-        var readPlaces = new List<(string key, Func<Place?> read)>();
-        foreach (var r in c.Routers)
-        {
-            var place = p.AtRouters?.GetValueOrDefault(r.Key);
-            var setUp = place is { IsEmpty: false };
-            var (box, read) = Editors.PlacePicker(c, Model.Status, Model.Here, p, r.Key, place);
-            box.Header = Tr.T("On this router's own network, matching connections");
-            which.Items.Add(r.Shown + (setUp ? Tr.T("  (set up)") : ""));
-            if (setUp)
-            {
-                places.Children.Add(box);
-                readPlaces.Add((r.Key, read));
-                continue;
-            }
-            // Not set up: the policy does what "Other routers" says here,
-            // until a choice is made for this router.
-            box.Visibility = Visibility.Collapsed;
-            var button = Ui.Button(Tr.T("Set up for this router"), null, () => { }, accent: true);
-            var waiting = Ui.Stack(8, Ui.Note(Tr.T("Not set up: here this policy does what \"Other routers\" says.")), button);
-            button.Click += (_, _) => { waiting.Visibility = Visibility.Collapsed; box.Visibility = Visibility.Visible; };
-            places.Children.Add(Ui.Stack(12, waiting, box));
-            readPlaces.Add((r.Key, () => box.Visibility == Visibility.Visible ? read() : null));
-        }
-        var (other, readOther) = Editors.PlacePicker(c, Model.Status, Model.Here, p, null, p.OtherRouters);
-        other.Header = Tr.T("At saved routers without a choice of their own");
-        which.Items.Add(Tr.T("Other routers"));
-        places.Children.Add(Ui.Stack(12, other, Ui.Note(Tr.T("This also counts for routers you save later."))));
-        void ShowRouter()
-        {
-            for (var i = 0; i < places.Children.Count; i++) places.Children[i].Visibility = i == which.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
-        }
-        which.SelectionChanged += (_, _) => ShowRouter();
-        var homeAt = c.Routers.FindIndex(r => r.Key == Model.Status?.Home?.Key);
-        which.SelectedIndex = homeAt >= 0 ? homeAt : 0;
-        ShowRouter();
-        var routersTab = Ui.Stack(12, which, places);
-        if (c.Routers.Count == 0) routersTab.Children.Add(Ui.Note(Tr.F($"No saved routers yet. Save your Snake router on the Routers page while {Model.Here} is on its network.")));
-
-        // Leak protection
-        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, p.Leak, inherited.leak, Editors.LevelAbove);
 
         // What it opens
         var rulesSeen = false;
@@ -515,7 +412,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             });
 
         var tabs = new SelectorBar();
-        (string, UIElement)[] panes = [(Tr.T("Rules"), rulesTab), (Tr.T("Away"), awayTab), (Tr.T("Routers"), routersTab), (Tr.T("Leak protection"), leak), (Tr.T("MITM"), mitm.View)];
+        (string, UIElement)[] panes = [(Tr.T("Rules"), rulesTab), (Tr.T("MITM"), mitm.View)];
         var body = new Grid();
         foreach (var (text, pane) in panes)
         {
@@ -569,35 +466,13 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var bad = Rule.Apply(p, [.. RulesText.Read(apps.Text(), SitesText()),
                 .. listBoxes.Where(x => x.box.IsChecked == true).Select(x => new Rule(RuleKind.List, x.Name))]);
             if (bad is not null) return bad;
-            var (l, leakProblem) = readLeak();
-            if (leakProblem is not null) return leakProblem + Tr.T(" (Leak protection)");
+            if (c.UseExits == true && string.IsNullOrEmpty(p.Exit)) return Tr.T("Choose where the policy goes.");
             if (await mitm.Problem() is { } mitmBad) return mitmBad;
             mitm.Apply(p);
             p.Name = name.Text.Trim();
             p.Folder = inFolder;
             p.AllTraffic = all.IsChecked == true;
-            p.Kind = (PolicyKind)Math.Max(0, kind.SelectedIndex);
-            if (p.Kind == PolicyKind.Via)
-            {
-                if (via.SelectedIndex < 0) return Tr.T("Choose the router these connections go via (Away).");
-                p.Via = c.Routers[via.SelectedIndex].Key;
-                p.ViaFallback = fallback.SelectedIndex == 1 ? Words.FallbackBlock : null;
-            }
-            var usesTunnels = p.Kind == PolicyKind.Tunnel || (p.Kind == PolicyKind.Via && fallback.SelectedIndex == 0);
-            p.Tunnels = usesTunnels ? readTunnels() : p.Tunnels;
-            if (usesTunnels) p.UseFirst = readFirst();
-            p.Country = !usesTunnels ? p.Country : country.SelectedIndex > 0 ? countries[country.SelectedIndex - 1].Code : null;
-            p.KillSwitch = usesTunnels ? readKill() : p.KillSwitch;
-            p.AtRouters ??= new();
-            foreach (var (key, read) in readPlaces)
-            {
-                if (read() is { } place) p.AtRouters[key] = place;
-                else p.AtRouters.Remove(key);
-            }
-            p.OtherRouters = readOther();
-            p.Leak = l;
             p.Pretends = blocked.SelectedIndex == 1;
-            p.RouterPolicy = null;
             p.Tidy();
             if (changed?.Invoke() is { } elsewhere) return elsewhere;
             // One of this name came while the dialog was open: also when this
@@ -608,15 +483,13 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 return Tr.F($"\u201c{p.Name}\u201d is on the list already. Save again to add another one, or cancel to keep that one.");
             }
             var newFolder = p.Folder;
-            var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id).ToList();
-            if (profileBoxes.Count > 0) p.Enabled = ownSwitch.IsChecked == true;
             return Saved.Behind(Model, Tr.F($"Saving \u201c{p.Name}\u201d"), Model.Save(cfg =>
             {
                 // The number may have been taken meanwhile, by another app.
                 if (id is null) p.Id = cfg.NextPolicyId();
-                cfg.Put(p);
+                // A copy: saving settles its exit (SettleExits).
+                cfg.Put(p.Copy(), way);
                 if (id is null) cfg.PutBefore(p.Id, use?.Before);
-                if (cfg.Profiles.Count > 0) cfg.SetProfilesOf(p.Id, inProfiles);
                 if (newFolder is not null && cfg.Folders.All(f => f.Name != newFolder)) cfg.Folders.Add(new Folder { Name = newFolder });
             }));
         });
@@ -715,7 +588,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         // The options other policies have beside their tunnels.
         // Off until it is known whether it is forced on (ReadNotes).
         var kill = new CheckBox { Content = Tr.T("Kill switch"), IsChecked = p.KillSwitch == true, IsEnabled = false };
-        var (first, readFirst) = Editors.UseFirst(Model.Status, p);
+        var (first, readFirst) = Editors.UseFirst(Model.Status, p.Selection);
         first.IsEnabled = Model.Status?.Knows("selection") ?? true;
         var firstNote = Ui.Note("");
         void ShowFirst()
@@ -796,7 +669,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             if (leakProblem is not null) return (null, leakProblem + Tr.T(" (Leak protection)"));
             q.Leak = l;
             q.Pretends = blocked.SelectedIndex == 1;
-            q.UseFirst = readFirst();
+            q.Selection = readFirst();
             q.Country = country.SelectedIndex > 0 ? countries[country.SelectedIndex - 1].Code : null;
             if (kill.IsEnabled && kill.IsChecked != (p.KillSwitch == true)) q.KillSwitch = kill.IsChecked == true;
             return (q, null);
@@ -854,8 +727,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         Rebuild();
     }
 
-    /// A folder: its name, a switch for all of its policies, and the
-    /// settings its policies get unless they set their own.
+    /// A folder: its name, and a switch for all of its policies.
     private async Task EditFolder(string? existing)
     {
         var c = Model.Config;
@@ -863,29 +735,14 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var changed = existing is null ? null : Model.Watch(x => x.Folders.Find(y => y.Name == existing));
         var name = new TextBox { Header = Tr.T("Name"), Text = f.Name, PlaceholderText = Tr.T("Work, Games, Family…") };
         var off = new ToggleSwitch { Header = Tr.T("Policies in this folder"), IsOn = f.Off != true, OnContent = Tr.T("Work as each one is set"), OffContent = Tr.T("All turned off") };
-        // Folders can be in folders: settings come from the innermost out.
         var inFolder = new ComboBox { Header = Tr.T("Inside folder"), HorizontalAlignment = HorizontalAlignment.Stretch };
         inFolder.Items.Add(Tr.T("None (top of the list)"));
         var choices = c.ParentChoices(existing);
         foreach (var n in choices) inFolder.Items.Add(n);
         inFolder.SelectedIndex = string.IsNullOrEmpty(f.Parent) ? 0 : Math.Max(0, choices.IndexOf(f.Parent) + 1);
-        // What this folder gets from above: the folder it is in (and so on out), then the Default page.
-        var above = c.Inherited(string.IsNullOrEmpty(f.Parent) ? null : f.Parent);
-        var outermost = string.IsNullOrEmpty(f.Parent);
-        var aboveNames = string.Join(Tr.T(", then "), above.tunnels.Select(c.TunnelLabel));
-        var level = outermost ? Tr.T("As the Default page") : Tr.F($"As “{f.Parent}”");
-        var aboveKill = above.kill ? Tr.T("refuse") : Tr.T("go out directly");
-        var (tunnels, readTunnels) = Editors.TunnelOrder(c, f.Tunnels ?? [],
-            aboveNames.Length == 0 ? Tr.T("None ticked: each policy chooses its own tunnels.")
-            : outermost ? Tr.F($"None ticked: the tunnels of the Default page are used ({aboveNames}).") : Tr.F($"None ticked: the tunnels of the folders above, or of the Default page, are used ({aboveNames})."));
-        var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), f.KillSwitch,
-            Editors.AsAbove(level, aboveKill),
-            Tr.T("Refuse the connections"), Tr.T("Let them go out directly"));
-        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, f.Leak, above.leak, level);
         var problem = Editors.Problem();
         var form = Ui.Stack(14, problem, name, inFolder, off,
-            Ui.Note(Tr.T("A folder only organises the list and gives its policies settings; the order of the list still decides which policy a connection follows.")),
-            Ui.Heading(Tr.T("Tunnels for policies that choose none")), tunnels, kill, Ui.Heading(Tr.T("Leak protection")), leak);
+            Ui.Note(Tr.T("A folder keeps policies together and can turn them all off at once. Folders can be in folders. A folder does not change the order policies are tried in.")));
         var dialog = Editors.Dialog(Root, existing is null ? Tr.T("New folder") : Tr.T("Folder settings"), form);
         if (existing is not null)
         {
@@ -898,12 +755,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var to = name.Text.Trim();
             if (to.Length == 0) return Tr.T("Give the folder a name.");
             if (to != existing && Model.Config.FolderNames().Contains(to)) return Tr.F($"There is a folder \"{to}\" already.");
-            var (l, leakProblem) = readLeak();
-            if (leakProblem is not null) return leakProblem;
             f.Off = off.IsOn ? null : true;
-            f.Tunnels = readTunnels();
-            f.KillSwitch = readKill();
-            f.Leak = l;
             f.Tidy();
             var parent = inFolder.SelectedIndex > 0 ? choices[inFolder.SelectedIndex - 1] : null;
             if (parent == to) return Tr.T("A folder cannot be inside itself.");

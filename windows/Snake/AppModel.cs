@@ -155,6 +155,7 @@ public sealed partial class AppModel
             HelperMissing = false;
             Loaded = true;
             _ = MitmLists.LookIfDue();
+            _ = MakeExits();
         }
         catch (Exception) when (!Line.IsFresh(mark))
         {
@@ -383,6 +384,7 @@ public sealed partial class AppModel
         if (!ConfigRead) return Problem ?? Tr.T("The helper's settings are not loaded yet.");
         var next = Config.Copy();
         change(next);
+        next.SettleExits();
         return await SaveShown(next);
     }
 
@@ -511,6 +513,20 @@ public sealed partial class AppModel
 
     /// The line of a tunnel's row about its health.
     public string? HealthText(TunnelStatus t) => Checking.Contains(t.Id) ? Tr.T("Checking…") : t.HealthText;
+
+    private bool triedExits;
+
+    /// Has this computer's own settings go by exits, once per start. A
+    /// refusal is not said: a page that shows exits then offers it.
+    private async Task MakeExits()
+    {
+        if (triedExits || Config.UseExits == true || Status?.Knows("exits") != true || Line.Waiting > 0) return;
+        triedExits = true;
+        await Save(c => c.UseExits = true);
+    }
+
+    /// Where a page of it is.
+    public string PageName(string name) => Computer is null ? Tr.F($"{name} page") : Tr.F($"{name} page of {Here}");
 
     public async Task CheckHome()
     {

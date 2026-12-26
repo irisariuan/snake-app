@@ -179,7 +179,7 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
     /// Saving waits while the helper starts the tunnels again.
     public Task<HelperStatus> SetConfigAsync(ClientConfig config, CancellationToken ct = default)
     {
-        var settings = config.Copy();
+        var settings = config.Sent();
         settings.Revision = null;
         return Call<HelperStatus>(HttpMethod.Put, "/v1/config" + (config.Revision is { } r ? "?revision=" + Uri.EscapeDataString(r) : ""), Json.Write(settings), 90, ct);
     }

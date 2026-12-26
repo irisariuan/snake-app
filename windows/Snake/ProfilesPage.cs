@@ -4,7 +4,7 @@ using SnakeKit;
 
 namespace Snake;
 
-/// Profiles: named sets of the shared policies. One runs at a time:
+/// Profiles: which policies are on, and through which exit. One runs at a time:
 /// the one picked by hand, else the one linked to the saved router of
 /// this network, else the default. With no profiles every policy runs.
 public sealed class ProfilesPage(AppModel model) : LivePage(model)
@@ -13,7 +13,8 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
     {
         Model.Problem, Model.Config.Profiles, Model.Config.DefaultProfile, Model.Config.ProfilePick, Model.Status?.Profile,
         r = Model.Config.Routers.Select(r => new { r.Key, r.Name }).ToList(),
-        p = Model.Config.Policies.Select(p => new { p.Id, p.Name }).ToList(),
+        p = Model.Config.Policies.Select(p => new { p.Id, p.Name, p.Enabled, p.Exit, own = p.From is null }).ToList(), Model.Config.Exits, Model.Config.UseExits,
+        t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(),
     });
 
     /// For screenshots (SNAKE_OPEN): profile:<id>, new.
@@ -35,7 +36,7 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
     {
         page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Profiles"))), Editing(Ui.Button(Tr.T("New profile"), Ui.Glyph.Add, () => _ = Edit(null), accent: true))));
         if (HelperProblem(page)) return;
-        page.Children.Add(Ui.Note(Tr.T("A profile is a set of your policies; one policy can be in several. One profile runs at a time: the one you choose here, else the one linked to the saved router of the network you are on, else the default. Without profiles every policy runs.")));
+        page.Children.Add(Ui.Note(Tr.T("A profile says which of your policies are on, and which exit each goes through. One profile runs at a time: the one you pick here, else the one linked to the saved router of the network you are on, else the default. Policies outside the running profile are left out. With no profile running, every policy runs.")));
         var c = Model.Config;
         var running = Model.Status?.Profile;
         page.Children.Add(Ui.Card(Ui.Label(Tr.T("Running now"),
@@ -63,6 +64,11 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
             await Report(await Model.Save(cfg => cfg.DefaultProfile = want));
         };
         page.Children.Add(Ui.Card(Ui.Stack(12, pick, def)));
+
+        if (c.Policies.Count > 0)
+            page.Children.Add(Ui.Card(Ui.Heading(Tr.T("What each policy does")),
+                ExitEditor.Table(c, running?.Id, async (policy, at, exit) => await Report(await Model.Save(cfg => cfg.SetWay(exit, policy.Id, at)))),
+                Ui.Note(Tr.T("Off, or the exit it goes through. A change applies at once."))));
 
         foreach (var p in c.Profiles)
         {
@@ -100,9 +106,11 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
         var c = Model.Config;
         var p = id is null ? new Profile { Id = c.NextProfileId() } : c.Copy().Profiles.FirstOrDefault(x => x.Id == id);
         if (p is null) return;
+        // Null: the settings go by exits already.
+        List<string>? had = c.UseExits == true || id is null ? null : [.. p.Routers ?? []];
         // A deleted policy may still be on its list.
         var changed = id is null ? null : Model.Watch(x => x.Profiles.Find(y => y.Id == id) is { } y
-            ? new { y.Name, y.Routers, on = y.Policies.Where(n => x.Policies.Any(z => z.Id == n)), first = x.DefaultProfile == id } : null);
+            ? new { y.Name, y.Routers, on = y.Policies.Where(n => x.Policies.Any(z => z.Id == n)), y.Exits, first = x.DefaultProfile == id } : null);
         var name = new TextBox { Header = Tr.T("Name"), Text = p.Name, PlaceholderText = Tr.T("Home, Travel, Work…") };
         var isDefault = new CheckBox { Content = Tr.T("Default profile: runs where no other is linked or chosen"), IsChecked = c.DefaultProfile == p.Id || (id is null && c.Profiles.Count == 0) };
         var problem = Editors.Problem();
@@ -120,15 +128,14 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
         }
 
         form.Children.Add(Ui.Heading(Tr.T("Policies")));
-        var policyBoxes = new List<(int id, CheckBox box)>();
         if (c.Policies.Count == 0) form.Children.Add(Ui.Note(Tr.T("No policies yet.")));
         for (var i = 0; i < c.Policies.Count; i++)
         {
             var pol = c.Policies[i];
-            var also = c.Profiles.Where(x => x.Id != p.Id && x.Policies.Contains(pol.Id)).Select(x => x.Name).ToList();
-            var box = new CheckBox { Content = $"{i + 1}.  {(pol.Name.Length > 0 ? pol.Name : Tr.F($"Policy {pol.Id}"))}", IsChecked = p.Policies.Contains(pol.Id) };
-            policyBoxes.Add((pol.Id, box));
-            form.Children.Add(also.Count == 0 ? box : Ui.Stack(0, box, Ui.Note(Tr.T("Also in ") + string.Join(", ", also))));
+            var title = pol.Name.Length > 0 ? pol.Name : Tr.F($"Policy {pol.Id}");
+            var pick = ExitEditor.WayPick(c, pol, p, title, exit => p.SetWay(exit, pol));
+            pick.Width = 240;
+            form.Children.Add(Ui.Row(new TextBlock { Text = $"{i + 1}.  {title}", TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center }, pick));
         }
 
         var dialog = Editors.Dialog(Root, id is null ? Tr.T("New profile") : Tr.T("Edit profile"), form);
@@ -139,7 +146,8 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
             if (Model.Config.Profiles.Any(x => (id is null || x.Id != p.Id) && string.Equals(x.Name, n, StringComparison.OrdinalIgnoreCase))) return Tr.F($"Another profile is called {n}.");
             if (changed?.Invoke() is { } elsewhere) return elsewhere;
             p.Name = n;
-            p.Policies = policyBoxes.Where(b => b.box.IsChecked == true).Select(b => b.id).ToList();
+            // In the list's order, without those that are gone.
+            p.Policies = [.. c.Policies.Select(x => x.Id).Where(p.Policies.Contains)];
             var linked = routerBoxes.Where(b => b.box.IsChecked == true).Select(b => b.key).ToList();
             p.Routers = null;
             return Saved.Behind(Model, Tr.F($"Saving the profile \u201c{n}\u201d"), Model.Save(cfg =>
@@ -147,11 +155,14 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
                 // The number may have been taken meanwhile, by another app.
                 if (id is null) p.Id = cfg.NextProfileId();
                 var at = cfg.Profiles.FindIndex(x => x.Id == p.Id);
-                if (at >= 0) cfg.Profiles[at] = p;
-                else cfg.Profiles.Add(p);
+                // A copy: saving settles its exits (SettleExits).
+                var put = Json.Read<Profile>(Json.Write(p));
+                var gone = had is null ? [] : cfg.TakeMade(put, had);
+                if (at >= 0) cfg.Profiles[at] = put;
+                else cfg.Profiles.Add(put);
                 // p comes in with no routers: tick by tick, each linked
                 // router moves here from whichever profile had it.
-                foreach (var key in linked) cfg.LinkRouter(key, p.Id);
+                foreach (var key in linked.Except(gone)) cfg.LinkRouter(key, p.Id);
                 if (isDefault.IsChecked == true) cfg.DefaultProfile = p.Id;
                 else if (cfg.DefaultProfile == p.Id) cfg.DefaultProfile = null;
             }));

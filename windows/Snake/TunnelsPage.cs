@@ -5,14 +5,18 @@ using SnakeKit;
 
 namespace Snake;
 
-/// The device's own tunnels: import a profile, name it, sign in, remove.
+/// The ways out: the exits that policies share, and the device's own
+/// tunnels that they go through (import a profile, name it, sign in, remove).
 public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
 {
-    protected override string Key() => Json.Write(new { Model.Problem, Model.Config.Tunnels, s = Model.Status?.Tunnels.Select(t => new { t.Id, t.ShortState, t.Healthy, t.Running, t.IsRestarting, t.SaysProtocol, t.Protocol, health = Model.HealthText(t), down = t.Health?.Down }).ToList(), o = Model.Status?.OpenVPN, k = Model.Status?.Snakey, Model.Status?.Stopped, r = Model.Restarting.ToList(), c = Model.Checking.ToList(), u = Model.Config.Tunnels.Select(t => Model.Config.PoliciesUsing(t.Id)).ToList() });
+    protected override string Key() => Json.Write(new { Model.Problem, Model.Config.Tunnels, Model.Config.Exits, Model.Config.UseExits, knows = Model.Status?.Knows("exits"), at = Model.Config.Exits.Select(e => Model.Config.PoliciesWithExit(e.Id).Count).ToList(), routers = Model.Config.Routers.Select(r => new { r.Key, r.Shown }).ToList(), s = Model.Status?.Tunnels.Select(t => new { t.Id, t.ShortState, t.Healthy, t.Running, t.IsRestarting, t.SaysProtocol, t.Protocol, health = Model.HealthText(t), down = t.Health?.Down }).ToList(), o = Model.Status?.OpenVPN, k = Model.Status?.Snakey, Model.Status?.Stopped, r = Model.Restarting.ToList(), c = Model.Checking.ToList(), u = Model.Config.Tunnels.Select(t => Model.Config.UsersOf(t.Id)).ToList() });
 
-    /// tunnel:<id>, invite, pair, pair-icons, added.
+    /// exit:<id>, exit-new, exit-remove:<id>, tunnel:<id>, invite, pair, pair-icons, added.
     protected override void Open(string[] what)
     {
+        if (what[0] == "exit") _ = ExitEditor.Edit(Model, Root, what[1]);
+        if (what[0] == "exit-new") _ = ExitEditor.Edit(Model, Root, null);
+        if (what[0] == "exit-remove") _ = RemoveExit(what[1]);
         // tunnel:<id>:protocols opens the protocol list instead of the profile.
         if (what[0] == "tunnel") _ = Edit(what[1], showProfile: what.Length < 3, openProtocols: what.Length > 2 && what[2] == "protocols");
         if (what[0] == "invite") _ = Invite();
@@ -25,12 +29,29 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
 
     protected override void Build(StackPanel page)
     {
-        page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Tunnels"))), Ui.Across(8,
+        var uses = Model.Config.UseExits == true;
+        var add = Editing(Ui.Button(Tr.T("New exit"), Ui.Glyph.Add, () => _ = ExitEditor.Edit(Model, Root, null), accent: true));
+        if (!uses) add.IsEnabled = false;
+        page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Exits"))), add));
+        if (HelperProblem(page)) return;
+        if (!uses) page.Children.Add(Ui.Card(ExitEditor.Note(Model, Report)));
+        else
+        {
+            page.Children.Add(Ui.Note(Model.Config.Exits.Count == 0
+                ? Tr.T("An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Add a tunnel first, then choose it in a policy or add an exit for it.")
+                : Tr.T("An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks.")));
+            foreach (var e in Model.Config.Exits)
+            {
+                var id = e.Id;
+                page.Children.Add(Ui.Card(Ui.Row(ExitEditor.Label(Model, e),
+                    Ui.Across(8, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = ExitEditor.Edit(Model, Root, id)), Ui.Button(Tr.T("Remove"), Ui.Glyph.Delete, () => _ = RemoveExit(id))))));
+            }
+        }
+        page.Children.Add(Ui.Row(Ui.Heading(Tr.T("Tunnels")), Ui.Across(8,
             Editing(Ui.Button(Tr.T("Pair with a Snakey server…"), Ui.Glyph.Link, () => _ = Pair())),
             Editing(Ui.Button(Tr.T("Paste a configuration…"), null, () => _ = Paste())),
-            Editing(Ui.Button(Tr.T("Import profile…"), Ui.Glyph.OpenFile, () => _ = Import(), accent: true)))));
-        if (HelperProblem(page)) return;
-        page.Children.Add(Ui.Note(Tr.F($"A tunnel is a VPN connection {Model.Here} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a Snakey server by entering the icons it shows (its invite works too, under Other ways), then choose the tunnel in a policy.")));
+            Editing(Ui.Button(Tr.T("Import profile…"), Ui.Glyph.OpenFile, () => _ = Import())))));
+        page.Children.Add(Ui.Note(Tr.F($"A tunnel is a VPN connection {Model.Here} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a Snakey server by entering the icons it shows (its invite works too, under Other ways). An exit then goes through it.")));
         if (Model.Config.Tunnels.Any(t => t.Type == TunnelType.Snakey) && Model.Status is { Stopped: not true, Snakey: false })
             page.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("Snakey tunnels do not work with this helper"), Tr.T("They stay off. WireGuard tunnels work.")));
         if (Model.Config.Tunnels.Any(t => t.IsOpenVPN) && Model.Status?.OpenVPN == false)
@@ -60,10 +81,10 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                     if (c.Tunnels.Find(x => x.Id == id) is { } x) x.Enabled = want;
                 }));
             };
-            var used = Model.Config.PoliciesUsing(t.Id);
+            var used = Model.Config.UsersOf(t.Id);
             page.Children.Add(Ui.Card(Ui.Row(
                 Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Enabled ? Ui.Glyph.Warning : Ui.Glyph.Vpn, 20),
-                    Ui.Label(t.Label, $"{pinned}{state}. " + (used.Count == 0 ? Tr.T("No policy uses it.") : Tr.T("Used by ") + string.Join(", ", used) + "."), shownProtocol,
+                    Ui.Label(t.Label, $"{pinned}{state}. " + (used.Count == 0 ? Tr.T("Not used") + "." : Tr.T("Used by ") + string.Join(", ", used) + "."), shownProtocol,
                         t.Enabled && live is not null ? Model.HealthText(live) : null, live?.Health?.Down == true)),
                 Ui.Across(8, on, Check(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !Model.Checking.Contains(id)),
                     PathDialog.Button(t.Label, () => _ = ShowPath(id), t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true }),
@@ -352,7 +373,15 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     {
         var t = Model.Config.Tunnels.FirstOrDefault(x => x.Id == id);
         if (t is null) return;
-        // A tunnel a policy needs cannot go: the policy would be left without it.
+        // A tunnel an exit or policy needs cannot go: it would be left without it.
+        if (Model.Config.ExitsKeeping(id) is { Count: > 0 } exits)
+        {
+            var names = string.Join(", ", exits.Select(e => $"“{e.Name}”"));
+            await Ui.Tell(Root, Tr.F($"Could not remove \u201c{t.Label}\u201d"), exits.TrueForAll(e => e.Tunnels.Contains(id))
+                ? Tr.F($"These exits still go through it: {names}. Take it out of them first.")
+                : Tr.F($"These exits still go through it, some by way of a saved router: {names}. Give them another way first."));
+            return;
+        }
         var (used, byName) = Model.Config.PoliciesKeeping(id);
         if (used.Count > 0)
         {
@@ -365,6 +394,11 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         }
         if (!await Ui.Confirm(Root, Tr.F($"Remove \u201c{t.Label}\u201d?"), Tr.F($"Its keys are removed from {Model.Here}."), Tr.T("Remove"))) return;
         await Report(await Model.Save(c => c.RemoveTunnel(id)));
+    }
+
+    private async Task RemoveExit(string id)
+    {
+        await Report(await ExitEditor.Delete(Model, Root, id));
     }
 
     private async Task Report(string? problem)

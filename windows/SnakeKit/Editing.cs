@@ -102,7 +102,7 @@ public static class Editing
     /// sites that need interception are opened by themselves, which only the
     /// computer itself may set.
     public static Policy NewPolicy(this ClientConfig c, bool intercepts = false) =>
-        new() { MitmAuto = intercepts, Id = c.NextPolicyId(), Name = "", KillSwitch = true, Leak = new Leak { BlockDot = true, BlockDoh = true, WebRtc = true } };
+        new() { MitmAuto = intercepts, Id = c.NextPolicyId(), Name = "", KillSwitch = true, Leak = Exits.UsualLeak, Exit = c.UseExits == true ? c.UsualExit() : null };
 
     public static Folder? FolderOf(this ClientConfig c, Policy p) =>
         string.IsNullOrEmpty(p.Folder) ? null : c.Folders.FirstOrDefault(f => f.Name == p.Folder);
@@ -240,6 +240,7 @@ public static class Editing
         foreach (var p in c.Policies) c.TakeRouterOut(p, key);
         // Its policies stay, as the person's own.
         c.StopFollowing(key, remove: false);
+        c.TakeRouterFromExits(key);
     }
 
     private static void TakeRouterOut(this ClientConfig c, Policy p, string key)
@@ -304,15 +305,17 @@ public static class Editing
         return $"{s}-{n}";
     }
 
-    /// Names of the policies whose traffic can go through a tunnel: by their
-    /// own list, their folder, the Default page or a saved router.
-    public static List<string> PoliciesUsing(this ClientConfig c, string tunnelId) =>
-        c.Policies.Where(p => c.WaysOf(p).Any(w => w.Contains(tunnelId))).Select(p => p.Name).ToList();
+    /// Names of the exits, and of the policies without one, whose traffic can
+    /// go through a tunnel: by their own list, their folder, the Default page
+    /// or a saved router.
+    public static List<string> UsersOf(this ClientConfig c, string tunnelId) =>
+        [.. c.ExitsThrough(tunnelId).Select(e => e.Name), .. c.Policies.Where(p => c.WaysOf(p).Any(w => w.Contains(tunnelId))).Select(p => p.Name)];
 
     /// The policies that keep a tunnel from being removed: those that name it,
     /// and those left without any tunnel that is on, at some place, when it
     /// goes. Their traffic would leave unprotected (or be blocked) without a
-    /// word: the helper takes the tunnel out of a router by itself.
+    /// word: the helper takes the tunnel out of a router by itself. Those with
+    /// an exit are not here: ExitsKeeping.
     /// byName: every one of them names it in its own list, and nothing else
     /// leads to it.
     public static (List<string> names, bool byName) PoliciesKeeping(this ClientConfig c, string tunnelId)
@@ -323,9 +326,10 @@ public static class Editing
         return (kept.Select(p => p.Name).ToList(), kept.All(p => p.Tunnels.Contains(tunnelId)) && !c.Routers.Exists(r => r.Tunnel == tunnelId));
     }
 
-    /// The tunnels a policy goes through, for each place where it uses some.
+    /// The tunnels a policy without an exit goes through, for each place where it uses some.
     private static List<List<string>> WaysOf(this ClientConfig c, Policy p)
     {
+        if (!string.IsNullOrEmpty(p.Exit)) return [];
         var own = c.TunnelsOf(p);
         var ways = new List<List<string>>();
         void Add(string? action, string? via)
@@ -349,6 +353,7 @@ public static class Editing
     public static void RemoveTunnel(this ClientConfig c, string tunnelId)
     {
         c.Tunnels.RemoveAll(x => x.Id == tunnelId);
+        c.TakeTunnelFromExits(tunnelId);
         foreach (var p in c.Policies) p.Tunnels.Remove(tunnelId);
         foreach (var f in c.Folders) { f.Tunnels?.Remove(tunnelId); f.Tidy(); }
         if (c.Global is not null) { c.Global.Tunnels?.Remove(tunnelId); c.Global.Tidy(); }

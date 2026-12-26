@@ -33,6 +33,8 @@ public static class Ui
 
     public static TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
 
+    public static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+
     /// Smaller, quieter text for explanations.
     public static TextBlock Note(string text) => new()
     {
