@@ -148,6 +148,9 @@ struct PolicyEditor: View {
                     }
                 }
             }
+            .onChange(of: [model.config.useExits == true ? 1 : 0] + model.config.profiles.map(\.id)) {
+                if profilesRead { way.meet(model.config, &policy) }
+            }
             .onAppear {
                 ruleCounts = model.config.ruleCounts
                 guard !profilesRead else { return }

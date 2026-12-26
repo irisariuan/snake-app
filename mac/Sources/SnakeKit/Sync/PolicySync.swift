@@ -527,6 +527,7 @@ public final class PolicySync {
             // Switched off meanwhile.
             guard isOn else { return }
             guard withTunnels == (state.vault != nil), remove == (kept.removeTunnels == true), wished == wishes, chosen == kept.shares, switches == withSwitches else { continue }
+            var pulled = round.pulled, done = round.done
             if !round.config.same(as: config) {
                 if let refused, refused.tag == copy?.tag, refused.config.same(as: config), Date() < refused.until { throw refused.why }
                 do {
@@ -547,6 +548,10 @@ public final class PolicySync {
                 } catch is Moved {
                     continue
                 }
+                if let now = try? await settings.read() {
+                    pulled.took(now)
+                    done.took(now)
+                }
             }
             if removed {
                 noTunnels()
@@ -554,7 +559,7 @@ public final class PolicySync {
             } else if withTunnels {
                 tunnelProblem = round.vaultProblem
             }
-            keep(round.pulled)
+            keep(pulled)
             kept.tag = copy?.tag
             note(round.notices)
             save()
@@ -574,7 +579,7 @@ public final class PolicySync {
             }
             for (uid, c) in chosen ?? [:] where kept.shares?[uid] == c { kept.shares?[uid] = nil }
             if kept.shares?.isEmpty == true { kept.shares = nil }
-            keep(round.done)
+            keep(done)
             if remove { kept.removeTunnels = nil }
             for (ref, t) in picked where picks[ref] == t { picks[ref] = nil }
             if round.vaultProblem == nil { for (id, on) in wished where wishes[id] == on { wishes[id] = nil } }

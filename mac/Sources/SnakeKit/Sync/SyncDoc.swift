@@ -128,8 +128,23 @@ public struct SyncState: Codable, Equatable, Sendable {
     /// The tunnels a policy, folder or the global settings used for this
     /// device alone after the last round.
     var own: [OwnTunnels.Item: Set<String>] = [:]
+    /// The exits after the last round (ClientConfig.exitsOnly).
+    var exits: ClientConfig?
 
     public init() {}
+
+    /// The helper took the round's settings and gave them back as `config`:
+    /// it made exits where iCloud changed something, and wrote the older
+    /// settings by them. Nobody changed that.
+    mutating func took(_ config: ClientConfig) {
+        guard config.useExits == true else { return }
+        exits = config.exitsOnly
+        let now = SyncLocal(config).policies.byKey("uid")
+        for i in local.policies.indices {
+            guard let has = now[local.policies[i].text("uid") ?? ""] else { continue }
+            for key in SyncFields.older { local.policies[i][key] = has[key] }
+        }
+    }
 
     /// Also what an older app kept, which lacks the newer parts: a sync that
     /// forgets where it was goes off.
@@ -143,6 +158,7 @@ public struct SyncState: Codable, Equatable, Sendable {
         saved = try c.decodeIfPresent(Set<String>.self, forKey: .saved)
         device = try c.decodeIfPresent(String.self, forKey: .device)
         own = try c.decodeIfPresent([OwnTunnels.Item: Set<String>].self, forKey: .own) ?? [:]
+        exits = try c.decodeIfPresent(ClientConfig.self, forKey: .exits)
     }
 }
 
@@ -201,15 +217,6 @@ extension SyncFields {
     /// A policy's settings that its exit replaces (Policy.withoutOlder).
     static let older: Set<String> = ["action", "tunnels", "kill_switch", "router_policy", "router_policies", "leak", "via", "via_fallback",
                                      "at_routers", "other_routers", "expected_country", "selection", "missing"]
-
-    /// The policy's traffic is handed to one of these routers somewhere.
-    func goes(through routers: Set<String>) -> Bool {
-        let at = self["at_routers"]?.fields ?? [:]
-        let places = [self, self["other_routers"]?.fields ?? [:]] + at.values.compactMap(\.fields)
-        return places.contains { $0.text("via").map(routers.contains) == true } || routers.contains { key in
-            [PlaceAction.routerPolicy, .routerDecides].map(\.rawValue).contains(at[key]?.fields?.text("action") ?? "")
-        }
-    }
 
     /// The keys of the routers a policy names.
     var routersNamed: [String] {

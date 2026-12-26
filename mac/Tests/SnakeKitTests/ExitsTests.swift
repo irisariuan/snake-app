@@ -255,6 +255,91 @@ struct ExitsTests {
         }
     }
 
+    /// The helper writes at_routers and tunnels by the exits of all places:
+    /// what a router saved or forgotten here changes in them is no word.
+    @Test func onlyWhatExitsDoIsAWord() throws {
+        func helper(_ c: ClientConfig) -> ClientConfig {
+            var c = c
+            let p = c.policies[0], home = c.profiles[0], there = home.routers.contains("R") ? c.effective(p, in: 1) : nil
+            c.policies[0] = p.withOlder(of: c.effective(p, in: 2))
+            c.policies[0].leak = Leak()
+            c.policies[0].leak?.blockDoT = false
+            c.policies[0].killSwitch = there?.killSwitch == true || c.policies[0].killSwitch == true
+            c.policies[0].atRouters = Dictionary(uniqueKeysWithValues: c.routers.map { r in
+                (r.key, home.routers.contains(r.key) ? Place(action: .routerDecides) : Place(action: .tunnel))
+            })
+            if c.routers.isEmpty { c.policies[0].atRouters = nil }
+            if c.policies[0].tunnels.isEmpty { c.policies[0].tunnels = there?.tunnels ?? [] }
+            return c
+        }
+        var c = config()
+        c.policies = [c.policies[0]]
+        c.policies[0].exit = Exit.directID
+        c.exits[1].tunnels = ["a"]
+        c.exits[1].routerPolicy = nil
+        (c.profiles[0].routers, c.profiles[1].policies, c.defaultProfile) = (["R"], [1], 2)
+        c.fillUIDs()
+        c = helper(c)
+        #expect(c.policies[0].tunnels == ["a"])
+        let first = try SyncRound(c, state: SyncState(), cloud: nil)
+        // Saved here: its place is written, and the others get no word of it.
+        var more = c
+        more.routers.append(RouterLink(key: "N", name: "New"))
+        #expect(try SyncRound(helper(more), state: first.done, cloud: first.doc).doc.policies == first.doc.policies)
+        // Forgotten: the home exit is its tunnel now, and no older setting says so.
+        var gone = c
+        gone.forgetRouter(key: "R")
+        gone = helper(gone)
+        #expect(gone.policies[0].tunnels.isEmpty && gone.exits[1].kind == .tunnels)
+        let second = try SyncRound(gone, state: first.done, cloud: first.doc)
+        // Only that this device has no tunnel of its own there any more.
+        let said = first.doc.policies.map { $0.without([OwnTunnels.field]) }
+        #expect(second.doc.policies == said)
+        // Nor what the helper makes of the settings that come back.
+        var state = second.done
+        let has = helper(second.config)
+        state.took(has)
+        #expect(try SyncRound(has, state: state, cloud: second.doc).doc.policies == said)
+        // A kill switch of the exit is one, with the rest as it was.
+        c.exits[1].killSwitch = false
+        c = helper(c)
+        let open = try SyncRound(c, state: SyncState(), cloud: nil)
+        c.exits[1].killSwitch = true
+        c.exits[1].country = "JP"
+        c.policies[0].country = "JP"
+        c.forgetRouter(key: "R")
+        c = helper(c)
+        c.policies[0].country = "JP"
+        let word = try SyncRound(c, state: open.done, cloud: open.doc).doc.policies[0]
+        #expect(word.text("expected_country") == "JP" && word["at_routers"] == open.doc.policies[0]["at_routers"] && word["tunnels"] == open.doc.policies[0]["tunnels"])
+    }
+
+    /// An open editor goes on with what came since.
+    @Test func anEditorMeetsWhatCame() {
+        let c = config()
+        var before = c, p = c.policies[0]
+        p.exit = nil
+        before.policies[0].exit = nil
+        before.profiles = [before.profiles[1]]
+        var way = PolicyExits(p, in: before)
+        way.meet(c, &p)
+        #expect(p.exit == "e1" && way == PolicyExits(c.policies[0], in: c))
+        way.set(Exit.blockID, &p, in: 1)
+        way.meet(c, &p)
+        var d = c
+        d.save(p, way)
+        #expect(d.policies[0].exit == "e1" && d.exitID(of: d.policies[0], in: 1) == Exit.blockID)
+        // Off there counts too.
+        way.setOn(false, &p, in: 1)
+        d.save(p, way)
+        #expect(!d.profiles[0].policies.contains(1))
+        // Without a change nothing is left over.
+        d = c
+        d.profiles[1].policies = [1]
+        d.save(c.policies[0], PolicyExits(c.policies[0], in: before))
+        #expect(d.profiles[1].exits == nil)
+    }
+
     @Test func aKillSwitchFromElsewhereCountsWhileBlocked() throws {
         var c = config()
         c.exits[0].killSwitch = false
