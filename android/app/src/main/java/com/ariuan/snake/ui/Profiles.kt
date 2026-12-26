@@ -120,7 +120,7 @@ fun ProfilesPage(model: AppModel, config: Config, status: Status, snackbar: Snac
             if (config.policies.isNotEmpty()) {
                 SectionTitle(tr("What each policy does"))
                 ProfileTable(model, config, status.profile?.id)
-                Note(tr("Off, or the exit the policy goes through while the profile runs. Changes are saved as you make them."))
+                Note(tr("Off, or the exit it goes through. A change applies at once."))
             }
 
             SectionTitle(tr("Profiles"))
