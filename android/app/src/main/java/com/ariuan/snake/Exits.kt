@@ -407,8 +407,11 @@ data class PolicyExits(
     fun meeting(c: Config, p: Policy): Pair<Policy, PolicyExits> {
         val new = known?.let { k -> c.profiles.filter { it.id !in k } } ?: emptyList()
         if (new.isEmpty() && p.exit.isNotEmpty()) return p to this
-        val met = copy(known = known?.plus(new.map { it.id }))
-        val now = c.policies.firstOrNull { it.id == p.id } ?: return p to met
+        val now = c.policies.firstOrNull { it.id == p.id }
+        // Exits still to be made: its own in the new profiles come with them.
+        val waits = c.useExits && now != null && now.from == null && now.exit.isEmpty()
+        val met = if (waits) this else copy(known = known?.plus(new.map { it.id }))
+        if (now == null) return p to met
         val way = met.copy(profiles = profiles + new.filter { p.id in it.policies }.map { it.id })
         if (p.from != null || now.exit.isEmpty()) return p to way
         val unread = p.exit.isEmpty()

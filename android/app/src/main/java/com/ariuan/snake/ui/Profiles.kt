@@ -161,7 +161,7 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
     fun part(c: Config, id: Int?) = id?.let { c.profile(it) }?.let { it to (c.defaultProfile == it.id) }
     val base = rememberDraft(model.drafts, "profile.base") { part(config, id) }
     // The routers it had when it opened before the settings went by exits; null: they did already.
-    val linked = rememberDraft(model.drafts, "profile.linked") { original?.routers?.takeIf { !config.useExits } }
+    val linked = rememberDraft(model.drafts, "profile.linked") { original?.routers?.takeIf { !config.hasExits } }
     val names = rememberDraft(model.drafts, "profile.names") { config.profiles.map { it.name }.toSet() }
 
     // It goes on with those.

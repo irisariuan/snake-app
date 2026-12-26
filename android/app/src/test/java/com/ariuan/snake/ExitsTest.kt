@@ -164,6 +164,13 @@ class ExitsTest {
         // Exits that were made while it was open are shown and can be changed.
         val (made, ways) = way.meeting(config, old)
         assertTrue(made.exit == "e1" && ways == config.waysOf(1))
+        // A profile that comes before its exits are made keeps its own.
+        val soon = e.copy(policies = e.policies.map { it.copy(exit = "") })
+        val (w, waiting) = own.meeting(soon, p)
+        assertTrue(waiting.isOn(w, 9))
+        val then = e.copy(profiles = e.profiles.map { if (it.id == 9) it.copy(exits = mapOf(1 to Exit.BLOCK_ID)) else it })
+        assertEquals(Exit.BLOCK_ID, waiting.meeting(then, w).let { (r, met) -> met.exit(r, 9) })
+        assertTrue(!soon.hasExits && then.hasExits)
     }
 
     @Test
