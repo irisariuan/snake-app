@@ -332,6 +332,22 @@ extension ClientConfig {
         }
     }
 
+    /// Something needs the tunnel: it is not deleted while the settings are
+    /// only this device's.
+    public func isKept(_ tunnel: String) -> Bool { !exits(keeping: tunnel).isEmpty || !policies(keeping: tunnel).names.isEmpty }
+
+    /// What the exits that use a tunnel say to its deletion. nil: none does.
+    /// - Parameter deletes: it goes all the same (the settings are synced).
+    public func exitsText(deleting tunnel: String, deletes: Bool, here: String) -> String? {
+        let kept = exits(keeping: tunnel)
+        guard !kept.isEmpty else { return nil }
+        let names = kept.map { "“\($0.name)”" }.formatted(.list(type: .and))
+        if deletes { return tr("These exits lose it: \(names). One without another way blocks its traffic on \(here) until you choose one.") }
+        return kept.allSatisfy { $0.tunnels.contains(tunnel) }
+            ? tr("These exits still go through it: \(names). Take it out of them first.")
+            : tr("These exits still go through it, some by way of a saved router: \(names). Give them another way first.")
+    }
+
     private func goesWith(_ e: Exit, _ tunnel: String) -> Bool {
         e.kind == .tunnels && e.tunnels == [tunnel] && policies(usingExit: e.id).isEmpty
     }
@@ -371,11 +387,77 @@ extension ClientConfig {
 }
 
 extension Profile {
+    /// What a policy does in it. nil: off; "": on, through the exit it had.
+    public mutating func setWay(_ exit: String?, of p: Policy) {
+        let has = policies.contains(p.id)
+        guard let exit else { return policies.removeAll { $0 == p.id } }
+        if !has { policies.append(p.id) }
+        if !exit.isEmpty { setExit(exit == p.exit ? nil : exit, policy: p.id) }
+    }
+
     mutating func setExit(_ id: String?, policy: Int) {
         guard id != nil || exits != nil else { return }
         var map = exits ?? [:]
         map[String(policy)] = id
         exits = map.isEmpty ? nil : map
+    }
+}
+
+/// Where a policy is on, and which exit it has there, while its editor is
+/// open: Policy.enabled and Policy.exit are for while no profile runs.
+public struct PolicyExits: Equatable, Sendable {
+    /// The profiles it is in.
+    public var profiles: Set<Int>
+    /// Those where it has another exit than its own.
+    public var other: [Int: String] = [:]
+
+    public init(_ p: Policy, in c: ClientConfig, profiles: Set<Int>? = nil) {
+        self.profiles = profiles ?? c.profiles(using: p.id)
+        for prof in c.profiles {
+            if let id = prof.exits?[String(p.id)], !id.isEmpty { other[prof.id] = id }
+        }
+    }
+
+    public func isOn(_ p: Policy, in profile: Int?) -> Bool { profile.map(profiles.contains) ?? p.enabled }
+
+    public func exit(_ p: Policy, in profile: Int?) -> String? { profile.flatMap { other[$0] } ?? p.exit }
+
+    /// The one exit it has wherever it is on; nil: several, or none yet.
+    public func single(_ p: Policy) -> String? {
+        let all = Set(profiles.map { exit(p, in: $0) } + (p.enabled || profiles.isEmpty ? [p.exit] : []))
+        return all.count == 1 ? all.first?.flatMap { $0.isEmpty ? nil : $0 } : nil
+    }
+
+    public mutating func setOn(_ on: Bool, _ p: inout Policy, in profile: Int?) {
+        guard let profile else { return p.enabled = on }
+        if on { profiles.insert(profile) } else { profiles.remove(profile) }
+    }
+
+    /// On, through this exit.
+    public mutating func set(_ id: String, _ p: inout Policy, in profile: Int?) {
+        setOn(true, &p, in: profile)
+        if let profile, p.exit?.isEmpty == false {
+            other[profile] = id
+        } else {
+            // What the profiles do stays as it was.
+            if let old = p.exit, !old.isEmpty { for prof in profiles where other[prof] == nil { other[prof] = old } }
+            p.exit = id
+        }
+        other = other.filter { $0.value != p.exit }
+    }
+
+    /// The same everywhere.
+    public mutating func setAll(_ id: String, _ p: inout Policy) {
+        p.exit = id
+        other = [:]
+    }
+}
+
+extension ClientConfig {
+    /// Saves where a policy is on and its exits; its own is in the policy.
+    public mutating func apply(_ way: PolicyExits, to policy: Int) {
+        setProfiles(way.profiles, for: policy)
+        setExits(policies.first { $0.id == policy }?.exit, in: way.other, policy: policy)
     }
 }
 

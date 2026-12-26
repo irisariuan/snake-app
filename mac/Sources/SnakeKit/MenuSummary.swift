@@ -1,14 +1,13 @@
 import Foundation
 
 extension HelperStatus {
-    /// The mode in words, with where the Mac is in connected mode.
+    /// Where the device is, as far as saved routers go.
     public var modeText: String {
         if stopped == true { return tr("Routing Stopped") }
-        guard mode == Mode.connected else { return tr("Alone") }
         switch home?.state {
-        case HomeStatus.home: return tr("With My Router, at Home")
-        case HomeStatus.found: return tr("With My Router, Not Chosen Yet")
-        default: return tr("With My Router, Away from Home")
+        case HomeStatus.home: return home?.name.flatMap { $0.isEmpty ? nil : tr("On, at “\($0)”") } ?? tr("On, at a Saved Router")
+        case HomeStatus.found: return tr("On, at a Router Not Saved Yet")
+        default: return tr("On")
         }
     }
 }

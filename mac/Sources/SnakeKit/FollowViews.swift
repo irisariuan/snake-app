@@ -22,6 +22,8 @@ public protocol FollowHost: AnyObject {
     /// Saves a MITM rule list from its editor, which opens again with the
     /// draft when that is refused. base: the settings it was made from.
     func save(_ new: ClientConfig, mitmList draft: MITMListDraft, base: ClientConfig?)
+    /// The same for an exit.
+    func save(_ new: ClientConfig, exit draft: ExitDraft, base: ClientConfig?)
     /// The settings an editor starts from, and what changed of them since.
     func editorBase() -> ClientConfig
     func changedElsewhere(_ base: inout ClientConfig?, _ part: (ClientConfig) -> ClientConfig) -> String?

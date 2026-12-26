@@ -15,7 +15,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .lists: return tr("Rule Lists")
         case .profiles: return tr("Profiles")
         case .allApps: return tr("Default")
-        case .tunnels: return tr("Tunnels")
+        case .tunnels: return tr("Exits")
         case .router: return tr("Routers")
         case .server: return tr("Snake Server")
         case .computers: return tr("Computers")
@@ -33,7 +33,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .lists: return "list.bullet.clipboard"
         case .profiles: return "rectangle.stack"
         case .allApps: return "square.grid.2x2"
-        case .tunnels: return "lock.shield"
+        case .tunnels: return "arrow.up.forward.square"
         case .router: return "wifi.router"
         case .server: return "server.rack"
         case .computers: return "desktopcomputer"
@@ -140,6 +140,9 @@ final class AppModel {
     private func prepared(_ new: ClientConfig) -> ClientConfig {
         var c = new
         c.tidyMissing(since: config)
+        c.settleExits()
+        // What the person changes here is changed knowing the exits.
+        c.olderWords = false
         return sync?.prepared(c) ?? c
     }
 
@@ -280,10 +283,21 @@ final class AppModel {
         guard !haveConfig || old, try await saves.reread() else { return }
         haveConfig = true
         if !configRead { configRead = true }
+        useExits(s)
         sync?.changed()
         // Profile names in spoken Shortcuts phrases.
         if computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
     }
+
+    /// Once: the device's own settings go by exits from now on. The helper
+    /// makes them of what the policies said themselves. A refusal leaves all
+    /// as it was, and the Exits page offers it again.
+    private func useExits(_ s: HelperStatus) {
+        guard computer == nil, !triedExits, s.knows("exits"), config.useExits != true, saves.waiting == 0 else { return }
+        triedExits = true
+        Task { _ = try? await change { $0.useExits = true } }
+    }
+    @ObservationIgnored private var triedExits = false
 
     /// Reads the activity: up to 500 connections, so only while the
     /// Activity page shows. A stopped helper has none and refuses.
@@ -520,6 +534,9 @@ final class AppModel {
             self?.saveAnswer = $0
             if let self, let sent = self.saveSent { self.statusLine.answer($0, sentAt: sent) }
             self?.sync?.changed()
+            // The helper writes the policies' older settings anew for the
+            // exits, and may have made some.
+            if self?.config.useExits == true { self?.haveConfig = false }
             // Profile names in spoken Shortcuts phrases.
             if self?.computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
         },
@@ -656,11 +673,6 @@ final class AppModel {
     @ObservationIgnored private var recordsShown = 0
 
 
-    func setMode(_ mode: String) {
-        var c = config
-        c.mode = mode
-        apply(c)
-    }
 
     /// The profile whose switches the policy lists show and change: the
     /// one running now (nil: none runs, so each policy's own switch).
@@ -1128,15 +1140,16 @@ struct Notice: Identifiable {
 
 /// What an editor held when its save was refused.
 enum EditDraft {
-    case policy(Policy, isNew: Bool, before: Int? = nil)
-    /// A folder (name of the folder edited) or the global settings (nil).
-    case settings(folder: String?, Folder)
+    case policy(Policy, isNew: Bool, way: PolicyExits? = nil, before: Int? = nil)
+    /// A folder, under its name before the edit.
+    case settings(folder: String, Folder)
     case tunnel(Tunnel)
     case router(RouterLink)
     case profile(Profile, isNew: Bool)
     case server(ServerSettings)
     case list(RuleListDraft)
     case mitmList(MITMListDraft)
+    case exit(ExitDraft)
     case `extension`(ExtensionDraft)
 
     var page: Page {
@@ -1144,7 +1157,7 @@ enum EditDraft {
         case .list, .mitmList: return .lists
         case .extension: return .extensions
         case .policy, .settings: return .policies
-        case .tunnel: return .tunnels
+        case .tunnel, .exit: return .tunnels
         case .router: return .router
         case .profile: return .profiles
         case .server: return .server
@@ -1169,6 +1182,11 @@ extension AppModel: FollowHost {
     }
     func save(_ new: ClientConfig, mitmList draft: MITMListDraft, base: ClientConfig?) {
         apply(new, what: tr("Saving the rule list “\(draft.list.name)”"), draft: .mitmList(draft), base: base)
+    }
+    func save(_ new: ClientConfig, exit draft: ExitDraft, base: ClientConfig?) {
+        var again = draft
+        again.refused = true
+        apply(new, what: tr("Saving the exit “\(draft.exit.name)”"), draft: .exit(again), base: base)
     }
     func listRefused(_ why: String) { tell(why) }
     func followRefused(_ why: String) { tell(why) }

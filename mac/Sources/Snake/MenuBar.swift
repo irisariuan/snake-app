@@ -48,11 +48,6 @@ struct SnakeMenu: View {
             .disabled(model.status == nil || model.status?.stopped == true)
         }
         Divider()
-        Picker("This Mac Works", selection: mode) {
-            Text("Alone").tag(Mode.isolated)
-            Text("With My Router").tag(Mode.connected)
-        }
-        .disabled(model.status == nil)
         Menu("Policies") {
             if model.config.policies.isEmpty {
                 Text("No Policies")
@@ -77,11 +72,6 @@ struct SnakeMenu: View {
             .keyboardShortcut("q")
     }
 
-    private var mode: Binding<String> {
-        Binding(
-            get: { model.config.mode == Mode.connected ? Mode.connected : Mode.isolated },
-            set: { model.setMode($0) })
-    }
 }
 
 /// The app's settings window: whether the menu bar item is shown, HTTPS

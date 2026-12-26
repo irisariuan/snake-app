@@ -56,11 +56,11 @@ struct OverviewView: View {
 
             if let s = model.status {
                 Section("Snake Client") {
-                    LabeledContent("This \(deviceName) Works", value: s.modeText)
+                    LabeledContent("Snake Client", value: s.modeText)
                 }
                 Section("Tunnels") {
                     if s.tunnels.isEmpty {
-                        Text("No tunnels yet. Import one on the Tunnels tab.")
+                        Text("No tunnels yet. Add one on the Exits tab.")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(s.tunnels) { t in

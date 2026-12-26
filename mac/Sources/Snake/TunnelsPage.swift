@@ -3,8 +3,11 @@ import SnakeKit
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// Exits, and the tunnels they are made of.
 struct TunnelsPage: View {
     @Environment(AppModel.self) private var model
+    @State private var editingExit: ExitDraft?
+    @State private var deletingExit: Exit?
     @State private var importing = false
     @State private var deleting: Tunnel?
     @State private var editing: Tunnel?
@@ -40,11 +43,13 @@ struct TunnelsPage: View {
 
     private var deletingTitle: String {
         guard let t = deleting else { return "" }
-        return model.synced || model.config.policies(keeping: t.id).names.isEmpty
+        return model.synced || !model.config.isKept(t.id)
             ? tr("Delete the tunnel “\(t.label)”?")
             : tr("Could Not Delete “\(t.label)”")
     }
 
+    private static func tag(_ e: Exit) -> String { "exit:" + e.id }
+    private func exit(_ tag: String?) -> Exit? { model.config.exits.first { Self.tag($0) == tag } }
     private func tunnel(_ id: String?) -> Tunnel? { model.config.tunnels.first { $0.id == id } }
 
     @ViewBuilder private func actions(_ tunnel: Tunnel) -> some View {
@@ -64,7 +69,7 @@ struct TunnelsPage: View {
         Group {
             if model.status == nil {
                 HelperMissing()
-            } else if model.config.tunnels.isEmpty {
+            } else if model.config.tunnels.isEmpty, model.config.exits.isEmpty {
                 ContentUnavailableView {
                     Label("No Tunnels", systemImage: "lock.shield")
                 } description: {
@@ -76,10 +81,25 @@ struct TunnelsPage: View {
                 }
             } else {
                 List(selection: $selected) {
+                    if ExitsNote.shows(model) {
+                        Section("Exits") { ExitsNote(host: model) }
+                    } else {
+                        Section {
+                            ForEach(model.config.exits) { ExitRow($0, host: model).tag(Self.tag($0)) }
+                            ForEach([Exit.direct, Exit.block]) { ExitRow($0, host: model).selectionDisabled() }
+                        } header: {
+                            Text("Exits")
+                        } footer: {
+                            Text("An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Double-click one to change it.")
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                     Section {
                         ForEach(model.config.tunnels) { tunnel in
                             TunnelRow(tunnel: tunnel, status: model.status?.tunnels.first { $0.id == tunnel.id })
                         }
+                    } header: {
+                        Text("Tunnels")
                     } footer: {
                         Text("A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device.")
                             // The list gives it one line's height otherwise.
@@ -89,25 +109,43 @@ struct TunnelsPage: View {
                 // For the row clicked on; Return and Delete act on the marked one.
                 .contextMenu(forSelectionType: String.self) { ids in
                     if let tunnel = tunnel(ids.first) { actions(tunnel) }
+                    if let exit = exit(ids.first) {
+                        Button("Edit…") { editingExit = ExitDraft(exit) }
+                        Divider()
+                        Button("Delete…", role: .destructive) { deletingExit = exit }
+                    }
                 } primaryAction: { ids in
                     editing = tunnel(ids.first)
+                    editingExit = exit(ids.first).map { ExitDraft($0) }
                 }
                 .onKeyPress(.return, phases: .down) { _ in
-                    guard let tunnel = tunnel(selected) else { return .ignored }
-                    editing = tunnel
+                    if let tunnel = tunnel(selected) {
+                        editing = tunnel
+                    } else if let exit = exit(selected) {
+                        editingExit = ExitDraft(exit)
+                    } else {
+                        return .ignored
+                    }
                     return .handled
                 }
-                .onDeleteCommand { deleting = tunnel(selected) }
+                .onDeleteCommand {
+                    deleting = tunnel(selected)
+                    deletingExit = exit(selected)
+                }
             }
         }
         .navigationTitle(model.title(.tunnels))
-        // SNAKE_TEST_EDIT=<tunnel id> opens that tunnel's sheet (for pictures);
+        // SNAKE_TEST_EDIT=<tunnel id> opens that tunnel's sheet, exit-<id>
+        // that exit's (for pictures);
         // SNAKE_TEST_EDIT=invite opens the invite sheet, paste the sheet for
         // a pasted configuration; pair the pairing
         // sheet, pair-icons the pairing sheet showing its icons.
         .onChange(of: model.config.tunnels, initial: true) {
             guard !testSheetShown, let want = ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] else { return }
-            if want == "invite" {
+            if let exit = model.config.exits.first(where: { "exit-" + $0.id == want }) {
+                testSheetShown = true
+                editingExit = ExitDraft(exit)
+            } else if want == "invite" {
                 testSheetShown = true
                 inviting = true
             } else if want == "paste" {
@@ -124,7 +162,10 @@ struct TunnelsPage: View {
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Menu("Add Tunnel", systemImage: "plus") {
+                Menu("Add", systemImage: "plus") {
+                    Button("New Exit…", systemImage: "arrow.up.forward.square") { editingExit = ExitDraft(model.config.newExit(), isNew: true) }
+                        .disabled(ExitsNote.shows(model))
+                    Divider()
                     Button("Import WireGuard or OpenVPN File…", systemImage: "square.and.arrow.down") { importing = true }
                     Button("Paste Configuration…", systemImage: "doc.on.clipboard") { pasting = true }
                     Button("Pair with Snakey Server…", systemImage: "square.grid.3x3") { pairing = true }
@@ -158,12 +199,17 @@ struct TunnelsPage: View {
         .sheet(item: $editing, onDismiss: { refused = false }) { [refused] tunnel in
             TunnelEditor(tunnel: tunnel, refused: refused)
         }
+        .editsExits(model, editing: $editingExit, deleting: $deletingExit)
         .sheet(item: $path) { model.pathSheet($0) }
         .onChange(of: model.reopen, initial: true) {
             // "Edit Again" after a refused save.
             if case .tunnel(let t)? = model.reopen?.draft {
                 refused = true
                 editing = t
+                model.reopen = nil
+            }
+            if case .exit(let e)? = model.reopen?.draft {
+                editingExit = e
                 model.reopen = nil
             }
         }
@@ -199,7 +245,7 @@ struct TunnelsPage: View {
             // A tunnel a policy still uses stays: the policy would be
             // left without its tunnel. With the sync, taking it out of the
             // policy would take it out on the other devices too.
-            if model.synced || model.config.policies(keeping: tunnel.id).names.isEmpty {
+            if model.synced || !model.config.isKept(tunnel.id) {
                 Button("Delete", role: .destructive) {
                     var c = model.config
                     if model.synced { model.sync?.delete(tunnel, from: &c) } else { c.removeTunnel(id: tunnel.id) }
@@ -214,7 +260,9 @@ struct TunnelsPage: View {
             let users = model.synced ? through : kept
             // Policies that reach a router through it, and have no other way.
             let via = model.synced ? kept.filter { !through.contains($0) } : []
-            if !via.isEmpty {
+            if let text = model.config.exitsText(deleting: tunnel.id, deletes: model.synced, here: model.here) {
+                Text(model.synced ? keysGo(tunnel) + " " + text : text)
+            } else if !via.isEmpty {
                 let blocked = tr("Traffic of \(via.map { "“\($0)”" }.formatted(.list(type: .and))) via a saved router is blocked on \(model.here) until you choose another way.")
                 Text((users.isEmpty ? keysGo(tunnel) : stillUsed(tunnel, by: users)) + " " + blocked)
             } else if users.isEmpty {

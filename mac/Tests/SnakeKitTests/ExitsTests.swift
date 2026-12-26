@@ -149,3 +149,32 @@ struct ExitsTests {
         #expect(round.config.policies.map(\.exit) == ["e1", Exit.blockID] && round.config.profiles[0].exits == ["1": "e2"])
     }
 }
+
+@Test func exitsInTheEditor() {
+    var c = ClientConfig()
+    var p = Policy(id: 1, name: "a")
+    (p.exit, p.enabled) = ("e1", true)
+    var home = Profile(id: 1, name: "Home"), away = Profile(id: 2, name: "Away")
+    (home.policies, home.exits) = ([1], ["1": "e2"])
+    away.policies = [1]
+    (c.policies, c.profiles) = ([p], [home, away])
+    var way = PolicyExits(p, in: c)
+    #expect(way.single(p) == nil && way.exit(p, in: 1) == "e2" && way.exit(p, in: 2) == "e1")
+    // Its own exit is only for while no profile runs: the others stay.
+    way.set("e3", &p, in: nil)
+    #expect(p.exit == "e3" && way.exit(p, in: 1) == "e2" && way.exit(p, in: 2) == "e1")
+    way.setOn(false, &p, in: 1)
+    c.policies = [p]
+    c.apply(way, to: 1)
+    #expect(c.profiles[0].policies == [] && c.profiles[1].exits == ["1": "e1"])
+    way.setAll("e2", &p)
+    #expect(way.single(p) == "e2" && !way.isOn(p, in: 1))
+    c.policies = [p]
+    c.apply(way, to: 1)
+    #expect(c.profiles.allSatisfy { $0.exits == nil })
+    // The first choice of a new one is its own exit too.
+    var new = Policy(id: 2, name: "b")
+    var its = PolicyExits(new, in: c, profiles: [1])
+    its.set("e1", &new, in: 1)
+    #expect(new.exit == "e1" && its.other.isEmpty)
+}

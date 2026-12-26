@@ -2,8 +2,11 @@ import SnakeMobile
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// Exits, and the tunnels they are made of.
 struct TunnelsView: View {
     @Environment(AppModel.self) private var model
+    @State private var editingExit: ExitDraft?
+    @State private var deletingExit: Exit?
     @State private var importing = false
     @State private var pasting = false
     @State private var inviting = false
@@ -20,7 +23,7 @@ struct TunnelsView: View {
         ZStack {
             if !model.ready {
                 CoreMissing()
-            } else if model.config.tunnels.isEmpty {
+            } else if model.config.tunnels.isEmpty, model.config.exits.isEmpty {
                 ContentUnavailableView {
                     Label("No Tunnels", systemImage: "lock.shield")
                 } description: {
@@ -32,6 +35,26 @@ struct TunnelsView: View {
                 }
             } else {
                 List {
+                    if ExitsNote.shows(model) {
+                        Section("Exits") { ExitsNote(host: model) }
+                    } else {
+                        Section {
+                            ForEach(model.config.exits) { exit in
+                                Button { editingExit = ExitDraft(exit) } label: { ExitRow(exit, host: model) }
+                                    .buttonStyle(.plain)
+                                    .swipeActions { Button("Delete") { deletingExit = exit }.tint(.red) }
+                                    .contextMenu {
+                                        Button("Edit", systemImage: "pencil") { editingExit = ExitDraft(exit) }
+                                        Button("Delete", systemImage: "trash", role: .destructive) { deletingExit = exit }
+                                    }
+                            }
+                            ForEach([Exit.direct, Exit.block]) { ExitRow($0, host: model) }
+                        } header: {
+                            Text("Exits")
+                        } footer: {
+                            Text("An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Tap one to change it.")
+                        }
+                    }
                     Section {
                         ForEach(model.config.tunnels) { tunnel in
                             TunnelRow(tunnel: tunnel, status: model.status?.tunnels.first { $0.id == tunnel.id }) {
@@ -57,17 +80,22 @@ struct TunnelsView: View {
                                 Button("Delete", systemImage: "trash", role: .destructive) { deleting = tunnel }
                             }
                         }
+                    } header: {
+                        Text("Tunnels")
                     } footer: {
                         Text("A tunnel connects when a policy that is switched on uses it and Snake is on.")
                     }
                 }
             }
         }
-        .navigationTitle(model.title(tr("Tunnels")))
+        .navigationTitle(model.title(tr("Exits")))
         .reads(.settings, of: model)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Menu("Add Tunnel", systemImage: "plus") {
+                Menu("Add", systemImage: "plus") {
+                    Button("New Exit", systemImage: "arrow.up.forward.square") { editingExit = ExitDraft(model.config.newExit(), isNew: true) }
+                        .disabled(ExitsNote.shows(model))
+                    Divider()
                     Button("Import a File", systemImage: "doc") { importing = true }
                     Button("Paste a Configuration", systemImage: "doc.on.clipboard") { pasting = true }
                     Button("Pair with a Snakey Server", systemImage: "square.grid.3x3") { pairing = true }
@@ -86,6 +114,7 @@ struct TunnelsView: View {
         }
         .sheet(isPresented: $pasting) { PasteSheet { name, text in add(name: name, text: text) } }
         .sheet(item: $editing) { tunnel in TunnelEditor(tunnel: tunnel) }
+        .editsExits(model, editing: $editingExit, deleting: $deletingExit) { AnyView($0.holdsNotices()) }
         .sheet(item: $path) { model.pathSheet($0) }
         .sheet(isPresented: $inviting, onDismiss: {
             editing = invited
@@ -114,6 +143,14 @@ struct TunnelsView: View {
             pairing = true
         }
         .task {
+            // SNAKE_OPEN=exit opens the first exit, exit-router the first
+            // that goes through a router (for pictures).
+            let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"]
+            guard open == "exit" || open == "exit-router" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            editingExit = model.config.exits.first { open == "exit" || $0.kind == .router }.map { ExitDraft($0) }
+        }
+        .task {
             // SNAKE_OPEN=snakey opens the first snakey tunnel (for pictures).
             guard ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "snakey" else { return }
             try? await Task.sleep(for: .seconds(1.5))
@@ -134,7 +171,7 @@ struct TunnelsView: View {
             // A tunnel a policy still uses stays: the policy would be
             // left without its tunnel. With the sync, taking it out of the
             // policy would take it out on the other devices too.
-            if model.synced || model.config.policies(keeping: tunnel.id).names.isEmpty {
+            if model.synced || !model.config.isKept(tunnel.id) {
                 Button("Delete", role: .destructive) {
                     var c = model.config
                     if model.synced { model.sync?.delete(tunnel, from: &c) } else { c.removeTunnel(id: tunnel.id) }
@@ -149,7 +186,9 @@ struct TunnelsView: View {
             let users = model.synced ? through : kept
             // Policies that reach a router through it, and have no other way.
             let via = model.synced ? kept.filter { !through.contains($0) } : []
-            if !via.isEmpty {
+            if let text = model.config.exitsText(deleting: tunnel.id, deletes: model.synced, here: model.here) {
+                Text(model.synced ? keysGo(tunnel) + " " + text : text)
+            } else if !via.isEmpty {
                 let blocked = tr("Traffic of \(via.map { "“\($0)”" }.formatted(.list(type: .and))) via a saved router is blocked on \(model.here) until you choose another way.")
                 Text((users.isEmpty ? keysGo(tunnel) : stillUsed(tunnel, by: users)) + " " + blocked)
             } else if users.isEmpty {
@@ -186,7 +225,7 @@ struct TunnelsView: View {
 
     private var deletingTitle: String {
         guard let t = deleting else { return "" }
-        return model.synced || model.config.policies(keeping: t.id).names.isEmpty
+        return model.synced || !model.config.isKept(t.id)
             ? tr("Delete the tunnel “\(t.label)”?")
             : tr("Could Not Delete “\(t.label)”")
     }

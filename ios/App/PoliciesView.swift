@@ -130,7 +130,7 @@ struct PoliciesView: View {
                             namingFolder = true
                         }
                     } footer: {
-                        Text("A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from \(model.computer == nil ? tr("Settings, ") : "")Default. Tap a folder's name to change it.")
+                        Text("A folder keeps policies together and switches them on and off together. Tap its name to change it.")
                     }
                 }
             }
@@ -183,7 +183,7 @@ struct PoliciesView: View {
             Button("Add") { addFolder() }
         }
         .task {
-            // SNAKE_OPEN=policy, routers or mitm opens the first policy (for pictures).
+            // SNAKE_OPEN=policy or mitm opens the first policy (for pictures).
             let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"]
             if open == "profiles" || open == "profile" {
                 try? await Task.sleep(for: .seconds(1.5))
@@ -218,10 +218,10 @@ struct PoliciesView: View {
                 model.apply(c)
                 return
             }
-            guard open == "policy" || open == "routers" || open == "mitm" else { return }
+            guard open == "policy" || open == "mitm" else { return }
             try? await Task.sleep(for: .seconds(1.5))
             if let first = model.config.policies.first {
-                editing = Draft(policy: first, isNew: false, tab: open == "routers" ? .routers : open == "mitm" ? .mitm : .rules)
+                editing = Draft(policy: first, isNew: false, tab: open == "mitm" ? .mitm : .rules)
             }
         }
     }

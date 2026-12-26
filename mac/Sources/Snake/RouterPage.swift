@@ -1,9 +1,9 @@
 import SnakeKit
 import SwiftUI
 
-/// Connected mode: on the home network the router carries the traffic
-/// and this Mac only tells it which of its policies a connection
-/// follows. The router never gives its tunnel keys to the Mac.
+/// The saved routers. On the network of one, exits that go through it hand
+/// it their connections and tell it which of its policies each follows. The
+/// router never gives its tunnel keys to the Mac.
 struct RouterPage: View {
     @Environment(AppModel.self) private var model
     @State private var editing: RouterLink?
@@ -15,26 +15,25 @@ struct RouterPage: View {
         Group {
             if let s = model.status {
                 Form {
-                    Section {
-                        Picker("\(model.hereFirst) Works", selection: mode) {
-                            Text("Alone").tag(Mode.isolated)
-                            Text("With My Router").tag(Mode.connected)
-                        }
-                    } header: {
-                        Text("Snake Client")
-                    } footer: {
-                        Text("Alone: \(model.here) uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and \(model.here) tells it which policy each connection follows; elsewhere \(model.here) uses its own tunnels.")
-                    }
                     if s.mode == Mode.connected, s.home == nil {
                         Section {
                             Text("This helper is too old to work with a router. \(model.computer == nil ? tr("Reinstall it on the Helper page.") : tr("Update Snake there."))")
                                 .foregroundStyle(.secondary)
                         }
                     } else {
-                        // Alone too, a policy may go through a saved
-                        // router and a profile may be linked to one.
                         if model.config.watchesRouters, let home = s.home { router(home) }
-                        if model.config.watchesRouters || !model.config.routers.isEmpty { saved }
+                        else if !model.config.watchesRouters {
+                            Section {
+                                Button("Look for a Router") {
+                                    var c = model.config
+                                    c.mode = Mode.connected
+                                    model.apply(c, what: tr("Looking for a router"), onSaved: { [model] in model.checkHome() })
+                                }
+                            } footer: {
+                                Text("On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere.")
+                            }
+                        }
+                        if model.config.watchesRouters { saved }
                         if !model.config.routers.isEmpty { FollowSection(host: model) }
                     }
                 }
@@ -66,9 +65,9 @@ struct RouterPage: View {
                 model.apply(c)
             }
         } message: { r in
-            let via = model.config.policies.filter { $0.awayAction == .via && $0.via == r.key }.map(\.name).joined(separator: ", ")
-            Text(tr("On its network \(model.here) then works alone, with its own tunnels, until you save the router again.")
-                + (via.isEmpty ? "" : tr(" These policies go via it: \(via). Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel."))
+            let via = model.config.exits.filter { $0.router == r.key }.map(\.name).joined(separator: ", ")
+            Text(tr("Nothing goes through it any more, until you save it again.")
+                + (via.isEmpty ? "" : tr(" These exits go through it: \(via). Each then uses its own tunnels. The policies of one without any go out directly, or are blocked if they may not leave without a tunnel."))
                 + (model.config.policies(from: r.key).isEmpty ? "" : tr(" The policies followed from it stay, as your own.")))
         }
         .onChange(of: model.config.routers, initial: true) {
@@ -115,7 +114,7 @@ struct RouterPage: View {
         } header: {
             Text("This Network")
         } footer: {
-            Text(advice(home, saved: !model.config.routers.isEmpty))
+            Text(advice(home))
         }
         if home.state != HomeStatus.away, home.state != HomeStatus.off {
             Section {
@@ -133,7 +132,7 @@ struct RouterPage: View {
             } header: {
                 Text("Offered by the Router")
             } footer: {
-                Text("Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network.")
+                Text("Choose one of these in an exit that goes through this router. The policies with that exit then follow it.")
             }
         }
         if !home.missing.isEmpty {
@@ -141,7 +140,7 @@ struct RouterPage: View {
                 ForEach(home.missing, id: \.self) { name in
                     Label(name, systemImage: "exclamationmark.triangle")
                 }
-                Text("Policies that name these follow their kill switch here: blocked when it is on, sent out without a tunnel when it is off.")
+                Text("Exits that name these go by their kill switch here: blocked when it is on, sent out without a tunnel when it is off.")
                     .foregroundStyle(.secondary)
             }
         }
@@ -201,16 +200,6 @@ struct RouterPage: View {
 
     static func title(_ r: RouterLink) -> String { r.title }
 
-    private var mode: Binding<String> {
-        Binding(
-            get: { model.config.mode == Mode.connected ? Mode.connected : Mode.isolated },
-            set: { new in
-                var c = model.config
-                c.mode = new
-                model.apply(c)
-            })
-    }
-
     static func state(_ home: HomeStatus) -> String {
         switch home.state {
         case HomeStatus.home: return tr("With a Saved Router")
@@ -228,26 +217,18 @@ struct RouterPage: View {
         }
     }
 
-    private func advice(_ home: HomeStatus, saved: Bool) -> String {
-        let here = model.here, hereFirst = model.hereFirst
+    private func advice(_ home: HomeStatus) -> String {
         switch home.state {
         case HomeStatus.home:
             if home.marking == nil {
                 return tr("The router answers, but neither way of handing over connections works on this network.")
             }
-            if model.config.mode != Mode.connected {
-                return tr("This router is saved, but \(here) works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.")
-            }
-            return tr("This router is saved: it carries the traffic here, unless a policy says otherwise in its Routers tab.")
+            return tr("This router is saved. Exits that go through it use it directly here.")
         case HomeStatus.found:
-            return (saved ? tr("This router is not saved, so \(here) works alone here. ") : "")
-                + tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the Snake App on devices\"), then save this router. Nothing else is needed to pair.")
+            return tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the Snake App on devices\"), then save this router. Nothing else is needed to pair.")
         default:
-            if model.config.mode != Mode.connected {
-                return tr("\(hereFirst) works alone. It still looks for saved routers, because a policy can use their policies and a profile can be linked to one.")
-            }
             let why = home.error.map { " (\(said($0)))" } ?? ""
-            return tr("None of your saved routers is on this network\(why). \(hereFirst) uses its own tunnels.")
+            return tr("None of your saved routers is on this network\(why). Exits that go through one reach it through the tunnel to it.")
         }
     }
 }
@@ -305,19 +286,17 @@ struct RouterEditor: View {
                 } header: {
                     Text("Away from This Router")
                 } footer: {
-                    Text("A tunnel of \(model.here) that ends at this router, such as its Snakey server. Policies set to \"Via \(RouterPage.title(router))\" send their traffic through it away from this router's network, so this router's own rules decide where it goes.")
+                    Text("A tunnel of \(model.here) that ends at this router, such as its Snakey server. Away from the router's network, exits that go through the router reach it this way.")
                 }
                 Section {
-                    let mine = model.config.policies
+                    let mine = model.config.exits.filter { $0.router == router.key }
                     if mine.isEmpty {
-                        Text("Make a policy on the Policies page first.")
+                        Text("No exit goes through it yet. Choose this router in a policy, or add an exit for it.")
                             .foregroundStyle(.secondary)
                     }
-                    ForEach(mine) { policy in
-                        LabeledContent(policy.name, value: PlaceText.describe(model.config.place(of: policy, at: router.key), in: model.config))
-                    }
+                    ForEach(mine) { ExitRow($0, host: model) }
                 } header: {
-                    Text("On This Router's Network")
+                    Text("Exits Through This Router")
                 } footer: {
                     Text(offeredNote)
                 }
@@ -361,14 +340,13 @@ struct RouterEditor: View {
     }
 
     private var offeredNote: String {
-        let change = tr("Each policy says what it does here in its Routers tab.")
         if isHere {
-            return tr("This router offers \(liveOffered.isEmpty ? tr("no policies") : liveOffered.joined(separator: ", ")) to devices. ") + change
+            return tr("This router offers \(liveOffered.isEmpty ? tr("no policies") : liveOffered.joined(separator: ", ")) to devices.")
         }
         guard let last = model.status?.offered(by: router) ?? router.offered else {
-            return tr("This router's policies show here once \(model.here) has been on its network with Snake on, or has reached it through the tunnel to it.") + " " + change
+            return tr("This router's policies show here once \(model.here) has been on its network with Snake on, or has reached it through the tunnel to it.")
         }
-        return tr("When last seen, this router offered \(last.isEmpty ? tr("no policies") : last.joined(separator: ", ")) to devices. ") + change
+        return tr("When last seen, this router offered \(last.isEmpty ? tr("no policies") : last.joined(separator: ", ")) to devices.")
     }
 
     private func save() {

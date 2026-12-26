@@ -4,15 +4,12 @@ import SnakeKit
 /// Settings for every policy, edited in place like System Settings: a
 /// change is saved a moment after the last edit (so typing a DNS server
 /// does not send every letter), or at once when the page is left.
-/// Tunnels, kill switch and leak protection are what folders and
-/// policies inherit; encrypted DNS covers the Mac.
+/// Where lookups go that no policy takes, and encrypted DNS of every app.
 struct AllAppsPage: View {
     @Environment(AppModel.self) private var model
     /// The page's copy while a change waits to be saved; nil otherwise.
     /// Only the page's own settings are read from it (withDefaults).
     @State private var held: ClientConfig?
-    /// What is typed about the DNS server: saved once it is a whole setting.
-    @State private var dnsDraft = DNSDraft()
     /// The model keeps the same copy, so a quit within the 0.8 s can
     /// still save it (AppModel.saveShownAndWait).
     private var draft: ClientConfig? {
@@ -32,21 +29,6 @@ struct AllAppsPage: View {
                 HelperMissing()
             } else {
                 Form {
-                    Section {
-                        TunnelListEditor(tunnels: setting(\.tunnels, empty: []), missing: global(\.missing), inherited: [])
-                        TriPicker(title: tr("Kill Switch"), value: global(\.killSwitch), inherited: nil)
-                    } header: {
-                        Text("Tunnels")
-                    } footer: {
-                        Text("For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works.")
-                    }
-                    Section {
-                        LeakEditor(leak: setting(\.leak, empty: Leak()), inherited: nil, draft: $dnsDraft)
-                    } header: {
-                        Text("Leak Protection")
-                    } footer: {
-                        Text("For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these.")
-                    }
                     Section {
                         Picker("Other Lookups Go", selection: Binding(
                             get: { current.otherDNS ?? "" },
@@ -79,7 +61,7 @@ struct AllAppsPage: View {
                     } header: {
                         Text("Encrypted DNS")
                     } footer: {
-                        Text("Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these.")
+                        Text("Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Exit goes by the exit of the policy that covers the app. A choice made in an exit wins over these.")
                     }
                 }
                 .formStyle(.grouped)
@@ -183,27 +165,9 @@ struct AllAppsPage: View {
                 set: { var c = current; c[keyPath: path] = $0; draft = c })
     }
 
-    private func global<V>(_ path: WritableKeyPath<PolicySettings, V>) -> Binding<V> {
-        Binding(get: { (current.global ?? PolicySettings())[keyPath: path] },
-                set: {
-                    var c = current
-                    var g = c.global ?? PolicySettings()
-                    g[keyPath: path] = $0
-                    c.global = g.isEmpty ? nil : g
-                    draft = c
-                })
-    }
-
-    /// An optional setting shown as a plain value: empty means unset.
-    private func setting<V: Equatable>(_ path: WritableKeyPath<PolicySettings, V?>, empty: V) -> Binding<V> {
-        let inner = global(path)
-        return Binding(get: { inner.wrappedValue ?? empty },
-                       set: { inner.wrappedValue = $0 == empty ? nil : $0 })
-    }
-
     private func dnsPicker(_ title: String, _ path: WritableKeyPath<ClientConfig, EncryptedDNS.Mode>) -> some View {
         Picker(title, selection: config(path)) {
-            Text("Set by Each Policy").tag(EncryptedDNS.Mode.policy)
+            Text("Set by Each Exit").tag(EncryptedDNS.Mode.policy)
             Text("Block for All Apps").tag(EncryptedDNS.Mode.always)
             Text("Allow for All Apps").tag(EncryptedDNS.Mode.never)
         }

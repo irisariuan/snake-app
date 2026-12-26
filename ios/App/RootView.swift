@@ -21,7 +21,7 @@ struct RootView: View {
             Tab("Policies", systemImage: "arrow.triangle.branch", value: AppTab.policies) {
                 NavigationStack { PoliciesView() }
             }
-            Tab("Tunnels", systemImage: "lock.shield", value: AppTab.tunnels) {
+            Tab("Exits", systemImage: "arrow.up.forward.square", value: AppTab.tunnels) {
                 NavigationStack { TunnelsView() }
             }
             Tab("Activity", systemImage: "list.bullet.rectangle", value: AppTab.activity) {
@@ -60,9 +60,10 @@ struct RootView: View {
             let shown = r.there ?? model
             Group {
                 switch r.draft {
-                case .policy(let p, let isNew, let profiles, let before): PolicyEditor(policy: p, isNew: isNew, before: before, inProfiles: profiles, refused: true)
+                case .policy(let p, let isNew, let way, let before): PolicyEditor(policy: p, isNew: isNew, before: before, way: way, refused: true)
                 case .folder(let name, let typed): SettingsEditor(folder: name, draft: typed)
                 case .tunnel(let t): TunnelEditor(tunnel: t, refused: true)
+                case .exit(let e): ExitEditor(host: shown, draft: e).holdsNotices()
                 case .profile(let p, let isNew, let isDefault): ProfileEditor(profile: p, isNew: isNew, isDefault: isDefault)
                 case .server(let there, let s): ServerSettingsSheet(settings: s).environment(there)
                 case .list(let d): RuleListEditor(draft: d)
