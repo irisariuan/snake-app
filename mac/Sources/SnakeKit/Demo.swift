@@ -19,7 +19,7 @@ public actor DemoHelper: HelperAPI {
     var pairingAsked = 0
     /// The computers to manage, and who may manage this one.
     var sampleComputers = [
-        Computer(id: "studio", name: "Studio", addr: "192.168.50.20:7446", system: "darwin"),
+        Computer(id: "studio", name: "Studio", addr: "192.168.50.20:7446", system: "darwin", serverPin: "sha256:Hx2mKc0pV7rT9sW1yZ3bN5dF8gJ4lQ6eA0uI2oP7vXk"),
         Computer(id: "nas", name: "Home Server", addr: "homeserver.local:7446", system: "linux"),
     ]
     var controlView = DemoHelper.sampleControl()
@@ -320,7 +320,7 @@ public actor DemoHelper: HelperAPI {
             throw HelperError.refused("an invite starts with \(Snakey.invitePrefix)")
         }
         let pin = "sha256:nyxB0Hpr6DUcDV5+orTGmBDj1/Wkssjoiq7nn2eHyIA"
-        return SnakeyImport(conf: #"{"name":"\#(deviceName)","pin":"\#(pin)"}"#, pin: pin)
+        return SnakeyImport(conf: #"{"name":"\#(deviceName)","pin":"\#(pin)","server_pin":"sha256:Hx2mKc0pV7rT9sW1yZ3bN5dF8gJ4lQ6eA0uI2oP7vXk"}"#, pin: pin)
     }
 
     public func pairNearby() async throws -> [PairServer] {

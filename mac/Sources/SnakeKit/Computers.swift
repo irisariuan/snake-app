@@ -28,11 +28,12 @@ public struct Computer: Codable, Equatable, Identifiable, Sendable {
         case serverPin = "server_pin"
     }
 
-    public init(id: String, name: String, addr: String, system: String? = nil) {
+    public init(id: String, name: String, addr: String, system: String? = nil, serverPin: String? = nil) {
         self.id = id
         self.name = name
         self.addr = addr
         self.system = system
+        self.serverPin = serverPin
     }
 }
 

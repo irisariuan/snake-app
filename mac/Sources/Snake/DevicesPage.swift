@@ -495,7 +495,8 @@ struct DevicePage: View {
             ForEach(card.tunnels) { t in
                 if let s = model.status?.tunnels.first(where: { $0.id == t.id }) { TunnelStatusRow(status: s) } else { LabeledContent(t.label, value: tr("Off")) }
             }
-            if card.tunnels.isEmpty, let c = card.computer, let there, !card.isRouter, there.fullAccess, there.status != nil {
+            // An older Snake does not say which tunnel ends at it.
+            if card.tunnels.isEmpty, let c = card.computer, c.system != nil, let there, !card.isRouter, there.fullAccess, there.status != nil {
                 LabeledContent {
                     if model.joining.contains(c.id) { ProgressView().controlSize(.small) } else { Button("Use It as a Tunnel") { model.useAsTunnel(c) } }
                 } label: {
