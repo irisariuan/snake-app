@@ -203,7 +203,7 @@ record[status=4xx]:example.com
 
 ### Working with a router
 
-The Routers page shows the saved routers and the one on this network. An
+The Devices page shows the saved routers and the one on this network (Android: Router, Windows: Routers). An
 exit can go through a saved router: on its network the router carries the
 traffic and the Mac only tells it which of the router's offered policies
 a connection follows; elsewhere the traffic goes there through the tunnel

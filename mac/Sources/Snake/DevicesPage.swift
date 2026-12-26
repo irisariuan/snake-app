@@ -62,7 +62,8 @@ struct DevicesPage: View {
         .task {
             while !Task.isCancelled {
                 await model.refreshComputers()
-                await model.refreshServer()
+                // Its own page reads it too.
+                if model.computerPath.last != .here(.server) { await model.refreshServer() }
                 openForTest()
                 try? await Task.sleep(for: .seconds(2))
             }
@@ -157,23 +158,13 @@ struct DevicesPage: View {
             // policies go at home.
             Section { ExitsNote(host: model) }
         }
-        if let home = model.status?.home, home.state == HomeStatus.found, let key = home.key {
-            Section {
-                LabeledContent {
-                    Button("Save This Router…") {
-                        sheet = .router(RouterLink(key: key, group: model.config.routerGroups.first ?? oldRouterGroup))
-                    }
-                } label: {
-                    Label("A Router with Snake Is on This Network", systemImage: "wifi.router")
-                    if let fingerprint = home.fingerprint { Text("Key fingerprint \(fingerprint)").monospaced() }
-                }
-            } footer: {
-                Text(RouterHome.advice(home))
-            }
-        }
         Section {
             if cards.isEmpty {
-                Text("No router or computer yet.").foregroundStyle(.secondary)
+                if model.computers != nil {
+                    Text("No router or computer yet.").foregroundStyle(.secondary)
+                } else if model.computersProblem == nil {
+                    ProgressView().controlSize(.small)
+                }
             } else if shown.isEmpty {
                 Text("Nothing matches “\(search)”.").foregroundStyle(.secondary)
             }
@@ -203,6 +194,10 @@ struct DevicesPage: View {
             Text("Routers and Computers")
         } footer: {
             Text("Each device is here once. Open it to choose what it does for this Mac: exits through it, a tunnel to it, managing it.")
+        }
+        // The router of this network has its card once it is saved.
+        if model.config.watchesRouters, let home = model.status?.home, home.state != HomeStatus.home, home.state != HomeStatus.off {
+            RouterHome(home: home) { sheet = .router($0) }
         }
     }
 
@@ -261,16 +256,16 @@ struct DevicesPage: View {
                 if all.isEmpty { Text("No device yet.").foregroundStyle(.secondary) }
                 ForEach(all) { d in
                     LabeledContent {
-                        EmptyView()
+                        Menu("Change What It May Do", systemImage: "ellipsis.circle") { takingBack(d) }
+                            .labelStyle(.iconOnly)
+                            .menuStyle(.borderlessButton)
+                            .menuIndicator(.hidden)
+                            .fixedSize()
                     } label: {
                         Label(d.name, systemImage: "laptopcomputer.and.iphone")
                         Text(verbatim: d.line(model.server))
                     }
-                    .contextMenu {
-                        if let s = d.server { Button("No Longer Let It Connect…", role: .destructive) { removing = .server(s) } }
-                        ForEach(d.client) { c in Button("Remove Its \(c.vpn.name) Profile…", role: .destructive) { removing = .client(c) } }
-                        if let c = d.controller { Button("No Longer Let It Manage This Mac…", role: .destructive) { removing = .controller(c) } }
-                    }
+                    .contextMenu { takingBack(d) }
                 }
                 Menu("Pair a Device") {
                     Button("To Connect Here…") { sheet = .connectHere }.disabled(!connects)
@@ -280,10 +275,14 @@ struct DevicesPage: View {
                 .disabled(!connects && !manages)
             } header: {
                 Text("Devices That Come to This Mac")
-            } footer: {
-                Text("Control-click a device to take back what it may do.")
             }
         }
+    }
+
+    @ViewBuilder private func takingBack(_ d: DeviceVisitor) -> some View {
+        if let s = d.server { Button("No Longer Let It Connect…", role: .destructive) { removing = .server(s) } }
+        ForEach(d.client) { c in Button("Remove Its \(c.vpn.name) Profile…", role: .destructive) { removing = .client(c) } }
+        if let c = d.controller { Button("No Longer Let It Manage This Mac…", role: .destructive) { removing = .controller(c) } }
     }
 }
 
@@ -425,13 +424,14 @@ struct DevicePage: View {
     let id: String
     @State private var sheet: DeviceSheet?
     @State private var ending: DeviceEnd?
-    @State private var joining = false
-    @State private var complaint: String?
+    /// What it was found by the last time: a part of it can go.
+    @State private var ids: [String] = []
 
     var body: some View {
+        let found = model.cards.card([id] + ids)
         // ZStack: see DevicesPage.
         ZStack {
-            if let card = model.cards.card(id) {
+            if let card = found {
                 let there = card.computer.flatMap { model.model(of: $0.id) }
                 Form {
                     use(card, there)
@@ -458,10 +458,13 @@ struct DevicePage: View {
                         try? await Task.sleep(for: .seconds(2))
                     }
                 }
+            } else if model.computers == nil {
+                if let why = model.computersProblem { ServerWarning(text: ServerView.sentence(why)).padding() } else { ProgressView() }
             } else {
                 ContentUnavailableView("No Longer on the List", systemImage: "questionmark.circle", description: Text("This device was removed."))
             }
         }
+        .onChange(of: found?.ids, initial: true) { if let new = found?.ids { ids = new } }
         .sheet(item: $sheet) { DeviceSheetView(sheet: $0) }
         .endsDevice($ending)
     }
@@ -481,23 +484,31 @@ struct DevicePage: View {
                 ForEach(exits) { ExitRow($0, host: model) }
                 if exits.isEmpty { Text("No exit goes through it yet. Choose this router in a policy, or add an exit for it.").foregroundStyle(.secondary) }
                 follow(r)
-            } else if let key = card.computer?.routerKey, let c = card.computer {
-                LabeledContent {
+            } else if card.isRouter, let c = card.computer, let key = c.routerKey, model.config.savedRouter(key: key) == nil {
+                if ExitsNote.shows(model) { ExitsNote(host: model) } else { LabeledContent {
                     Button("Use It in Exits") { useInExits(c, key) }
                 } label: {
                     Text("Exits Through It")
-                    Text("Policies can go through its tunnels, also from elsewhere")
-                }
+                    Text("Policies can then go through its tunnels")
+                } }
             }
             ForEach(card.tunnels) { t in
                 if let s = model.status?.tunnels.first(where: { $0.id == t.id }) { TunnelStatusRow(status: s) } else { LabeledContent(t.label, value: tr("Off")) }
             }
             if card.tunnels.isEmpty, let c = card.computer, let there, !card.isRouter, there.fullAccess, there.status != nil {
                 LabeledContent {
-                    if joining { ProgressView().controlSize(.small) } else { Button("Use It as a Tunnel") { join(c) } }
+                    if model.joining.contains(c.id) { ProgressView().controlSize(.small) } else { Button("Use It as a Tunnel") { model.useAsTunnel(c) } }
                 } label: {
                     Text("Tunnel to It")
                     Text("Connections go out from there, through its Snake Server")
+                }
+            }
+            if card.tunnels.isEmpty, let r = card.router {
+                LabeledContent {
+                    Button("Choose a Tunnel…") { sheet = .router(r) }
+                } label: {
+                    Text("Tunnel to It")
+                    Text("Without one, exits go through it only on its own network")
                 }
             }
             if card.computer == nil {
@@ -508,7 +519,6 @@ struct DevicePage: View {
                     Text("Its policies and state are then here too")
                 }
             }
-            if let complaint { ServerWarning(text: complaint) }
         } header: {
             Text("For This Mac")
         } footer: {
@@ -535,14 +545,5 @@ struct DevicePage: View {
         var new = model.config
         new.use(router: key, of: c)
         model.apply(new, what: tr("Saving the router"), onSaved: { [model] in model.checkHome() })
-    }
-
-    private func join(_ c: Computer) {
-        joining = true
-        complaint = nil
-        Task {
-            complaint = await model.useAsTunnel(c)
-            joining = false
-        }
     }
 }

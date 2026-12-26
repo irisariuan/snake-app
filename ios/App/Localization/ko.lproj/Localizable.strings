@@ -133,6 +133,7 @@
 "Choose Profile" = "프로필 선택";
 "Choose a Policy" = "정책 선택";
 "Choose a Tunnel" = "터널 선택";
+"Choose a Tunnel…" = "터널 선택…";
 "Choose one of these in an exit that goes through this router. The policies with that exit then follow it." = "이 라우터를 통과하는 출구에서 이 중 하나를 선택하십시오. 그 출구를 쓰는 정책이 이를 따릅니다.";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more." = "정책에 쓸 목록은 정책 편집기에서 고르십시오. 새로 고치면 웹 주소에서 목록을 다시 다운로드합니다. 다운로드는 이 앱의 연결이므로 정책을 따릅니다. 목록을 길게 누르면 다른 동작이 나타납니다.";
 "Choose what %@ uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "라우터의 각 터널 대신 %1$@이(가) 사용할 것을 선택하십시오. 자동: 같은 이름의 터널을 사용하고, 없으면 라우터로 가는 터널이 있을 때 라우터를 거치며, 그것도 없으면 트래픽을 차단합니다. 라우터의 네트워크에서는 라우터가 트래픽을 처리합니다.";
@@ -407,8 +408,6 @@
 "No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "보관된 요청이 없습니다. ‘활동’ 페이지에서 실시간 트래픽을 켜고 가로채는 사이트를 연 다음 돌아오십시오.";
 "No router or computer yet." = "아직 라우터나 컴퓨터가 없습니다.";
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "아직 규칙 목록이 없습니다. 규칙 목록은 여러 정책이 함께 쓸 수 있는 사이트와 주소의 모음입니다. 웹에 공개된 차단 목록이 그 예입니다.";
-"No saved routers. Save one under %@Routers to switch profiles by network." = "저장된 라우터가 없습니다. %1$@“라우터”에서 라우터를 저장하면 네트워크별로 프로필을 전환할 수 있습니다.";
-"No saved routers. Save one under %lldRouters to switch profiles by network." = "저장된 라우터가 없습니다. %1$lld“라우터”에서 라우터를 저장하면 네트워크별로 프로필을 전환할 수 있습니다.";
 "No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "여기에 %1$@의 터널이 선택되지 않았습니다. 다른 기기는 각자의 터널을 사용할 수 있습니다. 선택할 때까지 트래픽이 차단됩니다.";
 "No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "여기에 %1$lld의 터널이 선택되지 않았습니다. 다른 기기는 각자의 터널을 사용할 수 있습니다. 선택할 때까지 트래픽이 차단됩니다.";
 "No tunnels yet. Add one on the Exits tab." = "아직 터널이 없습니다. “출구” 탭에서 추가하십시오.";
@@ -490,7 +489,7 @@
 "Picture" = "이미지";
 "Pin" = "핀";
 "Policies" = "정책";
-"Policies can go through its tunnels, also from elsewhere" = "정책이 이 라우터의 터널을 통과할 수 있으며, 다른 곳에서도 가능합니다";
+"Policies can then go through its tunnels" = "그러면 정책이 이 라우터의 터널을 통과할 수 있습니다";
 "Policies in This Folder Are On" = "이 폴더의 정책 켬";
 "Policies of %@" = "%1$@의 정책";
 "Policies of %lld" = "%1$lld의 정책";
@@ -851,6 +850,7 @@
 "With a web address, Refresh downloads the list again and replaces the rules below." = "웹 주소가 있으면 ‘새로 고침’이 목록을 다시 다운로드해 아래 규칙을 바꿉니다.";
 "With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "웹 주소가 있으면 Snake가 하루에 한 번쯤 새 버전을 확인합니다. 새 버전은 허용하기 전까지 사용되지 않습니다.";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 추가됩니다. 틀리면 대기가 끝나고 새 아이콘이 필요합니다.";
+"Without one, exits go through it only on its own network" = "터널이 없으면 출구는 이 라우터의 네트워크에서만 이를 통과합니다";
 "You can do that on the Exits page." = "“출구” 페이지에서 할 수 있습니다.";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "내 정책은 편집하고 옮길 수 있으며, 더 이상 라우터를 따라 바뀌지 않습니다. 라우터의 정책을 대체한 경우 라우터 폴더의 설정에서 되돌릴 수 있습니다. 둘 다 유지하면 라우터의 정책은 여기에서 꺼집니다. 라우터 자체 네트워크에서는 다른 출구를 선택하기 전까지 계속 라우터가 결정합니다.";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "이 정책들 대신 내 정책이 사용됩니다. 되돌리면 내 정책과 별도로 다시 라우터를 따릅니다.";

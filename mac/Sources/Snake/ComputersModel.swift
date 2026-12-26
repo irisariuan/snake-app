@@ -99,9 +99,17 @@ extension AppModel {
     var cards: [DeviceCard] { DeviceCard.all(config, computers ?? []) }
 
     /// Makes a tunnel to the Snake Server of a computer this Mac manages: it
-    /// was paired once, so nothing is paired again. Returns why not.
-    func useAsTunnel(_ c: Computer) async -> String? {
-        guard let there = model(of: c.id) else { return nil }
+    /// was paired once, so nothing is paired again.
+    func useAsTunnel(_ c: Computer) {
+        guard let there = model(of: c.id), joining.insert(c.id).inserted else { return }
+        Task {
+            if let why = await makeTunnel(c, there) { tell(tr("There is no tunnel to “\(c.name)” yet. \(why.sentence)")) }
+            joining.remove(c.id)
+        }
+    }
+
+    /// Returns why not.
+    private func makeTunnel(_ c: Computer, _ there: AppModel) async -> String? {
         await there.refreshServer()
         guard let server = there.server else { return ServerView.sentence(there.serverProblem ?? tr("its Snake Server did not answer")) }
         guard let invite = server.status.invite, !invite.isEmpty else {
@@ -110,7 +118,11 @@ extension AppModel {
         do {
             let made = try await helper.importSnakey(invite: invite, deviceName: deviceName)
             let device = there.serverConfig.newDevice(deviceName, made)
-            if let why = await there.saveServer(tr("Adding “\(device.name)”"), shown: SheetShown(), { $0.devices.append(device) }) { return why }
+            if let why = await there.saveServer(tr("Adding “\(device.name)”"), shown: SheetShown(), { $0.devices.append(device) }) {
+                // Its answer may be what got lost.
+                await there.refreshServer()
+                guard there.serverProblem == nil, there.serverConfig.devices.contains(where: { $0.pin == device.pin }) else { return why }
+            }
             var new = config
             _ = new.addSnakey(name: c.name, made: made)
             if let why = await save(new) {

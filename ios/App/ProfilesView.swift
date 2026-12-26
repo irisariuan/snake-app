@@ -184,7 +184,7 @@ struct ProfileEditor: View {
                 }
                 Section {
                     if model.config.routers.isEmpty {
-                        Text("No saved routers. Save one under \(model.computer == nil ? tr("Settings, ") : "")Routers to switch profiles by network.")
+                        Text(model.computer == nil ? tr("No saved routers. Save one on the Devices page to switch profiles by network.") : tr("No saved routers. Save one on the Routers page to switch profiles by network."))
                             .foregroundStyle(.secondary)
                     }
                     ForEach(model.config.routers) { r in

@@ -116,7 +116,7 @@ struct SnakeyPairSheet: View {
                     if let target = target(in: text), target.hasPrefix(toManage ? Snakey.controlPrefix : Snakey.pairPrefix) {
                         connect(target)
                     } else {
-                        complaint = toManage ? tr("That QR code is not the code of a computer waiting under Computers.") : tr("That QR code is not a Snakey server’s pairing code.")
+                        complaint = toManage ? tr("That QR code is not the code of a device that waits to be managed.") : tr("That QR code is not a Snakey server’s pairing code.")
                     }
                 }
             }
@@ -174,7 +174,7 @@ struct SnakeyPairSheet: View {
             Text(toManage ? tr("Computers Waiting Nearby") : tr("Servers Waiting Nearby"))
         } footer: {
             Text(toManage
-                ? tr("On the other device, first open Devices in Snake, switch on that other devices may manage it, and pair a device there. A router does this on its Snake page. On Linux: “snake control on”, then “snake control pair”.")
+                ? tr("On the other device, first open Devices in Snake (Computers in an older one), switch on that other devices may manage it, and pair a device there. A router does this on its Snake page. On Linux: “snake control on”, then “snake control pair”.")
                 : tr("On the server, start pairing first: “Pair a device” on the router’s Snakey server, or “snakey device pair” on a computer."))
         }
         Section {

@@ -163,7 +163,7 @@ struct SnakeyPairSheet: View {
             Text(toManage ? tr("Computers Waiting Nearby") : tr("Servers Waiting Nearby"))
         } footer: {
             Text(toManage
-                ? tr("On the other device, first open Devices in Snake, switch on that other devices may manage it, and pair a device there. A router does this on its Snake page. On Linux: “snake control on”, then “snake control pair”.")
+                ? tr("On the other device, first open Devices in Snake (Computers in an older one), switch on that other devices may manage it, and pair a device there. A router does this on its Snake page. On Linux: “snake control on”, then “snake control pair”.")
                 : tr("On the server, start pairing first: “Pair a device” on the router’s Snakey server, or “snakey device pair” on a computer."))
         }
         Section {

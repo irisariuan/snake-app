@@ -133,6 +133,7 @@
 "Choose Profile" = "選取方案";
 "Choose a Policy" = "選擇策略";
 "Choose a Tunnel" = "選擇通道";
+"Choose a Tunnel…" = "選擇通道…";
 "Choose one of these in an exit that goes through this router. The policies with that exit then follow it." = "在經過此路由器的出口中選擇其中之一。使用該出口的策略隨後就會遵循它。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more." = "在策略的編輯器中選擇它使用的列表。重新整理會從網址再次下載列表。下載是此 App 自己的連線，因此會遵循你的策略。按住列表可查看更多操作。";
 "Choose what %@ uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "選擇%1$@用什麼來代替路由器的每條通道。自動：使用同名通道；沒有時，如果有通往路由器的通道就經由路由器；否則阻擋流量。在路由器自己的網路中，由路由器承載流量。";
@@ -407,8 +408,6 @@
 "No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "沒有保留的請求。請在「活動」頁面開啟即時流量並打開一個被攔截的網站，然後返回。";
 "No router or computer yet." = "還沒有路由器或電腦。";
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "還沒有規則列表。規則列表是一組網站和位址，可供多個策略共用，例如網路上的阻擋列表。";
-"No saved routers. Save one under %@Routers to switch profiles by network." = "沒有已儲存的路由器。在%1$@「路由器」中儲存一台路由器，即可按網路切換方案。";
-"No saved routers. Save one under %lldRouters to switch profiles by network." = "沒有已儲存的路由器。在%1$lld「路由器」中儲存一台路由器，即可按網路切換方案。";
 "No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "此處沒有為%1$@選擇通道，你的其他裝置可能使用各自的通道。在你選擇之前，流量會被封鎖。";
 "No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "此處沒有為%1$lld選擇通道，你的其他裝置可能使用各自的通道。在你選擇之前，流量會被封鎖。";
 "No tunnels yet. Add one on the Exits tab." = "還沒有通道。請在「出口」標籤頁中新增。";
@@ -490,7 +489,7 @@
 "Picture" = "圖片";
 "Pin" = "指紋";
 "Policies" = "策略";
-"Policies can go through its tunnels, also from elsewhere" = "策略可以經過它的通道，在其他地方也可以";
+"Policies can then go through its tunnels" = "之後策略可以經過它的通道";
 "Policies in This Folder Are On" = "此資料夾中的策略已開啟";
 "Policies of %@" = "%1$@的策略";
 "Policies of %lld" = "%1$lld的策略";
@@ -851,6 +850,7 @@
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
 "With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "填寫網址後，Snake 大約每天檢查一次有沒有新版本。在你同意之前，新版本不會被使用。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會被加入；輸錯會結束等待，並需要新的圖示。";
+"Without one, exits go through it only on its own network" = "沒有通道時，出口僅在它自己的網路中經過它";
 "You can do that on the Exits page." = "可在「出口」頁面進行。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "你可以編輯和移動自己的策略，它不再隨路由器變更。如果用它取代路由器的策略，之後可以在路由器資料夾的設定中恢復那一個。如果兩個都保留，路由器的那一個會在此關閉。在路由器自己的網路上，仍由路由器決定，直到你為它選擇另一個出口。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "這些策略分別由你自己的策略代替。恢復後，它會重新跟隨路由器，與你自己的策略並存。";

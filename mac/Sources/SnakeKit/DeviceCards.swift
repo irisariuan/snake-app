@@ -10,9 +10,13 @@ public struct DeviceCard: Equatable, Identifiable, Sendable {
     /// The tunnels of this device that lead to it.
     public var tunnels: [Tunnel] = []
 
-    /// What a page of it is found by. It is another one after a saved router
-    /// turned out to be a computer on the list: find it with `cards.card(_:)`.
-    public var id: String { computer.map { Self.id(computer: $0.id) } ?? Self.id(router: router?.key ?? "") }
+    public var id: String { ids[0] }
+    /// All that a page of it is found by. One of the two can go while the page
+    /// is open: the page keeps them, and finds it with `cards.card(_:)`.
+    public var ids: [String] {
+        let all = [computer.map { Self.id(computer: $0.id) }, router.map { Self.id(router: $0.key) }].compactMap { $0 }
+        return all.isEmpty ? [""] : all
+    }
     public static func id(computer: String) -> String { "computer:" + computer }
     public static func id(router: String) -> String { "router:" + router }
 
@@ -91,9 +95,10 @@ public struct DeviceCard: Equatable, Identifiable, Sendable {
 }
 
 extension [DeviceCard] {
-    /// The card with this id, or the one it became.
-    public func card(_ id: String) -> DeviceCard? {
-        first { $0.id == id } ?? first { $0.router.map { DeviceCard.id(router: $0.key) } == id }
+    /// The card with one of these ids, the first ones before the others.
+    public func card(_ ids: [String]) -> DeviceCard? {
+        for id in ids { if let card = first(where: { $0.ids.contains(id) }) { return card } }
+        return nil
     }
 }
 
@@ -143,8 +148,10 @@ private extension String {
 
 extension ClientConfig {
     /// Saves the router that a managed computer turned out to be, with this
-    /// device's tunnel to its server.
+    /// device's tunnel to its server. One that is saved stays as it is: a
+    /// computer may say what it likes.
     public mutating func use(router key: String, of c: Computer) {
+        guard savedRouter(key: key) == nil else { return }
         var r = RouterLink(key: key, name: c.name, group: routerGroups.first ?? oldRouterGroup)
         if let pin = c.serverPin { r.tunnel = tunnels.first { $0.snakeyServerPin == pin }?.id }
         mode = Mode.connected

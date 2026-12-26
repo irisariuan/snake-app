@@ -133,6 +133,7 @@
 "Choose Profile" = "プロファイルを選択";
 "Choose a Policy" = "ポリシーを選択";
 "Choose a Tunnel" = "トンネルを選択";
+"Choose a Tunnel…" = "トンネルを選択…";
 "Choose one of these in an exit that goes through this router. The policies with that exit then follow it." = "このルーターを通る出口で、これらのいずれかを選びます。その出口を使うポリシーがそれに従います。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more." = "ポリシーで使うリストは、ポリシーの編集画面で選びます。更新すると、ウェブアドレスからリストをもう一度ダウンロードします。ダウンロードはこのアプリの接続なので、あなたのポリシーに従います。リストを長押しすると、ほかの操作が表示されます。";
 "Choose what %@ uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "ルーターの各トンネルの代わりに%1$@が使うものを選びます。自動：同じ名前のトンネルを使い、なければルーターへのトンネルがある場合はルーターを経由し、それもなければ通信をブロックします。ルーターのネットワークでは、ルーターが通信を運びます。";
@@ -407,8 +408,6 @@
 "No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "保持されているリクエストがありません。「アクティビティ」ページでライブトラフィックをオンにし、傍受されるサイトを開いてから戻ってください。";
 "No router or computer yet." = "ルーターやコンピュータはまだありません。";
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "ルールリストはまだありません。ルールリストは、複数のポリシーで使えるサイトとアドレスの集まりです。たとえば、ウェブで公開されているブロックリストなどです。";
-"No saved routers. Save one under %@Routers to switch profiles by network." = "保存したルーターはありません。%1$@「ルーター」でルーターを保存すると、ネットワークごとにプロファイルを切り替えられます。";
-"No saved routers. Save one under %lldRouters to switch profiles by network." = "保存したルーターはありません。%1$lld「ルーター」でルーターを保存すると、ネットワークごとにプロファイルを切り替えられます。";
 "No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "ここでは%1$@のトンネルが選ばれていません。ほかのデバイスは、それぞれのトンネルを使っている場合があります。選ぶまで通信はブロックされます。";
 "No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "ここでは%1$lldのトンネルが選ばれていません。ほかのデバイスは、それぞれのトンネルを使っている場合があります。選ぶまで通信はブロックされます。";
 "No tunnels yet. Add one on the Exits tab." = "トンネルはまだありません。「出口」タブで追加してください。";
@@ -490,7 +489,7 @@
 "Picture" = "画像";
 "Pin" = "ピン";
 "Policies" = "ポリシー";
-"Policies can go through its tunnels, also from elsewhere" = "ポリシーがそのトンネルを通れるようになります。外出先からでも使えます";
+"Policies can then go through its tunnels" = "ポリシーがそのトンネルを通れるようになります";
 "Policies in This Folder Are On" = "このフォルダのポリシーはオン";
 "Policies of %@" = "%1$@のポリシー";
 "Policies of %lld" = "%1$lldのポリシー";
@@ -851,6 +850,7 @@
 "With a web address, Refresh downloads the list again and replaces the rules below." = "ウェブアドレスがあると、「更新」でリストをもう一度ダウンロードし、下のルールを置き換えます。";
 "With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "ウェブアドレスがあると、Snake は 1 日に 1 回ほど新しいバージョンを確認します。許可するまで使われません。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
+"Without one, exits go through it only on its own network" = "ない場合、出口がこれを経由するのはこのルーター自身のネットワークだけです";
 "You can do that on the Exits page." = "「出口」ページで作成できます。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "自分のポリシーは編集や移動ができ、ルーターの変更は反映されなくなります。ルーターのものを置き換えた場合は、ルーターのフォルダの設定で元に戻せます。両方を残した場合、ルーターのものはここではオフになります。ルーター自身のネットワークでは、別の出口を選ぶまで引き続きルーターが決めます。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "これらの代わりに自分のポリシーが使われます。元に戻すと、自分のポリシーとは別に、再びルーターをフォローします。";

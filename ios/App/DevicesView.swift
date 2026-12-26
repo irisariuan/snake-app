@@ -13,12 +13,15 @@ struct DevicesView: View {
 
     var body: some View {
         let cards = app.cards, shown = cards.filter { $0.matches(search) }
-        NavigationStack(path: $path) {
+        return NavigationStack(path: $path) {
             List {
-                if search.isEmpty { network }
                 Section {
                     if cards.isEmpty {
-                        Text("No router or computer yet.").foregroundStyle(.secondary)
+                        if app.computers.list != nil {
+                            Text("No router or computer yet.").foregroundStyle(.secondary)
+                        } else if app.computers.problem == nil {
+                            ProgressView()
+                        }
                     } else if shown.isEmpty {
                         Text("Nothing matches “\(search)”.").foregroundStyle(.secondary)
                     }
@@ -31,6 +34,7 @@ struct DevicesView: View {
                 } footer: {
                     Text("Each device is here once. Open it to choose what it does for this \(deviceName): exits through it, a tunnel to it, managing it.")
                 }
+                if search.isEmpty { network }
             }
             .navigationTitle("Devices")
             .searchable(text: $search, prompt: "Name, group or tag")
@@ -78,7 +82,7 @@ struct DevicesView: View {
         }
     }
 
-    /// The router of this network while it is not saved, or how to look for one.
+    /// This network while no saved router is on it, or how to look for one.
     @ViewBuilder private var network: some View {
         if app.ready, !app.config.watchesRouters {
             if ExitsNote.shows(app) {
@@ -103,7 +107,11 @@ struct DevicesView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            if home.state == HomeStatus.found { RouterHome(home: home) }
+            // It has its card once it is saved.
+            if home.state != HomeStatus.home, home.state != HomeStatus.off {
+                RouterHome(home: home)
+                RouterOffers(home: home)
+            }
         }
     }
 
@@ -229,13 +237,14 @@ private struct DeviceView: View {
     let id: String
     @State private var sheet: DeviceSheet?
     @State private var ending: DeviceEnd?
-    @State private var joining = false
-    @State private var complaint: String?
+    /// What it was found by the last time: a part of it can go.
+    @State private var ids: [String] = []
 
     var body: some View {
+        let found = app.cards.card([id] + ids)
         // Not a Group, which hands the polling to what it shows now.
         ZStack {
-            if let card = app.cards.card(id) {
+            if let card = found {
                 let there = card.computer.flatMap { app.computers.model(of: $0) }
                 List {
                     use(card, there)
@@ -255,13 +264,16 @@ private struct DeviceView: View {
                         Menu("Edit", systemImage: "pencil") { ForEach(card.edits) { e in Button(e.title) { sheet = e } } }
                     }
                 }
+            } else if app.computers.list == nil {
+                if let why = app.computers.problem { ServerWarning(text: why.sentence).padding() } else { ProgressView() }
             } else {
                 ContentUnavailableView("Not on the List Any More", systemImage: "questionmark.circle")
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: found?.ids, initial: true) { if let new = found?.ids { ids = new } }
         .polling {
-            if let c = app.cards.card(id)?.computer { await app.computers.model(of: c)?.refresh() }
+            if let c = app.cards.card([id] + ids)?.computer { await app.computers.model(of: c)?.refresh() }
         }
         .sheet(item: $sheet) { DeviceSheetView(sheet: $0) }
         .endsDevice($ending)
@@ -282,21 +294,27 @@ private struct DeviceView: View {
                 ForEach(exits) { ExitRow($0, host: app) }
                 if exits.isEmpty { Text("No exit goes through it yet. Choose this router in a policy, or add an exit for it.").foregroundStyle(.secondary) }
                 follow(r)
-            } else if let c = card.computer, let key = c.routerKey {
-                Button { useInExits(c, key) } label: {
+            } else if card.isRouter, let c = card.computer, let key = c.routerKey, app.config.savedRouter(key: key) == nil {
+                if ExitsNote.shows(app) { ExitsNote(host: app) } else { Button { useInExits(c, key) } label: {
                     Text("Use It in Exits")
-                    Text("Policies can go through its tunnels, also from elsewhere")
-                }
+                    Text("Policies can then go through its tunnels")
+                } }
             }
             ForEach(card.tunnels) { t in
                 LabeledContent(t.label, value: app.status?.tunnels.first { $0.id == t.id }?.shortState ?? tr("Off"))
             }
             if card.tunnels.isEmpty, let c = card.computer, let there, !card.isRouter, there.pages.fullAccess, there.status != nil {
-                if joining { ProgressView() } else {
-                    Button { join(c, there) } label: {
+                if app.computers.joining.contains(c.id) { ProgressView() } else {
+                    Button { app.useAsTunnel(c, there) } label: {
                         Text("Use It as a Tunnel")
                         Text("Connections go out from there, through its Snake Server")
                     }
+                }
+            }
+            if card.tunnels.isEmpty, let r = card.router {
+                Button { sheet = .router(r) } label: {
+                    Text("Choose a Tunnel…")
+                    Text("Without one, exits go through it only on its own network")
                 }
             }
             if card.computer == nil {
@@ -305,7 +323,6 @@ private struct DeviceView: View {
                     Text("Its policies and state are then here too")
                 }
             }
-            if let complaint { ServerWarning(text: complaint) }
         } header: {
             Text("For This \(deviceName)")
         } footer: {
@@ -334,15 +351,6 @@ private struct DeviceView: View {
         new.use(router: key, of: c)
         app.apply(new, what: tr("Saving the router"), onSaved: { [app] in app.checkHome() })
     }
-
-    private func join(_ c: Computer, _ there: ComputerModel) {
-        joining = true
-        complaint = nil
-        Task {
-            complaint = await app.useAsTunnel(c, there)
-            joining = false
-        }
-    }
 }
 
 extension AppModel {
@@ -354,8 +362,20 @@ extension AppModel {
     }
 
     /// Makes a tunnel to the Snake Server of a computer this device manages:
-    /// it was paired once, so nothing is paired again. Returns why not.
-    func useAsTunnel(_ c: Computer, _ there: ComputerModel) async -> String? {
+    /// it was paired once, so nothing is paired again.
+    func useAsTunnel(_ c: Computer, _ there: ComputerModel) {
+        guard computers.joining.insert(c.id).inserted else { return }
+        // It is saved there and here: iOS may not stop it in between.
+        let time = BackgroundTime(for: "Make a tunnel to another computer")
+        Task {
+            if let why = await makeTunnel(c, there) { say("Snake", tr("There is no tunnel to “\(c.name)” yet. \(why.sentence)")) }
+            computers.joining.remove(c.id)
+            time.end()
+        }
+    }
+
+    /// Returns why not.
+    private func makeTunnel(_ c: Computer, _ there: ComputerModel) async -> String? {
         await there.refreshServer()
         guard let server = there.server else { return ServerView.sentence(there.serverProblem ?? tr("its Snake Server did not answer")) }
         guard let invite = server.status.invite, !invite.isEmpty else {
@@ -364,7 +384,11 @@ extension AppModel {
         do {
             let made = try await helper.importSnakey(invite: invite, deviceName: UIDevice.current.name)
             let device = there.serverConfig.newDevice(UIDevice.current.name, made)
-            if let why = await there.saveServer(tr("Adding “\(device.name)”"), shown: SheetShown(), { $0.devices.append(device) }) { return why }
+            if let why = await there.saveServer(tr("Adding “\(device.name)”"), shown: SheetShown(), { $0.devices.append(device) }) {
+                // Its answer may be what got lost.
+                await there.refreshServer()
+                guard there.serverProblem == nil, there.serverConfig.devices.contains(where: { $0.pin == device.pin }) else { return why }
+            }
             var new = config
             _ = new.addSnakey(name: c.name, made: made)
             if let why = await save(new) {

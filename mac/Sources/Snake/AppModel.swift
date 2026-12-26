@@ -72,6 +72,8 @@ final class AppModel {
     /// read while the Devices page is open (ComputersModel.swift).
     var computers: [Computer]?
     var computersProblem: String?
+    /// The computers a tunnel is being made to.
+    var joining: Set<String> = []
     var control: ControlView?
     var controlProblem: String?
     /// The pages open on the Devices page.

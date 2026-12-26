@@ -22,7 +22,6 @@
 "30 Minutes" = "30 分鐘";
 "5 Minutes" = "5 分鐘";
 "A Router" = "路由器";
-"A Router with Snake Is on This Network" = "此網路中有一台帶 Snake 的路由器";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "被阻擋網站的網域仍會被查詢。要同時拒絕查詢，請寫 drop[blockDNS=true]:ads.example.com。";
 "A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts." = "使用自帶加密 DNS 的瀏覽器，每次 Snake 啟動後都要先在另一個這樣的網站接受過 Snake 的憑證。";
 "A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台裝置從 %1$@ 連線，但無法輸入這些圖示，很可能是舊版本。你可以改為比對它自己的圖示。";
@@ -137,6 +136,7 @@
 "Certificate for HTTPS Interception" = "HTTPS 攔截憑證";
 "Change" = "更改";
 "Change Answer" = "更改回應";
+"Change What It May Do" = "更改它的權限";
 "Change and Pass On…" = "更改並轉交…";
 "Change and Send…" = "更改並傳送…";
 "Changes from Here" = "從這裡更改";
@@ -148,6 +148,7 @@
 "Choose Profile" = "選取方案";
 "Choose a Policy" = "選擇策略";
 "Choose a Tunnel" = "選擇通道";
+"Choose a Tunnel…" = "選擇通道…";
 "Choose one of these in an exit that goes through this router. The policies with that exit then follow it." = "在經過此路由器的出口中選擇其中之一。使用該出口的策略隨後就會遵循它。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "在策略的編輯器中選擇它使用的列表。重新整理會從網址再次下載列表。下載是此 App 自己的連線，因此會遵循你的策略。";
 "Choose what %@ uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "選擇%1$@用什麼來代替路由器的每條通道。自動：使用同名通道；沒有時，如果有通往路由器的通道就經由路由器；否則阻擋流量。在路由器自己的網路中，由路由器承載流量。";
@@ -177,7 +178,6 @@
 "Connections go out from there, through its Snake Server" = "連線透過它的 Snake 伺服器從那裡送出";
 "Connects Over" = "連線方式";
 "Content Rules" = "內容規則";
-"Control-click a device to take back what it may do." = "按住 Control 鍵點一下裝置即可收回它的權限。";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %@ with the same names; a copy without one goes via the router when the router has a tunnel of %@, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "拷貝的策略會放在以路由器命名的資料夾中，排在你其他策略之後。它們使用%1$@上同名的通道；沒有同名通道時，如果路由器設有%2$@的通道，則經由路由器，否則會以關閉狀態儲存，等你完成設定。在路由器自己的網路中，拷貝的策略會把流量交給路由器。通道金鑰和路由器的裝置列表絕不會被拷貝。";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %@ with the same names; a copy without one goes via the router when the router has a tunnel of %lld, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "拷貝的策略會放在以路由器命名的資料夾中，排在你其他策略之後。它們使用%1$@上同名的通道；沒有同名通道時，如果路由器設有%2$lld的通道，則經由路由器，否則會以關閉狀態儲存，等你完成設定。在路由器自己的網路中，拷貝的策略會把流量交給路由器。通道金鑰和路由器的裝置列表絕不會被拷貝。";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %@, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "拷貝的策略會放在以路由器命名的資料夾中，排在你其他策略之後。它們使用%1$lld上同名的通道；沒有同名通道時，如果路由器設有%2$@的通道，則經由路由器，否則會以關閉狀態儲存，等你完成設定。在路由器自己的網路中，拷貝的策略會把流量交給路由器。通道金鑰和路由器的裝置列表絕不會被拷貝。";
@@ -354,8 +354,6 @@
 "Keep of Each Body" = "每個本文保留";
 "Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "讓策略、資料夾、規則清單、擴充功能和方案在你的 Mac、iPhone 和 iPad 上保持一致。每部裝置在執行擴充功能之前都會先詢問。擴充功能儲存在 iCloud 中的內容也會同步，僅限你已允許的裝置。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。";
 "Key Fingerprint" = "金鑰指紋";
-"Key fingerprint %@" = "金鑰指紋 %1$@";
-"Key fingerprint %lld" = "金鑰指紋 %1$lld";
 "Kill Switch" = "斷網保護";
 "Kind" = "類型";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上開放連接埠。會合點是網際網路上的一台小型伺服器，用來讓裝置找到%1$@；它不傳輸流量，也無法讀取任何流量。有些行動網路不允許直接的路徑：那裡的裝置會使用其他通訊協定。";
@@ -453,7 +451,6 @@
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "還沒有規則列表。規則列表是一組網站和位址，可供多個策略共用，例如網路上的阻擋列表。";
 "No saved router matches “%@”." = "沒有與「%1$@」符合的已儲存路由器。";
 "No saved router matches “%lld”." = "沒有與「%1$lld」符合的已儲存路由器。";
-"No saved routers. Save one on the Devices page to switch profiles by network." = "沒有已儲存的路由器。請在「裝置」頁面儲存一台，以便依網路切換方案。";
 "No tunnel is in use. Add one on the Exits page and choose it in a policy." = "沒有通道在使用。請在「出口」頁面新增一個，並在策略中選擇它。";
 "No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "此處沒有為%1$@選擇通道，你的其他裝置可能使用各自的通道。在你選擇之前，流量會被封鎖。";
 "No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "此處沒有為%1$lld選擇通道，你的其他裝置可能使用各自的通道。在你選擇之前，流量會被封鎖。";
@@ -541,7 +538,7 @@
 "Picture" = "圖片";
 "Pin" = "指紋";
 "Policies" = "策略";
-"Policies can go through its tunnels, also from elsewhere" = "策略可以經過它的通道，在其他地方也可以";
+"Policies can then go through its tunnels" = "之後策略可以經過它的通道";
 "Policies in This Folder Are On" = "此資料夾中的策略已開啟";
 "Policies of %@" = "%1$@的策略";
 "Policies of %lld" = "%1$lld的策略";
@@ -930,6 +927,7 @@
 "With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "填寫網址後，Snake 大約每天檢查一次有沒有新版本。在你同意之前，新版本不會被使用。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "顯示選單欄圖示時，關閉視窗會讓 Snake 從Dock消失並留在選單欄。不顯示時，關閉視窗會結束 Snake。結束 Snake 會停止路由，直到再次打開 Snake。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會被加入；輸錯會結束等待，並需要新的圖示。";
+"Without one, exits go through it only on its own network" = "沒有通道時，出口僅在它自己的網路中經過它";
 "Works For" = "代表";
 "You can do that on the Exits page." = "可在「出口」頁面進行。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "你可以編輯和移動自己的策略，它不再隨路由器變更。如果用它取代路由器的策略，之後可以在路由器資料夾的設定中恢復那一個。如果兩個都保留，路由器的那一個會在此關閉。在路由器自己的網路上，仍由路由器決定，直到你為它選擇另一個出口。";

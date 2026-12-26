@@ -22,7 +22,6 @@
 "30 Minutes" = "30 分";
 "5 Minutes" = "5 分";
 "A Router" = "ルーター";
-"A Router with Snake Is on This Network" = "このネットワークに Snake ルーターがあります";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "ブロックしたサイトの名前も検索は行われます。検索も拒否するには drop[blockDNS=true]:ads.example.com と書きます。";
 "A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts." = "独自の暗号化 DNS を使うブラウザは、Snake が起動するたびに、まずこれらのうち別のサイトで Snake の証明書を受け付けている必要があります。";
 "A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$@ から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
@@ -137,6 +136,7 @@
 "Certificate for HTTPS Interception" = "HTTPS の傍受の証明書";
 "Change" = "変更";
 "Change Answer" = "応答を変更";
+"Change What It May Do" = "許可を変更";
 "Change and Pass On…" = "変更して渡す…";
 "Change and Send…" = "変更して送信…";
 "Changes from Here" = "ここからの変更";
@@ -148,6 +148,7 @@
 "Choose Profile" = "プロファイルを選択";
 "Choose a Policy" = "ポリシーを選択";
 "Choose a Tunnel" = "トンネルを選択";
+"Choose a Tunnel…" = "トンネルを選択…";
 "Choose one of these in an exit that goes through this router. The policies with that exit then follow it." = "このルーターを通る出口で、これらのいずれかを選びます。その出口を使うポリシーがそれに従います。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "ポリシーで使うリストは、ポリシーの編集画面で選びます。更新すると、ウェブアドレスからリストをもう一度ダウンロードします。ダウンロードはこのアプリの接続なので、あなたのポリシーに従います。";
 "Choose what %@ uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "ルーターの各トンネルの代わりに%1$@が使うものを選びます。自動：同じ名前のトンネルを使い、なければルーターへのトンネルがある場合はルーターを経由し、それもなければ通信をブロックします。ルーターのネットワークでは、ルーターが通信を運びます。";
@@ -177,7 +178,6 @@
 "Connections go out from there, through its Snake Server" = "接続はその Snake サーバーを通って、そこから出ていきます";
 "Connects Over" = "接続に使う方式";
 "Content Rules" = "コンテンツルール";
-"Control-click a device to take back what it may do." = "デバイスを Control キーを押しながらクリックすると、許可を取り消せます。";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %@ with the same names; a copy without one goes via the router when the router has a tunnel of %@, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "コピーは、ルーター名のフォルダに入り、ほかのポリシーの後に置かれます。コピーは%1$@にある同じ名前のトンネルを使います。同じ名前のトンネルがない場合、ルーターに%2$@のトンネルがあればルーター経由になり、なければオフの状態で保存されるので、あとで設定を完了してください。ルーター自身のネットワークでは、コピーは通信をルーターに任せます。トンネルの鍵とルーターのデバイスリストはコピーされません。";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %@ with the same names; a copy without one goes via the router when the router has a tunnel of %lld, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "コピーは、ルーター名のフォルダに入り、ほかのポリシーの後に置かれます。コピーは%1$@にある同じ名前のトンネルを使います。同じ名前のトンネルがない場合、ルーターに%2$lldのトンネルがあればルーター経由になり、なければオフの状態で保存されるので、あとで設定を完了してください。ルーター自身のネットワークでは、コピーは通信をルーターに任せます。トンネルの鍵とルーターのデバイスリストはコピーされません。";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %@, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "コピーは、ルーター名のフォルダに入り、ほかのポリシーの後に置かれます。コピーは%1$lldにある同じ名前のトンネルを使います。同じ名前のトンネルがない場合、ルーターに%2$@のトンネルがあればルーター経由になり、なければオフの状態で保存されるので、あとで設定を完了してください。ルーター自身のネットワークでは、コピーは通信をルーターに任せます。トンネルの鍵とルーターのデバイスリストはコピーされません。";
@@ -354,8 +354,6 @@
 "Keep of Each Body" = "各本文の保持量";
 "Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、拡張機能、プロファイルを Mac、iPhone、iPad で同じに保ちます。拡張機能を実行する前に、デバイスごとに確認があります。拡張機能が iCloud に保存した内容も、許可したデバイスの間で同期されます。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
-"Key fingerprint %@" = "鍵のフィンガープリント %1$@";
-"Key fingerprint %lld" = "鍵のフィンガープリント %1$lld";
 "Kill Switch" = "キルスイッチ";
 "Kind" = "種類";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait ではルーターのポートを開く必要はありません。待ち合わせポイントは、デバイスに%1$@を引き合わせるインターネット上の小さなサーバーです。通信を運ばず、読むこともできません。モバイルネットワークによっては直接の経路が使えず、その場合デバイスはほかのプロトコルを使います。";
@@ -453,7 +451,6 @@
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "ルールリストはまだありません。ルールリストは、複数のポリシーで使えるサイトとアドレスの集まりです。たとえば、ウェブで公開されているブロックリストなどです。";
 "No saved router matches “%@”." = "「%1$@」に一致する保存済みルーターはありません。";
 "No saved router matches “%lld”." = "「%1$lld」に一致する保存済みルーターはありません。";
-"No saved routers. Save one on the Devices page to switch profiles by network." = "保存済みのルーターはありません。ネットワークごとにプロファイルを切り替えるには、「デバイス」ページでルーターを保存してください。";
 "No tunnel is in use. Add one on the Exits page and choose it in a policy." = "使用中のトンネルはありません。「出口」ページで追加し、ポリシーで選んでください。";
 "No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "ここでは%1$@のトンネルが選ばれていません。ほかのデバイスは、それぞれのトンネルを使っている場合があります。選ぶまで通信はブロックされます。";
 "No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "ここでは%1$lldのトンネルが選ばれていません。ほかのデバイスは、それぞれのトンネルを使っている場合があります。選ぶまで通信はブロックされます。";
@@ -541,7 +538,7 @@
 "Picture" = "画像";
 "Pin" = "ピン";
 "Policies" = "ポリシー";
-"Policies can go through its tunnels, also from elsewhere" = "ポリシーがそのトンネルを通れるようになります。外出先からでも使えます";
+"Policies can then go through its tunnels" = "ポリシーがそのトンネルを通れるようになります";
 "Policies in This Folder Are On" = "このフォルダのポリシーはオン";
 "Policies of %@" = "%1$@のポリシー";
 "Policies of %lld" = "%1$lldのポリシー";
@@ -930,6 +927,7 @@
 "With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "ウェブアドレスがあると、Snake は 1 日に 1 回ほど新しいバージョンを確認します。許可するまで使われません。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "メニューバー項目を表示している場合、ウインドウを閉じると Snake は Dock から消え、メニューバーに残ります。表示していない場合、ウインドウを閉じると Snake は終了します。Snake を終了すると、再び開くまでルーティングが停止します。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
+"Without one, exits go through it only on its own network" = "ない場合、出口がこれを経由するのはこのルーター自身のネットワークだけです";
 "Works For" = "代理元";
 "You can do that on the Exits page." = "「出口」ページで作成できます。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "自分のポリシーは編集や移動ができ、ルーターの変更は反映されなくなります。ルーターのものを置き換えた場合は、ルーターのフォルダの設定で元に戻せます。両方を残した場合、ルーターのものはここではオフになります。ルーター自身のネットワークでは、別の出口を選ぶまで引き続きルーターが決めます。";

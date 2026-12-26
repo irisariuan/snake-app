@@ -23,7 +23,12 @@ struct DeviceCardsTests {
         #expect(cards.map(\.kind) == ["Router", "Router", "Mac"])
         #expect(cards.map(\.id) == ["computer:a", "router:K2", "computer:b"])
         // The page that was open before the two were known to be one.
-        #expect(cards.card("router:K1")?.computer?.id == "a")
+        #expect(cards.card(["router:K1"])?.computer?.id == "a")
+        // Its page stays when one of the two goes.
+        let seen = cards[0].ids
+        #expect(DeviceCard.all(c, []).card(["computer:a"] + seen)?.router?.key == "K1")
+        #expect(DeviceCard.all(ClientConfig(), list).card(["router:K1"] + seen)?.computer?.id == "a")
+        #expect(cards.card(["computer:gone"]) == nil)
         #expect(cards[0].line(nil, c) == "Router · used as a tunnel · you manage it")
         #expect(cards.filter { $0.matches("be88") }.count == 1)
     }
@@ -36,6 +41,18 @@ struct DeviceCardsTests {
         a.routerKey = "K1"; b.routerKey = "K1"
         #expect(DeviceCard.all(c, [a, b]).map(\.id) == ["computer:a", "computer:b"])
         #expect(DeviceCard.all(ClientConfig(), [a]).map(\.router) == [nil])
+    }
+
+    /// What a computer says does not change a router that is saved.
+    @Test func usesTheRouterOfAComputer() {
+        var c = ClientConfig(), a = Computer(id: "a", name: "A", addr: "a:1")
+        c.tunnels = [tunnel("flat", server: "sha256:flat")]
+        (a.routerKey, a.serverPin) = ("K1", "sha256:flat")
+        c.use(router: "K1", of: a)
+        #expect(c.routers.map(\.tunnel) == ["flat"] && c.mode == Mode.connected)
+        a.name = "Other"
+        c.use(router: "K1", of: a)
+        #expect(c.routers.map(\.name) == ["A"])
     }
 
     @Test func visitors() {
