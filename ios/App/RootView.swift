@@ -24,11 +24,11 @@ struct RootView: View {
             Tab("Exits", systemImage: "arrow.up.forward.square", value: AppTab.tunnels) {
                 NavigationStack { TunnelsView() }
             }
+            Tab("Devices", systemImage: "laptopcomputer.and.iphone", value: AppTab.devices) {
+                DevicesView()
+            }
             Tab("Activity", systemImage: "list.bullet.rectangle", value: AppTab.activity) {
                 NavigationStack { ActivityView() }
-            }
-            Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
-                NavigationStack { SettingsView() }
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)

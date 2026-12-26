@@ -5,7 +5,7 @@ struct OverviewView: View {
     @Environment(AppModel.self) private var model
     @Environment(VPNController.self) private var vpn
     @State private var path: ShownPath?
-    @State private var showComputers = false
+    @State private var showSettings = false
     @State private var showDiagnostics = false
     @State private var shownForTest = false
 
@@ -106,15 +106,15 @@ struct OverviewView: View {
         .animation(.default, value: model.status?.paused != nil)
         .navigationTitle("Snake")
         .sheet(item: $path) { model.pathSheet($0) }
-        .navigationDestination(isPresented: $showComputers) { ComputersView() }
+        .navigationDestination(isPresented: $showSettings) { SettingsView() }
         .navigationDestination(isPresented: $showDiagnostics) { DiagnosticsView() }
         .toolbar {
-            // Pages that are no settings, and have no tab of their own.
+            // What is set once has no tab of its own.
             ToolbarItem(placement: .topBarLeading) {
-                Menu("More", systemImage: "ellipsis") {
-                    Button("Computers", systemImage: "desktopcomputer") { showComputers = true }
-                    Button("Diagnostics", systemImage: "stethoscope") { showDiagnostics = true }
-                }
+                Button("Settings", systemImage: "gearshape") { showSettings = true }
+            }
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Diagnostics", systemImage: "stethoscope") { showDiagnostics = true }
             }
             ToolbarItem(placement: .primaryAction) {
                 if model.status?.paused != nil {
@@ -133,16 +133,16 @@ struct OverviewView: View {
             }
         }
         .task {
-            // SNAKE_OPEN=paused pauses the sample data, diagnostics and
-            // computers… open those pages (for pictures).
+            // SNAKE_OPEN=paused pauses the sample data, diagnostics, settings,
+            // global and interception… open those pages (for pictures).
             guard !shownForTest, let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"],
-                  open == "paused" || open == "diagnostics" || open.hasPrefix("computers") else { return }
+                  open == "paused" || ["diagnostics", "settings", "global"].contains(open) || open.hasPrefix("interception") else { return }
             shownForTest = true
             try? await Task.sleep(for: .seconds(1.5))
             switch open {
             case "paused": model.pause(minutes: 30)
             case "diagnostics": showDiagnostics = true
-            default: showComputers = true
+            default: showSettings = true
             }
         }
     }

@@ -92,7 +92,7 @@ struct SnakeyPairSheet: View {
                     }
                 }
             }
-            .navigationTitle(toManage ? tr("Add a Computer") : tr("Pair with a Server"))
+            .navigationTitle(toManage ? tr("Pair a Device") : tr("Pair with a Server"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -174,7 +174,7 @@ struct SnakeyPairSheet: View {
             Text(toManage ? tr("Computers Waiting Nearby") : tr("Servers Waiting Nearby"))
         } footer: {
             Text(toManage
-                ? tr("On the computer, first open Computers in Snake, switch on that other devices may manage it and choose Pair a Device. On Linux: “snake control on”, then “snake control pair”.")
+                ? tr("On the other device, first open Devices in Snake, switch on that other devices may manage it, and pair a device there. A router does this on its Snake page. On Linux: “snake control on”, then “snake control pair”.")
                 : tr("On the server, start pairing first: “Pair a device” on the router’s Snakey server, or “snakey device pair” on a computer."))
         }
         Section {

@@ -19,8 +19,8 @@ public actor DemoHelper: HelperAPI {
     var pairingAsked = 0
     /// The computers to manage, and who may manage this one.
     var sampleComputers = [
-        Computer(id: "studio", name: "Studio", addr: "192.168.50.20:7446"),
-        Computer(id: "nas", name: "Home Server", addr: "homeserver.local:7446"),
+        Computer(id: "studio", name: "Studio", addr: "192.168.50.20:7446", system: "darwin"),
+        Computer(id: "nas", name: "Home Server", addr: "homeserver.local:7446", system: "linux"),
     ]
     var controlView = DemoHelper.sampleControl()
     /// HTTPS interception (DemoInterception.swift).

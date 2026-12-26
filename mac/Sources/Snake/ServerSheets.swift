@@ -244,7 +244,7 @@ struct ServerPairSheet: View {
                         Text("Waiting for a device…")
                     }
                     Text(toManage
-                        ? tr("On the other device, open Snake, go to Computers and choose Add a Computer.")
+                        ? tr("On the other device, open Snake, go to Devices and choose Pair a Device.")
                         : tr("On the other device, open Snake, add a Snakey tunnel and choose to pair."))
                     if p.nearby {
                         Text("On this network it finds \(model.here) by itself. A phone can scan the code too.")

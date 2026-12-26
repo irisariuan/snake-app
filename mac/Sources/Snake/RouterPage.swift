@@ -1,7 +1,8 @@
 import SnakeKit
 import SwiftUI
 
-/// The saved routers. On the network of one, exits that go through it hand
+/// The saved routers of a computer this Mac manages (this Mac’s are on the
+/// Devices page). On the network of one, exits that go through it hand
 /// it their connections and tell it which of its policies each follows. The
 /// router never gives its tunnel keys to the Mac.
 struct RouterPage: View {
@@ -9,7 +10,6 @@ struct RouterPage: View {
     @State private var editing: RouterLink?
     @State private var forgetting: RouterLink?
     @State private var search = ""
-    @State private var shownForTest = false
 
     var body: some View {
         Group {
@@ -21,7 +21,7 @@ struct RouterPage: View {
                                 .foregroundStyle(.secondary)
                         }
                     } else {
-                        if model.config.watchesRouters, let home = s.home { router(home) }
+                        if model.config.watchesRouters, let home = s.home { RouterHome(home: home) { editing = $0 } }
                         else if !model.config.watchesRouters, ExitsNote.shows(model) {
                             // Without exits, looking for a router would
                             // change where the policies go at home.
@@ -69,86 +69,12 @@ struct RouterPage: View {
                 model.apply(c)
             }
         } message: { r in
-            let c = model.config
-            let via = c.exits.filter { $0.router == r.key }.map(\.name).joined(separator: ", ")
-            let own = c.useExits == true ? "" : c.policies.filter { $0.awayAction == .via && $0.via == r.key }.map(\.name).joined(separator: ", ")
-            Text(tr("Nothing goes through it any more, until you save it again.")
-                + (via.isEmpty ? "" : tr(" These exits go through it: \(via). Each then uses its own tunnels. The policies of one without any go out directly, or are blocked if they may not leave without a tunnel."))
-                + (own.isEmpty ? "" : tr(" These policies go via it: \(own). Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel."))
-                + (model.config.policies(from: r.key).isEmpty ? "" : tr(" The policies followed from it stay, as your own.")))
-        }
-        .onChange(of: model.config.routers, initial: true) {
-            // SNAKE_TEST_EDIT=router opens the first saved router's sheet (for pictures).
-            if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "router", editing == nil, !shownForTest,
-               let first = model.config.routers.first {
-                shownForTest = true
-                editing = first
-            }
+            Text(model.config.whatForgettingDoes(r))
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Look Again", systemImage: "arrow.clockwise") { model.checkHome() }
                     .disabled(model.status == nil || !model.config.watchesRouters)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func router(_ home: HomeStatus) -> some View {
-        Section {
-            LabeledContent("State", value: Self.state(home))
-            if let address = home.router {
-                LabeledContent("Router", value: address)
-            }
-            if home.state == HomeStatus.home {
-                LabeledContent("Saved As", value: [home.name, home.group.map { tr("group \($0)") }]
-                    .compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: ", "))
-            }
-            if let fingerprint = home.fingerprint {
-                LabeledContent("Key Fingerprint") { Text(fingerprint).monospaced() }
-            }
-            if let version = home.version {
-                LabeledContent("Snake Version", value: version)
-            }
-            if home.state == HomeStatus.home {
-                LabeledContent("Connections Are Handed Over", value: Self.marking(home.marking))
-            }
-            if home.state == HomeStatus.found, let key = home.key {
-                Button("Save This Router…") {
-                    editing = RouterLink(key: key, group: model.config.routerGroups.first ?? oldRouterGroup)
-                }
-            }
-        } header: {
-            Text("This Network")
-        } footer: {
-            Text(advice(home))
-        }
-        if home.state != HomeStatus.away, home.state != HomeStatus.off {
-            Section {
-                if home.policies.isEmpty {
-                    Text("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\".")
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(home.policies) { p in
-                    LabeledContent {
-                        Text(p.tunnels.isEmpty ? tr("No tunnel") : p.tunnels.joined(separator: tr(", then ")))
-                    } label: {
-                        Label(p.name, systemImage: p.restricted == true ? "lock" : "arrow.triangle.branch")
-                    }
-                }
-            } header: {
-                Text("Offered by the Router")
-            } footer: {
-                Text("Choose one of these in an exit that goes through this router. The policies with that exit then follow it.")
-            }
-        }
-        if !home.missing.isEmpty {
-            Section("Chosen Here but Not Offered") {
-                ForEach(home.missing, id: \.self) { name in
-                    Label(name, systemImage: "exclamationmark.triangle")
-                }
-                Text("Exits that name these go by their kill switch here: blocked when it is on, sent out without a tunnel when it is off.")
-                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -206,6 +132,73 @@ struct RouterPage: View {
     }
 
     static func title(_ r: RouterLink) -> String { r.title }
+}
+
+/// The router of this network: what it says, and the policies it offers.
+struct RouterHome: View {
+    @Environment(AppModel.self) private var model
+    let home: HomeStatus
+    /// Opens the sheet that saves the router; nil: it is saved.
+    var save: ((RouterLink) -> Void)?
+
+    var body: some View {
+        Section {
+            LabeledContent("State", value: Self.state(home))
+            if let address = home.router {
+                LabeledContent("Router", value: address)
+            }
+            if home.state == HomeStatus.home {
+                LabeledContent("Saved As", value: [home.name, home.group.map { tr("group \($0)") }]
+                    .compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: ", "))
+            }
+            if let fingerprint = home.fingerprint {
+                LabeledContent("Key Fingerprint") { Text(fingerprint).monospaced() }
+            }
+            if let version = home.version {
+                LabeledContent("Snake Version", value: version)
+            }
+            if home.state == HomeStatus.home {
+                LabeledContent("Connections Are Handed Over", value: Self.marking(home.marking))
+            }
+            if home.state == HomeStatus.found, let key = home.key, let save {
+                Button("Save This Router…") {
+                    save(RouterLink(key: key, group: model.config.routerGroups.first ?? oldRouterGroup))
+                }
+            }
+        } header: {
+            Text("This Network")
+        } footer: {
+            Text(Self.advice(home))
+        }
+        if home.state != HomeStatus.away, home.state != HomeStatus.off {
+            Section {
+                if home.policies.isEmpty {
+                    Text("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\".")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(home.policies) { p in
+                    LabeledContent {
+                        Text(p.tunnels.isEmpty ? tr("No tunnel") : p.tunnels.joined(separator: tr(", then ")))
+                    } label: {
+                        Label(p.name, systemImage: p.restricted == true ? "lock" : "arrow.triangle.branch")
+                    }
+                }
+            } header: {
+                Text("Offered by the Router")
+            } footer: {
+                Text("Choose one of these in an exit that goes through this router. The policies with that exit then follow it.")
+            }
+        }
+        if !home.missing.isEmpty {
+            Section("Chosen Here but Not Offered") {
+                ForEach(home.missing, id: \.self) { name in
+                    Label(name, systemImage: "exclamationmark.triangle")
+                }
+                Text("Exits that name these go by their kill switch here: blocked when it is on, sent out without a tunnel when it is off.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
 
     static func state(_ home: HomeStatus) -> String {
         switch home.state {
@@ -224,7 +217,7 @@ struct RouterPage: View {
         }
     }
 
-    private func advice(_ home: HomeStatus) -> String {
+    static func advice(_ home: HomeStatus) -> String {
         switch home.state {
         case HomeStatus.home:
             if home.marking == nil {

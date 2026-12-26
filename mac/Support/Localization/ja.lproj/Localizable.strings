@@ -22,10 +22,12 @@
 "30 Minutes" = "30 分";
 "5 Minutes" = "5 分";
 "A Router" = "ルーター";
+"A Router with Snake Is on This Network" = "このネットワークに Snake ルーターがあります";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "ブロックしたサイトの名前も検索は行われます。検索も拒否するには drop[blockDNS=true]:ads.example.com と書きます。";
 "A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts." = "独自の暗号化 DNS を使うブラウザは、Snake が起動するたびに、まずこれらのうち別のサイトで Snake の証明書を受け付けている必要があります。";
 "A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$@ から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
 "A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$lld から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
+"A device that manages this Mac can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. It cannot stop the helper or choose who manages this Mac." = "この Mac を管理するデバイスは、ここでできることのほとんどができます。アクティビティやトンネルの鍵を見たり、すべての設定を変更したりできます。ヘルパーを停止したり、この Mac を管理できる相手を選んだりすることはできません。";
 "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "古いバージョンのデバイスが接続し、7 つのアイコンを求めています。デバイスをアップデートするか、デバイス側で中止してもう一度接続してください。そうすればアイコンを照合できます。";
 "A device with an older version tried to connect. To compare icons with it, start again." = "古いバージョンのデバイスが接続しようとしました。アイコンを照合するには、もう一度始めてください。";
 "A helper update is ready" = "ヘルパーのアップデートがあります";
@@ -55,7 +57,6 @@
 "Add Rule List" = "ルールリストを追加";
 "Add Running Process…" = "実行中のプロセスを追加…";
 "Add Tunnel" = "トンネルを追加";
-"Add a Computer…" = "コンピュータを追加…";
 "Add a Device by Code" = "コードでデバイスを追加";
 "Add a Device…" = "デバイスを追加…";
 "Add a List from the Web" = "ウェブからリストを追加";
@@ -164,8 +165,6 @@
 "Command Line" = "コマンドライン";
 "Compare Icons Instead" = "代わりにアイコンを照合";
 "Compare all seven, in this order, with the device’s screen. If any differ, someone may be in between: choose They Differ and nothing is shared." = "7 つすべてを、この順番でデバイスの画面と比べてください。1 つでも違う場合は、誰かが間に入っている可能性があります。「違う」を選べば、何も共有されません。";
-"Computers" = "コンピュータ";
-"Computers You Manage" = "管理しているコンピュータ";
 "Configuration" = "設定";
 "Connect" = "接続";
 "Connecting to %@…" = "%1$@に接続中…";
@@ -175,8 +174,10 @@
 "Connections Are Handed Over" = "接続の引き渡し方法";
 "Connections Since Start" = "起動後の接続数";
 "Connections Through It" = "これを通る接続";
+"Connections go out from there, through its Snake Server" = "接続はその Snake サーバーを通って、そこから出ていきます";
 "Connects Over" = "接続に使う方式";
 "Content Rules" = "コンテンツルール";
+"Control-click a device to take back what it may do." = "デバイスを Control キーを押しながらクリックすると、許可を取り消せます。";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %@ with the same names; a copy without one goes via the router when the router has a tunnel of %@, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "コピーは、ルーター名のフォルダに入り、ほかのポリシーの後に置かれます。コピーは%1$@にある同じ名前のトンネルを使います。同じ名前のトンネルがない場合、ルーターに%2$@のトンネルがあればルーター経由になり、なければオフの状態で保存されるので、あとで設定を完了してください。ルーター自身のネットワークでは、コピーは通信をルーターに任せます。トンネルの鍵とルーターのデバイスリストはコピーされません。";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %@ with the same names; a copy without one goes via the router when the router has a tunnel of %lld, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "コピーは、ルーター名のフォルダに入り、ほかのポリシーの後に置かれます。コピーは%1$@にある同じ名前のトンネルを使います。同じ名前のトンネルがない場合、ルーターに%2$lldのトンネルがあればルーター経由になり、なければオフの状態で保存されるので、あとで設定を完了してください。ルーター自身のネットワークでは、コピーは通信をルーターに任せます。トンネルの鍵とルーターのデバイスリストはコピーされません。";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %@, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "コピーは、ルーター名のフォルダに入り、ほかのポリシーの後に置かれます。コピーは%1$lldにある同じ名前のトンネルを使います。同じ名前のトンネルがない場合、ルーターに%2$@のトンネルがあればルーター経由になり、なければオフの状態で保存されるので、あとで設定を完了してください。ルーター自身のネットワークでは、コピーは通信をルーターに任せます。トンネルの鍵とルーターのデバイスリストはコピーされません。";
@@ -212,6 +213,7 @@
 "Device Code" = "デバイスコード";
 "Device Name" = "デバイス名";
 "Devices" = "デバイス";
+"Devices That Come to This Mac" = "この Mac に接続するデバイス";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %@ to sleep." = "スリープ中のコンピュータにはデバイスから接続できません。ディスプレイは通常どおりオフになり、ふたを閉じると%1$@はスリープすることがあります。";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %lld to sleep." = "スリープ中のコンピュータにはデバイスから接続できません。ディスプレイは通常どおりオフになり、ふたを閉じると%1$lldはスリープすることがあります。";
 "Devices’ Network" = "デバイスのネットワーク";
@@ -226,6 +228,8 @@
 "Done" = "完了";
 "Double-click a profile to rename it, to choose its routers, or to delete it." = "プロファイルをダブルクリックすると、名前の変更、ルーターの選択、削除ができます。";
 "Download" = "ダウンロード";
+"Each device is here once. Open it to choose what it does for this Mac: exits through it, a tunnel to it, managing it." = "どのデバイスもここに 1 回だけ表示されます。開くと、この Mac のために何をするかを選べます：経由する出口、そこへのトンネル、管理。";
+"Edit" = "編集";
 "Edit Again" = "もう一度編集";
 "Edit Blocked DNS Servers…" = "ブロックする DNS サーバーを編集…";
 "Edit Computer" = "コンピュータを編集";
@@ -251,6 +255,7 @@
 "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant." = "しばらくの間、すべてが直接通信します。キルスイッチも働きません。トンネルは接続されたままなので、すぐに再開できます。";
 "Existing Groups" = "既存のグループ";
 "Exits" = "出口";
+"Exits Through It" = "これを経由する出口";
 "Exits Through This Router" = "このルーターを通る出口";
 "Exits of a profile that no router starts are not synced: they stay on %@." = "ルーターで開始されないプロファイルの出口は同期されず、%1$@にだけ残ります。";
 "Exits of a profile that no router starts are not synced: they stay on %lld." = "ルーターで開始されないプロファイルの出口は同期されず、%1$lldにだけ残ります。";
@@ -269,6 +274,7 @@
 "Flat, Office, Parents" = "マンション、オフィス、実家";
 "Folder" = "フォルダ";
 "Folders keep their policies together in the list, and switch them on and off together." = "フォルダに入れたポリシーは一覧でまとまり、まとめてオン・オフできます。";
+"Follow Its Policies" = "ポリシーをフォロー";
 "Follow This Router" = "このルーターをフォロー";
 "Follow a Router" = "ルーターをフォロー";
 "For" = "期間";
@@ -276,6 +282,7 @@
 "For 30 Minutes" = "30 分間";
 "For 5 Minutes" = "5 分間";
 "For Devices Away from Home" = "外出先のデバイス用";
+"For This Mac" = "この Mac のために";
 "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "drop: ルールと、ブロックするポリシーに適用されます。応答しない場合、接続は開いたまま何も返さないため、アプリはブロックされたことに気づかず待ち続けます。ルールごとに指定することもできます：drop[type=pretend]:ads.example.com または drop[type=reject]:ads.example.com。";
 "For example the commands run in a terminal, or the tools an editor runs. To cover only some steps down, write the number yourself: app:children[depth=1]: is what the app starts itself, depth=2 also what those programs start." = "たとえば、ターミナルで実行するコマンドや、エディタが実行するツールです。何段下まで含むかを限るには、段数を自分で書きます。app:children[depth=1]: はアプリ自身が起動するプログラム、depth=2 はそれらが起動するプログラムも含みます。";
 "For pictures and other files that are not text." = "画像など、テキストではないファイル用です。";
@@ -332,6 +339,7 @@
 "It is no longer in the list." = "もうリストにありません。";
 "Its Policies" = "ルーターのポリシー";
 "Its connections then follow the next policy that matches, or go out directly." = "その接続は、次に一致するポリシーに従うか、直接通信します。";
+"Its policies and state are then here too" = "そのポリシーと状態もここに表示されます";
 "Its policies stay on the Policies page." = "ポリシーは「ポリシー」ページに残ります。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "そのプロファイルは完全に使えなくなります。再び接続を許可するには、もう一度追加して新しいプロファイルを渡してください。";
 "Its rules only block sites or leave them out." = "このポリシーのルールは、サイトのブロックまたは除外にだけ使われます。";
@@ -346,6 +354,8 @@
 "Keep of Each Body" = "各本文の保持量";
 "Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、拡張機能、プロファイルを Mac、iPhone、iPad で同じに保ちます。拡張機能を実行する前に、デバイスごとに確認があります。拡張機能が iCloud に保存した内容も、許可したデバイスの間で同期されます。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
+"Key fingerprint %@" = "鍵のフィンガープリント %1$@";
+"Key fingerprint %lld" = "鍵のフィンガープリント %1$lld";
 "Kill Switch" = "キルスイッチ";
 "Kind" = "種類";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait ではルーターのポートを開く必要はありません。待ち合わせポイントは、デバイスに%1$@を引き合わせるインターネット上の小さなサーバーです。通信を運ばず、読むこともできません。モバイルネットワークによっては直接の経路が使えず、その場合デバイスはほかのプロトコルを使います。";
@@ -377,6 +387,7 @@
 "Look at the Code…" = "コードを見る…";
 "Look for a Newer Snake Every Day" = "新しい Snake を毎日確認";
 "Look for a Router" = "ルーターを探す";
+"Look for a Router on This Network" = "このネットワークでルーターを探す";
 "MITM" = "MITM";
 "MITM Rule Lists" = "MITM ルールリスト";
 "Made Your Own" = "自分のものにしたポリシー";
@@ -388,7 +399,7 @@
 "Make “%lld” your own?" = "「%1$lld」を自分のポリシーにしますか？";
 "Mamba Key" = "Mamba の鍵";
 "Mamba Port (UDP)" = "Mamba ポート（UDP）";
-"Manage Snake on another Mac, a Windows PC or a Linux computer on the same network, as you manage a router. Control-click a computer to change or remove it." = "ルーターと同じように、同じネットワーク上の別の Mac、Windows PC、Linux コンピュータの Snake を管理します。コンピュータを Control キーを押しながらクリックすると、変更や削除ができます。";
+"Managed from This Mac" = "この Mac から管理";
 "Matched Rule" = "一致したルール";
 "Meeting Point" = "待ち合わせポイント";
 "Messages" = "メッセージ";
@@ -424,9 +435,11 @@
 "New connections from %lld appear here." = "%1$lldからの新しい接続がここに表示されます。";
 "Newest first. Choose a message to see all of it." = "新しい順です。メッセージを選ぶと全体が表示されます。";
 "No Connections Yet" = "接続はまだありません";
+"No Longer Let It Connect…" = "接続の許可を取り消す…";
+"No Longer Let It Manage This Mac…" = "この Mac の管理の許可を取り消す…";
+"No Longer on the List" = "リストにもうありません";
 "No Policies" = "ポリシーなし";
 "No Tunnels" = "トンネルなし";
-"No computer yet." = "コンピュータはまだありません。";
 "No connections yet. Open a site, then come back." = "まだ接続がありません。サイトを開いてから戻ってください。";
 "No device yet." = "デバイスはまだありません。";
 "No exit goes through it yet. Choose this router in a policy, or add an exit for it." = "このルーターを通る出口はまだありません。ポリシーでこのルーターを選ぶか、出口を追加してください。";
@@ -435,11 +448,12 @@
 "No profiles yet: every policy runs." = "プロファイルはまだありません。すべてのポリシーが動作します。";
 "No profiles yet: every policy that is on runs. Add a profile to switch policies off or send them elsewhere at some places, for example at home." = "プロファイルはまだありません。オンのポリシーがすべて動作します。プロファイルを追加すると、自宅など特定の場所でポリシーをオフにしたり、別の出口へ送ったりできます。";
 "No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "保持されているリクエストがありません。「アクティビティ」ページでライブトラフィックをオンにし、傍受されるサイトを開いてから戻ってください。";
+"No router or computer yet." = "ルーターやコンピュータはまだありません。";
 "No router saved yet. On the network of a Snake router, compare its fingerprint and choose Save This Router." = "保存したルーターはまだありません。Snake ルーターのネットワークで、フィンガープリントを比べて「このルーターを保存」を選んでください。";
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "ルールリストはまだありません。ルールリストは、複数のポリシーで使えるサイトとアドレスの集まりです。たとえば、ウェブで公開されているブロックリストなどです。";
 "No saved router matches “%@”." = "「%1$@」に一致する保存済みルーターはありません。";
 "No saved router matches “%lld”." = "「%1$lld」に一致する保存済みルーターはありません。";
-"No saved routers. Save one on the Routers page to switch profiles by network." = "保存したルーターはありません。「ルーター」ページでルーターを保存すると、ネットワークごとにプロファイルを切り替えられます。";
+"No saved routers. Save one on the Devices page to switch profiles by network." = "保存済みのルーターはありません。ネットワークごとにプロファイルを切り替えるには、「デバイス」ページでルーターを保存してください。";
 "No tunnel is in use. Add one on the Exits page and choose it in a policy." = "使用中のトンネルはありません。「出口」ページで追加し、ポリシーで選んでください。";
 "No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "ここでは%1$@のトンネルが選ばれていません。ほかのデバイスは、それぞれのトンネルを使っている場合があります。選ぶまで通信はブロックされます。";
 "No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "ここでは%1$lldのトンネルが選ばれていません。ほかのデバイスは、それぞれのトンネルを使っている場合があります。選ぶまで通信はブロックされます。";
@@ -447,6 +461,8 @@
 "None (Every Policy)" = "なし（すべてのポリシー）";
 "Not Intercepted" = "傍受していないもの";
 "Not Now" = "今はしない";
+"Nothing matches “%@”." = "「%1$@」に一致するものはありません。";
+"Nothing matches “%lld”." = "「%1$lld」に一致するものはありません。";
 "Nothing yet." = "まだ何もありません。";
 "Nothing yet. A script writes here with log(\"text\"). What it writes is not saved." = "まだ何もありません。スクリプトは log(\"text\") でここに書き込みます。書き込まれた内容は保存されません。";
 "Notify About Problems" = "問題が起きたら通知";
@@ -471,7 +487,7 @@
 "One per line, as in X-Test: 1." = "1 行に 1 つ（例：X-Test: 1）。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "ポリシーと同じく、1 行に 1 ルールです。example.com はサイトとそのサブドメイン、asn:13335 はネットワーク、cidr:203.0.113.0/24 またはアドレスだけならアドレス範囲、# はコメントです。";
 "One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "ポリシーの「MITM」タブと同じく、1 行に 1 ルールです。!name と書くと、このリストを使うすべてのポリシーで、そのサイトには手を触れません。ウェブのリストは、保存する前に読んでください。そのルールで、どのサイトの暗号化された通信を Snake が読み取り、変更できるかが決まります。";
-"Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "ここでペアリングしたデバイスだけが、同じネットワーク上でのみ管理できます。ここでできることのほとんどができます。アクティビティやトンネルの鍵を見たり、すべての設定を変更したりできます。ヘルパーを停止したり、この Mac を管理できる相手を選んだりすることはできません。デバイスを Control キーを押しながらクリックすると削除できます。";
+"Only devices you pair here, and only on the same network" = "ここでペアリングしたデバイスだけが、同じネットワーク上でのみ";
 "Only on This Device" = "このデバイスにのみあるもの";
 "Only the first %@ are shown." = "最初の %1$@ 個だけを表示しています。";
 "Only the first %lld are shown." = "最初の %1$lld 個だけを表示しています。";
@@ -492,6 +508,7 @@
 "Or scan this in a phone’s WireGuard app. Whoever sees the code can connect as this device." = "または、スマートフォンの WireGuard アプリで読み取ってください。コードを見た人は誰でも、このデバイスとして接続できます。";
 "Other Lookups Go" = "その他の検索の経路";
 "Other Ways…" = "ほかの方法…";
+"Other devices connect here, and go through this Mac’s policies" = "ほかのデバイスがここに接続し、この Mac のポリシーに従います";
 "Over HTTPS" = "HTTPS 経由";
 "Over TLS" = "TLS 経由";
 "Overview" = "概要";
@@ -501,6 +518,7 @@
 "Page" = "ページ";
 "Pair a Device" = "デバイスをペアリング";
 "Pair a Device…" = "デバイスをペアリング…";
+"Pair to Manage…" = "管理するためにペアリング…";
 "Pair with Snakey Server…" = "Snakey サーバーとペアリング…";
 "Parsed" = "解析済み";
 "Part" = "項目";
@@ -523,6 +541,7 @@
 "Picture" = "画像";
 "Pin" = "ピン";
 "Policies" = "ポリシー";
+"Policies can go through its tunnels, also from elsewhere" = "ポリシーがそのトンネルを通れるようになります。外出先からでも使えます";
 "Policies in This Folder Are On" = "このフォルダのポリシーはオン";
 "Policies of %@" = "%1$@のポリシー";
 "Policies of %lld" = "%1$lldのポリシー";
@@ -557,6 +576,8 @@
 "Remove" = "削除";
 "Remove Command Line Tool…" = "コマンドラインツールを削除…";
 "Remove Helper…" = "ヘルパーを削除…";
+"Remove Its %@ Profile…" = "その %1$@ プロファイルを削除…";
+"Remove Its %lld Profile…" = "その %1$lld プロファイルを削除…";
 "Remove Its Policies" = "ポリシーを削除";
 "Remove Name" = "名前を削除";
 "Remove from iCloud" = "iCloud から削除";
@@ -586,6 +607,7 @@
 "Route All Traffic" = "すべての通信をルーティング";
 "Router" = "ルーター";
 "Router (Gateway)" = "ルーター（ゲートウェイ）";
+"Routers and Computers" = "ルーターとコンピュータ";
 "Routing" = "ルーティング";
 "Rule Lists" = "ルールリスト";
 "Rules" = "ルール";
@@ -653,6 +675,7 @@
 "Snake %lld is ready. It is installed when Snake restarts or quits." = "Snake %1$lld の準備ができました。Snake の再起動時または終了時にインストールされます。";
 "Snake Client" = "Snake クライアント";
 "Snake Is Off" = "Snake はオフです";
+"Snake Server" = "Snake サーバー";
 "Snake Server Not Available" = "Snake サーバーを利用できません";
 "Snake Version" = "Snake のバージョン";
 "Snake answers in place of the site. You begin with the site’s own answer, if it was kept." = "サイトの代わりに Snake が応答します。サイト自身の応答が保存されていれば、それをもとに編集できます。";
@@ -685,6 +708,7 @@
 "State" = "状態";
 "Status" = "ステータス";
 "Stop It" = "停止";
+"Stop Managing" = "管理をやめる";
 "Stop Pausing" = "一時停止を終了";
 "Stop Trusting…" = "信頼をやめる…";
 "Stop following “%@”?" = "「%1$@」のフォローをやめますか？";
@@ -797,6 +821,7 @@
 "This copy does not say which version it was built from, so it cannot be compared." = "このコピーにはどのバージョンからビルドされたかの記録がないため、比較できません。";
 "This copy of the app was built without the command line tool." = "この App はコマンドラインツールなしでビルドされています。";
 "This copy of the app was built without the helper, so it cannot install it." = "この App はヘルパーなしでビルドされているため、インストールできません。";
+"This device was removed." = "このデバイスは削除されました。";
 "This happens after the app was updated. Updating replaces the installed helper with this app's own and restarts it; connections are interrupted for a moment." = "App のアップデート後に起こります。アップデートすると、インストール済みのヘルパーがこの App のものに置き換わって再起動します。接続は少しの間途切れます。";
 "This helper is too old to work with a router. %@" = "このヘルパーは古く、ルーターと連携できません。%1$@";
 "This helper is too old to work with a router. %lld" = "このヘルパーは古く、ルーターと連携できません。%1$lld";
@@ -815,9 +840,12 @@
 "Through “%@”" = "「%1$@」を通す";
 "Through “%lld”" = "「%1$lld」を通す";
 "Time" = "時刻";
+"To Connect Here…" = "ここに接続するため…";
+"To Manage This Mac…" = "この Mac を管理するため…";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$@」のように、その名前をポリシーのアプリに追加します。デバイスを Control キーを押しながらクリックすると削除できます。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$lld」のように、その名前をポリシーのアプリに追加します。デバイスを Control キーを押しながらクリックすると削除できます。";
 "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it." = "サイト本来のサーバーの代わりに別のサーバーに接続するには、redirect:old.example.com;to:new.example.com と書きます。どちらの側にもアドレスを書けます。アプリは元の名前を使い続けます。Snake が元のサイトを傍受しているとき（「MITM」タブ）は、新しいサーバーに新しい名前で要求し、アプリには Snake 自身の証明書を渡します。それ以外のときは、新しいサーバーに元の名前で要求するため、そのサーバーに元の名前の証明書が必要です。";
+"To manage a router, first turn on the experiment “Manage the router from the Snake Apps” on its Snake page." = "ルーターを管理するには、まずルーターの Snake ページで実験機能「Manage the router from the Snake Apps」をオンにしてください。";
 "Tokyo" = "東京";
 "Trackers" = "トラッカー";
 "Trust…" = "信頼…";
@@ -830,6 +858,7 @@
 "Tunnel" = "トンネル";
 "Tunnel Name" = "トンネル名";
 "Tunnel Network" = "トンネルのネットワーク";
+"Tunnel to It" = "そこへのトンネル";
 "Tunnel to This Router" = "このルーターへのトンネル";
 "Tunnels" = "トンネル";
 "Tunnels Not on This Device" = "このデバイスにないトンネル";
@@ -857,6 +886,8 @@
 "Upgrade Connections to ECH" = "接続を ECH にアップグレード";
 "Use Built-In List" = "内蔵のリストを使う";
 "Use First" = "最初に使うトンネル";
+"Use It as a Tunnel" = "トンネルとして使う";
+"Use It in Exits" = "出口で使う";
 "Use My Tunnels" = "自分のトンネルを使う";
 "Use New Version" = "新しいバージョンを使う";
 "Use Now" = "今すぐ使う";

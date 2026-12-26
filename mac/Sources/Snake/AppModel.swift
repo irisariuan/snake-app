@@ -18,7 +18,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .tunnels: return tr("Exits")
         case .router: return tr("Routers")
         case .server: return tr("Snake Server")
-        case .computers: return tr("Computers")
+        case .computers: return tr("Devices")
         case .extensions: return tr("Extensions")
         case .activity: return tr("Activity")
         case .diagnostics: return tr("Diagnostics")
@@ -36,7 +36,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .tunnels: return "arrow.up.forward.square"
         case .router: return "wifi.router"
         case .server: return "server.rack"
-        case .computers: return "desktopcomputer"
+        case .computers: return "laptopcomputer.and.iphone"
         case .extensions: return "puzzlepiece.extension"
         case .activity: return "list.bullet.rectangle"
         case .diagnostics: return "stethoscope"
@@ -69,12 +69,12 @@ final class AppModel {
     /// The VPN app's client just added (see addVPNClient).
     var newClient: NewClient?
     /// The computers this Mac may manage, and who may manage this Mac,
-    /// read while the Computers page is open (ComputersModel.swift).
+    /// read while the Devices page is open (ComputersModel.swift).
     var computers: [Computer]?
     var computersProblem: String?
     var control: ControlView?
     var controlProblem: String?
-    /// The pages open on the Computers page.
+    /// The pages open on the Devices page.
     var computerPath: [ComputerPlace] = []
     /// The computer this model is about (nil: this Mac), and its policies.
     var computer: Computer?
@@ -189,7 +189,7 @@ final class AppModel {
         let model = AppModel(helper: helper, demo: demo)
         current = model
         if let page = env["SNAKE_PAGE"].flatMap(Page.init(rawValue:)) {
-            model.page = page
+            model.open(page)
         }
         // The menu bar item shows the state without the window, so the
         // reading starts with the app, not with the window.
@@ -636,7 +636,7 @@ final class AppModel {
                 remotes[id]?.reopen = Reopen(draft: draft)
                 remotes[id]?.reopenBase = first.base
             } else {
-                page = draft.page
+                open(draft.page)
                 reopen = Reopen(draft: draft)
                 reopenBase = first.base
             }

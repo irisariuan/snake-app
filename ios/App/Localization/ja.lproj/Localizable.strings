@@ -46,7 +46,6 @@
 "Add Policy" = "ポリシーを追加";
 "Add Rule List" = "ルールリストを追加";
 "Add Tunnel" = "トンネルを追加";
-"Add a Computer" = "コンピュータを追加";
 "Add a Device" = "デバイスを追加";
 "Add a Device by Code" = "コードでデバイスを追加";
 "Add a List from the Web" = "ウェブからリストを追加";
@@ -149,7 +148,6 @@
 "Code" = "コード";
 "Compare Icons Instead" = "代わりにアイコンを照合";
 "Compare all seven, in this order, with the device’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared." = "7 つすべてを、この順番でデバイスの画面と比べてください。1 つでも違う場合は、誰かが間に入っている可能性があります。「違う」をタップすれば、何も共有されません。";
-"Computers" = "コンピュータ";
 "Configuration" = "設定";
 "Connect" = "接続";
 "Connecting to %@…" = "%1$@に接続中…";
@@ -157,6 +155,7 @@
 "Connection" = "接続";
 "Connections" = "接続";
 "Connections Are Handed Over" = "接続の引き渡し方法";
+"Connections go out from there, through its Snake Server" = "接続はその Snake サーバーを通って、そこから出ていきます";
 "Connects Over" = "接続に使う方式";
 "Content Rules" = "コンテンツルール";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %@ with the same names; a copy without one goes via the router when the router has a tunnel of %@, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "コピーは、ルーター名のフォルダに入り、ほかのポリシーの後に置かれます。コピーは%1$@にある同じ名前のトンネルを使います。同じ名前のトンネルがない場合、ルーターに%2$@のトンネルがあればルーター経由になり、なければオフの状態で保存されるので、あとで設定を完了してください。ルーター自身のネットワークでは、コピーは通信をルーターに任せます。トンネルの鍵とルーターのデバイスリストはコピーされません。";
@@ -209,6 +208,8 @@
 "Do These Match the Device’s Icons?" = "これらはデバイスのアイコンと一致しますか？";
 "Done" = "完了";
 "Download" = "ダウンロード";
+"Each device is here once. Open it to choose what it does for this %@: exits through it, a tunnel to it, managing it." = "どのデバイスもここに 1 回だけ表示されます。開くと、この %1$@ のために何をするかを選べます：経由する出口、そこへのトンネル、管理。";
+"Each device is here once. Open it to choose what it does for this %lld: exits through it, a tunnel to it, managing it." = "どのデバイスもここに 1 回だけ表示されます。開くと、この %1$lld のために何をするかを選べます：経由する出口、そこへのトンネル、管理。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "各ポリシーのオン／オフはプロファイルごとに保存されます。プロファイルを切り替えると、下のポリシーも切り替わります。番号の順序はすべてのプロファイルで共通です。";
 "Edit" = "編集";
 "Edit Again" = "もう一度編集";
@@ -251,6 +252,7 @@
 "Finding the path…" = "経路を調べています…";
 "First Choice" = "第 1 候補";
 "Folder" = "フォルダ";
+"Follow Its Policies" = "ポリシーをフォロー";
 "Follow This Router" = "このルーターをフォロー";
 "Follow a Router" = "ルーターをフォロー";
 "Follows this router" = "このルーターをフォロー中";
@@ -259,6 +261,8 @@
 "For 30 Minutes" = "30 分間";
 "For 5 Minutes" = "5 分間";
 "For Devices Away from Home" = "外出先のデバイス用";
+"For This %@" = "この %1$@ のために";
+"For This %lld" = "この %1$lld のために";
 "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "drop: ルールと、ブロックするポリシーに適用されます。応答しない場合、接続は開いたまま何も返さないため、アプリはブロックされたことに気づかず待ち続けます。ルールごとに指定することもできます：drop[type=pretend]:ads.example.com または drop[type=reject]:ads.example.com。";
 "For pictures and other files that are not text." = "画像など、テキストではないファイル用です。";
 "Forget" = "登録を解除";
@@ -304,6 +308,7 @@
 "It is no longer in the list." = "もうリストにありません。";
 "Its Policies" = "ルーターのポリシー";
 "Its connections then follow the next policy that matches, or go out directly." = "その接続は、次に一致するポリシーに従うか、直接通信します。";
+"Its policies and state are then here too" = "そのポリシーと状態もここに表示されます";
 "Its policies stay on the %@." = "ポリシーは%1$@に残ります。";
 "Its policies stay on the %lld." = "ポリシーは%1$lldに残ります。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "そのプロファイルは完全に使えなくなります。再び接続を許可するには、もう一度追加して新しいプロファイルを渡してください。";
@@ -358,7 +363,6 @@
 "Make “%@” your own?" = "「%1$@」を自分のポリシーにしますか？";
 "Make “%lld” your own?" = "「%1$lld」を自分のポリシーにしますか？";
 "Mamba Key" = "Mamba の鍵";
-"Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it." = "ルーターと同じように、同じネットワーク上の Mac、Windows PC、Linux コンピュータの Snake を管理します。まずコンピュータの Snake で「コンピュータ」を開き、ほかのデバイスによる管理の許可をオンにしてください。";
 "Messages" = "メッセージ";
 "Method" = "メソッド";
 "More" = "その他";
@@ -394,13 +398,14 @@
 "No Connections Yet" = "接続はまだありません";
 "No Folder" = "フォルダなし";
 "No Tunnels" = "トンネルなし";
-"No computer yet." = "コンピュータはまだありません。";
 "No connections yet. Open a site, then come back." = "まだ接続がありません。サイトを開いてから戻ってください。";
 "No device yet." = "デバイスはまだありません。";
+"No exit goes through it yet. Choose this router in a policy, or add an exit for it." = "このルーターを通る出口はまだありません。ポリシーでこのルーターを選ぶか、出口を追加してください。";
 "No policies yet." = "ポリシーはまだありません。";
 "No policies." = "ポリシーはありません。";
 "No profiles yet: every policy that is on runs. Add a profile to switch policies off or send them elsewhere at some places, for example at home." = "プロファイルはまだありません。オンのポリシーがすべて動作します。プロファイルを追加すると、自宅など特定の場所でポリシーをオフにしたり、別の出口へ送ったりできます。";
 "No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "保持されているリクエストがありません。「アクティビティ」ページでライブトラフィックをオンにし、傍受されるサイトを開いてから戻ってください。";
+"No router or computer yet." = "ルーターやコンピュータはまだありません。";
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "ルールリストはまだありません。ルールリストは、複数のポリシーで使えるサイトとアドレスの集まりです。たとえば、ウェブで公開されているブロックリストなどです。";
 "No saved routers. Save one under %@Routers to switch profiles by network." = "保存したルーターはありません。%1$@「ルーター」でルーターを保存すると、ネットワークごとにプロファイルを切り替えられます。";
 "No saved routers. Save one under %lldRouters to switch profiles by network." = "保存したルーターはありません。%1$lld「ルーター」でルーターを保存すると、ネットワークごとにプロファイルを切り替えられます。";
@@ -412,6 +417,8 @@
 "Not Intercepted" = "傍受していないもの";
 "Not Now" = "今はしない";
 "Not on the List Any More" = "リストにもうありません";
+"Nothing matches “%@”." = "「%1$@」に一致するものはありません。";
+"Nothing matches “%lld”." = "「%1$lld」に一致するものはありません。";
 "Nothing yet." = "まだ何もありません。";
 "Nothing yet. A script writes here with log(\"text\"). What it writes is not saved." = "まだ何もありません。スクリプトは log(\"text\") でここに書き込みます。書き込まれた内容は保存されません。";
 "Notifications" = "通知";
@@ -426,7 +433,6 @@
 "On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "iPhone と iPad では、独自の暗号化 DNS を使うブラウザには効きません。";
 "On or Off" = "オンまたはオフ";
 "On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere." = "Snake を入れたルーターのネットワークにいるときに、ここで保存します。その後は、ほかの場所からでもポリシーをそのルーターに通せます。";
-"On the network of a saved router, exits that go through it hand it their traffic. Elsewhere they reach it through a tunnel." = "保存したルーターのネットワークでは、そのルーターを通る出口が通信をそのまま渡します。ほかの場所ではトンネルで到達します。";
 "On this device, iCloud changes these:" = "iCloud の状態に合わせると、このデバイスでは次のように変わります：";
 "One of the tunnels of %@ that ends at this router (its VPN server). Away from the router's network, exits that go through the router reach it this way." = "%1$@のトンネルのうち、このルーター（の VPN サーバー）につながるもの。ルーターのネットワークの外では、このルーターを通る出口はこのトンネルで到達します。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Away from the router's network, exits that go through the router reach it this way." = "%1$lldのトンネルのうち、このルーター（の VPN サーバー）につながるもの。ルーターのネットワークの外では、このルーターを通る出口はこのトンネルで到達します。";
@@ -464,6 +470,7 @@
 "Pace Uploads with BBR" = "アップロードの速度を BBR で調整";
 "Pace Viper with BBR" = "Viper の速度を BBR で調整";
 "Pair a Device" = "デバイスをペアリング";
+"Pair to Manage…" = "管理するためにペアリング…";
 "Pair with a Snakey Server" = "Snakey サーバーとペアリング";
 "Parsed" = "解析済み";
 "Part" = "項目";
@@ -483,6 +490,7 @@
 "Picture" = "画像";
 "Pin" = "ピン";
 "Policies" = "ポリシー";
+"Policies can go through its tunnels, also from elsewhere" = "ポリシーがそのトンネルを通れるようになります。外出先からでも使えます";
 "Policies in This Folder Are On" = "このフォルダのポリシーはオン";
 "Policies of %@" = "%1$@のポリシー";
 "Policies of %lld" = "%1$lldのポリシー";
@@ -538,7 +546,7 @@
 "Router" = "ルーター";
 "Router (Gateway)" = "ルーター（ゲートウェイ）";
 "Router on This Network" = "このネットワークのルーター";
-"Routers" = "ルーター";
+"Routers and Computers" = "ルーターとコンピュータ";
 "Routing Core" = "ルーティングコア";
 "Rule" = "ルール";
 "Rule Lists" = "ルールリスト";
@@ -642,6 +650,7 @@
 "Status" = "ステータス";
 "Staying On" = "オンの維持";
 "Stop It" = "停止";
+"Stop Managing" = "管理をやめる";
 "Stop Pausing" = "一時停止を終了";
 "Stop following “%@”?" = "「%1$@」のフォローをやめますか？";
 "Stop following “%lld”?" = "「%1$lld」のフォローをやめますか？";
@@ -770,6 +779,7 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$@」のように、その名前をポリシーのアプリに追加します。デバイスをスワイプすると削除できます。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$lld」のように、その名前をポリシーのアプリに追加します。デバイスをスワイプすると削除できます。";
 "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it." = "サイト本来のサーバーの代わりに別のサーバーに接続するには、redirect:old.example.com;to:new.example.com と書きます。どちらの側にもアドレスを書けます。アプリは元の名前を使い続けます。Snake が元のサイトを傍受しているとき（「MITM」タブ）は、新しいサーバーに新しい名前で要求し、アプリには Snake 自身の証明書を渡します。それ以外のときは、新しいサーバーに元の名前で要求するため、そのサーバーに元の名前の証明書が必要です。";
+"To manage a router, first turn on the experiment “Manage the router from the Snake Apps” on its Snake page." = "ルーターを管理するには、まずルーターの Snake ページで実験機能「Manage the router from the Snake Apps」をオンにしてください。";
 "Try Again" = "再試行";
 "Try It" = "試す";
 "Try It asks the code about a connection or request that was there. That changes no real traffic." = "「試す」は、過去にあった接続やリクエストについてコードに尋ねます。実際の通信は変わりません。";
@@ -800,6 +810,8 @@
 "Upgrade Connections to ECH" = "接続を ECH にアップグレード";
 "Use Built-In List" = "内蔵のリストを使う";
 "Use First" = "最初に使うトンネル";
+"Use It as a Tunnel" = "トンネルとして使う";
+"Use It in Exits" = "出口で使う";
 "Use My Tunnels" = "自分のトンネルを使う";
 "Use New Version" = "新しいバージョンを使う";
 "Use Now" = "今すぐ使う";

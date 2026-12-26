@@ -84,7 +84,7 @@ countdown() {
 	xcrun simctl terminate "$udid" com.apple.Preferences || true
 	xcrun simctl terminate "$udid" $id || true
 }
-for tab in overview policies tunnels activity settings; do
+for tab in overview policies tunnels devices activity; do
 	shot "$tab" 5 SIMCTL_CHILD_SNAKE_TAB=$tab
 done
 shot policy-editor 5 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy
@@ -106,17 +106,17 @@ shot tunnel-snakey 5 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=snak
 for open in pair pair-icons; do
 	shot "$open" 6 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=$open
 done
-shot global-settings 5 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=global
-shot policy-sync 7 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_TEST_SYNC=1
+shot global-settings 5 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=global
+shot policy-sync 7 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=settings SIMCTL_CHILD_SNAKE_TEST_SYNC=1
 shot diagnostics 5 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=diagnostics
-shot settings-interception 6 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=interception
+shot settings-interception 6 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=interception
 shot policy-content-rule 7 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=mitm SIMCTL_CHILD_SNAKE_TEST_RULE=1
 for open in activity-live activity-request activity-picture activity-messages activity-paused activity-answer; do
 	shot "$open" 9 SIMCTL_CHILD_SNAKE_TAB=activity SIMCTL_CHILD_SNAKE_OPEN=$open
 done
 shot activity-rule 10 SIMCTL_CHILD_SNAKE_TAB=activity SIMCTL_CHILD_SNAKE_OPEN=activity-request SIMCTL_CHILD_SNAKE_TEST_NEW_RULE=1
-for open in computers computers-computer computers-policies computers-tunnels computers-activity computers-routers computers-server computers-add computers-pair computers-client; do
-	shot "$open" 7 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=$open
+for open in computers computers-computer computers-card computers-policies computers-tunnels computers-activity computers-routers computers-server computers-add computers-pair computers-client; do
+	shot "$open" 7 SIMCTL_CHILD_SNAKE_TAB=devices SIMCTL_CHILD_SNAKE_OPEN=$open
 done
 # Dark mode: only the part that takes this picture switches.
 if [ $((n % PART_N + 1)) -eq "$PART_I" ]; then

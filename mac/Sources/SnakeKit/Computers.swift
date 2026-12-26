@@ -11,11 +11,28 @@ public struct Computer: Codable, Equatable, Identifiable, Sendable {
     public var name: String
     /// Where it is: host:port.
     public var addr: String
+    /// What it said about itself when its state was last read (nil: not read
+    /// yet, or it or the helper is older): its operating system as Go names
+    /// it, whether it is a router, the key by which a router is saved, and
+    /// the key of its Snakey server, which a tunnel to it names.
+    public var system: String?
+    public var router: Bool?
+    public var routerKey: String?
+    public var serverPin: String?
 
-    public init(id: String, name: String, addr: String) {
+    public var isRouter: Bool { router == true }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, addr, system, router
+        case routerKey = "router_key"
+        case serverPin = "server_pin"
+    }
+
+    public init(id: String, name: String, addr: String, system: String? = nil) {
         self.id = id
         self.name = name
         self.addr = addr
+        self.system = system
     }
 }
 
