@@ -248,13 +248,13 @@ struct DevicesPage: View {
 
     private var serverState: String {
         guard let v = model.server else { return "" }
-        return v.config.servesAny ? tr("On") : tr("Off")
+        return v.config?.servesAny == true ? tr("On") : tr("Off")
     }
 
     /// The devices that come to this Mac, each once.
     @ViewBuilder private var visitors: some View {
         let all = DeviceVisitor.all(model.server?.config, model.control)
-        let connects = model.server?.config.on == true && model.server?.status.on == true
+        let connects = model.server?.config?.on == true && model.server?.status.on == true
         let manages = model.control?.on == true && model.control?.status.running == true
         if connects || manages || !all.isEmpty {
             Section {
