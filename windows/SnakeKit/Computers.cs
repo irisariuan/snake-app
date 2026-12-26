@@ -14,6 +14,15 @@ public sealed class Computer
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     /// Where it is: host:port.
     [JsonPropertyName("addr")] public string Addr { get; set; } = "";
+    // What it said about itself the last time it was asked, only to show it
+    // as one device. null: an older Snake, there or here.
+    /// "darwin", "windows" or "linux".
+    [JsonPropertyName("system")] public string? System { get; set; }
+    [JsonPropertyName("router")] public bool Router { get; set; }
+    /// The key it has as a router that is saved.
+    [JsonPropertyName("router_key")] public string? RouterKey { get; set; }
+    /// The pin of its Snake Server, which a tunnel to it names.
+    [JsonPropertyName("server_pin")] public string? ServerPin { get; set; }
 }
 
 /// How pairing with a computer to manage ended: the computer, or why not.
@@ -183,10 +192,12 @@ public static partial class Snakey
 /// The sample computers of the stand-in helper.
 public sealed partial class DemoHelper
 {
+    /// The pin of Studio's Snake Server; the tunnel made from its invite has it.
+    private const string ServerPin = "sha256:Hx2mKc0pV7rT9sW1yZ3bN5dF8gJ4lQ6eA0uI2oP7vXk";
     private readonly List<Computer> computers =
     [
-        new() { Id = "studio", Name = Tr.T("Studio"), Addr = "192.168.50.20:7446" },
-        new() { Id = "nas", Name = "Home Server", Addr = "homeserver.local:7446" },
+        new() { Id = "studio", Name = Tr.T("Studio"), Addr = "192.168.50.20:7446", System = "darwin", ServerPin = ServerPin },
+        new() { Id = "nas", Name = "Home Server", Addr = "homeserver.local:7446", System = "linux" },
     ];
     private readonly ControlView control = new()
     {

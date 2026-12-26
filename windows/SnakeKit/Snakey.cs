@@ -122,6 +122,10 @@ public static partial class Snakey
         return true;
     }
 
+    /// The pin of the server the tunnel ends at; null: it names none.
+    public static string? SnakeyServerPin(this Tunnel t) =>
+        Root(t)?["server_pin"] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
+
     /// The device name and pin in the tunnel's settings.
     public static (string name, string pin)? SnakeyDevice(this Tunnel t)
     {

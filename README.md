@@ -67,13 +67,12 @@ Server, as a router is: a Snakey server (pair a device by icons),
 gateway mode for devices without an app, and an OpenVPN and a WireGuard
 server that hand out profiles.
 
-The Devices page (Mac, iPhone and Android) shows each router and computer once, with
+The Devices page shows each router and computer once, with
 all that it does for this device: exits that go through it, a tunnel to it,
 policies followed from it, and managing it. The rules that make one card of
 a saved router, a computer and a tunnel are in
-`mac/Sources/SnakeKit/DeviceCards.swift`, and the same in `DeviceCard.kt`.
-
-Windows still shows computers apart from routers.
+`mac/Sources/SnakeKit/DeviceCards.swift`, and the same in `DeviceCard.kt`
+and `DeviceCards.cs`.
 
 Managing works with computers of the same network, after pairing by icons:
 their Snake Server page, pause, policies, profiles, tunnels, routers and
@@ -202,7 +201,7 @@ record[status=4xx]:example.com
 
 ### Working with a router
 
-The Devices page shows the saved routers and the one on this network (Windows: Routers). An
+The Devices page shows the saved routers and the one on this network. An
 exit can go through a saved router: on its network the router carries the
 traffic and the Mac only tells it which of the router's offered policies
 a connection follows; elsewhere the traffic goes there through the tunnel
