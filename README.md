@@ -62,6 +62,11 @@ signed by the same team, when it restarts or quits
 (`Sources/Snake/AppUpdater.swift`). An app built by hand only says that
 there is newer code.
 
+The four apps share one version number, in the file `VERSION`. A release
+with something new gets a new one first: `sh scripts/version.sh 0.4.0`
+writes it into every app. A release that only fixes bugs keeps it, and
+differs by its build number, which the release workflows make themselves.
+
 The Snake Server page makes the Mac, or the Windows computer, a Snake
 Server, as a router is: a Snakey server (pair a device by icons),
 gateway mode for devices without an app, and an OpenVPN and a WireGuard

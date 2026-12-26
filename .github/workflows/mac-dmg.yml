@@ -85,6 +85,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       number: ${{ steps.number.outputs.number }}
+      version: ${{ steps.number.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -97,6 +98,8 @@ jobs:
         run: |
           git log --oneline -1
           echo "number=$(date -u +%Y%m%d.%H%M)" >> "$GITHUB_OUTPUT"
+          sh scripts/version.sh
+          echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
       - name: the app
         env:
           DOWNLOAD: ${{ steps.number.outputs.number }}
@@ -180,9 +183,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ needs.build.outputs.number }}
+          VERSION: ${{ needs.build.outputs.version }}
           CORE: ${{ needs.helper.outputs.core }}
         run: |
           gh release create "mac-$NUMBER" Snake.dmg --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Snake for Mac $NUMBER" --notes "Open Snake.dmg and drag Snake into Applications. Needs a Mac with Apple silicon and macOS 26 or later.
+            --title "Snake for Mac $VERSION ($NUMBER)" --notes "Open Snake.dmg and drag Snake into Applications. Needs a Mac with Apple silicon and macOS 26 or later.
 
           Built from snake-app $GITHUB_SHA and [snake-core $CORE](https://github.com/irisariuan/snake-core/tree/$CORE)."
