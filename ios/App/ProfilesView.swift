@@ -158,9 +158,9 @@ struct ProfileEditor: View {
     @State private var loaded = false
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
-    /// The routers it had when it opened before the settings went by exits;
-    /// nil: they did already.
-    @State private var linked: [String]?
+    /// As it was when it opened before the exits were made; nil: they were
+    /// already.
+    @State private var unmade: Profile?
     /// The default switch as typed before a refused save; nil reads the configuration.
     private let typedDefault: Bool?
     @State private var complaint: String?
@@ -246,7 +246,7 @@ struct ProfileEditor: View {
         .onAppear {
             guard !loaded else { return }
             loaded = true
-            linked = model.config.hasExits ? nil : profile.routers
+            unmade = model.config.hasExits ? nil : profile
             base = model.editorBase()
             isDefault = typedDefault ?? (profile.id != 0 && model.config.defaultProfile == profile.id)
         }
@@ -267,9 +267,9 @@ struct ProfileEditor: View {
 
     /// The settings go by exits since it opened: it goes on with those.
     private func takeMade() {
-        guard let had = linked, model.config.hasExits else { return }
-        linked = nil
-        if !isNew { profile = model.config.withMade(profile, linked: had) }
+        guard let was = unmade, model.config.hasExits else { return }
+        unmade = nil
+        if !isNew { profile = model.config.withMade(profile, since: was) }
     }
 
     private func save() {

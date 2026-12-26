@@ -501,6 +501,7 @@ public struct PolicyExits: Equatable, Sendable {
     public mutating func setAll(_ id: String, _ p: inout Policy) {
         p.exit = id
         other = [:]
+        known.formUnion(profiles)
     }
 }
 
@@ -514,15 +515,20 @@ extension ClientConfig {
     /// The settings go by exits, and the helper has made them.
     public var hasExits: Bool { useExits == true && policies.allSatisfy { $0.from != nil || $0.exit?.isEmpty == false } }
 
-    /// A profile from its editor, which opened before the settings went by
-    /// exits: with what was made of it since. linked: the routers it had then,
-    /// of which some may have a profile of their own now.
-    public func withMade(_ profile: Profile, linked: [String]) -> Profile {
+    /// A profile from its editor, which opened (as `was`) before the helper
+    /// had made the exits: with what was made of it since, and the person's
+    /// own changes. Some of its routers may have a profile of their own now.
+    public func withMade(_ profile: Profile, since was: Profile) -> Profile {
         guard useExits == true, let now = profiles.first(where: { $0.id == profile.id }) else { return profile }
         var p = profile
-        (p.exits, p.beside) = (now.exits, now.beside)
+        let (old, typed) = (was.exits ?? [:], profile.exits ?? [:])
+        let changed = Set(old.keys).union(typed.keys).filter { old[$0] != typed[$0] }
+        if changed.isEmpty { p.exits = now.exits } else {
+            p.exits = (now.exits ?? [:]).merging(changed.map { ($0, typed[$0] ?? "") }) { $1 }.filter { !$0.value.isEmpty }
+        }
+        if profile.beside == was.beside { p.beside = now.beside }
         let taken = Set(profiles.filter { $0.id != profile.id }.flatMap(\.routers))
-        p.routers.removeAll { linked.contains($0) && taken.contains($0) }
+        p.routers.removeAll { was.routers.contains($0) && taken.contains($0) }
         return p
     }
 
