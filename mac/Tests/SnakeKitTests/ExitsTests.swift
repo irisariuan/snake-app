@@ -156,7 +156,7 @@ struct ExitsTests {
         c.exits[1].tunnels = ["a"]
         c.exits[1].missing = [Missing(kind: Missing.tunnel, id: "x", name: "X")]
         c.forgetRouter(key: "R")
-        #expect(c.exits[1].kind == .tunnels && c.exits[1].killSwitch)
+        #expect(c.exits[1].kind == .tunnels && c.exits[1].holds && !c.exits[1].killSwitch)
     }
 
     @Test func anEditorKeepsWhatWasMadeMeanwhile() {
@@ -175,6 +175,20 @@ struct ExitsTests {
         old.exit = Exit.blockID
         c.save(old, way)
         #expect(c.policies[0].exit == Exit.blockID && c.profiles[0].exits == ["1": "e2"])
+        // In a profile that came meanwhile it goes on as it went, or as
+        // the person said there.
+        c = config()
+        c.profiles[1].policies = [1]
+        let own = PolicyExits(c.policies[0], in: { var o = c; o.profiles = [c.profiles[0]]; return o }())
+        var p = c.policies[0], chosen = own
+        p.exit = Exit.directID
+        var d = c
+        d.save(p, own)
+        #expect(d.exitID(of: d.policies[0], in: 2) == "e1")
+        p = c.policies[0]
+        chosen.set(Exit.blockID, &p, in: 2)
+        c.save(p, chosen)
+        #expect(c.exitID(of: c.policies[0], in: 2) == Exit.blockID)
     }
 
     /// iCloud changed the older settings: the exits made of the old ones go.
@@ -208,6 +222,78 @@ struct ExitsTests {
         has.policies[0].killSwitch = true
         #expect(!has.holds(sent))
         #expect(!c.holds(sent))
+    }
+
+    /// Forgetting a router is about this device: what the helper then writes
+    /// by the exits is no word about the policies elsewhere.
+    @Test func forgettingARouterStaysHere() throws {
+        for own in [[], ["a"]] {
+            var c = config()
+            c.profiles = []
+            c.policies = [c.policies[0]]
+            c.policies[0].exit = "e2"
+            (c.exits[1].killSwitch, c.exits[1].tunnels, c.exits[1].routerPolicy) = (true, own, nil)
+            func written(_ c: ClientConfig) -> ClientConfig {
+                var c = c
+                let p = c.effective(c.policies[0], in: nil)
+                c.policies[0] = c.policies[0].withOlder(of: p)
+                if p.leak == nil || p.leak == Leak() { c.policies[0].leak = Leak(); c.policies[0].leak?.blockDoT = false }
+                return c
+            }
+            c = written(c)
+            c.fillUIDs()
+            let first = try SyncRound(c, state: SyncState(), cloud: nil)
+            var gone = first.config
+            gone.forgetRouter(key: "R")
+            gone = written(gone)
+            let second = try SyncRound(gone, state: first.done, cloud: first.doc)
+            #expect(second.doc.policies == first.doc.policies)
+            // Another way chosen since is one.
+            gone.policies[0].exit = Exit.directID
+            let third = try SyncRound(written(gone), state: first.done, cloud: first.doc)
+            #expect(third.doc.policies[0].text("action") == "direct")
+        }
+    }
+
+    @Test func aKillSwitchFromElsewhereCountsWhileBlocked() throws {
+        var c = config()
+        c.exits[0].killSwitch = false
+        c.exits[0].missing = [Missing(kind: Missing.tunnel, id: "x", name: "X")]
+        c = mirrored(c)
+        c.policies[0].missing = c.exits[0].missing
+        c.fillUIDs()
+        var new = c
+        new.dropExits(changedSince: c)
+        #expect(new.policies[0].exit == nil)
+        new = c
+        new.policies[0].killSwitch = false
+        new.dropExits(changedSince: c)
+        #expect(new.policies[0].exit == "e1" && new.policies[0].killSwitch == true)
+    }
+
+    @Test func blockWithoutTheRouterIsAKillSwitch() {
+        var c = config()
+        c.exits[1].fallback = "block"
+        c.saveExit(c.exits[1])
+        #expect(c.exits[1].killSwitch)
+        // Not of a router any more.
+        var e = c.exits[1]
+        (e.kind, e.tunnels, e.missing) = (.tunnels, ["a"], [Missing(kind: Missing.router, id: "Q", name: "Q")])
+        c.saveExit(e)
+        #expect(c.exits[1].missing == nil && c.exits[1].router == nil)
+    }
+
+    @Test func aProfileKeepsWhatWasMadeMeanwhile() {
+        var c = config()
+        var old = c.profiles[0]
+        (old.exits, old.routers, old.name) = (nil, ["R", "S"], "New")
+        c.profiles[1].routers = ["S"]
+        let p = c.withMade(old, linked: ["R", "S"])
+        #expect(p.exits == ["1": "e2"] && p.routers == ["R"] && p.name == "New")
+        // One linked in the editor moves here.
+        #expect(c.withMade(old, linked: ["R"]).routers == ["R", "S"])
+        c.useExits = nil
+        #expect(c.withMade(old, linked: ["R", "S"]) == old)
     }
 
     /// A tunnel this device lacks blocks here, and nowhere else.

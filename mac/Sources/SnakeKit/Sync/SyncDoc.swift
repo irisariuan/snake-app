@@ -198,6 +198,19 @@ extension SyncFields {
 
     func without(_ keys: Set<String>) -> SyncFields { filter { !keys.contains($0.key) } }
 
+    /// A policy's settings that its exit replaces (Policy.withoutOlder).
+    static let older: Set<String> = ["action", "tunnels", "kill_switch", "router_policy", "router_policies", "leak", "via", "via_fallback",
+                                     "at_routers", "other_routers", "expected_country", "selection", "missing"]
+
+    /// The policy's traffic is handed to one of these routers somewhere.
+    func goes(through routers: Set<String>) -> Bool {
+        let at = self["at_routers"]?.fields ?? [:]
+        let places = [self, self["other_routers"]?.fields ?? [:]] + at.values.compactMap(\.fields)
+        return places.contains { $0.text("via").map(routers.contains) == true } || routers.contains { key in
+            [PlaceAction.routerPolicy, .routerDecides].map(\.rawValue).contains(at[key]?.fields?.text("action") ?? "")
+        }
+    }
+
     /// The keys of the routers a policy names.
     var routersNamed: [String] {
         let places = self["at_routers"]?.fields ?? [:]

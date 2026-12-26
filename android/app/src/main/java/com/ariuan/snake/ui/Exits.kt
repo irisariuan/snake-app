@@ -125,7 +125,7 @@ internal fun ExitEditor(model: AppModel, config: Config, status: Status, id: Str
         when {
             now.exitNameTaken(e.name, has?.id) -> return@save complain(tr("Another exit is already called that. Choose another name."))
             e.kind == ExitKind.ROUTER && e.router.isEmpty() -> return@save complain(tr("Choose the router it goes through."))
-            e.kind == ExitKind.TUNNELS && e.tunnels.isEmpty() && e.missing.isEmpty() -> return@save complain(tr("Choose at least one tunnel."))
+            e.kind == ExitKind.TUNNELS && e.tunnels.isEmpty() && e.missing.all { it.kind == Missing.ROUTER } -> return@save complain(tr("Choose at least one tunnel."))
         }
         dns.shown(e.leak).missing?.let { return@save complain(it) }
         if (!model.unchanged(base, has)) return@save
@@ -199,8 +199,8 @@ internal fun ExitEditor(model: AppModel, config: Config, status: Status, id: Str
         if (goes) {
             SwitchRow(
                 tr("Kill switch"),
-                if (e.killSwitch) tr("When nothing above works, the traffic is blocked.") else tr("When nothing above works, the traffic goes out without a tunnel."),
-                e.killSwitch,
+                if (e.blocksOtherwise) tr("When nothing above works, the traffic is blocked.") else tr("When nothing above works, the traffic goes out without a tunnel."),
+                e.blocksOtherwise,
                 enabled = !(e.kind == ExitKind.ROUTER && e.fallback == FALLBACK_BLOCK),
             ) { e = e.copy(killSwitch = it) }
             CountryPart(model, e.country) { e = e.copy(country = it) }

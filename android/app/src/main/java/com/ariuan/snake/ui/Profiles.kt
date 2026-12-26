@@ -157,6 +157,8 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
     // As in the policy editor.
     fun part(c: Config, id: Int?) = id?.let { c.profile(it) }?.let { it to (c.defaultProfile == it.id) }
     val base = rememberDraft(model.drafts, "profile.base") { part(config, id) }
+    // The routers it had when it opened before the settings went by exits; null: they did already.
+    val linked = rememberDraft(model.drafts, "profile.linked") { original?.routers?.takeIf { !config.useExits } }
     val names = rememberDraft(model.drafts, "profile.names") { config.profiles.map { it.name }.toSet() }
 
     val save: () -> Unit = save@{
@@ -170,6 +172,7 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
             out = out.copy(id = made.id)
             c = next
         }
+        linked.value?.let { if (has != null) out = c.withMade(out, it) }
         // A router is linked to one profile at most: it leaves the others.
         c = c.copy(profiles = c.profiles.map { o -> if (o.id == out.id) out else o.copy(routers = o.routers - out.routers.toSet()) })
         c = c.copy(defaultProfile = if (isDefault) out.id else if (c.defaultProfile == out.id) 0 else c.defaultProfile)

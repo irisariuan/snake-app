@@ -58,8 +58,15 @@ data class Exit(
 ) {
     val isBuiltIn: Boolean get() = id == DIRECT_ID || id == BLOCK_ID
 
-    /** Nothing leaves without its way: by its settings, or as something it names is not on this device. */
-    val holds: Boolean get() = killSwitch || fallback == FALLBACK_BLOCK || missing.isNotEmpty()
+    /**
+     * Nothing leaves without its way, by its settings. "Block" while the
+     * router cannot be reached means the kill switch too: on the router's own
+     * network only that counts.
+     */
+    val blocksOtherwise: Boolean get() = killSwitch || kind == ExitKind.ROUTER && fallback == FALLBACK_BLOCK
+
+    /** The same, or as something it names is not on this device. */
+    val holds: Boolean get() = blocksOtherwise || missing.isNotEmpty()
 
     /** It goes by the order of its tunnels, not by what they measure. */
     val ordered: Boolean get() = selection.isEmpty() || selection == "priority"
@@ -84,7 +91,7 @@ data class Exit(
     /** The policy as this exit has it route. */
     fun give(p: Policy): Policy = p.withoutOlder().copy(
         tunnels = tunnels, selection = selection, country = country, leak = leak,
-        killSwitch = killSwitch || missing.isNotEmpty() || kind == ExitKind.DIRECT,
+        killSwitch = holds || kind == ExitKind.DIRECT,
         action = when (kind) {
             ExitKind.TUNNELS -> ""
             ExitKind.ROUTER -> ACTION_VIA
@@ -298,7 +305,8 @@ internal fun Config.usualExit(): String {
 /** With an exit, new or changed. */
 fun Config.withExit(exit: Exit): Config {
     var e = exit.copy(name = exit.name.trim())
-    if (e.kind != ExitKind.ROUTER) e = e.copy(router = "", routerPolicy = "", routerTunnel = "", fallback = "")
+    e = e.copy(killSwitch = e.blocksOtherwise)
+    if (e.kind != ExitKind.ROUTER) e = e.copy(router = "", routerPolicy = "", routerTunnel = "", fallback = "", missing = e.missing.filter { it.kind != Missing.ROUTER })
     if (e.kind == ExitKind.DIRECT || e.kind == ExitKind.BLOCK) e = e.copy(tunnels = emptyList(), selection = "", country = "", missing = emptyList())
     // What another device uses here was settled by choosing.
     if (e.tunnels.isNotEmpty()) e = e.copy(missing = e.missing.filter { !it.isElsewhere })
@@ -361,9 +369,11 @@ internal fun Config.takeRouterFromExits(key: String): Config = exits.filter { it
     if (e.tunnels.isEmpty() && e.missing.none { it.kind == Missing.TUNNEL } || c.policiesWithExit(e.id).isEmpty()) {
         c.withoutExit(e.id, if (strict) Exit.BLOCK_ID else Exit.DIRECT_ID)
     } else {
+        val missing = e.missing.filter { it.kind != Missing.ROUTER }
         val left = e.copy(
-            kind = ExitKind.TUNNELS, killSwitch = strict, router = "", routerPolicy = "", routerTunnel = "", fallback = "",
-            missing = e.missing.filter { it.kind != Missing.ROUTER },
+            // What is still missing blocks already, only here.
+            kind = ExitKind.TUNNELS, killSwitch = e.blocksOtherwise || strict && missing.isEmpty(), router = "", routerPolicy = "", routerTunnel = "", fallback = "",
+            missing = missing,
         )
         c.copy(exits = c.exits.map { if (it.id == e.id) left else it })
     }
@@ -398,8 +408,10 @@ data class PolicyExits(
     fun single(p: Policy): String =
         (profiles.map { exit(p, it) } + if (p.enabled || profiles.isEmpty()) listOf(p.exit) else emptyList()).toSet().singleOrNull() ?: ""
 
+    // Chosen here, whenever the profile came.
     fun switched(on: Boolean, p: Policy, profile: Int?): Pair<Policy, PolicyExits> =
-        if (profile == null) p.copy(enabled = on) to this else p to copy(profiles = if (on) profiles + profile else profiles - profile)
+        if (profile == null) p.copy(enabled = on) to this
+        else p to copy(profiles = if (on) profiles + profile else profiles - profile, known = known?.plus(profile))
 
     /** On, through this exit. */
     fun choosing(id: String, p: Policy, profile: Int?): Pair<Policy, PolicyExits> {
@@ -430,6 +442,17 @@ fun Config.withWays(way: PolicyExits, policy: Int): Config {
     }
 }
 
+/**
+ * A profile from its editor, which opened before the settings went by exits:
+ * with what was made of it since. linked: the routers it had then, of which
+ * some may have a profile of their own now.
+ */
+fun Config.withMade(profile: Profile, linked: List<String>): Profile {
+    val now = profile(profile.id)?.takeIf { useExits } ?: return profile
+    val taken = profiles.filter { it.id != profile.id }.flatMap { it.routers }.intersect(linked.toSet())
+    return profile.copy(exits = now.exits, rest = now.rest, routers = profile.routers - taken)
+}
+
 private fun Config.withOn(way: PolicyExits, policy: Int): Config =
     withPolicyIn(policy, way.profiles + profilesUsing(policy).filter { way.known?.contains(it) == false })
 
@@ -438,8 +461,17 @@ private fun Config.withOn(way: PolicyExits, policy: Int): Config =
  * the editor it keeps those that were made while that was open.
  */
 fun Config.saving(policy: Policy, way: PolicyExits): Config {
-    val made = policies.firstOrNull { it.id == policy.id }?.exit?.takeIf { policy.from == null && policy.exit.isEmpty() && it.isNotEmpty() }
-    val c = copy(policies = policies.map { if (it.id == policy.id) policy.copy(exit = made ?: policy.exit) else it })
+    val old = policies.firstOrNull { it.id == policy.id }?.exit.orEmpty()
+    val made = old.takeIf { policy.from == null && policy.exit.isEmpty() && it.isNotEmpty() }
+    val c = copy(
+        policies = policies.map { if (it.id == policy.id) policy.copy(exit = made ?: policy.exit) else it },
+        // Where it went by its own exit in a profile that came meanwhile, it
+        // goes on that way.
+        profiles = profiles.map { p ->
+            if (old.isEmpty() || way.known?.contains(p.id) != false || policy.id !in p.policies || !p.exits[policy.id].isNullOrEmpty()) p
+            else p.copy(exits = p.exits + (policy.id to old))
+        },
+    )
     return if (made == null) c.withWays(way, policy.id) else c.withOn(way, policy.id)
 }
 

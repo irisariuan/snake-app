@@ -157,7 +157,9 @@ fun PolicyEditor(
     val asFollowed by produceState<FollowDetail.Notes?>(null, from, status.follows) {
         if (from != null && original != null) model.following()?.let { value = it.notes(original.id) }
     }
-    var tab by rememberSaveable { mutableStateOf(startTab.takeIf { it in tabs } ?: 0) }
+    var tab by rememberSaveable { mutableStateOf(startTab) }
+    // Also one kept from when it was followed.
+    if (tab !in tabs) tab = 0
     var saving by remember { mutableStateOf(false) }
     // The rules as text (with comments and blank lines while editing),
     // and the core's last check of each box.
