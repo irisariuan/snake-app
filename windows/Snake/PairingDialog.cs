@@ -20,7 +20,7 @@ public static class PairingDialog
     /// for a tunnel.
     public static async Task Show(AppModel model, XamlRoot root, Func<Task>? otherWay = null, string? connectAtOnce = null, bool toManage = false)
     {
-        var other = toManage ? Tr.T("computer") : Tr.T("server");
+        var other = toManage ? Tr.T("device") : Tr.T("server");
         var step = Step.Choose;
         PairJoin? join = null;
         var entry = PairEntry.OfServer();
@@ -40,7 +40,7 @@ public static class PairingDialog
         var device = new TextBox { Header = toManage ? Tr.T("This computer's name on the other one") : Tr.F($"Name of {model.Here} on the server"), Text = model.DeviceName };
         var address = new TextBox { Header = Tr.T("Address"), PlaceholderText = toManage ? "192.168.1.20" : Tr.T("example.com or 203.0.113.7"), IsSpellCheckEnabled = false };
         var body = new StackPanel { Spacing = 12 };
-        var dialog = Editors.Dialog(root, toManage ? Tr.T("Add a computer") : Tr.T("Pair with a Snakey server"), body);
+        var dialog = Editors.Dialog(root, toManage ? Tr.T("Pair a device") : Tr.T("Pair with a Snakey server"), body);
         dialog.CloseButtonText = Tr.T("Cancel");
 
         bool NamesOk() => (toManage || name.Text.Trim().Length > 0) && device.Text.Trim().Length > 0;
@@ -59,7 +59,7 @@ public static class PairingDialog
                 case Step.Choose:
                     dialog.PrimaryButtonText = "";
                     dialog.SecondaryButtonText = otherWay is null ? "" : Tr.T("Other ways…");
-                    body.Children.Add(Ui.Heading(toManage ? Tr.T("Computers waiting nearby") : Tr.T("Servers waiting nearby")));
+                    body.Children.Add(Ui.Heading(toManage ? Tr.T("Devices waiting nearby") : Tr.T("Servers waiting nearby")));
                     if (nearby.Count == 0)
                         body.Children.Add(looking
                             ? Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Note(Tr.T("Looking on this network…")))
@@ -71,7 +71,7 @@ public static class PairingDialog
                     }
                     body.Children.Add(Ui.Button(Tr.T("Look again"), Ui.Glyph.Refresh, () => _ = Look()));
                     body.Children.Add(Ui.Note(toManage
-                        ? Tr.T("On the other computer, first open Computers in Snake, switch on that other devices may manage it and choose Pair a device. On Linux: \u201csnake control on\u201d, then \u201csnake control pair\u201d.")
+                        ? Tr.T("On the other device, first open Devices in Snake (Computers in an older one), switch on that other devices may manage it, and pair a device there. A router does this on its Snake page. On Linux: \u201csnake control on\u201d, then \u201csnake control pair\u201d.")
                         : Tr.T("On the server, start pairing first: \u201cPair a device\u201d on the router's Snakey server, or \u201csnakey device pair\u201d on a computer.")));
                     body.Children.Add(Ui.Heading(Tr.T("Or enter its address")));
                     body.Children.Add(address);
@@ -80,7 +80,7 @@ public static class PairingDialog
                         if ((toManage ? Snakey.ControlTarget(address.Text) : Snakey.PairTarget(address.Text)) is { } t) Connect(t);
                     }));
                     body.Children.Add(Ui.Note(toManage
-                        ? Tr.T("The other computer shows it under its QR code. Both must be on the same network.")
+                        ? Tr.T("The other device shows it under its QR code. Both must be on the same network.")
                         : Tr.T("Away from the server's network: its public address or name. The server shows it under its QR code; a \u201csnakey-pair:\u201d line works too.")));
                     body.Children.Add(Ui.Heading(toManage ? Tr.T("Name") : Tr.T("Names")));
                     if (!toManage) body.Children.Add(name);

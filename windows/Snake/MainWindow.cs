@@ -42,9 +42,8 @@ public sealed class MainWindow : Window
             ["overview"] = () => new OverviewPage(model, Show) { FollowsTheme = true },
             ["policies"] = () => new PoliciesPage(model, this) { FollowsTheme = true },
             ["tunnels"] = () => new TunnelsPage(model, this) { FollowsTheme = true },
-            ["router"] = () => new RouterPage(model),
+            ["devices"] = () => new DevicesPage(model, ShowDevice, (there, page) => ShowComputer(there, page, [DeviceCard.OfComputer(there.Computer!.Id)])) { FollowsTheme = true },
             ["server"] = () => new ServerPage(model, this),
-            ["computers"] = () => new ComputersPage(model, ShowComputer),
             ["lists"] = () => new RuleListsPage(model, this) { FollowsTheme = true },
             ["profiles"] = () => new ProfilesPage(model) { FollowsTheme = true },
             ["activity"] = () => new ActivityPage(model) { FollowsTheme = true },
@@ -70,7 +69,7 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item(Tr.T("Exits"), "tunnels", Ui.Glyph.Vpn));
         nav.MenuItems.Add(Item(Tr.T("Library"), "lists", Ui.Glyph.List, ("lists", Tr.T("Rule lists")), ("extensions", Tr.T("Extensions"))));
         nav.MenuItems.Add(new NavigationViewItemHeader { Content = Tr.T("Network") });
-        nav.MenuItems.Add(Item(Tr.T("Devices"), "router", Ui.Glyph.Network, ("router", Tr.T("Routers")), ("server", Tr.T("Snake Server")), ("computers", Tr.T("Computers"))));
+        nav.MenuItems.Add(Item(Tr.T("Devices"), "devices", Ui.Glyph.Network, ("devices", Tr.T("Routers and computers")), ("server", Tr.T("Snake Server"))));
         nav.MenuItems.Add(Item(Tr.T("Diagnostics"), "diagnostics", Ui.Glyph.Diagnostic));
         helperItem = Item(Tr.T("Helper"), "helper", Ui.Glyph.Repair);
         nav.FooterMenuItems.Add(helperItem);
@@ -87,8 +86,8 @@ public sealed class MainWindow : Window
         {
             if (e.InvokedItemContainer == quit) await Quit();
             if (e.InvokedItemContainer == restart) await Restart();
-            // From a computer's page back to the list: the item is selected already.
-            if (e.InvokedItemContainer is NavigationViewItem item && ReferenceEquals(nav.SelectedItem, item) && page == "computers" && body.Content is not ComputersPage) Open("computers");
+            // From a device's page back to the list: the item is selected already.
+            if (e.InvokedItemContainer is NavigationViewItem item && ReferenceEquals(nav.SelectedItem, item) && page == "devices" && body.Content is not DevicesPage) Open("devices");
         };
         nav.SelectionChanged += (_, e) =>
         {
@@ -466,15 +465,20 @@ public sealed class MainWindow : Window
 
     private UIElement Kept(string tag, Func<UIElement> make)
     {
-        if (tag is not ("policies" or "tunnels" or "lists" or "profiles" or "activity")) return make();
+        if (tag is not ("policies" or "tunnels" or "lists" or "profiles" or "activity" or "devices")) return make();
         if (!kept.TryGetValue(tag, out var page)) kept[tag] = page = make();
         return page;
     }
 
-    /// Shows a computer this one manages, or one of its pages.
-    private void ShowComputer(AppModel there, string? page)
+    /// Shows a router or computer, by its card's ids.
+    private void ShowDevice(List<string> ids) =>
+        body.Content = new DevicePage(model, ids, (there, page) => ShowComputer(there, page, ids)) { Back = () => Open("devices") };
+
+    /// Shows a page of a computer this one manages; ids: the device whose
+    /// page it was opened from.
+    private void ShowComputer(AppModel there, string page, List<string> ids)
     {
-        void Back() => ShowComputer(there, null);
+        void Back() => ShowDevice(ids);
         body.Content = page switch
         {
             "policies" => new PoliciesPage(there, this) { Back = Back },
@@ -486,7 +490,7 @@ public sealed class MainWindow : Window
             "activity" => new ActivityPage(there) { Back = Back },
             "settings" => new SettingsPage(there) { Back = Back },
             "diagnostics" => new DiagnosticsPage(there) { Back = Back },
-            _ => new ComputerPage(there, p => ShowComputer(there, p)) { Back = () => Open("computers") },
+            _ => throw new ArgumentOutOfRangeException(nameof(page)),
         };
     }
 
@@ -541,6 +545,8 @@ public sealed class MainWindow : Window
     /// Opens a page by its name.
     public void Show(string tag)
     {
+        // The names these had before they were one page.
+        if (tag is "router" or "computers") tag = "devices";
         if (!pages.ContainsKey(tag)) tag = "overview";
         Open(tag);
         nav.SelectedItem = nav.MenuItems.Concat(nav.FooterMenuItems).OfType<NavigationViewItem>().First(i => (string)i.Tag == Owner(tag));

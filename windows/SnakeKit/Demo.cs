@@ -243,7 +243,7 @@ public sealed partial class DemoHelper : IHelperApi
     public Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default)
     {
         if (!invite.Trim().StartsWith("snakey-invite:")) throw new HelperException("that is not a snakey invite (it starts with snakey-invite:)");
-        return Task.FromResult(new SnakeyImport { Conf = SnakeyConf, Pin = "sha256:X1ya0H5jA9zXyW0Iq8mO1hYw3c9xT0bVf2nKp7rL4sE", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" });
+        return Task.FromResult(new SnakeyImport { Conf = SnakeyConf.Replace("sha256:C30s4bN5dF8gJ4lQ6eA0uI2oP7vXkHx2mKc0pV7rT9s", ServerPin), Pin = "sha256:X1ya0H5jA9zXyW0Iq8mO1hYw3c9xT0bVf2nKp7rL4sE", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" });
     }
 
     public async Task<List<PairServer>> PairNearbyAsync(CancellationToken ct = default)

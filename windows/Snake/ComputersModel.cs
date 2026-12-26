@@ -89,7 +89,7 @@ public sealed partial class AppModel
         return there;
     }
 
-    /// Reads what the Computers page shows; it does so every two seconds.
+    /// Reads what the Devices page shows; it does so every two seconds.
     public async Task RefreshComputers()
     {
         var was = ComputersProblem;
@@ -196,6 +196,54 @@ public sealed partial class AppModel
 
     public Task<string?> RemoveController(Controller c) => Told(ControlLine.Add(
         v => v.Controllers.RemoveAll(x => x.Pin == c.Pin), () => Helper.RemoveControllerAsync(c.Name)));
+
+    /// The computers whose tunnel is being made.
+    public HashSet<string> Joining { get; } = [];
+
+    /// Makes a tunnel to the Snake Server of a computer this one manages:
+    /// it was paired once, so nothing is paired again. Returns why not.
+    public async Task<string?> UseAsTunnel(Computer c)
+    {
+        if (!Joining.Add(c.Id)) return null;
+        Changed?.Invoke();
+        try { return await MakeTunnel(c, Remote(c)); }
+        catch (Exception e) { return Said(e); }
+        finally
+        {
+            Joining.Remove(c.Id);
+            Changed?.Invoke();
+        }
+    }
+
+    private async Task<string?> MakeTunnel(Computer c, AppModel there)
+    {
+        await there.RefreshServer();
+        if (there.Server is not { } server) return there.ServerProblem ?? Tr.T("Its Snake Server did not answer");
+        if (server.Status.Invite is not { Length: > 0 } invite) return Tr.T("Its Snake Server is off, or has no address for devices. Set that up on its Snake Server page first.");
+        var made = await Helper.SnakeyImportAsync(invite, DeviceName);
+        var device = there.ServerSetup.NewDevice(DeviceName, made);
+        bool Listed(ServerConfig x) => x.Devices.Any(d => d.Pin == device.Pin);
+        // It may be made again on a list that has it.
+        if (await there.ChangeServer(x => { if (!Listed(x)) x.Devices.Add(device); }) is { } why)
+        {
+            // Its answer may be what got lost.
+            await there.RefreshServer();
+            if (there.ServerProblem is not null || !Listed(there.ServerSetup)) return why;
+        }
+        if (await Save(x => x.AddSnakey(c.Name, made.Conf)) is not { } refused) return null;
+        try
+        {
+            if ((await Helper.ConfigAsync()).Tunnels.Any(t => t.SnakeyDevice()?.pin == made.Pin)) return null;
+        }
+        catch (Exception)
+        {
+            // Taken back only when it is known that the tunnel is not
+            // there: one more device on the server does no harm.
+            return refused;
+        }
+        _ = there.ChangeServer(x => x.Devices.RemoveAll(d => d.Pin == device.Pin));
+        return refused;
+    }
 
     /// Switches a policy of the computer this model is about.
     public Task<string?> SwitchPolicy(PolicySwitch p, bool on) => Told(PolicyLine.Add(

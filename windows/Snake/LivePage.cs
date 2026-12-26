@@ -25,7 +25,7 @@ public abstract class LivePage : UserControl
             // The colours were taken when it was built.
             if (FollowsTheme && shown is not null && built != ActualTheme) shown = null;
             Redraw();
-            if (Back is not null) _ = Look();
+            if (Model.Computer is not null) _ = Look();
             else
             {
                 Model.Shown = this;
