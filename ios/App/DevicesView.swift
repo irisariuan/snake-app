@@ -242,7 +242,8 @@ private struct TwoLines: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             title
-            note.font(.caption).foregroundStyle(.secondary)
+            // Color: plain .secondary is a pale tint inside a button.
+            note.font(.caption).foregroundStyle(Color.secondary)
         }
         .multilineTextAlignment(.leading)
     }

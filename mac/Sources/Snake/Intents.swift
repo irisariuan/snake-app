@@ -32,7 +32,7 @@ private extension HelperStatus {
     var routing: Bool { stopped != true }
 }
 
-private extension String {
+extension String {
     /// For a sentence of its own: a capital first letter.
     var sentence: String { prefix(1).uppercased() + dropFirst() }
 }
