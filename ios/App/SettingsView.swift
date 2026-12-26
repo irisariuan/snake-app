@@ -19,25 +19,15 @@ struct SettingsView: View {
         @Bindable var vpn = vpn
         return Form {
             Section {
-                Picker("This \(deviceName) Works", selection: mode) {
-                    Text("Alone").tag(Mode.isolated)
-                    Text("With My Router").tag(Mode.connected)
-                }
-                .roomForLargeText()
-                .disabled(model.status == nil)
-                // Alone too, a policy may go through a saved router and a
-                // profile may be linked to one.
-                if model.config.watchesRouters || !model.config.routers.isEmpty {
-                    NavigationLink {
-                        RouterView()
-                    } label: {
-                        LabeledContent("Routers", value: model.config.watchesRouters ? model.status?.home.map(RouterView.state) ?? tr("Unknown") : "")
-                    }
+                NavigationLink {
+                    RouterView()
+                } label: {
+                    LabeledContent("Routers", value: model.config.watchesRouters ? model.status?.home.map(RouterView.state) ?? tr("Unknown") : "")
                 }
             } header: {
                 Text("Snake Client")
             } footer: {
-                Text("Alone: this \(deviceName) uses its own tunnels everywhere. With my router: at home the router carries the traffic and this \(deviceName) tells it which policy each connection follows; away from home it uses its own tunnels.")
+                Text("On the network of a saved router, exits that go through it hand it their traffic. Elsewhere they reach it through a tunnel.")
             }
 
             if let sync = model.sync { PolicySyncSections(sync: sync, config: model.config) { model.apply($0) } }
@@ -59,7 +49,7 @@ struct SettingsView: View {
                 NavigationLink("Default") { GlobalSettingsView() }
                     .disabled(model.status == nil)
             } footer: {
-                Text("What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole \(deviceName).")
+                Text("Where lookups go that no policy takes, and encrypted DNS for the whole \(deviceName).")
             }
 
             Section {
@@ -130,16 +120,6 @@ struct SettingsView: View {
         return TunnelCore.available ? (model.status?.version ?? TunnelCore.version) : tr("Not Built In")
     }
 
-    private var mode: Binding<String> {
-        Binding(
-            get: { model.config.mode == Mode.connected ? Mode.connected : Mode.isolated },
-            set: { new in
-                var c = model.config
-                c.mode = new
-                model.apply(c)
-            })
-    }
-
     private func saveResolvers() {
         guard let list = FallbackResolvers.parse(resolvers) else {
             model.alert = tr("Resolvers are addresses such as 1.1.1.1, separated by commas.")
@@ -154,9 +134,8 @@ struct SettingsView: View {
 /// The settings above every policy, edited in place like the Settings
 /// app: a change is saved a moment after the last edit (so typing a DNS
 /// server does not send every letter), or at once when the page is
-/// left. Tunnels, kill switch and leak
-/// protection are what folders and policies inherit; encrypted DNS
-/// covers the whole device.
+/// left: where lookups go that no policy takes, and encrypted DNS of every
+/// app.
 struct GlobalSettingsView: View {
     @Environment(AppModel.self) private var model
     /// The page's copy while a change waits to be saved; nil otherwise.
@@ -164,27 +143,10 @@ struct GlobalSettingsView: View {
     @State private var draft: ClientConfig?
     /// The newest copy handed to a save that has not answered yet.
     @State private var sending: ClientConfig?
-    /// What is typed about the DNS server: saved once it is a whole setting.
-    @State private var dnsDraft = DNSDraft()
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         Form {
-            Section {
-                TunnelListEditor(tunnels: setting(\.tunnels, empty: []), missing: global(\.missing), inherited: [])
-                TriPicker(title: tr("Kill Switch"), value: global(\.killSwitch), inherited: nil)
-            } header: {
-                Text("Tunnels")
-            } footer: {
-                Text("For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works.")
-            }
-            Section {
-                LeakEditor(leak: setting(\.leak, empty: Leak()), inherited: nil, draft: $dnsDraft)
-            } header: {
-                Text("Leak Protection")
-            } footer: {
-                Text("For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these.")
-            }
             Section {
                 Picker("Other Lookups Go", selection: Binding(
                     get: { current.otherDNS ?? "" },
@@ -217,7 +179,7 @@ struct GlobalSettingsView: View {
             } header: {
                 Text("Encrypted DNS")
             } footer: {
-                Text("Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches. A choice made in a policy or folder wins over these.")
+                Text("Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Exit goes by the exit of the policy that matches. A choice made in an exit wins over these.")
             }
         }
         .disabled(!model.ready)
@@ -303,27 +265,9 @@ struct GlobalSettingsView: View {
                 set: { var c = current; c[keyPath: path] = $0; draft = c })
     }
 
-    private func global<V>(_ path: WritableKeyPath<PolicySettings, V>) -> Binding<V> {
-        Binding(get: { (current.global ?? PolicySettings())[keyPath: path] },
-                set: {
-                    var c = current
-                    var g = c.global ?? PolicySettings()
-                    g[keyPath: path] = $0
-                    c.global = g.isEmpty ? nil : g
-                    draft = c
-                })
-    }
-
-    /// An optional setting shown as a plain value: empty means unset.
-    private func setting<V: Equatable>(_ path: WritableKeyPath<PolicySettings, V?>, empty: V) -> Binding<V> {
-        let inner = global(path)
-        return Binding(get: { inner.wrappedValue ?? empty },
-                       set: { inner.wrappedValue = $0 == empty ? nil : $0 })
-    }
-
     private func dnsPicker(_ title: String, _ path: WritableKeyPath<ClientConfig, EncryptedDNS.Mode>) -> some View {
         Picker(title, selection: config(path)) {
-            Text("Set by Each Policy").tag(EncryptedDNS.Mode.policy)
+            Text("Set by Each Exit").tag(EncryptedDNS.Mode.policy)
             Text("Block for All Apps").tag(EncryptedDNS.Mode.always)
             Text("Allow for All Apps").tag(EncryptedDNS.Mode.never)
         }
@@ -361,7 +305,7 @@ struct RouterDetail: View {
                     ForEach(model.config.tunnels) { t in Text(t.label).tag(t.id) }
                 }
             } footer: {
-                Text("One of the tunnels of \(model.here) that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when \(model.here) is away, and the router's own policies route it from there.")
+                Text("One of the tunnels of \(model.here) that ends at this router (its VPN server). Away from the router's network, exits that go through the router reach it this way.")
             }
             Section {
                 TextField("Tags", text: $tags, prompt: Text("living room, Wi-Fi 7"))
@@ -446,26 +390,20 @@ struct RouterView: View {
 
     var body: some View {
         Form {
-            if model.computer != nil, model.ready, !searching {
+            if model.ready, !model.config.watchesRouters, ExitsNote.shows(model) {
+                // Without exits, looking for a router would change where the
+                // policies go at home.
+                Section { ExitsNote(host: model) }
+            } else if model.ready, !model.config.watchesRouters {
                 Section {
-                    Picker("\(model.computer?.name ?? "") Works", selection: Binding(
-                        get: { model.config.mode == Mode.connected ? Mode.connected : Mode.isolated },
-                        set: { new in
-                            var c = model.config
-                            c.mode = new
-                            model.apply(c, what: tr("Changing how Snake works"))
-                        })) {
-                        Text("Alone").tag(Mode.isolated)
-                        Text("With My Router").tag(Mode.connected)
+                    Button("Look for a Router") {
+                        var c = model.config
+                        c.mode = Mode.connected
+                        model.apply(c, what: tr("Looking for a router"), onSaved: { [model] in model.checkHome() })
                     }
-                    .roomForLargeText()
                 } footer: {
-                    Text("Alone: \(model.here) uses its own tunnels everywhere. With my router: at home the router carries the traffic and \(model.here) tells it which policy each connection follows; elsewhere it uses its own tunnels.")
+                    Text("On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere.")
                 }
-            }
-            if model.ready, !model.config.watchesRouters {
-                myRouters
-                follow
             } else if model.ready, let home = model.status?.home {
                 if !model.routing, !searching {
                     Section {
@@ -528,7 +466,7 @@ struct RouterView: View {
         } header: {
             Text("Router on This Network")
         } footer: {
-            Text(Self.advice(home, saved: !saved.isEmpty, alone: model.config.mode != Mode.connected, here: model.here))
+            Text(Self.advice(home))
         }
     }
 
@@ -547,7 +485,7 @@ struct RouterView: View {
                             Text(r.group ?? "")
                         } label: {
                             VStack(alignment: .leading) {
-                                Text(PlaceText.title(r))
+                                Text(r.title)
                                 Text(RouterLink.fingerprint(of: r.key) ?? "").font(.caption).monospaced()
                                     .foregroundStyle(.secondary)
                                 if !r.tags.isEmpty {
@@ -569,7 +507,7 @@ struct RouterView: View {
             } header: {
                 Text("My Routers")
             } footer: {
-                Text("A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of \(model.here) to it; swipe to forget it.")
+                Text("Open a router to name it and to choose the tunnel of \(model.here) to it; swipe to forget it.")
             }
         }
     }
@@ -599,7 +537,7 @@ struct RouterView: View {
             } header: {
                 Text("Offered by the Router")
             } footer: {
-                Text("Choose one of these in a policy on the \(model.page(tr("Policies"))). The traffic of that policy then follows it at home.")
+                Text("Choose one of these in an exit that goes through this router. The policies with that exit then follow it.")
             }
         }
         if !home.missing.isEmpty {
@@ -607,7 +545,7 @@ struct RouterView: View {
                 ForEach(home.missing, id: \.self) { name in
                     Label(name, systemImage: "exclamationmark.triangle")
                 }
-                Text("Policies that name these follow their kill switch at home: blocked when it is on, sent out without a tunnel when it is off.")
+                Text("Exits that name these go by their kill switch here: blocked when it is on, sent out without a tunnel when it is off.")
                     .foregroundStyle(.secondary)
             }
         }
@@ -630,26 +568,18 @@ struct RouterView: View {
         }
     }
 
-    static func advice(_ home: HomeStatus, saved: Bool, alone: Bool, here: String) -> String {
+    static func advice(_ home: HomeStatus) -> String {
         switch home.state {
         case HomeStatus.home:
             if home.marking == nil {
                 return tr("The router answers, but neither way of handing over connections works on this network.")
             }
-            if alone {
-                return tr("This router is saved, but \(here) works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.")
-            }
-            return tr("This router is saved: it carries the traffic here, unless a policy says otherwise in its Routers tab.")
+            return tr("This router is saved. Exits that go through it use it directly here.")
         case HomeStatus.found:
-            return saved
-                ? tr("This router is not one of the saved ones, so \(here) works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the Snake App on devices\") before you save it.")
-                : tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the Snake App on devices\"), then save this router. Nothing else is needed to pair.")
+            return tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the Snake App on devices\"), then save this router. Nothing else is needed to pair.")
         default:
-            if alone {
-                return tr("\(here.sentence) works alone. It still looks for saved routers, because a policy can use their policies and a profile can be linked to one.")
-            }
             let why = home.error.map { " (\(said($0)))" } ?? ""
-            return tr("No saved router on this network\(why). \(here.sentence) uses its own tunnels.")
+            return tr("None of your saved routers is on this network\(why). Exits that go through one reach it through the tunnel to it.")
         }
     }
 }
@@ -683,18 +613,4 @@ final class BackgroundTime {
         UIApplication.shared.endBackgroundTask(id)
         id = .invalid
     }
-}
-
-/// With the largest text sizes a picker's choices get a row each: beside
-/// its name the chosen one was cut off.
-private struct RoomForLargeText: ViewModifier {
-    @Environment(\.dynamicTypeSize) private var size
-
-    func body(content: Content) -> some View {
-        if size.isAccessibilitySize { content.pickerStyle(.inline) } else { content }
-    }
-}
-
-extension View {
-    fileprivate func roomForLargeText() -> some View { modifier(RoomForLargeText()) }
 }

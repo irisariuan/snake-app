@@ -7,13 +7,11 @@ struct PolicyEditor: View {
     @Environment(\.dismiss) private var dismiss
 
     enum Tab: String, Hashable, CaseIterable {
-        case rules, away, routers, leak, mitm
+        case rules, leak, mitm
 
         var title: LocalizedStringKey {
             switch self {
             case .rules: "Rules"
-            case .away: "Away"
-            case .routers: "Routers"
             case .leak: "Leaks"
             case .mitm: "MITM"
             }
@@ -35,8 +33,6 @@ struct PolicyEditor: View {
     @State private var leak: Leak
     @State private var dnsDraft = DNSDraft()
     @State private var tab: Tab
-    /// The router shown on the Routers tab ("": all the others).
-    @State private var router = ""
     @State private var leaving = false
     @State private var deleting = false
     /// Lines the helper would refuse, of the boxes.
@@ -45,15 +41,15 @@ struct PolicyEditor: View {
     @State private var wrongSite: WrongRule?
     /// What the editor opened with. After a refused save that is not saved
     /// either.
-    private let first: Policy
+    @State private var first: Policy
     private let refused: Bool
-    @State private var firstProfiles: Set<Int> = []
+    @State private var firstWay: PolicyExits?
     @State private var saving = false
     @State private var complaint: String?
     /// Tunnels added here to a policy that shares its whole list.
     @State private var asking: [Tunnel] = []
-    /// The profiles this policy is in (ids); read from the configuration on appear.
-    @State private var inProfiles: Set<Int> = []
+    /// The profiles it is in and its exits there; read from the configuration on appear.
+    @State private var way = PolicyExits(Policy(id: 0, name: ""), in: ClientConfig())
     @State private var profilesRead = false
     /// What the options were when the editor opened.
     private let oldLeak: Leak
@@ -65,20 +61,20 @@ struct PolicyEditor: View {
     @State private var opened: ClientConfig?
     private let isNew: Bool
 
-    /// The profiles as chosen before a refused save.
-    private let typedProfiles: Set<Int>?
+    /// Where it goes, as typed before a refused save.
+    private let typedWay: PolicyExits?
 
     /// A new policy goes before this one (RuleUse).
     private let before: Int?
 
     /// refused: it opens with a change that is not saved.
-    init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, inProfiles: Set<Int>? = nil, refused: Bool = false) {
+    init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, way: PolicyExits? = nil, refused: Bool = false) {
         self.isNew = isNew
         self.before = before
-        first = policy
+        _first = State(initialValue: policy)
         self.refused = refused
         _sites = State(initialValue: policy.sitesText)
-        typedProfiles = inProfiles
+        typedWay = way
         _tab = State(initialValue: tab)
         _policy = State(initialValue: policy)
         let text = PolicyRules.text(of: policy)
@@ -94,10 +90,6 @@ struct PolicyEditor: View {
         _leak = State(initialValue: leak)
     }
 
-    /// An older helper would drop the country, and the policy would come out
-    /// anywhere.
-    private var knowsCountry: Bool { model.status?.knows("country") ?? true }
-    private var knowsSelection: Bool { model.status?.knows("selection") ?? true }
     /// An older helper leaves private networks out of Route All Traffic, and
     /// goes by the saved rules all the same.
     private var knowsPrivate: Bool { model.status?.knows("all_private") ?? true }
@@ -108,17 +100,26 @@ struct PolicyEditor: View {
 
     /// A router's policy (SnakeKit Follow.swift): where it goes is chosen
     /// there, and its rules and options are changed there too.
-    private var tabs: [Tab] { policy.from == nil ? Tab.allCases : [.rules, .leak, .mitm] }
+    private var tabs: [Tab] { policy.from == nil ? [.rules, .mitm] : Tab.allCases }
     /// Something of a router's policy was changed and not saved.
     private var edited: Bool {
         guard let was = opened?.policies.first(where: { $0.id == policy.id }) else { return false }
         return policy != was || rules != PolicyRules.text(of: was) || leak != oldLeak || dnsDraft.shown(leak).missing != nil || sites != was.sitesText
-            || inProfiles != opened?.profiles(using: policy.id)
+            || way.profiles != opened?.profiles(using: policy.id)
     }
     /// Something was changed and not saved: closing asks first.
     private var changed: Bool {
         refused || policy != first || rules != PolicyRules.text(of: first) || (hidesRules && apps != PolicyRules.splitApps(rules).apps) || sites != first.sitesText || leak != oldLeak
-            || dnsDraft.shown(leak).missing != nil || (profilesRead && inProfiles != firstProfiles)
+            || dnsDraft.shown(leak).missing != nil || (firstWay != nil && way != firstWay)
+    }
+
+    /// The editor goes on with the profiles and exits that came since: they
+    /// are no change made in it.
+    private func meet() {
+        let c = model.config
+        way.meet(c, &policy)
+        firstWay?.meet(c, &first)
+        opened?.profiles += c.profiles.filter { new in opened?.profiles.contains { $0.id == new.id } == false }
     }
 
     private func leave() {
@@ -137,23 +138,11 @@ struct PolicyEditor: View {
 
     private var locked: Bool { policy.from != nil && model.status?.mayEdit(policy) != true }
 
-    /// The policy as the level above leaves it: what unset fields come to.
-    private var above: Policy {
-        var p = policy
-        p.tunnels = []
-        p.missing = nil
-        p.killSwitch = nil
-        p.leak = nil
-        return model.config.effective(p)
-    }
-
     var body: some View {
         NavigationStack {
             Form {
                 switch tab {
                 case .rules: rulesTab
-                case .away: awayTab
-                case .routers: routersTab
                 case .leak: leakTab
                 case .mitm: mitmTab
                 }
@@ -168,6 +157,9 @@ struct PolicyEditor: View {
                     }
                 }
             }
+            .onChange(of: [model.config.hasExits ? 1 : 0] + model.config.profiles.map(\.id)) {
+                if profilesRead { meet() }
+            }
             .onAppear {
                 ruleCounts = model.config.ruleCounts
                 guard !profilesRead else { return }
@@ -175,18 +167,12 @@ struct PolicyEditor: View {
                 base = model.editorBase()
                 opened = base
                 let c = model.config
-                if let typedProfiles {
-                    inProfiles = typedProfiles
-                } else if isNew {
-                    // A new policy joins the profile running now, so it works
-                    // where it is made (or the default profile).
-                    if let id = model.status?.profile?.id ?? c.defaultProfile { inProfiles = [id] }
-                } else {
-                    inProfiles = c.profiles(using: policy.id)
-                }
-                firstProfiles = inProfiles
+                // A new policy joins the profile running now, so it works
+                // where it is made (or the default profile).
+                way = typedWay ?? PolicyExits(policy, in: c, profiles: isNew ? Set([model.status?.profile?.id ?? c.defaultProfile].compactMap { $0 }) : nil)
+                firstWay = way
             }
-            // Below the title bar, which is too narrow for five parts: their
+            // Below the title bar, which is too narrow for the parts: their
             // names were cut off there.
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -218,7 +204,6 @@ struct PolicyEditor: View {
                 }
             }
         }
-        .environment(\.levelAbove, model.config.levelAbove(policyIn: policy.folder))
         .asksToDiscard(changed, asking: $leaving) { dismiss() }
         .holdsNotices()
         .asksToSave($asking, sync: model.sync) { save(saving: $0) }
@@ -231,9 +216,6 @@ struct PolicyEditor: View {
         Section {
             TextField("Name", text: $policy.name)
                 .disabled(locked)
-            if model.config.profiles.isEmpty {
-                Toggle("On", isOn: $policy.enabled)
-            }
             if model.config.followedRouter(of: policy.folder) == nil {
                 Picker("Folder", selection: Binding(get: { policy.folder ?? "" }, set: { policy.folder = $0.isEmpty ? nil : $0 })) {
                     Text("None").tag("")
@@ -241,19 +223,10 @@ struct PolicyEditor: View {
                 }
             }
         }
-        if !model.config.profiles.isEmpty {
-            Section {
-                ForEach(model.config.profiles) { prof in
-                    Toggle(prof.name, isOn: Binding(
-                        get: { inProfiles.contains(prof.id) },
-                        set: { if $0 { inProfiles.insert(prof.id) } else { inProfiles.remove(prof.id) } }))
-                }
-                Toggle("When No Profile Runs", isOn: $policy.enabled)
-            } header: {
-                Text("On In")
-            } footer: {
-                Text("Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now.")
-            }
+        GoesTo(host: model, policy: $policy, way: $way)
+        if !isNew, policy.from == nil, let sync = model.sync, let uid = policy.uid, let saved = model.config.policies.first(where: { $0.uid == uid }) {
+            let used = model.config.effective(saved, in: nil).tunnels
+            PolicyTunnelsSection(sync: sync, policy: uid, tunnels: model.config.tunnels.filter { used.contains($0.id) })
         }
         Section {
             Toggle(isOn: Binding(get: { policy.allTraffic ?? false }, set: {
@@ -373,132 +346,6 @@ struct PolicyEditor: View {
         return names + policy.lists.filter { !names.contains($0) }
     }
 
-    // MARK: Away: on no saved router's network
-
-    @ViewBuilder private var awayTab: some View {
-        Section {
-            PlacePicker(title: tr("Matching Traffic Goes"),
-                        place: Binding(get: { Place(action: policy.awayAction, via: policy.via) },
-                                       set: { policy.awayAction = $0.kind ?? .tunnel; policy.via = $0.via }),
-                        router: nil, unset: nil)
-            if policy.awayAction == .via {
-                Picker("When That Router Cannot Be Reached", selection: Binding(get: { policy.viaFallback ?? "tunnels" },
-                                                                                 set: { policy.viaFallback = $0 == "tunnels" ? nil : $0 })) {
-                    Text("Use My Tunnels Below").tag("tunnels")
-                    Text("Block").tag("block")
-                }
-            }
-        } header: {
-            Text("Away from My Routers")
-        } footer: {
-            Text("On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of \(model.here) to that router, and the router's own, current policies decide where it goes; nothing of them is copied here.")
-        }
-        Section {
-            TunnelListEditor(tunnels: $policy.tunnels, missing: $policy.missing, inherited: above.tunnels,
-                             inheritedMissing: above.missing, ordered: policy.ordered)
-            TriPicker(title: tr("Kill Switch"), value: $policy.killSwitch, inherited: above.killSwitch ?? false)
-        } header: {
-            Text("My Tunnels")
-        } footer: {
-            Text(!policy.ordered
-                ? tr("Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page.")
-                : tr("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page."))
-        }
-        if !isNew, let sync = model.sync, let uid = policy.uid {
-            let used = model.config.policies.first { $0.uid == uid }?.tunnels ?? []
-            PolicyTunnelsSection(sync: sync, policy: uid, tunnels: model.config.tunnels.filter { used.contains($0.id) })
-        }
-        Section {
-            TunnelChoice(policy: $policy, status: model.status)
-                .disabled(!knowsSelection)
-        } footer: {
-            Text(TunnelChoice.note(policy, status: model.status))
-        }
-        Section {
-            Picker("Must Come Out In", selection: Binding(get: { policy.country ?? "" },
-                                                          set: { policy.country = $0.isEmpty ? nil : $0 })) {
-                Text("Any Country").tag("")
-                ForEach(Country.all(keeping: policy.country), id: \.code) { Text($0.name).tag($0.code) }
-            }
-            .pickerStyle(.navigationLink)
-            .disabled(!knowsCountry)
-        } footer: {
-            Text(!knowsCountry ? tr("The Snake that runs the policies is older and would not keep this. Update it first.") : tr("A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used."))
-        }
-    }
-
-    // MARK: Routers: one tab, the router chosen on top
-
-    /// The saved routers that have their own answer in this policy.
-    private var ownRouters: [RouterLink] {
-        model.config.routers.filter { policy.atRouters?[$0.key] != nil }
-    }
-
-    private var othersUnset: String {
-        policy.awayAction == .tunnel && model.config.mode == Mode.connected ? tr("Default (Router Decides)") : tr("Default (Same as Away)")
-    }
-
-    @ViewBuilder private var routersTab: some View {
-        let chosen = model.config.routers.first { $0.key == router }
-        Section {
-            Picker("Router", selection: $router) {
-                Text(model.config.routers.isEmpty ? tr("All My Routers") : tr("All Other Routers")).tag("")
-                ForEach(model.config.routers) { r in
-                    Text(policy.atRouters?[r.key] == nil ? PlaceText.title(r) : PlaceText.title(r) + tr(" (Own Setting)")).tag(r.key)
-                }
-            }
-        } footer: {
-            if model.config.routers.isEmpty {
-                Text("No saved routers yet. Save one under \(model.computer == nil ? tr("Settings, ") : "")Routers while \(model.here) is on its network.")
-            } else {
-                Text("Choose a router to give it its own answer. Routers without one follow All Other Routers.")
-            }
-        }
-        if let chosen {
-            Section {
-                PlacePicker(title: tr("Matching Traffic Goes"), place: atBinding(chosen.key), router: chosen,
-                            unset: tr("Same as All Other Routers"))
-            } header: {
-                Text("On \(PlaceText.title(chosen))'s Network")
-            } footer: {
-                Text("Router Decides: the traffic goes out as it is and the router's own rules route it. One of the Router's Policies: a policy this router offers to the app.")
-            }
-        } else {
-            Section {
-                PlacePicker(title: tr("Matching Traffic Goes"),
-                            place: Binding(get: { policy.otherRouters ?? Place() },
-                                           set: { policy.otherRouters = $0.kind == nil ? nil : $0 }),
-                            router: RouterLink(key: "", name: tr("any router")),
-                            unset: othersUnset)
-            } header: {
-                Text(model.config.routers.isEmpty ? tr("At My Routers") : tr("At My Other Routers"))
-            } footer: {
-                Text("On the network of a saved router that has no answer of its own here. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is.")
-            }
-            let own = ownRouters
-            if !own.isEmpty {
-                Section("Routers with Their Own Setting") {
-                    ForEach(own) { r in
-                        Button { router = r.key } label: {
-                            LabeledContent(PlaceText.title(r), value: PlaceText.describe(policy.atRouters?[r.key] ?? Place(), in: model.config))
-                        }
-                        .tint(.primary)
-                    }
-                }
-            }
-        }
-    }
-
-    /// A router's own answer; "not set" takes it away again.
-    private func atBinding(_ key: String) -> Binding<Place> {
-        Binding(get: { policy.atRouters?[key] ?? Place() },
-                set: { new in
-                    var map = policy.atRouters ?? [:]
-                    if new.kind == nil { map.removeValue(forKey: key) } else { map[key] = new }
-                    policy.atRouters = map.isEmpty ? nil : map
-                })
-    }
-
     // MARK: MITM: what is opened of the connections it takes
 
     private var mitmTab: some View {
@@ -512,18 +359,11 @@ struct PolicyEditor: View {
         } apps: { _ in EmptyView() }
     }
 
-    // MARK: Leak protection, as on the router
+    // MARK: The options of a policy that follows a router
 
     @ViewBuilder private var leakTab: some View {
-        if policy.from != nil { FollowedOptions(host: model, policy: $policy).disabled(locked) }
-        Section {
-            LeakEditor(leak: $leak, inherited: policy.from == nil ? above.leak ?? Leak() : nil, draft: $dnsDraft)
-                .disabled(locked)
-        } header: {
-            Text("Leak Protection")
-        } footer: {
-            Text("These apply while this policy's traffic goes through a tunnel, like the router's leak protection.")
-        }
+        FollowedOptions(host: model, policy: $policy).disabled(locked)
+        LeakSections(host: model, leak: $leak, draft: $dnsDraft, chooses: false).disabled(locked)
     }
 
     /// The policy with the rules as they are typed. While one of them has a
@@ -561,7 +401,12 @@ struct PolicyEditor: View {
             tab = .leak
             return
         }
-        if policy.from == nil || leak != oldLeak { p.leak = leak.isEmpty ? nil : leak }
+        if policy.from != nil, leak != oldLeak { p.leak = leak.isEmpty ? nil : leak }
+        if policy.from == nil, model.config.useExits == true, (p.exit ?? "").isEmpty {
+            complaint = tr("Choose where it goes.")
+            tab = .rules
+            return
+        }
         p.setSites(sites)
         let was = opened?.policies.first { $0.id == p.id }
         // Of a router's policy, only a change of the router's part can
@@ -572,8 +417,13 @@ struct PolicyEditor: View {
         if !isNew, p.from == nil || changesRouter, let changed = model.changedElsewhere(&base, { c in
             if p.from != nil { return c.routersPart(of: p.id) }
             var part = ClientConfig()
-            part.policies = c.policies.filter { $0.id == p.id }
-            part.profiles = c.profiles(using: p.id).sorted().map { Profile(id: $0, name: "") }
+            part.policies = c.policies.filter { $0.id == p.id }.map(\.bySettings)
+            part.profiles = c.profiles.map {
+                var prof = Profile(id: $0.id, name: "")
+                if $0.policies.contains(p.id) { prof.policies = [p.id] }
+                prof.exits = $0.exits?[String(p.id)].map { [String(p.id): $0] }
+                return prof
+            }
             return part
         }) {
             complaint = changed
@@ -592,26 +442,21 @@ struct PolicyEditor: View {
             complaint = tr("“\(p.name)” is on the list already. Save again to add another one, or cancel to keep that one.")
             return
         }
-        if saving == nil, let new = model.sync?.toAsk(p, since: was, in: model.config), !new.isEmpty {
-            asking = new
-            return
-        }
         var c = model.config
         // The number may have been taken meanwhile, by another app.
         if isNew { p.id = c.nextPolicyID }
         if let f = p.folder, !c.folders.contains(where: { $0.name == f }) {
             c.folders.append(Folder(name: f))
         }
-        if let i = c.policies.firstIndex(where: { $0.id == p.id }) {
-            c.policies[i] = p
-        } else {
-            c.add(p, before: before)
-        }
-        c.setProfiles(inProfiles, for: p.id)
+        c.save(p, way, before: before)
         c.groupFolders()
+        if saving == nil, let new = model.sync?.toAsk(c, since: opened ?? model.config, policy: p.id), !new.isEmpty {
+            asking = new
+            return
+        }
         // Shown at once; a refusal is undone with an alert that offers
         // to edit it again.
-        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, inProfiles: inProfiles, before: before), base: base, onSaved: { [sync = model.sync] in
+        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, way: way, before: before), base: base, onSaved: { [sync = model.sync] in
             if let saving, let sync { Task { await sync.saveInICloud(saving) } }
         })
         dismiss()
@@ -619,7 +464,7 @@ struct PolicyEditor: View {
 
     private func remove() {
         var c = model.config
-        c.policies.removeAll { $0.id == policy.id }
+        c.removePolicy(id: policy.id)
         model.apply(c, what: tr("Deleting “\(policy.name)”"))
         dismiss()
     }
@@ -628,30 +473,24 @@ struct PolicyEditor: View {
     /// the router.
     private func saveFollowed(_ p: Policy, was: Policy, changesRouter: Bool) {
         var c = model.config
-        c.saveOwn(p, opened: was, profiles: inProfiles, were: opened?.profiles(using: p.id) ?? inProfiles)
-        if !c.same(as: model.config) { model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: false, inProfiles: inProfiles), base: base) }
+        c.saveOwn(p, opened: was, profiles: way.profiles, were: opened?.profiles(using: p.id) ?? way.profiles)
+        if !c.same(as: model.config) { model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: false, way: way), base: base) }
         if changesRouter { model.editFollowed(p, base: base, opened: opened) }
         dismiss()
     }
 }
 
-/// The global settings or one folder's: what the policies under them inherit.
+/// A folder: its name, its place, and whether its policies are on.
 struct SettingsEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    /// The folder's name, or nil for the global settings.
-    let folder: String?
+    let folder: String
     /// What was typed before a refused save ("Edit Again"); nil reads the configuration.
     var draft: Folder? = nil
     @State private var name = ""
     @State private var off = false
     /// The folder this one is in ("": the top level).
     @State private var parent = ""
-    @State private var tunnels: [String] = []
-    @State private var missing: [Missing]?
-    @State private var killSwitch: Bool?
-    @State private var leak = Leak()
-    @State private var dnsDraft = DNSDraft()
     @State private var complaint: String?
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
@@ -659,43 +498,20 @@ struct SettingsEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                if folder != nil {
-                    Section {
-                        TextField("Name", text: $name)
-                        Toggle("Policies in This Folder Are On", isOn: Binding(get: { !off }, set: { off = !$0 }))
-                        Picker("Inside", selection: $parent) {
-                            Text("No Folder").tag("")
-                            ForEach(possibleParents, id: \.self) { Text($0).tag($0) }
-                        }
-                    } footer: {
-                        Text("A folder inside another takes what it does not set from that folder. Switching a folder off switches off all in it.")
-                    }
-                }
                 Section {
-                    TunnelListEditor(tunnels: $tunnels, missing: $missing, inherited: folder == nil ? [] : fromAbove.tunnels,
-                                     inheritedMissing: folder == nil ? nil : fromAbove.missing)
-                    TriPicker(title: tr("Kill Switch"), value: $killSwitch,
-                              inherited: folder == nil ? nil : (fromAbove.killSwitch ?? false))
-                } header: {
-                    Text("Tunnels")
+                    TextField("Name", text: $name)
+                    Toggle("Policies in This Folder Are On", isOn: Binding(get: { !off }, set: { off = !$0 }))
+                    Picker("Inside", selection: $parent) {
+                        Text("No Folder").tag("")
+                        ForEach(possibleParents, id: \.self) { Text($0).tag($0) }
+                    }
                 } footer: {
-                    Text("Used by policies that choose no tunnels of their own.")
+                    Text("Switching a folder off switches off all in it.")
                 }
                 Section {
-                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (fromAbove.leak ?? Leak()), draft: $dnsDraft)
-                } header: {
-                    Text("Leak Protection")
-                }
-                Section {
-                    Text("A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the Default page.")
-                        .foregroundStyle(.secondary)
-                }
-                if folder != nil {
-                    Section {
-                        Button("Delete Folder", role: .destructive) { deleteFolder() }
-                    } footer: {
-                        Text("What is in it stays, one level up.")
-                    }
+                    Button("Delete Folder", role: .destructive) { deleteFolder() }
+                } footer: {
+                    Text("What is in it stays, one level up.")
                 }
                 if let complaint {
                     Section("Could Not Save") {
@@ -703,14 +519,13 @@ struct SettingsEditor: View {
                     }
                 }
             }
-            .environment(\.levelAbove, model.config.levelAbove(folderIn: parent))
             .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle(folder.map { tr("Folder \($0)") } ?? tr("Default"))
+            .navigationTitle(tr("Folder \(folder)"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(folder != nil && name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
         }
@@ -718,111 +533,65 @@ struct SettingsEditor: View {
         .holdsNotices()
     }
 
-    /// What this folder inherits, as picked under Inside: from that
-    /// folder (and so on out), then the defaults.
-    private var fromAbove: Policy {
-        var p = Policy(id: -1, name: "")
-        p.folder = parent.isEmpty ? nil : parent
-        return model.config.effective(p)
-    }
-
     /// Folders this one can go in: not itself, nor one inside it.
     private var possibleParents: [String] {
         model.config.folders.filter { $0.from == nil }.map(\.name).filter { f in
-            guard let folder else { return true }
-            return !model.config.folder(f, isIn: folder)
+            !model.config.folder(f, isIn: folder)
         }
     }
 
     private func load() {
         guard base == nil else { return }
         base = model.editorBase()
-        let s: PolicySettings
-        if let draft {
-            name = draft.name
-            off = draft.off ?? false
-            parent = draft.parent ?? ""
-            s = draft.settings
-        } else if let folder, let f = model.config.folders.first(where: { $0.name == folder }) {
-            name = f.name
-            off = f.off ?? false
-            parent = f.parent ?? ""
-            s = f.settings
-        } else {
-            name = folder ?? ""
-            s = model.config.global ?? PolicySettings()
-        }
-        tunnels = s.tunnels ?? []
-        missing = s.missing
-        killSwitch = s.killSwitch
-        leak = s.leak ?? Leak()
+        guard let f = draft ?? model.config.folders.first(where: { $0.name == folder }) else { return name = folder }
+        name = f.name
+        off = f.off ?? false
+        parent = f.parent ?? ""
     }
 
     private func save() {
-        if let missing = dnsDraft.shown(leak).missing {
-            complaint = missing
-            return
-        }
-        var s = PolicySettings()
-        s.tunnels = tunnels.isEmpty ? nil : tunnels
-        s.missing = missing
-        s.killSwitch = killSwitch
-        s.leak = leak.isEmpty ? nil : leak
         if let changed = model.changedElsewhere(&base, { c in
             var part = ClientConfig()
-            if folder == nil { part.global = c.global } else { part.folders = c.folders.filter { $0.name == folder } }
+            part.folders = c.folders.filter { $0.name == folder }
             return part
         }) {
             complaint = changed
             return
         }
         var c = model.config
-        if let folder {
-            let newName = name.trimmingCharacters(in: .whitespaces)
-            if newName != folder, c.folders.contains(where: { $0.name == newName }) {
-                complaint = tr("There is a folder \"\(newName)\" already.")
-                return
-            }
-            var f = c.folders.first(where: { $0.name == folder }) ?? Folder(name: folder)
-            let oldParent = f.parent ?? ""
-            f.name = newName
-            f.off = off ? true : nil
-            f.settings = s
-            if let i = c.folders.firstIndex(where: { $0.name == folder }) {
-                c.folders[i] = f
-            } else {
-                c.folders.append(f)
-            }
-            for i in c.policies.indices where c.policies[i].folder == folder {
-                c.policies[i].folder = newName
-            }
-            // Folders inside it follow a new name.
-            for i in c.folders.indices where c.folders[i].parent == folder {
-                c.folders[i].parent = newName
-            }
-            // Moved into another folder: last in it (SnakeKit keeps the
-            // list order and refuses a folder inside itself).
-            if parent != oldParent {
-                c.move(.folder(newName), toEndOf: parent.isEmpty ? nil : parent)
-            }
-        } else {
-            c.global = s.isEmpty ? nil : s
+        let newName = name.trimmingCharacters(in: .whitespaces)
+        if newName != folder, c.folders.contains(where: { $0.name == newName }) {
+            complaint = tr("There is a folder \"\(newName)\" already.")
+            return
         }
-        if let folder {
-            var typed = Folder(name: name)
-            typed.off = off ? true : nil
-            typed.parent = parent.isEmpty ? nil : parent
-            typed.settings = s
-            model.apply(c, what: tr("Saving the folder “\(folder)”"), draft: .folder(folder, typed), base: base)
+        var f = c.folders.first(where: { $0.name == folder }) ?? Folder(name: folder)
+        let oldParent = f.parent ?? ""
+        f.name = newName
+        f.off = off ? true : nil
+        if let i = c.folders.firstIndex(where: { $0.name == folder }) {
+            c.folders[i] = f
         } else {
-            model.apply(c, what: tr("Saving the Default page"))
+            c.folders.append(f)
         }
+        for i in c.policies.indices where c.policies[i].folder == folder {
+            c.policies[i].folder = newName
+        }
+        // Folders inside it follow a new name.
+        for i in c.folders.indices where c.folders[i].parent == folder {
+            c.folders[i].parent = newName
+        }
+        // Moved into another folder: last in it (SnakeKit keeps the
+        // list order and refuses a folder inside itself).
+        if parent != oldParent {
+            c.move(.folder(newName), toEndOf: parent.isEmpty ? nil : parent)
+        }
+        f.parent = parent.isEmpty ? nil : parent
+        model.apply(c, what: tr("Saving the folder “\(folder)”"), draft: .folder(folder, f), base: base)
         dismiss()
     }
 
     /// Takes the folder away; its policies stay, outside any folder.
     private func deleteFolder() {
-        guard let folder else { return }
         var c = model.config
         // What was in it moves up to the folder it was in.
         let up = c.folders.first { $0.name == folder }?.parent

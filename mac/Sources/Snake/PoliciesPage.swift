@@ -17,12 +17,12 @@ struct PoliciesPage: View {
     @State private var path: ShownPath?
     @State private var newFolder = false
     @State private var folderName = ""
-    /// The global settings (name nil) or a folder open in the settings editor.
+    /// A folder open in its editor.
     struct FolderDraft: Identifiable {
-        var name: String?
+        var name: String
         /// What was typed before a refused save.
         var typed: Folder? = nil
-        var id: String { name ?? "\u{0}global" }
+        var id: String { name }
     }
 
     /// A policy open in the editor.
@@ -31,6 +31,7 @@ struct PoliciesPage: View {
         var isNew: Bool
         var before: Int?
         var tab: PolicyEditor.Tab = .rules
+        var way: PolicyExits?
         /// It comes back from a refused save.
         var refused = false
         var id: Int { policy.id }
@@ -79,7 +80,7 @@ struct PoliciesPage: View {
                             presenting: deleting) { gone in
             Button("Delete", role: .destructive) {
                 var c = model.config
-                c.policies.removeAll { $0.id == gone.id }
+                c.removePolicy(id: gone.id)
                 c.groupFolders()
                 model.apply(c)
             }
@@ -92,18 +93,18 @@ struct PoliciesPage: View {
             Button("Cancel", role: .cancel) { folderName = "" }
             Button("Add") { addFolder() }
         } message: {
-            Text("Folders keep their policies together in the list and can give them tunnels, a kill switch and leak protection.")
+            Text("Folders keep their policies together in the list, and switch them on and off together.")
         }
         .sheet(item: $editing) { draft in
-            PolicyEditor(policy: draft.policy, isNew: draft.isNew, before: draft.before, tab: draft.tab, refused: draft.refused)
+            PolicyEditor(policy: draft.policy, isNew: draft.isNew, before: draft.before, tab: draft.tab, way: draft.way, refused: draft.refused)
         }
         .sheet(isPresented: $testing) { TestSheet() }
         .sheet(item: $path) { model.pathSheet($0) }
         .onChange(of: model.reopen, initial: true) {
             // "Edit Again" after a refused save: open the editor with what was typed.
             switch model.reopen?.draft {
-            case .policy(let p, let isNew, let before):
-                editing = Draft(policy: p, isNew: isNew, before: before, refused: true)
+            case .policy(let p, let isNew, let way, let before):
+                editing = Draft(policy: p, isNew: isNew, before: before, way: way, refused: true)
             case .settings(let folder, let typed):
                 editingFolder = FolderDraft(name: folder, typed: typed)
             default:
@@ -124,7 +125,7 @@ struct PoliciesPage: View {
                 path = ShownPath(first)
             }
             // SNAKE_TEST_EDIT=policy opens the first policy's editor, on the
-            // tab SNAKE_TEST_TAB names (away, routers, leak, mitm), for
+            // tab SNAKE_TEST_TAB names (mitm), for
             // pictures.
             let env = ProcessInfo.processInfo.environment
             if env["SNAKE_TEST_EDIT"] == "policy", editing == nil, !shownForTest,
@@ -137,7 +138,7 @@ struct PoliciesPage: View {
                     first.domains = ["**.video.example # streaming", "=example.org", "exa mple.com", "!ads.example.org"]
                     first.cidrs = ["203.0.113.0/24"]
                 }
-                let tabs: [String: PolicyEditor.Tab] = ["away": .away, "routers": .routers, "leak": .leak, "mitm": .mitm]
+                let tabs: [String: PolicyEditor.Tab] = ["mitm": .mitm]
                 editing = Draft(policy: first, isNew: false, tab: tabs[env["SNAKE_TEST_TAB"] ?? ""] ?? .rules)
             }
         }

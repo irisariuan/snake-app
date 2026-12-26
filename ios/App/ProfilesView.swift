@@ -40,9 +40,18 @@ struct ProfilesView: View {
             } footer: {
                 Text("Automatically: on the network of a router linked to a profile, that profile runs; everywhere else the default profile runs. A profile picked by hand runs everywhere until you choose Automatically again.")
             }
+            if !c.profiles.isEmpty, !c.policies.isEmpty {
+                Section {
+                    ProfileTable(host: model, running: model.status?.profile?.id)
+                } header: {
+                    Text("What Each Policy Does")
+                } footer: {
+                    Text("Off, or the exit it goes through. A change applies at once.")
+                }
+            }
             Section {
                 if c.profiles.isEmpty {
-                    Text("No profiles yet: every policy runs. Add a profile to run only some policies, for example one set at home and another away.")
+                    Text("No profiles yet: every policy that is on runs. Add a profile to switch policies off or send them elsewhere at some places, for example at home.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(c.profiles) { p in
@@ -62,7 +71,7 @@ struct ProfilesView: View {
                 Text("Profiles")
             } footer: {
                 if !c.profiles.isEmpty {
-                    Text("Tap a profile to choose its policies and routers. A policy can be in several profiles.")
+                    Text("Tap a profile to rename it, to choose its routers, or to delete it.")
                 }
             }
         }
@@ -133,7 +142,7 @@ private struct ProfileRow: View {
         let n = profile.policies.count
         let policies = n == 1 ? tr("1 policy") : tr("\(n) policies")
         let routers = profile.routers.compactMap { key in
-            model.config.routers.first { $0.key == key }.map(PlaceText.title)
+            model.config.routers.first { $0.key == key }.map(\.title)
         }
         let from = profile.from.map { tr("From “\(model.config.routerName($0))”") + " · " } ?? ""
         return from + (routers.isEmpty ? policies : policies + tr(", runs on ") + routers.joined(separator: ", "))
@@ -149,6 +158,9 @@ struct ProfileEditor: View {
     @State private var loaded = false
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
+    /// As it was when it opened before the exits were made; nil: they were
+    /// already.
+    @State private var unmade: Profile?
     /// The default switch as typed before a refused save; nil reads the configuration.
     private let typedDefault: Bool?
     @State private var complaint: String?
@@ -177,7 +189,7 @@ struct ProfileEditor: View {
                     }
                     ForEach(model.config.routers) { r in
                         Toggle(isOn: routerBinding(r.key)) {
-                            Text(PlaceText.title(r))
+                            Text(r.title)
                             if let other = otherProfile(linkedTo: r.key) {
                                 Text("Now linked to \(other.name)")
                             }
@@ -192,17 +204,7 @@ struct ProfileEditor: View {
                     if model.config.policies.isEmpty {
                         Text("No policies yet.").foregroundStyle(.secondary)
                     }
-                    ForEach(model.config.policies) { p in
-                        Toggle(isOn: policyBinding(p.id)) {
-                            Text(p.name)
-                            let others = model.config.profiles
-                                .filter { $0.id != profile.id && $0.policies.contains(p.id) }
-                                .map(\.name)
-                            if !others.isEmpty {
-                                Text(tr("Also in ") + others.joined(separator: ", "))
-                            }
-                        }
-                    }
+                    ProfilePolicies(host: model, profile: $profile)
                 } header: {
                     Text("Policies")
                 } footer: {
@@ -240,9 +242,11 @@ struct ProfileEditor: View {
                 }
             }
         }
+        .onChange(of: model.config.hasExits) { takeMade() }
         .onAppear {
             guard !loaded else { return }
             loaded = true
+            unmade = model.config.hasExits ? nil : profile
             base = model.editorBase()
             isDefault = typedDefault ?? (profile.id != 0 && model.config.defaultProfile == profile.id)
         }
@@ -261,15 +265,15 @@ struct ProfileEditor: View {
                 })
     }
 
-    private func policyBinding(_ id: Int) -> Binding<Bool> {
-        Binding(get: { profile.policies.contains(id) },
-                set: { on in
-                    profile.policies.removeAll { $0 == id }
-                    if on { profile.policies.append(id) }
-                })
+    /// The settings go by exits since it opened: it goes on with those.
+    private func takeMade() {
+        guard let was = unmade, model.config.hasExits else { return }
+        unmade = nil
+        if !isNew { profile = model.config.withMade(profile, since: was) }
     }
 
     private func save() {
+        takeMade()
         if !isNew, let changed = model.changedElsewhere(&base, { c in
             var part = ClientConfig()
             part.profiles = c.profiles.filter { $0.id == profile.id }

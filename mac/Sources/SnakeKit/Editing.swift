@@ -35,6 +35,7 @@ extension ClientConfig {
             for i in folders.indices { folders[i].missing = left(folders[i].tunnels, folders[i].missing, .folder(folders[i].name)) }
             if let g = global { global?.missing = left(g.tunnels, g.missing, .global) }
         }
+        takeFromExits(tunnel: id, leaving: missing?(.global))
         tunnels.removeAll { $0.id == id }
         for i in routers.indices where routers[i].tunnel == id {
             routers[i].tunnel = nil
@@ -55,15 +56,12 @@ extension ClientConfig {
     public func newPolicy(intercepts: Bool = false) -> Policy {
         var p = Policy(id: nextPolicyID, name: "")
         p.mitmAuto = intercepts
+        if useExits == true { p.exit = usualExit }
         p.killSwitch = true
         // As the router's new policies: DNS over TLS and known DNS over
         // HTTPS refused, so programs fall back to plain DNS, and calls
         // go the way of the site they belong to.
-        var leak = Leak()
-        leak.blockDoT = true
-        leak.blockDoH = true
-        leak.webRTC = true
-        p.leak = leak
+        p.leak = .usual
         return p
     }
 
@@ -109,7 +107,7 @@ extension ClientConfig {
     /// Names of the policies whose traffic can go through a tunnel: by their
     /// own list, their folder, the Default page or a saved router.
     public func policies(using tunnelID: String) -> [String] {
-        policies.filter { p in ways(of: p).contains { $0.contains(tunnelID) } }.map(\.name)
+        policies.filter { p in ways(p).contains { ways(of: $0).contains { $0.contains(tunnelID) } } }.map(\.name)
     }
 
     /// The policies that keep a tunnel from being deleted: those that name it,
@@ -125,7 +123,8 @@ extension ClientConfig {
 
     private func keepers(of tunnelID: String) -> [Policy] {
         let on = Set(tunnels.filter(\.enabled).map(\.id)).subtracting([tunnelID])
-        let through = policies.compactMap { p -> (Policy, [[String]])? in
+        // Those with an exit: exits(keeping:).
+        let through = policies.filter { ($0.exit ?? "").isEmpty }.compactMap { p -> (Policy, [[String]])? in
             let ways = self.ways(of: p).filter { $0.contains(tunnelID) }
             return ways.isEmpty ? nil : (p, ways)
         }
@@ -134,7 +133,7 @@ extension ClientConfig {
 
     /// The tunnels a policy goes through, for each place where it uses some.
     private func ways(of p: Policy) -> [[String]] {
-        let own = effective(p).tunnels
+        let own = (p.exit ?? "").isEmpty ? effective(p).tunnels : p.tunnels
         // Via the router whose network the device is on is the router's own way.
         let there = (p.atRouters ?? [:]).filter { $0.value.via != $0.key }.map(\.value)
         return ([Place(action: p.awayAction, via: p.via), p.otherRouters ?? Place()] + there).compactMap { pl in
@@ -630,6 +629,7 @@ extension ClientConfig {
     /// Policies followed from it stay, as the person's own.
     public mutating func forgetRouter(key: String) {
         stopFollowing(key, remove: false)
+        takeFromExits(router: key)
         routers.removeAll { $0.key == key }
         link(router: key, to: nil)
         for i in policies.indices { policies[i] = without(router: key, policies[i]) }

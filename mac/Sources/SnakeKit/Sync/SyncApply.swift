@@ -113,7 +113,9 @@ extension SyncRound {
             if f["enabled"] == nil { f["enabled"] = .bool(false) }
             if f["name"] == nil { f["name"] = .string("") }
             f["mitm_held"] = nil
+            f["exit"] = nil
             var p = try read(f, Policy.self)
+            p.exit = f.text("uid").flatMap { before[$0]?.exit }
             // What it opens here now changes only when the person says so.
             let old = f.text("uid").flatMap { before[$0] }
             let all = c.withListLines(p)
@@ -167,6 +169,7 @@ extension SyncRound {
             if p["name"] == nil { p["name"] = .string("") }
             var q = try read(p, Profile.self)
             if old == nil { nextProfile += 1 }
+            (q.exits, q.beside) = (old?.exits, old?.beside)
             q.routers = f.texts("routers").filter(routers.contains)
             q.policies = f.texts("policies").compactMap { numbers[$0] } + (old?.policies.filter(brought.policies.contains) ?? [])
             profiles.append(q)
@@ -195,6 +198,7 @@ extension SyncRound {
                 c.policies[i].missing = [Missing(kind: Missing.choice)]
             }
         }
+        c.dropExits(changedSince: config)
         return c
     }
 }

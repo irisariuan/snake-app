@@ -312,7 +312,7 @@ private struct ComputerPage: View {
         (.lists, tr("Lists of sites that policies share")),
         (.profiles, tr("Sets of policies, by network")),
         (.allApps, tr("Settings for every policy")),
-        (.tunnels, tr("Add, change and remove its tunnels")),
+        (.tunnels, tr("Add, change and remove its exits and tunnels")),
         (.router, tr("Working with my router")),
         (.server, tr("Devices that connect through it")),
         (.activity, tr("The connections of its apps")),

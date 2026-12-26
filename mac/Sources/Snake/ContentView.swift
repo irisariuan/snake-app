@@ -194,7 +194,7 @@ struct OverviewPage: View {
                     }
                     Section("Tunnels") {
                         if s.tunnels.isEmpty {
-                            Text("No tunnel is in use. Import one on the Tunnels page and choose it in a policy.")
+                            Text("No tunnel is in use. Add one on the Exits page and choose it in a policy.")
                                 .foregroundStyle(.secondary)
                         }
                         ForEach(s.tunnels) { t in

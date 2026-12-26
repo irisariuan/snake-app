@@ -134,6 +134,7 @@ public actor DemoHelper: HelperAPI {
             l.blockQUIC = true
             return l
         }()
+        Self.sampleExits(&c)
         c.mitm = DemoHelper.sampleInterception()
         c.extensions = DemoHelper.sampleExtensions
         c.policies[0].mitm = ["example.com", "!bank.example.com", "news.example", "drop:news.example/ads"]
@@ -376,7 +377,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["country","selection","selection_speed","dns_protocol","own_dns","dns_lists","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","policy_mitm","mitm_ech","open_ech","fake","mitm_edit","mitm_where","mitm_rewrite","mitm_rewrite_site","mitm_again","mitm_answers","keep_bodies","all_private","missing","follow_router","follow_own","extensions","extensions_cloud","policy_content","mitm_lists","mitm_try","mitm_auto"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["exits","country","selection","selection_speed","dns_protocol","own_dns","dns_lists","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","policy_mitm","mitm_ech","open_ech","fake","mitm_edit","mitm_where","mitm_rewrite","mitm_rewrite_site","mitm_again","mitm_answers","keep_bodies","all_private","missing","follow_router","follow_own","extensions","extensions_cloud","policy_content","mitm_lists","mitm_try","mitm_auto"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
@@ -393,7 +394,7 @@ public actor DemoHelper: HelperAPI {
         let routerName = at?.name ?? "Router"
         let tunnelName = { (id: String) in self.cfg.tunnels.first { $0.id == id }?.name ?? id }
         return cfg.policies.map { own in
-            let p = cfg.effective(own)
+            let p = cfg.effective(own, in: running)
             guard cfg.folderOn(own), cfg.isOn(own.id, in: running) else { return PolicyWay(id: own.id, state: "off", text: "Off") }
             let pl = cfg.place(of: p, at: at?.key)
             switch pl.kind {
@@ -426,7 +427,11 @@ public actor DemoHelper: HelperAPI {
             throw HelperError.refused("the settings changed meanwhile: read them again and redo the change")
         }
         let ids = Set(config.tunnels.map(\.id))
-        for own in config.policies where own.awayAction == .tunnel {
+        for id in Set(config.policies.compactMap(\.exit) + config.profiles.flatMap { ($0.exits ?? [:]).values }) {
+            guard let e = config.exit(id) else { throw HelperError.refused("unknown exit \"\(id)\"") }
+            if e.kind == .tunnels, e.tunnels.isEmpty, (e.missing ?? []).isEmpty { throw HelperError.refused("its exit \"\(e.name)\" has no tunnel") }
+        }
+        for own in config.policies where own.awayAction == .tunnel && (own.exit ?? "").isEmpty {
             let p = config.effective(own)
             if p.tunnels.isEmpty, config.mode == Mode.connected, config.routerCarries(p) { continue }
             // Blocked, as the core does it.
@@ -489,5 +494,33 @@ public actor DemoHelper: HelperAPI {
         }
         let json = #"{"action":"tunnel","policy":2,"policy_name":"Work Sites","tunnels":["home"],"rule":"example.org","matched":true}"#
         return try JSONDecoder().decode(Verdict.self, from: Data(json.utf8))
+    }
+}
+
+extension DemoHelper {
+    /// The exits that do what the sample policies' older settings say.
+    static func sampleExits(_ c: inout ClientConfig) {
+        func leak(_ edit: (inout Leak) -> Void) -> Leak {
+            var l = Leak()
+            edit(&l)
+            return l
+        }
+        var tokyo = Exit(id: "e1", name: "Tokyo First")
+        (tokyo.tunnels, tokyo.killSwitch) = (["tokyo", "home"], true)
+        tokyo.leak = leak { ($0.blockDoH, $0.blockQUIC) = (true, true) }
+        var apps = Exit(id: "e2", name: "Flat: Tokyo Apps", kind: .router)
+        (apps.router, apps.routerPolicy, apps.killSwitch, apps.leak) = (routerKey, "Tokyo Apps", true, tokyo.leak)
+        apps.tunnels = tokyo.tunnels
+        var home = Exit(id: "e3", name: "Home")
+        home.tunnels = ["home"]
+        var flat = Exit(id: "e4", name: "Flat", kind: .router)
+        (flat.router, flat.fallback) = (routerKey, "block")
+        var office = Exit(id: "e5", name: "Office")
+        (office.tunnels, office.killSwitch) = (["office"], true)
+        c.exits = [tokyo, apps, home, flat, office]
+        c.useExits = true
+        let exits = [1: "e1", 2: "e3", 3: Exit.blockID, 4: "e4", 5: "e5"]
+        for i in c.policies.indices { c.policies[i].exit = exits[c.policies[i].id] }
+        for i in c.profiles.indices where c.profiles[i].name == "Home" { c.profiles[i].exits = ["1": "e2"] }
     }
 }

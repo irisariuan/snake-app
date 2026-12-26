@@ -18,12 +18,15 @@ public final class PolicySync {
         let read: () async throws -> ClientConfig
         /// Changes them on top of what is saved; the reason of a refusal.
         let change: (_ edit: (inout ClientConfig) throws -> Void) async throws -> String?
+        /// How many changes were made so far (SaveQueue.changes).
+        let changes: () -> Int
 
         public init(ready: @escaping () async -> Ready, read: @escaping () async throws -> ClientConfig,
-                    change: @escaping (_ edit: (inout ClientConfig) throws -> Void) async throws -> String?) {
+                    change: @escaping (_ edit: (inout ClientConfig) throws -> Void) async throws -> String?, changes: @escaping () -> Int) {
             self.ready = ready
             self.read = read
             self.change = change
+            self.changes = changes
         }
     }
 
@@ -341,9 +344,16 @@ public final class PolicySync {
 
     /// What to ask about before `new` is saved in the place of `old`: tunnels
     /// added to a policy that shares its whole list, but not saved in iCloud.
-    public func toAsk(_ new: Policy, since old: Policy?, in config: ClientConfig) -> [Tunnel] {
-        guard isOn, let uid = new.uid, tunnelsShared(of: uid) == .all else { return [] }
-        return config.tunnels.filter { new.tunnels.contains($0.id) && old?.tunnels.contains($0.id) != true && !isInICloud($0.id) }
+    /// - Parameter policy: only this one; nil: all.
+    public func toAsk(_ new: ClientConfig, since old: ClientConfig, policy: Int? = nil) -> [Tunnel] {
+        guard isOn else { return [] }
+        func used(_ c: ClientConfig, _ p: Policy) -> Set<String> { Set(c.ways(p).flatMap(\.tunnels)) }
+        var added: Set<String> = []
+        for p in new.policies where p.from == nil && (policy ?? p.id) == p.id {
+            guard let uid = p.uid, tunnelsShared(of: uid) == .all else { continue }
+            added.formUnion(used(new, p).subtracting(old.policies.first { $0.uid == uid }.map { used(old, $0) } ?? []))
+        }
+        return new.tunnels.filter { added.contains($0.id) && !isInICloud($0.id) }
     }
 
     /// When less is shared, every device keeps the tunnels it has there. When
@@ -393,6 +403,7 @@ public final class PolicySync {
                     let (revision, newer) = (c.revision, c.newer)
                     c = there.new
                     (c.revision, c.newer) = (revision, newer)
+                    c.olderWords = true
                 }) {
                     problem = why
                     return nil
@@ -519,15 +530,19 @@ public final class PolicySync {
             // Switched off meanwhile.
             guard isOn else { return }
             guard withTunnels == (state.vault != nil), remove == (kept.removeTunnels == true), wished == wishes, chosen == kept.shares, switches == withSwitches else { continue }
+            var pulled = round.pulled, done = round.done
             if !round.config.same(as: config) {
                 if let refused, refused.tag == copy?.tag, refused.config.same(as: config), Date() < refused.until { throw refused.why }
+                var mark = 0
                 do {
-                    let why = try await settings.change { c in
+                    let why = try await settings.change { [settings] c in
                         // Another change was faster: with that one, again.
                         guard c.same(as: config) else { throw Moved() }
                         let (revision, newer) = (c.revision, c.newer)
                         c = round.config
                         (c.revision, c.newer) = (revision, newer)
+                        c.olderWords = true
+                        mark = settings.changes()
                     }
                     if let why {
                         let said = Refused(errorDescription: tr("The policies from iCloud were refused on this device: \(why)"))
@@ -538,6 +553,11 @@ public final class PolicySync {
                 } catch is Moved {
                     continue
                 }
+                // Not what the person changed since.
+                if let now = try? await settings.read(), settings.changes() == mark + 1 {
+                    pulled.took(now, waiting: round.waiting)
+                    done.took(now)
+                }
             }
             if removed {
                 noTunnels()
@@ -545,7 +565,7 @@ public final class PolicySync {
             } else if withTunnels {
                 tunnelProblem = round.vaultProblem
             }
-            keep(round.pulled)
+            keep(pulled)
             kept.tag = copy?.tag
             note(round.notices)
             save()
@@ -565,7 +585,7 @@ public final class PolicySync {
             }
             for (uid, c) in chosen ?? [:] where kept.shares?[uid] == c { kept.shares?[uid] = nil }
             if kept.shares?.isEmpty == true { kept.shares = nil }
-            keep(round.done)
+            keep(done)
             if remove { kept.removeTunnels = nil }
             for (ref, t) in picked where picks[ref] == t { picks[ref] = nil }
             if round.vaultProblem == nil { for (id, on) in wished where wishes[id] == on { wishes[id] = nil } }

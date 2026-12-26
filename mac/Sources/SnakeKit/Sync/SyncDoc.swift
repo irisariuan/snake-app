@@ -128,8 +128,26 @@ public struct SyncState: Codable, Equatable, Sendable {
     /// The tunnels a policy, folder or the global settings used for this
     /// device alone after the last round.
     var own: [OwnTunnels.Item: Set<String>] = [:]
+    /// The exits after the last round (ClientConfig.exitsOnly). Those of a
+    /// policy whose change is not in iCloud yet are left out: all that differs
+    /// from `local` is still to be said.
+    var exits: ClientConfig?
 
     public init() {}
+
+    /// The helper took the round's settings and gave them back as `config`:
+    /// it made exits where iCloud changed something, and wrote the older
+    /// settings by them. Nobody changed that. waiting: SyncRound.waiting.
+    mutating func took(_ config: ClientConfig, waiting: Set<String> = []) {
+        guard config.useExits == true else { return }
+        exits = config.exitsOnly(but: waiting)
+        let now = SyncLocal(config).policies.byKey("uid")
+        for i in local.policies.indices {
+            let uid = local.policies[i].text("uid") ?? ""
+            guard !waiting.contains(uid), let has = now[uid] else { continue }
+            for key in SyncFields.older { local.policies[i][key] = has[key] }
+        }
+    }
 
     /// Also what an older app kept, which lacks the newer parts: a sync that
     /// forgets where it was goes off.
@@ -143,6 +161,7 @@ public struct SyncState: Codable, Equatable, Sendable {
         saved = try c.decodeIfPresent(Set<String>.self, forKey: .saved)
         device = try c.decodeIfPresent(String.self, forKey: .device)
         own = try c.decodeIfPresent([OwnTunnels.Item: Set<String>].self, forKey: .own) ?? [:]
+        exits = try c.decodeIfPresent(ClientConfig.self, forKey: .exits)
     }
 }
 
@@ -168,7 +187,11 @@ struct SyncLocal: Codable, Equatable, Sendable {
 
     init(_ c: ClientConfig, but brought: FromRouters) {
         let own = c.policies.filter { !brought.policies.contains($0.id) }
-        policies = own.map { SyncFields(of: $0).without(["id", "mitm_held"]) }
+        policies = own.map { p in
+            var f = SyncFields(of: p).without(["id", "mitm_held", "exit"])
+            if c.killsOnlyHere(p) { f["kill_switch"] = .bool(false) }
+            return f
+        }
         folders = c.folders.filter { !brought.folders.contains($0.name) }.map(SyncFields.init(of:))
         lists = c.ruleLists.filter { !brought.lists.contains($0.name) }.map(SyncFields.init(of:))
         // What waits for a yes, or got a no, is about this device alone.
@@ -178,7 +201,9 @@ struct SyncLocal: Codable, Equatable, Sendable {
         routers = Set(c.routers.map(\.key))
         let uids = Dictionary(own.compactMap { p in p.uid.map { (p.id, $0) } }, uniquingKeysWith: { a, _ in a })
         for p in c.profiles where !brought.profiles.contains(p.id) {
-            var f = SyncFields(of: p).without(["id"])
+            // Each device makes exits of the older settings, which say the
+            // same (Exits.swift).
+            var f = SyncFields(of: p).without(["id", "exits", "beside"])
             f.set("policies", p.policies.compactMap { uids[$0] })
             profiles.append(f)
             if p.id == c.defaultProfile { defaultProfile = p.uid }
@@ -191,6 +216,10 @@ extension SyncFields {
     var isRouters: Bool { self["from"] != nil }
 
     func without(_ keys: Set<String>) -> SyncFields { filter { !keys.contains($0.key) } }
+
+    /// A policy's settings that its exit replaces (Policy.withoutOlder).
+    static let older: Set<String> = ["action", "tunnels", "kill_switch", "router_policy", "router_policies", "leak", "via", "via_fallback",
+                                     "at_routers", "other_routers", "expected_country", "selection", "missing"]
 
     /// The keys of the routers a policy names.
     var routersNamed: [String] {

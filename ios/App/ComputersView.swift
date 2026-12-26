@@ -131,7 +131,7 @@ enum ComputerPage: CaseIterable {
         case .policies: tr("Policies")
         case .lists: tr("Rule Lists")
         case .profiles: tr("Profiles")
-        case .tunnels: tr("Tunnels")
+        case .tunnels: tr("Exits")
         case .routers: tr("Routers")
         case .standard: tr("Default")
         case .activity: tr("Activity")
@@ -144,7 +144,7 @@ enum ComputerPage: CaseIterable {
         case .policies: "arrow.triangle.branch"
         case .lists: "list.bullet.clipboard"
         case .profiles: "rectangle.stack"
-        case .tunnels: "lock.shield"
+        case .tunnels: "arrow.up.forward.square"
         case .routers: "wifi.router"
         case .standard: "square.grid.2x2"
         case .activity: "list.bullet.rectangle"

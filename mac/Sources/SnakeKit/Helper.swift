@@ -253,7 +253,7 @@ public struct HelperClient: HelperAPI {
         // The helper answers once the tunnels have started, which can take
         // as long as its slowest tunnel (up to 30 s for OpenVPN), so a save
         // waits longer than the other calls.
-        return try await call("PUT", target, body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
+        return try await call("PUT", target, body: JSONEncoder().encode(config.asSent), timeout: HelperClient.saveTimeout)
     }
 
     /// Seconds a save may take before the app gives up on the answer.

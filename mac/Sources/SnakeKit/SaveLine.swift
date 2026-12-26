@@ -119,6 +119,8 @@ public final class SaveQueue<Config, Answer> {
     private var read: Bool
     /// The save made last; it ends when every save before it has ended.
     public private(set) var last: Task<Void, Never>?
+    /// How many changes were shown so far.
+    public var changes: Int { line.count }
     /// How many later changes the last refusal took with it.
     public private(set) var undoneWithLast = 0
     /// Saves the helper has not answered yet.

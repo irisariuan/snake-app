@@ -29,8 +29,8 @@ struct PoliciesView: View {
 
     /// The global settings (folder nil) or a folder's, open in a sheet.
     struct SettingsTarget: Identifiable {
-        var folder: String?
-        var id: String { folder.map { "folder " + $0 } ?? "global" }
+        var folder: String
+        var id: String { folder }
     }
 
     var body: some View {
@@ -84,30 +84,7 @@ struct PoliciesView: View {
                         let rows = shown.map(\.row), tree = PolicyTree(model.config)
                         Section {
                             ForEach(Array(shown.enumerated()), id: \.element.row) { _, s in
-                                Group {
-                                    switch s.row {
-                                    case .folder(let name):
-                                        let router = model.config.followedRouter(of: name)
-                                        FolderRow(name: name, detail: folderDetail(name), followed: router != nil,
-                                                  isOpen: Binding(get: { !closedSet.contains(name) },
-                                                                  set: { setClosed(name, !$0) })) {
-                                            if let router { following = router } else { settings = SettingsTarget(folder: name) }
-                                        }
-                                    case .policy(let id):
-                                        if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
-                                            let policy = model.config.policies[i]
-                                            PolicyRow(number: i + 1, policy: policy) { editing = Draft(policy: policy, isNew: false) }
-                                                // Not onDelete: its row is gone before the question is
-                                                // answered. No destructive role for the same reason.
-                                                .swipeActions(allowsFullSwipe: false) {
-                                                    // The router's: it would come back.
-                                                    if policy.from == nil {
-                                                        Button("Delete", systemImage: "trash") { deleting = [policy] }.tint(.red)
-                                                    }
-                                                }
-                                        }
-                                    }
-                                }
+                                listRow(s.row)
                                 // Rows of one level line up: a policy's number
                                 // starts where a folder's arrow of that level does.
                                 .padding(.leading, CGFloat(s.depth) * 20)
@@ -130,7 +107,7 @@ struct PoliciesView: View {
                             namingFolder = true
                         }
                     } footer: {
-                        Text("A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from \(model.computer == nil ? tr("Settings, ") : "")Default. Tap a folder's name to change it.")
+                        Text("A folder keeps policies together and switches them on and off together. Tap its name to change it.")
                     }
                 }
             }
@@ -183,7 +160,7 @@ struct PoliciesView: View {
             Button("Add") { addFolder() }
         }
         .task {
-            // SNAKE_OPEN=policy, routers or mitm opens the first policy (for pictures).
+            // SNAKE_OPEN=policy or mitm opens the first policy (for pictures).
             let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"]
             if open == "profiles" || open == "profile" {
                 try? await Task.sleep(for: .seconds(1.5))
@@ -218,10 +195,10 @@ struct PoliciesView: View {
                 model.apply(c)
                 return
             }
-            guard open == "policy" || open == "routers" || open == "mitm" else { return }
+            guard open == "policy" || open == "mitm" else { return }
             try? await Task.sleep(for: .seconds(1.5))
             if let first = model.config.policies.first {
-                editing = Draft(policy: first, isNew: false, tab: open == "routers" ? .routers : open == "mitm" ? .mitm : .rules)
+                editing = Draft(policy: first, isNew: false, tab: open == "mitm" ? .mitm : .rules)
             }
         }
     }
@@ -233,8 +210,33 @@ struct PoliciesView: View {
 
     private func delete(_ gone: [Policy]) {
         var c = model.config
-        c.policies.removeAll { p in gone.contains { $0.id == p.id } }
+        for p in gone { c.removePolicy(id: p.id) }
         model.apply(c, what: gone.count == 1 ? tr("Deleting “\(gone[0].name)”") : tr("Deleting \(gone.count) policies"))
+    }
+
+    @ViewBuilder
+    private func listRow(_ row: PolicyListRow) -> some View {
+        switch row {
+        case .folder(let name):
+            let router = model.config.followedRouter(of: name)
+            FolderRow(name: name, detail: folderDetail(name), followed: router != nil,
+                      isOpen: Binding(get: { !closedSet.contains(name) }, set: { setClosed(name, !$0) })) {
+                if let router { following = router } else { settings = SettingsTarget(folder: name) }
+            }
+        case .policy(let id):
+            if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
+                let policy = model.config.policies[i]
+                PolicyRow(number: i + 1, policy: policy) { editing = Draft(policy: policy, isNew: false) }
+                    // Not onDelete: its row is gone before the question is
+                    // answered. No destructive role for the same reason.
+                    .swipeActions(allowsFullSwipe: false) {
+                        // The router's: it would come back.
+                        if policy.from == nil {
+                            Button("Delete", systemImage: "trash") { deleting = [policy] }.tint(.red)
+                        }
+                    }
+            }
+        }
     }
 
     /// "Move To" in a row's menu: to the end of a folder, or of the

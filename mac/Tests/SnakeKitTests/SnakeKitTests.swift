@@ -51,7 +51,7 @@ func fixture(_ name: String) throws -> Data {
         // The fixture has one tunnel running and one with an error.
         let s = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status"))
         let m = MenuSummary(status: s)
-        #expect(m.title == "Alone" && m.symbol == "exclamationmark.shield")
+        #expect(m.title == "On" && m.symbol == "exclamationmark.shield")
         #expect(m.tunnels.count == 2 && m.tunnels[1].hasSuffix(": OpenVPN tunnels are not supported yet"))
         var ok = s
         ok.tunnels.removeLast()
@@ -63,7 +63,7 @@ func fixture(_ name: String) throws -> Data {
         #expect(MenuSummary(status: stopped).symbol == "shield.slash" && MenuSummary(status: stopped).tunnels.isEmpty)
         #expect(s.stopped == nil)
         let home = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-home"))
-        #expect(MenuSummary(status: home).title == "With My Router, at Home")
+        #expect(MenuSummary(status: home).title == "On, at a Saved Router")
         #expect(MenuSummary(status: home).symbol == "checkmark.shield")
         // The state the menu bar icon shows.
         #expect(none.state == .noHelper && m.state == .trouble && MenuSummary(status: ok).state == .routing)
@@ -538,7 +538,7 @@ final class OneShotServer: @unchecked Sendable {
         #expect(s.tunnels.count == 4)
         #expect(try await d.records().count == 7)
         var c = try await d.config()
-        c.policies[1].tunnels = []
+        c.exits[2].tunnels = []
         await #expect(throws: HelperError.self) { _ = try await d.setConfig(c) }
     }
 

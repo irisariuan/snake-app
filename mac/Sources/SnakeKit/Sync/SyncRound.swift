@@ -12,6 +12,9 @@ public struct SyncRound: Sendable {
     /// What to keep once `config` is saved, and once `doc` is in iCloud.
     public let pulled: SyncState
     public let done: SyncState
+    /// Policies (uids) whose change is only in `doc`: with `pulled` it is still
+    /// to be said.
+    let waiting: Set<String>
     /// Why the tunnels were left out.
     public let vaultProblem: String?
 
@@ -164,9 +167,13 @@ public struct SyncRound: Sendable {
         s.saved = state.saved
         s.device = device
         s.own = own.all(in: self.config, names: before)
+        let there = theirs?.policies.byKey("uid") ?? [:]
+        waiting = Set(doc.policies.filter { $0 != there[$0.text("uid") ?? ""] }.compactMap { $0.text("uid") })
+        s.exits = self.config.exitsOnly(but: waiting)
         s.base = theirs
         s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all, own: own, names: names($0, since: state.base))) } ?? SyncLocal()
         pulled = s
+        s.exits = self.config.exitsOnly()
         s.base = doc
         s.local = SyncLocal(result)
         s.vault = vault?.done ?? state.vault

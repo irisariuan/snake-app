@@ -43,6 +43,7 @@ struct SyncExport {
         var base = state.base ?? SyncDoc()
         var d = SyncDoc()
         var before = state.base == nil ? SyncLocal() : state.local.forgetting(forgotten)
+        if state.base != nil, config.useExits == true { before.policies = byExits() }
         renameFolders(&before, &base)
         d.policies = items(now.policies, before.policies, base.policies, theirs.policies, there.policies, key: "uid")
         d.policies = ordered(d.policies, now: now.policies, before: before.policies, base: base.policies, key: "uid")
@@ -73,6 +74,29 @@ struct SyncExport {
         d.tunnels = tunnels.filter { d.usedTunnels.contains($0.key) }
         d.routers = names.filter { d.usedRouters.contains($0.key) }
         return d
+    }
+
+    /// The policies as they were, by their exits: the helper writes the older
+    /// settings by those, anew also when a router is saved or forgotten. That
+    /// is about this device; a word is only what an exit does or which one it is.
+    private func byExits() -> [SyncFields] {
+        var left = state.exits
+        for key in forgotten.sorted() { left?.forgetRouter(key: key) }
+        let here = now.policies.byKey("uid"), doc = state.base?.policies.byKey("uid") ?? [:]
+        return state.local.policies.map { was in
+            guard let uid = was.text("uid"), let has = here[uid] else { return was }
+            let new = left.flatMap { config.newSince($0, uid: uid) }
+            var out = was
+            for key in SyncFields.older where new?.contains(key) == false { out[key] = has[key] }
+            var places = out["at_routers"]?.fields ?? [:]
+            for key in forgotten { places[key] = nil }
+            // One saved here since, of which the others say something already.
+            for key in doc[uid]?["at_routers"]?.fields?.keys ?? [:].keys where now.routers.contains(key) && !state.local.routers.contains(key) {
+                places[key] = has["at_routers"]?.fields?[key]
+            }
+            out["at_routers"] = places.isEmpty ? nil : .object(places)
+            return out
+        }
     }
 
     /// Gives folders renamed here their new name in what they were, so that
