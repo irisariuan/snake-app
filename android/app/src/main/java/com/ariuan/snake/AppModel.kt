@@ -157,7 +157,10 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             if (newest) refreshTrouble.round(why) else null
         }
         if (tell != null) message.value = sentence(tell)
-        if (why == null) withContext(Dispatchers.Main) { mitmLists.lookIfDue() }
+        if (why == null) withContext(Dispatchers.Main) {
+            useExits()
+            mitmLists.lookIfDue()
+        }
     }
 
     /**
@@ -181,6 +184,19 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
         return null
     }
+
+    /**
+     * Once: this phone's own settings go by exits from now on. The core makes
+     * them of what the policies said themselves. A refusal leaves all as it
+     * was, and the Exits page offers it again.
+     */
+    private fun useExits() {
+        if (there != null || triedExits || !loaded.value || config.value.useExits || saves.busy) return
+        triedExits = true
+        saveThen(config.value.copy(useExits = true), null, quiet = true) { _, _ -> }
+    }
+
+    private var triedExits = false
 
     private fun parsed(text: String): Config = (if (there == null) Config.parse(text) else Config.answer(text)).adoptProfileSwitches()
 
@@ -345,7 +361,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                 lastSent = new
                 // This phone's own core is told none (see Revisions).
                 val named = on?.takeIf { there != null }?.let { "?revision=" + pathPart(it) } ?: ""
-                val r = calls.raw("PUT", "/config$named", new.toJson().toString())
+                val r = calls.raw("PUT", "/config$named", new.sent().toString())
                 if (r.ok) {
                     // Taken, whatever the answer reads like: the next refresh shows the state.
                     // Its state is not shown over an action's result that is newer than the save.
@@ -410,13 +426,13 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
      * it, or it went with a refused one before it, and the state the
      * core answered with (null when it gave none).
      */
-    private fun saveThen(new: Config, edit: Editing?, ended: (SaveQueue.Outcome, Status?) -> Unit) {
+    private fun saveThen(new: Config, edit: Editing?, quiet: Boolean = false, ended: (SaveQueue.Outcome, Status?) -> Unit) {
         val typed = if (edit != null) drafts.copy() else emptyMap()
         if (new.newer) {
             report(Problem(tr("Could not save"), tr("The settings of {0} hold something this version of Snake does not know and would remove. Update Snake on this phone.", here), edit, typed))
             return ended(SaveQueue.Outcome.Undone, null)
         }
-        val ticket = saves.add(new)
+        val ticket = saves.add(new.settleExits())
         // Not in viewModelScope: a change on its way is saved also when the screen goes.
         (there?.scope ?: Snake.scope).launch {
             val (outcome, answer) = saving.withLock {
@@ -428,14 +444,14 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             }
             when (outcome) {
                 is SaveQueue.Outcome.Saved -> Unit
-                is SaveQueue.Outcome.Refused -> tellLater(
+                is SaveQueue.Outcome.Refused -> if (!quiet) tellLater(
                     Problem(
                         tr("Could not save"),
                         sentence(outcome.why) + tr(" The change was undone.") + SaveQueue.alsoUndone(outcome.later),
                         edit, typed,
                     ),
                 )
-                is SaveQueue.Outcome.Unknown -> tellLater(
+                is SaveQueue.Outcome.Unknown -> if (!quiet) tellLater(
                     Problem(tr("This may not have been saved"), sentence(outcome.why) + SaveQueue.alsoUndone(outcome.later), edit, typed),
                 )
                 // The refusal before it already said so; an editor's
@@ -713,7 +729,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                 val has = calls.raw("GET", "/config")
                 if (!has.ok) return@withContext apiError(has.body)
                 val (next, t) = parsed(has.body).withSnakey(name, made)
-                val r = calls.raw("PUT", "/config", next.toJson().toString())
+                val r = calls.raw("PUT", "/config", next.sent().toString())
                 if (!r.ok) return@withContext apiError(r.body)
                 id = t.id
                 null

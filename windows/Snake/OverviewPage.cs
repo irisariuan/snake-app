@@ -137,7 +137,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
 
         page.Children.Add(Ui.Heading(Tr.T("Tunnels")));
         if (s.Tunnels.Count == 0)
-            page.Children.Add(Ui.Card(Ui.Text(Tr.T("No tunnels yet.")), Ui.Note(Tr.T("Import a WireGuard or OpenVPN profile on the Tunnels page.")),
+            page.Children.Add(Ui.Card(Ui.Text(Tr.T("No tunnels yet.")), Ui.Note(Tr.T("Add a WireGuard, OpenVPN or Snakey tunnel on the Exits page.")),
                 Ui.Button(Tr.T("Open Tunnels"), null, () => show("tunnels"))));
         foreach (var t in s.Tunnels)
         {

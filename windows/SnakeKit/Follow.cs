@@ -241,8 +241,7 @@ public static class Following
         }
         var gone = c.PoliciesFrom(router).Select(p => p.Id).ToHashSet();
         foreach (var id in c.Profiles.Where(p => p.From?.Router == router).Select(p => p.Id).ToList()) c.RemoveProfile(id);
-        c.Policies.RemoveAll(p => gone.Contains(p.Id));
-        foreach (var p in c.Profiles) p.Policies.RemoveAll(gone.Contains);
+        foreach (var id in gone) c.RemovePolicy(id);
         c.Folders.RemoveAll(f => f.From?.Router == router);
         c.RuleLists.RemoveAll(l => l.From?.Router == router && c.PoliciesWithList(l.Name).Count == 0);
         c.Extensions.RemoveAll(x => x.From?.Router == router && c.PoliciesAsking(x.Name).Count == 0);

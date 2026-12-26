@@ -230,6 +230,9 @@ public sealed class Policy
     [JsonPropertyName("all_traffic_rules")] public bool? AllTrafficRules { get; set; }
     /// The router it follows (null: this computer's own policy).
     [JsonPropertyName("from")] public Origin? From { get; set; }
+    /// The exit it goes to (Exits.cs), where the running profile names no
+    /// other. Null: it goes by its own settings above.
+    [JsonPropertyName("exit")] public string? Exit { get; set; }
     [JsonPropertyName("folder")] public string? Folder { get; set; }
     [JsonPropertyName("apps")] public List<string> Apps { get; set => field = value ?? []; } = [];
     [JsonPropertyName("exclude_apps")] public List<string> ExcludeApps { get; set => field = value ?? []; } = [];
@@ -306,6 +309,7 @@ public sealed class Policy
         if (Leak is { IsEmpty: true }) Leak = null;
         if (AllTraffic == false) AllTraffic = null;
         if (string.IsNullOrWhiteSpace(Folder)) Folder = null;
+        if (string.IsNullOrEmpty(Exit)) Exit = null;
     }
 }
 
@@ -396,6 +400,13 @@ public sealed class ClientConfig
     [JsonPropertyName("other_dns")] public string? OtherDns { get; set; }
     [JsonPropertyName("global")] public Settings? Global { get; set; }
     [JsonPropertyName("folders")] public List<Folder> Folders { get; set => field = value ?? []; } = [];
+    /// Named ways out that policies share (Exits.cs).
+    [JsonPropertyName("exits")] public List<Exit> Exits { get; set => field = value ?? []; } = [];
+    /// Every policy has an exit. The helper makes them of the older settings
+    /// when this is saved the first time.
+    [JsonPropertyName("use_exits")] public bool? UseExits { get; set; }
+    /// Only on the way to the helper (Sent).
+    [JsonPropertyName("exits_known")] public bool? ExitsKnown { get; set; }
     /// Named sets of the policies above. None: every policy runs.
     [JsonPropertyName("profiles")] public List<Profile> Profiles { get; set => field = value ?? []; } = [];
     /// The profile (id) that runs away from the routers linked to a profile.
@@ -413,6 +424,15 @@ public sealed class ClientConfig
 
     /// A copy that shares nothing with this one, for editing.
     public ClientConfig Copy() => Json.Read<ClientConfig>(Json.Write(this));
+
+    /// These as they are sent. Whoever sends exits it knows says so, or the
+    /// helper takes it for an older program and goes by the older settings.
+    public ClientConfig Sent()
+    {
+        var c = Copy();
+        c.ExitsKnown = UseExits == true ? true : null;
+        return c;
+    }
 }
 
 /// A named set of the shared policies, switched to by itself on the
@@ -423,6 +443,8 @@ public sealed class Profile
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("routers")] public List<string>? Routers { get; set; }
     [JsonPropertyName("policies")] public List<int> Policies { get; set => field = value ?? []; } = [];
+    /// The exits of policies (by their ids) that have another in this profile.
+    [JsonPropertyName("exits")] public Dictionary<int, string>? Exits { get; set; }
     /// The router whose policies it has (null: the person's own profile).
     [JsonPropertyName("from")] public Origin? From { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }

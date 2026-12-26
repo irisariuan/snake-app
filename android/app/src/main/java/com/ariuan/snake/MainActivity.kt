@@ -52,9 +52,9 @@ class MainActivity : ComponentActivity() {
             getSharedPreferences(com.ariuan.snake.ui.POLICIES_PREFS, MODE_PRIVATE).edit()
                 .putStringSet(com.ariuan.snake.ui.CLOSED_FOLDERS, setOf(name)).apply()
         }
-        //   ... --ei policy 1 --es tab away | --es screen settings | --es screen router | --es folder Work | --es tunnel <id> | --es screen invite
+        //   ... --ei policy 1 --es tab mitm | --es exit e1 | --es screen settings | --es screen router | --es folder Work | --es tunnel <id> | --es screen invite
         val open = intent?.takeIf { model.demo && savedInstanceState == null }?.let {
-            Open(it.getIntExtra("policy", 0), it.getStringExtra("tab") ?: "", it.getStringExtra("screen") ?: "", it.getStringExtra("folder") ?: "", it.getStringExtra("router") ?: "", it.getStringExtra("tunnel") ?: "", it.getBooleanExtra("rules", false))
+            Open(it.getIntExtra("policy", 0), it.getStringExtra("tab") ?: "", it.getStringExtra("screen") ?: "", it.getStringExtra("folder") ?: "", it.getStringExtra("exit") ?: "", it.getStringExtra("tunnel") ?: "", it.getBooleanExtra("rules", false))
         }?.takeIf { it != Open() }
         setContent {
             SnakeTheme {

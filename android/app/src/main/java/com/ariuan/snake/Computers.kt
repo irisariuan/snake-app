@@ -135,7 +135,7 @@ class ComputersModel(
     fun reopen(there: ComputerModel, editing: Editing, typed: Map<String, Any?>) {
         val id = there.computer.value.id
         val page = when (editing) {
-            is Editing.OfTunnel -> ComputerPage.TUNNELS
+            is Editing.OfTunnel, is Editing.OfExit -> ComputerPage.EXITS
             is Editing.OfRouter, is Editing.OfFollow -> ComputerPage.ROUTERS
             else -> ComputerPage.POLICIES
         }
@@ -270,7 +270,7 @@ sealed interface ComputerPlace {
 }
 
 enum class ComputerPage(private val words: String) {
-    POLICIES(mark("Policies")), TUNNELS(mark("Tunnels")), ROUTERS(mark("Routers")), ACTIVITY(mark("Activity"));
+    POLICIES(mark("Policies")), EXITS(mark("Exits")), ROUTERS(mark("Routers")), ACTIVITY(mark("Activity"));
 
     val title: String get() = tr(words)
 }

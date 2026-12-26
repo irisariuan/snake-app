@@ -4,9 +4,9 @@ using SnakeKit;
 
 namespace Snake;
 
-/// Settings that are not one policy's: the defaults every policy and
-/// folder falls back to, and what this computer does about encrypted
-/// DNS where no policy or folder chose for itself. One form, no dialogs: a change is
+/// Settings that are not one policy's or exit's: what this computer does
+/// about encrypted DNS where no exit chose for itself, where other lookups
+/// go, and interception. One form, no dialogs: a change is
 /// saved 0.8 s after the last edit; when the helper refuses it, the page
 /// says why and goes back to the saved settings.
 public sealed class SettingsPage : LivePage
@@ -44,7 +44,7 @@ public sealed class SettingsPage : LivePage
 
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.DnsLists, Model.Config.OtherDns, Model.Config.SniffSni, Model.Status?.Features,
+        Model.Problem, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.DnsLists, Model.Config.OtherDns, Model.Config.SniffSni, Model.Status?.Features,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(),
     });
 
@@ -93,23 +93,15 @@ public sealed class SettingsPage : LivePage
         read = null;
         page.Children.Add(Ui.Title(Titled(Tr.T("Default"))));
         if (HelperProblem(page)) return;
-        page.Children.Add(Ui.Note(Tr.T("A policy's own setting wins, then its folder's, then the ones here. Changes are saved as you make them.")));
+        page.Children.Add(Ui.Note(Tr.T("Settings for every policy. Where a policy goes, with its kill switch and leak protection, is set by its exit. Changes are saved as you make them.")));
         // A new one each build: WinUI refuses an element still in the old page.
         status = new TextBlock { Foreground = Ui.Brush("SystemFillColorCriticalBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
         page.Children.Add(status);
         var c = Model.Config;
-        var g = c.Copy().Global ?? new Settings();
-        var (tunnels, readTunnels) = Editors.TunnelOrder(c, g.Tunnels ?? [], Tr.T("None ticked: each policy chooses its own tunnels."));
-        var kill = new ToggleSwitch
-        {
-            Header = Tr.T("Kill switch: when no tunnel works"), IsOn = g.KillSwitch == true,
-            OnContent = Tr.T("Refuse the connections"), OffContent = Tr.T("Let them go out directly"),
-        };
-        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, g.Leak, null, null);
         ComboBox Wide(string header, string? value)
         {
             var b = new ComboBox { Header = header, HorizontalAlignment = HorizontalAlignment.Stretch };
-            b.Items.Add(Tr.T("Set by each policy"));
+            b.Items.Add(Tr.T("Set by each exit"));
             b.Items.Add(Tr.T("Block for all"));
             b.Items.Add(Tr.T("Allow for all"));
             b.SelectedIndex = value switch { Words.Always => 1, Words.Never => 2, _ => 0 };
@@ -143,9 +135,7 @@ public sealed class SettingsPage : LivePage
         otherDns.Items.Add(Tr.T("Directly"));
         foreach (var t in c.Tunnels) otherDns.Items.Add(Tr.F($"Through {t.Label}"));
         otherDns.SelectedIndex = Math.Max(0, c.Tunnels.FindIndex(t => t.Id == c.OtherDns) + 1);
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Tunnels")), Ui.Note(Tr.T("For policies that choose none.")), tunnels, kill)));
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Leak protection")), leak)));
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Encrypted DNS")), Ui.Note(Tr.F($"On {Model.Here}, for every app, or left to each policy's leak protection. A choice made in a policy or folder wins over these.")), dot, doh, canary, blocked, names,
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Encrypted DNS")), Ui.Note(Tr.T("Block for all: for every app, with or without a policy. Allow for all: blocked for no app. A choice made in an exit wins over these. Blocked, apps fall back to ordinary DNS, which Snake answers.")), dot, doh, canary, blocked, names,
             knowsNames ? Ui.Note(Tr.T("For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443). Sites that hide their name (ECH) are not recognised.")) : Editors.Older(false))));
         var lookups = Ui.Stack(14, Ui.Heading(Tr.T("DNS lookups")), otherDns,
             Ui.Note(Tr.T("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, except where a saved router carries the traffic; if that tunnel can't answer, they go out directly.")));
@@ -160,23 +150,14 @@ public sealed class SettingsPage : LivePage
         }
         read = () =>
         {
-            var (l, problem) = readLeak();
-            if (problem is not null) return (null, null, problem);
-            var next = c.Copy().Global ?? new Settings();
-            next.Tunnels = readTunnels();
-            next.KillSwitch = kill.IsOn ? true : null;
-            next.Leak = l;
-            next.Tidy();
-            var global = next.SaysNothing ? null : next;
             var bdot = Word(dot);
             var bdoh = Word(doh);
             bool? can = canary.IsOn ? null : false;
             bool? sniff = names.IsOn ? true : null;
             var other = otherDns.SelectedIndex > 0 ? c.Tunnels[otherDns.SelectedIndex - 1].Id : null;
-            var form = Json.Write(new { global, bdot, bdoh, can, sniff, other });
+            var form = Json.Write(new { bdot, bdoh, can, sniff, other });
             return (form, cfg =>
             {
-                cfg.Global = global;
                 cfg.BlockDot = bdot;
                 cfg.BlockDoh = bdoh;
                 cfg.DohCanary = can;

@@ -23,9 +23,8 @@ internal fun EditorOf(
     open: (Editing) -> Unit,
     replace: (Editing) -> Unit,
     back: () -> Unit,
-    /** Pictures of the demo build: a policy's tab, router and sample rules. */
+    /** Pictures of the demo build: a policy's tab and sample rules. */
     startTab: Int = 0,
-    startRouter: String = "",
     sampleRules: Boolean = false,
     startTrying: Boolean = false,
     /** The Default page starts at HTTPS interception. */
@@ -47,7 +46,6 @@ internal fun EditorOf(
                         original = e.id?.let { id -> config.policies.firstOrNull { it.id == id } },
                         snackbar = snackbar,
                         startTab = startTab,
-                        startRouter = startRouter,
                         sampleRules = sampleRules,
                         onDone = back,
                     )
@@ -85,6 +83,8 @@ internal fun EditorOf(
                 if (router.isNotEmpty()) FollowPage(model, config, status, router, snackbar, onDone = back)
                 else FolderEditor(model, config, e, snackbar, onDone = back)
             }
+
+            is Editing.OfExit -> key(e) { ExitEditor(model, config, status, e.id, snackbar, onDone = back) }
 
             is Editing.OfRouter -> key(e) { RouterEditor(model, config, status, e.key, snackbar, onDone = back) }
 

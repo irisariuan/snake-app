@@ -5,9 +5,7 @@ package com.ariuan.snake.ui
 import com.ariuan.snake.FEATURE_TRY
 import com.ariuan.snake.RuleUse
 import com.ariuan.snake.adding
-import com.ariuan.snake.withPolicyIn
 import com.ariuan.snake.profilesForNewPolicy
-import com.ariuan.snake.profilesUsing
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,27 +66,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.ariuan.snake.ACTION_BLOCK
-import com.ariuan.snake.ACTION_DIRECT
-import com.ariuan.snake.ACTION_TUNNEL
-import com.ariuan.snake.ACTION_VIA
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
+import com.ariuan.snake.hasExits
 import com.ariuan.snake.DNS_ANNOUNCED
 import com.ariuan.snake.DnsDraft
 import com.ariuan.snake.Editing
-import com.ariuan.snake.FALLBACK_BLOCK
-import com.ariuan.snake.FALLBACK_TUNNELS
 import com.ariuan.snake.FollowDetail
 import com.ariuan.snake.InstalledApp
 import com.ariuan.snake.Leak
-import com.ariuan.snake.MODE_CONNECTED
 import com.ariuan.snake.NeededSite
 import com.ariuan.snake.Policy
+import com.ariuan.snake.PolicyExits
+import com.ariuan.snake.waysOf
+import com.ariuan.snake.withWays
+import com.ariuan.snake.saving
+import com.ariuan.snake.withoutOlder
+import com.ariuan.snake.withoutPolicy
 import com.ariuan.snake.Rule
 import com.ariuan.snake.RuleKind
 import com.ariuan.snake.Status
-import com.ariuan.snake.appRule
 import com.ariuan.snake.controlsShown
 import com.ariuan.snake.countries
 import com.ariuan.snake.countryName
@@ -108,7 +105,6 @@ import com.ariuan.snake.RuleText
 import com.ariuan.snake.hasMitm
 import com.ariuan.snake.intercepts
 import com.ariuan.snake.takesNothing
-import com.ariuan.snake.typedRule
 import com.ariuan.snake.withContent
 import com.ariuan.snake.withSites
 import com.ariuan.snake.with
@@ -122,9 +118,9 @@ import androidx.compose.material3.Tab as TabItem
 import kotlinx.coroutines.delay
 
 /** The editor's tabs, in order; pictures open one by its name. */
-val policyTabs = listOf(mark("Rules"), mark("Away"), mark("Routers"), mark("Leak protection"), mark("MITM"))
-private const val LEAK_TAB = 3
-private const val MITM_TAB = 4
+val policyTabs = listOf(mark("Rules"), mark("Leak protection"), mark("MITM"))
+private const val LEAK_TAB = 1
+private const val MITM_TAB = 2
 
 private const val POLICY_USE = "policy.use"
 
@@ -142,8 +138,6 @@ fun PolicyEditor(
     original: Policy?,
     snackbar: SnackbarHostState,
     startTab: Int = 0,
-    /** The Routers tab opens on the saved router with this key ("" or unknown: the first; "other": other routers). */
-    startRouter: String = "",
     /** Demo pictures: add rules with a mistake and a half-typed app, and put the cursor there. */
     sampleRules: Boolean = false,
     onDone: () -> Unit,
@@ -154,17 +148,19 @@ fun PolicyEditor(
     val use by rememberDraft<RuleUse?>(drafts, POLICY_USE) { null }
     var p by rememberDraft(drafts, "policy") { use?.policy ?: original ?: config.newPolicy(intercepts = model.there == null) }
     var dns by rememberDraft(drafts, "policy.dns") { DnsDraft.of(if (p.from == null) p.leak else p.leak.withoutAnnounced()) }
-    // The profiles it is in; a new policy joins the running profile, else the default.
-    var inProfiles by rememberDraft(drafts, "policy.profiles") { if (original != null) config.profilesUsing(original.id) else config.profilesForNewPolicy(status.profile) }
+    // The profiles it is in, and its exits there; a new policy joins the running profile, else the default.
+    var way by rememberDraft(drafts, "policy.profiles") { if (original != null) config.waysOf(original.id) else PolicyExits(config.profilesForNewPolicy(status.profile)) }
     // Where a router's policy goes is chosen there (Follow.kt); its rules and
     // options can be changed from here when the router's owner allowed it.
     val from = original?.from
     val locked = original != null && from != null && !status.mayEdit(original)
-    val tabs = if (from == null) policyTabs.indices.toList() else listOf(0, LEAK_TAB, MITM_TAB)
+    val tabs = if (from == null) listOf(0, MITM_TAB) else policyTabs.indices.toList()
     val asFollowed by produceState<FollowDetail.Notes?>(null, from, status.follows) {
         if (from != null && original != null) model.following()?.let { value = it.notes(original.id) }
     }
-    var tab by rememberSaveable { mutableStateOf(startTab.takeIf { it in tabs } ?: 0) }
+    var tab by rememberSaveable { mutableStateOf(startTab) }
+    // Also one kept from when it was followed.
+    if (tab !in tabs) tab = 0
     var saving by remember { mutableStateOf(false) }
     // The rules as text (with comments and blank lines while editing),
     // and the core's last check of each box.
@@ -179,9 +175,9 @@ fun PolicyEditor(
     var showsSites by rememberSaveable { mutableStateOf(false) }
     // What it was opened with, and the names there were: another app may
     // change them meanwhile (a computer's policies).
-    val base = rememberDraft(drafts, "policy.base") { original?.let { it to config.profilesUsing(it.id) } }
+    val base = rememberDraft(drafts, "policy.base") { original?.let { it.asKept() to config.waysOf(it.id).copy(known = null) } }
     // The same, and base moves on with a warning.
-    val opened = rememberDraft(drafts, "policy.opened") { original?.let { it to config.profilesUsing(it.id) } }
+    val opened = rememberDraft(drafts, "policy.opened") { original?.let { it.asKept() to config.waysOf(it.id) } }
     val names = rememberDraft(drafts, "policy.names") { config.policies.map { it.name }.toSet() }
     // The content rule that is edited: its place, -1 a new one.
     var editingRule by rememberDraft(drafts, "policy.content") { if (sampleRules && startTab == MITM_TAB && p.content.isNotEmpty()) 0 else null }
@@ -229,9 +225,9 @@ fun PolicyEditor(
         val whole = if (p.name == was?.first?.name) p else p.copy(name = p.name.trim())
         val changesRouter = has?.from != null && was != null && !whole.sameOnRouter(was.first)
         val same = when {
-            has?.from == null || was == null -> model.unchanged(base, has?.let { it to now.profilesUsing(it.id) })
+            has?.from == null || was == null -> model.unchanged(base, has?.let { it.asKept() to now.waysOf(it.id).copy(known = null) })
             // The switches, the folder, the profiles and the MITM tab are not the router's.
-            changesRouter -> model.unchanged(base, has.keepingOwn(was.first) to was.second)
+            changesRouter -> model.unchanged(base, has.keepingOwn(was.first) to was.second.copy(known = null))
             else -> true
         }
         if (!same) return@save
@@ -241,24 +237,35 @@ fun PolicyEditor(
         val out = p.copy(id = has?.id ?: now.newPolicy().id, name = name, from = has?.from)
         if (has?.from != null && was != null) {
             // The switches, the folder and the MITM tab are saved here, the rest on the router.
-            val own = now.savingOwn(p, was.first, inProfiles, was.second)
+            val own = now.savingOwn(p, was.first, way.profiles, was.second.profiles)
             val edit = Editing.OfPolicy(has.id)
             if (own != now) model.save(own, edit = edit)
             // Opened again after a refusal, that part is saved already.
-            opened.value = was.first.keepingOwn(p) to inProfiles
+            opened.value = was.first.keepingOwn(p) to way
             if (changesRouter) model.editFollowed(has, whole, edit)
             onDone()
             return@save
         }
-        val policies = if (has == null) now.adding(out, use?.before) else now.policies.map { if (it.id == out.id) out else it }
+        val next = if (has == null) now.copy(policies = now.adding(out, use?.before)).withWays(way, out.id) else now.saving(out, way)
         // Shown at once; a refusal undoes it with a message (AppModel.save).
-        model.save(now.copy(policies = policies).withPolicyIn(out.id, inProfiles), edit = Editing.OfPolicy(has?.id))
+        model.save(next, edit = Editing.OfPolicy(has?.id))
         onDone()
     }
 
-    val leave = leaving(drafts, "policy", { listOf(p, dns, inProfiles, appsText, sitesText, opens) }, onDone,
+    val leave = leaving(drafts, "policy", { listOf(p, dns, way, appsText, sitesText, opens) }, onDone,
         // The added rule is not saved yet.
         first = use?.let { emptyList<Any?>() })
+    // The editor goes on with the profiles and exits that came since: they
+    // are no change made in it.
+    LaunchedEffect(config.hasExits, config.profiles.map { it.id }) {
+        way.meeting(config, p).let { (policy, met) -> p = policy; way = met }
+        opened.value = opened.value?.let { (policy, ways) -> ways.meeting(config, policy) }
+        drafts.first("policy") { first ->
+            // p, dns, way: as leaving() has them.
+            val (policy, met) = (first.getOrNull(2) as? PolicyExits)?.meeting(config, first[0] as Policy) ?: return@first first
+            listOf(policy, first[1], met) + first.drop(3)
+        }
+    }
     val at = editingRule
     if (at != null) {
         ContentRuleEditor(
@@ -276,7 +283,7 @@ fun PolicyEditor(
         Confirm(tr("Delete the policy \u201c{0}\u201d?", original.name), tr("Its connections then follow the next policy that matches, or go out directly."), tr("Delete"), onClose = { deleting = false }) {
             // Shown at once; a refusal undoes it with a message (AppModel.save).
             val now = model.config.value
-            model.save(now.copy(policies = now.policies.filter { it.id != original.id }))
+            model.save(now.withoutPolicy(original.id))
             onDone()
         }
     }
@@ -314,19 +321,18 @@ fun PolicyEditor(
             ) {
                 if (from != null && original != null && tab == 0) {
                     val was = opened.value
-                    val edited = was != null && (p != was.first || inProfiles != was.second || sitesText != RuleText.sitesText(was.first) || dns != DnsDraft.of(was.first.leak.withoutAnnounced()))
+                    val edited = was != null && (p != was.first || way != was.second || sitesText != RuleText.sitesText(was.first) || dns != DnsDraft.of(was.first.leak.withoutAnnounced()))
                     FollowedNote(model, config, status, original, from, asFollowed, edited, onDone)
                 }
                 CompositionLocalProvider(LocalLocked provides locked) {
                     when (tab) {
-                        0 -> RulesTab(model, config, p, rules, inProfiles, { inProfiles = it }) { p = it }
-                        1 -> AwayTab(model, config, p) { p = it }
-                        2 -> RoutersTab(model, config, status, p, startRouter) { p = it }
+                        0 -> RulesTab(model, config, p, rules, way, { way = it }) { p = it }
                         MITM_TAB -> CompositionLocalProvider(LocalLocked provides (model.there != null)) {
                             SitesTab(model, config, p, opens, { opens = it; p = p.withSites(it) }, { opensCheck = it }, { editingRule = it ?: -1 }) { p = it }
                         }
+                        // Only of a followed policy: another has its exit's.
                         else -> {
-                            if (from != null) FollowedOptions(model, p, asFollowed?.killForced != false) { p = it }
+                            FollowedOptions(model, p, asFollowed?.killForced != false) { p = it }
                             LeakTab(model, config, p, dns, { dns = it }) { p = it }
                         }
                     }
@@ -480,26 +486,22 @@ internal fun rulesProblem(box: String, mode: String, text: String, check: RuleCh
     return RuleText.parse(text, mode).firstOrNull { it.problem != null }?.let { tr("Line {0} of {1} needs {2}.", it.number, box, it.problem) }
 }
 
-/** What of a policy is the person's: its folder, and where it is on, also of a router's. */
+/** As the editor compares it: without what the core writes by its exit. */
+private fun Policy.asKept(): Policy = if (exit.isEmpty()) this else withoutOlder()
+
+/** What of a policy is the person's: where it goes and where it is on, also of a router's, and its folder. */
 @Composable
-private fun OwnPart(config: Config, p: Policy, inProfiles: Set<Int>, setProfiles: (Set<Int>) -> Unit, set: (Policy) -> Unit) {
+private fun OwnPart(model: AppModel, config: Config, p: Policy, way: PolicyExits, setWay: (PolicyExits) -> Unit, set: (Policy) -> Unit) {
+    GoesTo(model, config, p, way) { new, ways ->
+        set(new)
+        setWay(ways)
+    }
     // A router's policy stays in the router's folder, and no other goes in it.
     val folders = config.folders.filter { it.from == null }
     if (config.followedRouter(p.folder) == null && (folders.isNotEmpty() || p.folder.isNotEmpty())) {
         SectionTitle(tr("Folder"))
         val names = (folders.map { it.name } + p.folder).filter { it.isNotEmpty() }.distinct()
         Choice(listOf("" to tr("None")) + names.map { it to config.folderPath(it) }, p.folder) { set(p.copy(folder = it)) }
-    }
-
-    if (config.profiles.isNotEmpty()) {
-        SectionTitle(tr("On in"))
-        Note(tr("Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now."))
-        config.profiles.forEach { pr ->
-            SwitchRow(pr.name.ifEmpty { tr("Profile {0}", pr.id) }, if (pr.id == config.defaultProfile) tr("Default profile") else "", pr.id in inProfiles) {
-                setProfiles(if (it) inProfiles + pr.id else inProfiles - pr.id)
-            }
-        }
-        SwitchRow(tr("When no profile runs"), "", p.enabled) { set(p.copy(enabled = it)) }
     }
 }
 
@@ -510,8 +512,8 @@ private fun RulesTab(
     config: Config,
     p: Policy,
     rules: RuleBoxes,
-    inProfiles: Set<Int>,
-    setProfiles: (Set<Int>) -> Unit,
+    way: PolicyExits,
+    setWay: (PolicyExits) -> Unit,
     set: (Policy) -> Unit,
 ) {
     // A computer's apps are its own: nothing of this phone's is offered for them.
@@ -532,7 +534,7 @@ private fun RulesTab(
     )
 
     // The switches and the folder are the person's, also of a router's policy.
-    CompositionLocalProvider(LocalLocked provides false) { OwnPart(config, p, inProfiles, setProfiles, set) }
+    CompositionLocalProvider(LocalLocked provides false) { OwnPart(model, config, p, way, setWay, set) }
 
     SwitchRow(
         tr("Route all traffic"),
@@ -720,81 +722,22 @@ private fun FolderRuleDialog(onDismiss: () -> Unit, onAdd: (Rule) -> Unit) {
     )
 }
 
-/** Away from every saved router: this device's tunnels, through a router, direct or blocked. */
+/** The country the tunnels must come out in ("": any). */
 @Composable
-private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) -> Unit) {
-    Note(tr("What happens to this policy's connections on networks that have none of your saved routers."), Modifier.padding(bottom = 4.dp))
-    Choice(
-        listOf(ACTION_TUNNEL to ownTunnels(model), ACTION_VIA to tr("Through a router"), ACTION_DIRECT to tr("Direct"), ACTION_BLOCK to tr("Block")),
-        p.effectiveAction,
-    ) { set(p.copy(action = if (it == ACTION_TUNNEL) "" else it)) }
-
-    val inherited = config.inherited(p)
-    val above = if (config.folder(p.folder) != null) tr("As the folder") else tr("As the Default page")
-    val usesTunnels = p.effectiveAction == ACTION_TUNNEL || (p.effectiveAction == ACTION_VIA && p.viaFallback != FALLBACK_BLOCK)
-
-    if (p.effectiveAction == ACTION_VIA) {
-        SectionTitle(tr("Which router"))
-        if (config.routers.isEmpty()) {
-            Note(tr("No router is saved yet. Save one on the {0} while {1} is on its network.", routersPage(model), model.here))
-        } else {
-            Choice(config.routers.map { it.key to it.label }, p.via) { set(p.copy(via = it)) }
-            val r = config.savedRouter(p.via)
-            Note(
-                when {
-                    r == null -> tr("Choose the router that routes these connections by its own policies.")
-                    r.tunnel.isEmpty() -> tr("{0} has no tunnel of {1} that reaches it yet ({2}, tap the router). Until then the choice below is used.", r.label, model.here, routersPage(model))
-                    else -> tr("These connections go to {0} through the tunnel {1}, and it routes them by its own policies.", r.label, config.tunnelName(r.tunnel))
-                },
-            )
-        }
-        SectionTitle(tr("When that router cannot be reached"))
-        Choice(
-            listOf(FALLBACK_TUNNELS to if (model.there == null) tr("Use my tunnels") else tr("Use its tunnels"), FALLBACK_BLOCK to tr("Block")),
-            p.viaFallback.ifEmpty { FALLBACK_TUNNELS },
-        ) { set(p.copy(viaFallback = if (it == FALLBACK_TUNNELS) "" else it)) }
-    }
-
-    if (usesTunnels) {
-        SectionTitle(if (!p.ordered) tr("Tunnels") else tr("Tunnels, in the order they are tried"))
-        TunnelOrder(model, config, p.tunnels, ordered = p.ordered) { set(p.copy(tunnels = it)) }
-        if (p.tunnels.isEmpty() && config.tunnels.isNotEmpty()) {
-            Note(
-                if (inherited.tunnels.isEmpty()) tr("No tunnel is chosen, here or in the settings above this policy.")
-                else inherited.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) }.let {
-                    if (config.folder(p.folder) != null) tr("None chosen here, so it uses {0}, as the folder says.", it)
-                    else tr("None chosen here, so it uses {0}, as the Default page says.", it)
-                },
-            )
-        }
-        val knowsSelection = knows(model, "selection")
-        UseFirst(model, p, knowsSelection, set)
-        (if (knowsSelection) useFirstNote(model, p) else olderText()).let { if (it.isNotEmpty()) Note(it) }
-        CountryPart(model, p, set)
-        TriState(
-            tr("Kill switch"),
-            tr("When none of the tunnels works, block these connections instead of letting them out directly."),
-            p.killSwitch, inherited.killSwitch ?: false, above,
-        ) { set(p.copy(killSwitch = it)) }
-    }
-}
-
-/** The country this policy's tunnels must come out in. */
-@Composable
-private fun CountryPart(model: AppModel, p: Policy, set: (Policy) -> Unit) {
+internal fun CountryPart(model: AppModel, country: String, set: (String) -> Unit) {
     val known = knows(model, "country")
     var picking by rememberSaveable { mutableStateOf(false) }
     Text(tr("Must come out in"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
     OutlinedButton(onClick = { picking = true }, enabled = known && !LocalLocked.current) {
-        Text(if (p.country.isEmpty()) tr("Any country") else countryName(p.country))
+        Text(if (country.isEmpty()) tr("Any country") else countryName(country))
     }
     Note(
-        if (known) tr("A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used.")
+        if (known) tr("A tunnel known to come out in another country is not used, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used.")
         else olderText(),
     )
     if (!picking) return
     var query by rememberSaveable { mutableStateOf("") }
-    val all = remember(p.country) { listOf("" to tr("Any country")) + countries(p.country) }
+    val all = remember(country) { listOf("" to tr("Any country")) + countries(country) }
     AlertDialog(
         onDismissRequest = { picking = false },
         title = { Text(tr("Must come out in")) },
@@ -816,11 +759,11 @@ private fun CountryPart(model: AppModel, p: Policy, set: (Policy) -> Unit) {
                     items(all.filter { (code, name) -> name.contains(q, ignoreCase = true) || code.equals(q, ignoreCase = true) }, key = { it.first }) { (code, name) ->
                         ListItem(
                             headlineContent = { Text(name) },
-                            leadingContent = { RadioButton(selected = code == p.country, onClick = null) },
+                            leadingContent = { RadioButton(selected = code == country, onClick = null) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            modifier = Modifier.selectable(selected = code == p.country, role = Role.RadioButton) {
+                            modifier = Modifier.selectable(selected = code == country, role = Role.RadioButton) {
                                 picking = false
-                                set(p.copy(country = code))
+                                set(code)
                             },
                         )
                     }
@@ -832,95 +775,25 @@ private fun CountryPart(model: AppModel, p: Policy, set: (Policy) -> Unit) {
     )
 }
 
-/** The picker's entry for saved routers that have no choice of their own. */
-private const val OTHER_ROUTERS = "other"
-
-/**
- * On a saved router's network: one router at a time, picked at the top.
- * "Other routers" is what holds at the saved routers without a choice
- * of their own, and at routers saved later.
- */
-@Composable
-private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Policy, start: String, set: (Policy) -> Unit) {
-    val home = status.home
-    // Opens on the router whose network this is, when it is a saved one.
-    var picked by rememberSaveable {
-        mutableStateOf(
-            when {
-                start == OTHER_ROUTERS || config.savedRouter(start) != null -> start
-                home.state == "home" && config.savedRouter(home.key) != null -> home.key
-                else -> config.routers.firstOrNull()?.key ?: OTHER_ROUTERS
-            },
-        )
-    }
-    Note(tr("What happens to this policy's connections while {0} is on a saved router's network.", model.here), Modifier.padding(bottom = 4.dp))
-    Choice(
-        config.routers.map { r ->
-            val chosen = p.atRouters[r.key]?.isSet == true
-            r.key to (r.label + if (chosen) tr(" (set up)") else "")
-        } + (OTHER_ROUTERS to tr("Other routers")),
-        picked,
-    ) { picked = it }
-
-    val r = config.savedRouter(picked)
-    if (r == null) {
-        SectionTitle(tr("At other routers"))
-        val names = config.routers.flatMap { status.offered(it).orEmpty() }.distinct()
-        PlaceChooser(model, config, p.otherRouters, null, tr("Not chosen"), names, if (home.state == "home") home.policies else emptyList()) { set(p.copy(otherRouters = it)) }
-        Note(
-            tr("Holds at saved routers that have no choice of their own here, and at routers you save later. ") +
-                if (p.otherRouters.isSet) {
-                    tr("A router that does not have the named policy handles these connections by itself.")
-                } else if (p.effectiveAction == ACTION_TUNNEL && config.mode == MODE_CONNECTED) {
-                    tr("Not chosen: the router decides, as a policy with tunnels always did at home.")
-                } else {
-                    tr("Not chosen: the same as away ({0}).", placeText(com.ariuan.snake.Place(p.effectiveAction, p.via), config, model.here))
-                },
-        )
-        if (config.routers.isEmpty()) {
-            Note(tr("No router is saved yet. On a network with a Snake router, save it on the {0}; then it shows in the picker above.", routersPage(model)))
-        }
-        return
-    }
-    val here = home.state == "home" && home.key == r.key
-    SectionTitle(tr("At ") + r.label + (if (r.group.isNotEmpty() && r.group != r.name) " (${r.group})" else "") + if (here) tr(" · here now") else "")
-    val names = status.offered(r).orEmpty()
-    val place = p.atRouters[r.key] ?: com.ariuan.snake.Place()
-    if (!place.isSet) {
-        // Not set up: it does what "Other routers" says.
-        Note(tr("Not set up for this router, so it does as for other routers: {0}.", placeText(p.placeAt(r.key, config.mode), config, model.here)))
-        FilledTonalButton(
-            onClick = { set(p.copy(atRouters = p.atRouters + (r.key to p.placeAt(r.key, config.mode)))) },
-            modifier = Modifier.padding(top = 4.dp),
-        ) { Text(tr("Set up for this router")) }
-        return
-    }
-    PlaceChooser(model, config, place, r, null, names, if (here) home.policies else emptyList()) { pl -> set(p.copy(atRouters = p.atRouters + (r.key to pl))) }
-    if (names.isEmpty()) Note(nothingOffered(model, status, r))
-    TextButton(onClick = { set(p.copy(atRouters = p.atRouters - r.key)) }) { Text(tr("Do as for other routers instead")) }
-}
-
-/** Leak protection of this policy's traffic. */
+/** Leak protection of a followed policy's traffic, as its router has it. */
 @Composable
 private fun LeakTab(model: AppModel, config: Config, p: Policy, dns: DnsDraft, setDns: (DnsDraft) -> Unit, set: (Policy) -> Unit) {
-    val above = if (config.folder(p.folder) != null) tr("As the folder") else tr("As the Default page")
     Note(
         tr("Covers this policy's apps (every app when it names none) while the policy sends traffic through a tunnel."),
         Modifier.padding(bottom = 4.dp),
     )
-    if (p.from == null) return LeakFields(model, config, p.leak, config.inherited(p).leak, above, dns, setDns) { set(p.copy(leak = it)) }
-    // Every option of a router's policy is set, also "the tunnel's own" server: nothing is above it.
-    LeakFields(model, config, p.leak.withoutAnnounced(), null, above, dns, setDns) {
+    LeakFields(model, config, p.leak.withoutAnnounced(), chooses = false, dns, setDns) {
+        // Every option is set, also "the tunnel's own" server.
         set(p.copy(leak = if (it.dnsServer.isEmpty()) it.copy(dnsServer = DNS_ANNOUNCED) else it))
     }
 }
 
-/** What an editor without a level above shows for "the tunnel's own": nothing set. */
+/** What the editor shows for "the tunnel's own": nothing set. */
 private fun Leak.withoutAnnounced(): Leak = if (dnsServer == DNS_ANNOUNCED) copy(dnsServer = "") else this
 
 /** Which of its tunnels the policy uses first. */
 @Composable
-private fun UseFirst(model: AppModel, p: Policy, enabled: Boolean, set: (Policy) -> Unit) {
+internal fun UseFirst(model: AppModel, p: Policy, enabled: Boolean, set: (Policy) -> Unit) {
     val speeds = knows(model, "selection_speed")
     Text(tr("Use first"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
     val now = if (p.ordered) "" else p.selection
@@ -935,7 +808,7 @@ private fun UseFirst(model: AppModel, p: Policy, enabled: Boolean, set: (Policy)
 
 /** What the choice means. listed: its tunnels are shown above, in their order. */
 @Composable
-private fun useFirstNote(model: AppModel, p: Policy, listed: Boolean = true): String {
+internal fun useFirstNote(model: AppModel, p: Policy, listed: Boolean = true): String {
     val text = when {
         p.ordered -> if (!listed) "" else tr("The tunnels are tried in the order above.")
         p.selection == "speed" -> tr("The tunnel with the fastest downloads is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake downloads about 5 MB from speed.cloudflare.com through each, about once an hour while you use them and after a change of network. Phones do not do this on mobile data, but computers also do it on a phone’s hotspot. Until the speeds are known, the tunnel that answers fastest is used.")
@@ -957,7 +830,7 @@ private fun FollowedOptions(model: AppModel, p: Policy, killForced: Boolean, set
     val knowsSelection = knows(model, "selection")
     UseFirst(model, p, knowsSelection, set)
     (if (knowsSelection) useFirstNote(model, p, listed = false) else olderText()).let { if (it.isNotEmpty()) Note(it) }
-    CountryPart(model, p, set)
+    CountryPart(model, p.country) { set(p.copy(country = it)) }
     Note(tr("Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device."))
 }
 

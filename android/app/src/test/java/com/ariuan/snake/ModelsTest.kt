@@ -438,16 +438,9 @@ class ModelsTest {
     @Test
     fun routerEditorSavesOnlyItsRouterOntoTheLatestConfig() {
         val opened = Config.parse(placesJson)
-        // In the editor: renamed, labels and tunnel changed, policy 1 now direct here, policy 3 given a choice.
+        // In the editor: renamed, labels and tunnel changed.
         val draft = opened.copy(
             routers = opened.routers.map { it.copy(name = "Flat 2", group = "Work", tags = listOf("x"), tunnel = "office") },
-            policies = opened.policies.map {
-                when (it.id) {
-                    1 -> it.copy(atRouters = mapOf(key to Place(ACTION_DIRECT)))
-                    3 -> it.copy(atRouters = mapOf(key to Place(ACTION_BLOCK)))
-                    else -> it
-                }
-            },
         )
         // Meanwhile, elsewhere: policy 4 switched off, a policy added, the mode changed, the router saw new policies.
         val latest = opened.copy(
@@ -463,11 +456,6 @@ class ModelsTest {
         assertEquals(listOf("Flat 2", "Work", "office"), listOf(r.name, r.group, r.tunnel))
         assertEquals(listOf("x"), r.tags)
         assertEquals(listOf("Tokyo apps", "New"), r.offered)
-        assertEquals(Place(ACTION_DIRECT), saved.policies[0].atRouters[key])
-        assertEquals(Place(ACTION_BLOCK), saved.policies[2].atRouters[key])
-        // A choice cleared in the editor goes.
-        val cleared = latest.withRouterFrom(opened.copy(policies = opened.policies.map { it.copy(atRouters = emptyMap()) }), key)
-        assertNull(cleared.policies[0].atRouters[key])
         // A router forgotten meanwhile stays forgotten.
         val gone = latest.forgetRouter(key)
         assertEquals(gone, gone.withRouterFrom(draft, key))
@@ -477,7 +465,6 @@ class ModelsTest {
     fun settingsEditorSavesOnlyItsSettingsOntoTheLatestConfig() {
         val opened = Config.parse(placesJson)
         val draft = opened.copy(
-            global = Settings(tunnels = listOf("office"), killSwitch = false),
             otherDns = "", blockDot = "", blockDoh = BLOCK_NEVER, dohCanary = null,
         )
         val latest = opened.copy(
@@ -486,7 +473,7 @@ class ModelsTest {
             tunnels = opened.tunnels + Tunnel(id = "paris", name = "Paris", type = TYPE_WIREGUARD),
         )
         val saved = latest.withSettingsFrom(draft, opened)
-        assertEquals(draft.global, saved.global)
+        assertEquals(latest.global, saved.global)
         assertEquals(listOf("", "", BLOCK_NEVER), listOf(saved.otherDns, saved.blockDot, saved.blockDoh))
         assertNull(saved.dohCanary)
         assertEquals(2, saved.profilePick)
@@ -566,8 +553,8 @@ class ModelsTest {
         val c = Config.parse(text)
         check(JSONObject(text), c.toJson(), "")
         // Also when an editor saves something else.
-        val edited = c.withSettingsFrom(c.copy(global = c.global.copy(killSwitch = true)), c).replaceFolder("F", c.folders[0].copy(name = "G"))
-        assertEquals(true, edited.global.killSwitch)
+        val edited = c.withSettingsFrom(c.copy(sniffSni = true), c).replaceFolder("F", c.folders[0].copy(name = "G"))
+        assertTrue(edited.sniffSni)
         assertEquals(c.global.leak, edited.global.leak)
         assertEquals(c.global.rest, edited.global.rest)
         assertEquals(c.folders[0].settings, edited.folders[0].settings)
