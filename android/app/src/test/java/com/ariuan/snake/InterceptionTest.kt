@@ -145,8 +145,18 @@ class InterceptionTest {
         // A WebSocket that goes on stays, but the list is not only for those.
         val one = LiveTraffic().adding(LiveTraffic((1L..300).map { e(it).copy(webSocket = it == 1L) }, 300, content = true), 0)
         assertEquals(listOf(200L, 1L, 102L), listOf(one.events.size.toLong(), one.events[0].id, one.events[1].id))
-        val sockets = LiveTraffic().adding(LiveTraffic((1L..300).map { e(it).copy(webSocket = it <= 150) }, 300, content = true), 0)
-        assertEquals(listOf(200, 100), listOf(sockets.events.size, sockets.events.count { it.openSocket }))
+        val sockets = LiveTraffic().adding(LiveTraffic((1L..300).map { e(it).copy(webSocket = it in 1L..75L, stream = it in 76L..150L) }, 300, content = true), 0)
+        assertEquals(listOf(200, 100), listOf(sockets.events.size, sockets.events.count { it.staysOpen }))
+    }
+
+    @Test
+    fun streams() {
+        val e = Exchange.parse("""{"id":1,"status":200,"received":73,"stream":true}""")
+        assertEquals("200 \u00b7 Streaming", e.progress)
+        assertEquals("200 \u00b7 Streaming \u00b7 " + bytesText(73), e.detail(""))
+        assertEquals("200 \u00b7 Streamed \u00b7 " + bytesText(73), e.copy(done = true).detail(""))
+        assertEquals("200", e.copy(done = true).progress)
+        assertTrue("Stream" !in e.copy(heldAnswer = "waiting").detail("") && "Stream" !in e.copy(heldAnswer = "stopped", done = true).detail(""))
     }
 
     @Test

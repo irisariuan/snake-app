@@ -303,6 +303,8 @@ public sealed class Exchange
     [JsonPropertyName("parsed")] public ParsedExchange? Parsed { get; set; }
     /// It became a WebSocket, which is done when its connection ends.
     [JsonPropertyName("websocket")] public bool WebSocket { get; set; }
+    /// Its answer comes, or came, bit by bit; an older helper does not say.
+    [JsonPropertyName("stream")] public bool Stream { get; set; }
     [JsonPropertyName("msgs_sent")] public int MessagesSent { get; set; }
     [JsonPropertyName("msgs_received")] public int MessagesReceived { get; set; }
     /// The beginnings of the newest ones, the oldest first. A list has none.
@@ -310,6 +312,11 @@ public sealed class Exchange
 
     /// A WebSocket that goes on, maybe for hours.
     [JsonIgnore] public bool IsOpenSocket => WebSocket && !Done;
+    /// More of its answer comes, maybe for as long.
+    [JsonIgnore] public bool IsStreaming => Stream && !Done;
+    [JsonIgnore] public bool StaysOpen => IsOpenSocket || IsStreaming;
+    /// "200 · Streaming"
+    [JsonIgnore] public string Progress => IsStreaming && !IsWaiting ? Outcome + " \u00b7 " + Tr.T("Streaming") : Outcome;
     [JsonIgnore] public int MessageCount => MessagesSent + MessagesReceived;
 
     /// The whole bodies, if more than the start is kept (SaveBodyAsync).
@@ -389,7 +396,8 @@ public sealed class Exchange
         {
             var parts = new List<string> { Outcome };
             if (WebSocket) parts.Add(MessageCount == 1 ? Tr.T("1 message") : Tr.F($"{MessageCount} messages"));
-            if (Done) parts.Add(Size(Received));
+            if (Stream && !IsWaiting && Held != "stopped" && HeldAnswer != "stopped") parts.Add(Done ? Tr.T("Streamed") : Tr.T("Streaming"));
+            if (Done || !WebSocket && Received > 0) parts.Add(Size(Received));
             if (Again == true) parts.Add(Tr.T("sent by you"));
             if (Held == "changed" || HeldAnswer == "changed") parts.Add(Tr.T("changed by you"));
             else if (Edited == true) parts.Add(Tr.T("changed by a rule"));
@@ -521,11 +529,11 @@ public sealed class LiveTraffic
         }
         if (Events.Count > Most)
         {
-            // As the helper does: a WebSocket that goes on stays, but not
-            // more than half of the list is for those.
+            // As the helper does: a WebSocket or a stream that goes on stays,
+            // but not more than half of the list is for those.
             var all = Events.OrderBy(e => e.Id).ToList();
-            var open = all.Where(e => e.IsOpenSocket).TakeLast(Most / 2).ToList();
-            var stay = open.Concat(all.Where(e => !e.IsOpenSocket).TakeLast(Most - open.Count)).Select(e => e.Id).ToHashSet();
+            var open = all.Where(e => e.StaysOpen).TakeLast(Most / 2).ToList();
+            var stay = open.Concat(all.Where(e => !e.StaysOpen).TakeLast(Most - open.Count)).Select(e => e.Id).ToHashSet();
             Events = all.Where(e => stay.Contains(e.Id)).ToList();
         }
         Seq = more.Seq;
