@@ -592,6 +592,8 @@
 "Stopped": "停止済み",
 "Stopped: the icons differed, so nothing was shared. Start pairing again on the {0}.": "停止しました：アイコンが違ったため、何も共有されていません。{0}でもう一度ペアリングを始めてください。",
 "Storage of “{0}”": "「{0}」のストレージ",
+"Streamed": "ストリーミング済み",
+"Streaming": "ストリーミング中",
 "Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers.": "こうした行では、さらに多くを変えられます。append:example.com;body:text はサイトが送る内容の末尾に文字列を加え、header:example.com;set:\"User-Agent: Test\" はこちらから送るヘッダーを変え（add: と delete: も使えます）、slow[delay=2s;speed=50KB]:example.com はサイトを遅くします。JSON では、replace:example.com;field:user.name;to:Bob が 1 つの項目を変えます。角かっこに method=POST や status=404 と書くと、その行はそのようなリクエストや応答だけに効きます。",
 "Suggestions": "候補",
 "Switch live traffic on to use this request.": "このリクエストを使うには、ライブトラフィックをオンにしてください。",

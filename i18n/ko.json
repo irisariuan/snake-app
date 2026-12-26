@@ -2852,6 +2852,8 @@
   "Requests to {0} are paused.": "{0}(으)로 가는 요청이 일시 정지됩니다.",
   "{0} requests wait for you.": "요청 {0}개가 기다리고 있습니다.",
   "Stop Pausing": "일시 정지 끝내기",
+  "Streaming": "스트리밍 중",
+  "Streamed": "스트리밍됨",
   "They go on by themselves after 5 minutes, or soon after you leave this page.": "5분 후 또는 이 페이지를 떠난 직후 저절로 계속됩니다.",
   "all sites": "모든 사이트",
   "The Snake that runs the policies is older and cannot pause, send again or export requests. Update it first.": "정책을 실행하는 Snake가 오래되어 요청을 일시 정지하거나 다시 보내거나 내보낼 수 없습니다. 먼저 업데이트하십시오.",

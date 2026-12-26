@@ -145,7 +145,14 @@ import Testing
         _ = try await demo.keepContent(true)
         var l = LiveTraffic()
         l.add(try await demo.liveTraffic(after: 0), after: 0)
-        #expect(l.events.map(\.id) == [1, 2, 3, 4] && l.seq == 5 && l.events[3].outcome == "Connected" && l.events[3].detail == "Safari · 4 messages" && l.events[2].outcome == "Blocked" && l.events[0].outcome == "200")
+        #expect(l.events.map(\.id) == [1, 2, 3, 4, 8] && l.seq == 5 && l.events[3].outcome == "Connected" && l.events[3].detail == "Safari · 4 messages" && l.events[2].outcome == "Blocked" && l.events[0].outcome == "200")
+        var stream = l.events[4]
+        #expect(stream.detail == "Safari · Streaming · 73 bytes" && stream.progress == "200 · Streaming" && stream.symbol == "dot.radiowaves.left.and.right")
+        stream.done = true
+        #expect(stream.detail == "Safari · Streamed · 73 bytes" && stream.progress == "200" && stream.symbol == "arrow.down")
+        stream.heldAnswer = "stopped"
+        #expect(!stream.detail.contains("Stream"))
+        #expect(try await demo.exchange(8).parsed?.answerBody?.format == "SSE")
         // One that changed, and an answer that came too late.
         var more = LiveTraffic()
         more.events = [l.events[0]]
@@ -153,7 +160,7 @@ import Testing
         more.seq = 6
         more.content = true
         l.add(more, after: 5)
-        #expect(l.events.count == 4 && l.events[0].status == 500)
+        #expect(l.events.count == 5 && l.events[0].status == 500)
         l.add(more, after: 5)
         #expect(l.seq == 6)
         // The helper started again.
@@ -169,10 +176,10 @@ import Testing
         var sockets = LiveTraffic()
         sockets.add(more, after: 0)
         #expect(sockets.events.count == LiveTraffic.most && sockets.events.first?.id == 0 && sockets.events[1].id == 51)
-        for i in 0..<120 { (more.events[i].webSocket, more.events[i].done) = (true, false) }
+        for i in 0..<120 { (more.events[i].webSocket, more.events[i].stream, more.events[i].done) = (i % 2 == 0, i % 2 == 1, false) }
         sockets = LiveTraffic()
         sockets.add(more, after: 0)
-        #expect(sockets.events.count == LiveTraffic.most && sockets.events.filter(\.isOpenSocket).count == 100 && sockets.events.last?.id == 249)
+        #expect(sockets.events.count == LiveTraffic.most && sockets.events.filter(\.staysOpen).count == 100 && sockets.events.last?.id == 249)
         var talk = try await demo.exchange(4)
         #expect(talk.messages.map(\.sent) == [true, nil, true, nil] && talk.messages[2].detail == "17 bytes · Blocked" && talk.messages[3].line == "Binary data")
         #expect(try await demo.message(1, of: 4).parsed?.format == "JSON")
@@ -326,12 +333,12 @@ import Testing
         let rows = ActivityRow.rows(for: try await demo.records())
         var all = try await demo.liveTraffic(after: 0).events
         let on = try #require(rows.first { $0.record.conn == 1 })
-        #expect(ActivityItem.requests(on: on.record, in: all).map(\.id) == [1, 2, 4] && ActivityItem.requests(on: rows[0].record, in: all).isEmpty)
+        #expect(ActivityItem.requests(on: on.record, in: all).map(\.id) == [1, 2, 4, 8] && ActivityItem.requests(on: rows[0].record, in: all).isEmpty)
         #expect(ActivityItem.row(of: all[0], in: rows) == on && ActivityItem.row(of: all[2], in: rows) == nil)
         // Newest first; one from before every connection comes last.
         for i in all.indices { all[i].time = rows[0].record.time.addingTimeInterval(i == 0 ? -5 : 5) }
         let ids = ActivityItem.list(rows, all).map(\.id)
-        #expect(ids == ["request|4", "request|3", "request|2"] + rows.map(\.id) + ["request|1"])
+        #expect(ids == ["request|8", "request|4", "request|3", "request|2"] + rows.map(\.id) + ["request|1"])
         #expect(ActivityItem.found(all[1], "logo") && ActivityItem.found(all[2], "blocked") && !ActivityItem.found(all[0], "logo"))
     }
 

@@ -412,6 +412,8 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var parsed: ParsedExchange?
     /// It became a WebSocket, which is done when its connection ends.
     public var webSocket: Bool?
+    /// Its answer comes, or came, bit by bit; an older helper does not say.
+    public var stream: Bool?
     public var messagesSent: Int?
     public var messagesReceived: Int?
     /// The beginnings of the newest ones, the oldest first. A list has none.
@@ -429,6 +431,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case id, time, conn, app, host, method, path, status, sent, received, ms, done, blocked, edited, faked, matches, error, again, held, parsed, messages
+        case stream
         case webSocket = "websocket"
         case messagesSent = "msgs_sent"
         case messagesReceived = "msgs_received"
@@ -468,6 +471,11 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
 
     /// A WebSocket that goes on, maybe for hours.
     var isOpenSocket: Bool { webSocket == true && !done }
+    /// More of its answer comes, maybe for as long.
+    var isStreaming: Bool { stream == true && !done }
+    var staysOpen: Bool { isOpenSocket || isStreaming }
+    /// "200 · Streaming"
+    var progress: String { isStreaming && !isWaiting ? outcome + " · " + tr("Streaming") : outcome }
     var messageCount: Int { (messagesSent ?? 0) + (messagesReceived ?? 0) }
 
     public var failed: Bool { blocked != nil || error != nil }
@@ -482,6 +490,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         if blocked != nil { return "nosign" }
         if error != nil { return "exclamationmark.triangle" }
         if webSocket == true { return "arrow.up.arrow.down" }
+        if isStreaming { return "dot.radiowaves.left.and.right" }
         return done ? "arrow.down" : "hourglass"
     }
 
@@ -519,7 +528,8 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         var parts = [String]()
         if !app.shownName.isEmpty { parts.append(app.shownName) }
         if webSocket == true { parts.append(messageCount == 1 ? tr("1 message") : tr("\(messageCount) messages")) }
-        if done { parts.append(Self.size(received)) }
+        if stream == true, !isWaiting, held != "stopped", heldAnswer != "stopped" { parts.append(done ? tr("Streamed") : tr("Streaming")) }
+        if done || webSocket != true && received > 0 { parts.append(Self.size(received)) }
         if again == true { parts.append(tr("sent by you")) }
         if held == "changed" || heldAnswer == "changed" { parts.append(tr("changed by you")) } else if edited == true { parts.append(tr("changed by a rule")) }
         if faked == true { parts.append(tr("a fake response")) }
@@ -607,10 +617,10 @@ public struct LiveTraffic: Codable, Equatable, Sendable {
         }
         if events.count > Self.most {
             events.sort { $0.id < $1.id }
-            // As the helper does: a WebSocket that goes on stays, but not
-            // more than half of the list is for those.
-            let open = events.filter(\.isOpenSocket).suffix(Self.most / 2)
-            let stay = Set((open + events.filter { !$0.isOpenSocket }.suffix(Self.most - open.count)).map(\.id))
+            // As the helper does: a WebSocket or a stream that goes on stays,
+            // but not more than half of the list is for those.
+            let open = events.filter(\.staysOpen).suffix(Self.most / 2)
+            let stay = Set((open + events.filter { !$0.staysOpen }.suffix(Self.most - open.count)).map(\.id))
             events.removeAll { !stay.contains($0.id) }
         }
         seq = new.seq

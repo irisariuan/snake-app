@@ -208,22 +208,24 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, con
     LaunchedEffect(testRule) { if (testRule) use.making = true }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(from.id, owner, turn) {
-        var fresh = false
+        var over = false
+        var last = e.done // the last of an answer is there shortly after its end
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (!fresh || !e.done) {
+            while (!over) {
                 outcomeOf { withContext(Dispatchers.Default) { Exchange.parse(model.mitm("GET", "/live/${from.id}?parsed=1")) } }
                     .onSuccess {
                         e = it
                         read = true
-                        fresh = true
+                        over = it.done && last
+                        last = it.done
                         problem = null
                     }
                     .onFailure {
                         problem = it.reason
-                        // A WebSocket stays open for long: one failure does not end it.
-                        if (!e.webSocket || e.done) return@repeatOnLifecycle
+                        // These stay open for long: one failure does not end them.
+                        if (!e.staysOpen) return@repeatOnLifecycle
                     }
-                if (!e.done) delay(1000)
+                if (!over) delay(1000)
             }
         }
     }
@@ -243,7 +245,7 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, con
         add(tr("Address") to "${e.method} ${e.address}".controlsShown())
         if (e.app.isNotEmpty()) add(tr("App") to model.label(e.app))
         e.time?.let { add(tr("Time") to it.clock()) }
-        add(tr("Answer") to e.outcome)
+        add(tr("Answer") to e.progress)
         if (e.error.isNotEmpty()) add(tr("Problem") to sentence(e.error).controlsShown())
         add(tr("Sent") to bytesText(e.sent))
         add(tr("Received") to bytesText(e.received))
