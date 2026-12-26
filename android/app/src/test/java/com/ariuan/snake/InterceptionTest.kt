@@ -156,6 +156,7 @@ class InterceptionTest {
         assertEquals("200 \u00b7 Streaming \u00b7 " + bytesText(73), e.detail(""))
         assertEquals("200 \u00b7 Streamed \u00b7 " + bytesText(73), e.copy(done = true).detail(""))
         assertEquals("200", e.copy(done = true).progress)
+        assertTrue("Stream" !in e.copy(heldAnswer = "waiting").detail("") && "Stream" !in e.copy(heldAnswer = "stopped", done = true).detail(""))
     }
 
     @Test

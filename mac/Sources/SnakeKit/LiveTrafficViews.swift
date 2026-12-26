@@ -205,6 +205,8 @@ public struct ExchangeForm<Connection: View>: View {
         .formStyle(.grouped)
         .task(id: Reading(kept: kept, turn: turn)) {
             // The list has no headers and bodies; and it may not be over.
+            var last = exchange.done // the last of an answer is there shortly after its end
+            var over = false
             repeat {
                 do {
                     exchange = try await helper.exchange(exchange.id)
@@ -217,8 +219,9 @@ public struct ExchangeForm<Connection: View>: View {
                     // These stay open for long: one failure does not end them.
                     guard exchange.webSocket == true || exchange.stream == true else { return }
                 }
-                if !exchange.done { try? await Task.sleep(for: .seconds(1)) }
-            } while !exchange.done && !Task.isCancelled
+                (over, last) = (exchange.done && last, exchange.done)
+                if !over { try? await Task.sleep(for: .seconds(1)) }
+            } while !over && !Task.isCancelled
         }
     }
 }

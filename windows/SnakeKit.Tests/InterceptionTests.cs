@@ -234,6 +234,9 @@ public class InterceptionTests
         Assert.Equal(("200 \u00b7 Streaming", $"200 \u00b7 Streaming \u00b7 {Exchange.Size(73)}"), (e.Progress, e.Detail));
         e.Done = true;
         Assert.Equal(("200", $"200 \u00b7 Streamed \u00b7 {Exchange.Size(73)}"), (e.Progress, e.Detail));
+        // The app did not get it yet, or at all.
+        Assert.DoesNotContain("Stream", new Exchange { Status = 200, Stream = true, HeldAnswer = "waiting" }.Detail);
+        Assert.DoesNotContain("Stream", new Exchange { Status = 200, Stream = true, HeldAnswer = "stopped", Done = true }.Detail);
         var demo = new DemoHelper();
         await demo.KeepContentAsync(true);
         Assert.Equal("SSE", (await demo.ExchangeAsync(8)).Parsed?.AnswerBody?.Format);
@@ -281,8 +284,8 @@ public class InterceptionTests
         var records = await demo.RecordsAsync();
         var rows = Enumerable.Reverse(records.Zip(FlowRecord.RowKeys(records))).ToList();
         Assert.Equal("news.example", Assert.Single(records, r => r.Conn == requests[0].Conn).Name);
-        for (var i = 0; i < 4; i++) requests[i].Time = i == 0 ? rows[^1].First.Time.AddSeconds(-5) : rows[0].First.Time.AddSeconds(5);
-        Assert.Equal(["request|4", "request|3", "request|2", .. rows.Select(r => r.Second), "request|1"], LiveTraffic.Among(rows, requests).Select(x => x.Key));
+        for (var i = 0; i < 5; i++) requests[i].Time = i == 0 ? rows[^1].First.Time.AddSeconds(-5) : rows[0].First.Time.AddSeconds(5);
+        Assert.Equal(["request|8", "request|4", "request|3", "request|2", .. rows.Select(r => r.Second), "request|1"], LiveTraffic.Among(rows, requests).Select(x => x.Key));
     }
 
     [Fact]

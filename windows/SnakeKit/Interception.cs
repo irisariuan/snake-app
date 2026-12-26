@@ -396,7 +396,7 @@ public sealed class Exchange
         {
             var parts = new List<string> { Outcome };
             if (WebSocket) parts.Add(MessageCount == 1 ? Tr.T("1 message") : Tr.F($"{MessageCount} messages"));
-            if (Stream) parts.Add(Done ? Tr.T("Streamed") : Tr.T("Streaming"));
+            if (Stream && !IsWaiting && Held != "stopped" && HeldAnswer != "stopped") parts.Add(Done ? Tr.T("Streamed") : Tr.T("Streaming"));
             if (Done || !WebSocket && Received > 0) parts.Add(Size(Received));
             if (Again == true) parts.Add(Tr.T("sent by you"));
             if (Held == "changed" || HeldAnswer == "changed") parts.Add(Tr.T("changed by you"));

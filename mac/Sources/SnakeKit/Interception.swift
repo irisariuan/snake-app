@@ -528,7 +528,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         var parts = [String]()
         if !app.shownName.isEmpty { parts.append(app.shownName) }
         if webSocket == true { parts.append(messageCount == 1 ? tr("1 message") : tr("\(messageCount) messages")) }
-        if stream == true { parts.append(done ? tr("Streamed") : tr("Streaming")) }
+        if stream == true, !isWaiting, held != "stopped", heldAnswer != "stopped" { parts.append(done ? tr("Streamed") : tr("Streaming")) }
         if done || webSocket != true && received > 0 { parts.append(Self.size(received)) }
         if again == true { parts.append(tr("sent by you")) }
         if held == "changed" || heldAnswer == "changed" { parts.append(tr("changed by you")) } else if edited == true { parts.append(tr("changed by a rule")) }

@@ -398,7 +398,7 @@ data class Exchange(
         outcome,
         app.ifEmpty { null },
         if (!webSocket) null else if (messageCount == 1) tr("1 message") else tr("{0} messages", messageCount),
-        if (!stream) null else if (done) tr("Streamed") else tr("Streaming"),
+        if (!stream || isWaiting || held == "stopped" || heldAnswer == "stopped") null else if (done) tr("Streamed") else tr("Streaming"),
         if (done || !webSocket && received > 0) bytesText(received) else null,
         if (again) tr("sent by you") else null,
         if (held == "changed" || heldAnswer == "changed") tr("changed by you") else if (edited) tr("changed by a rule") else null,

@@ -173,7 +173,7 @@ public sealed partial class ActivityPage
         var line = e.Conn is { } conn ? Model.Records.Find(r => r.Conn == conn) : null;
         // What is open is only built again when there is more to read, or less.
         // A WebSocket's and a stream's follow it by themselves, to its end.
-        var details = $"{live.Content}\n{e.WebSocket}\n{e.Done && !e.WebSocket && !e.Stream}\n{(line is null ? "" : Went(line) + line.Verdict.PolicyName)}";
+        var details = $"{live.Content}\n{e.WebSocket}\n{e.Stream}\n{e.Done && !e.WebSocket && !e.Stream}\n{(line is null ? "" : Went(line) + line.Verdict.PolicyName)}";
         var now = details + "\n" + Json.Write(e);
         if (row.Shown == now) return;
         var same = row.Shown.StartsWith(details + "\n", StringComparison.Ordinal);
@@ -240,6 +240,7 @@ public sealed partial class ActivityPage
         }
         Fill();
         var looking = false;
+        var last = e.Done; // the last of an answer is there shortly after its end
         panel.Loaded += async (_, _) =>
         {
             if (looking) return;
@@ -264,7 +265,8 @@ public sealed partial class ActivityPage
                     continue;
                 }
                 Fill();
-                if (e.Done) return;
+                if (e.Done && last) return;
+                last = e.Done;
                 await Task.Delay(1000);
             } while (panel.IsLoaded);
             looking = false;

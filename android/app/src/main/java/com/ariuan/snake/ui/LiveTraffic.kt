@@ -208,14 +208,16 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, con
     LaunchedEffect(testRule) { if (testRule) use.making = true }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(from.id, owner, turn) {
-        var fresh = false
+        var over = false
+        var last = e.done // the last of an answer is there shortly after its end
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (!fresh || !e.done) {
+            while (!over) {
                 outcomeOf { withContext(Dispatchers.Default) { Exchange.parse(model.mitm("GET", "/live/${from.id}?parsed=1")) } }
                     .onSuccess {
                         e = it
                         read = true
-                        fresh = true
+                        over = it.done && last
+                        last = it.done
                         problem = null
                     }
                     .onFailure {
@@ -223,7 +225,7 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, con
                         // These stay open for long: one failure does not end them.
                         if (!e.staysOpen) return@repeatOnLifecycle
                     }
-                if (!e.done) delay(1000)
+                if (!over) delay(1000)
             }
         }
     }
