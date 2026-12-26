@@ -295,9 +295,9 @@ public struct ExitEditor: View {
 
     private var safety: some View {
         Section {
-            Toggle(isOn: $exit.killSwitch) {
+            Toggle(isOn: Binding(get: { exit.blocksOtherwise }, set: { exit.killSwitch = $0 })) {
                 Text("Kill Switch")
-                Text(exit.killSwitch ? tr("When nothing above works, the traffic is blocked.") : tr("When nothing above works, the traffic goes out without a tunnel."))
+                Text(exit.blocksOtherwise ? tr("When nothing above works, the traffic is blocked.") : tr("When nothing above works, the traffic goes out without a tunnel."))
             }
             .disabled(exit.kind == .router && exit.fallback == "block")
             Picker("Must Come Out In", selection: Binding(get: { exit.country ?? "" }, set: { exit.country = $0.isEmpty ? nil : $0 })) {
@@ -327,7 +327,7 @@ public struct ExitEditor: View {
             complaint = tr("Choose the router it goes through.")
             return
         }
-        if e.kind == .tunnels, e.tunnels.isEmpty, (e.missing ?? []).isEmpty {
+        if e.kind == .tunnels, e.tunnels.isEmpty, (e.missing ?? []).allSatisfy({ $0.kind == Missing.router }) {
             complaint = tr("Choose at least one tunnel.")
             return
         }

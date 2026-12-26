@@ -42,7 +42,7 @@ struct SyncExport {
     mutating func doc() -> SyncDoc {
         var base = state.base ?? SyncDoc()
         var d = SyncDoc()
-        var before = state.base == nil ? SyncLocal() : state.local.forgetting(forgotten)
+        var before = state.base == nil ? SyncLocal() : state.local.forgetting(forgotten, now: config.useExits == true ? now : nil)
         renameFolders(&before, &base)
         d.policies = items(now.policies, before.policies, base.policies, theirs.policies, there.policies, key: "uid")
         d.policies = ordered(d.policies, now: now.policies, before: before.policies, base: base.policies, key: "uid")
@@ -243,7 +243,8 @@ enum SyncOrder {
 extension SyncLocal {
     /// As the app leaves the settings when these routers are forgotten: that
     /// is about this device, and no word about the policies.
-    func forgetting(_ routers: Set<String>) -> SyncLocal {
+    /// - Parameter exits: this device's settings now, when they go by exits.
+    func forgetting(_ routers: Set<String>, now exits: SyncLocal? = nil) -> SyncLocal {
         guard !routers.isEmpty else { return self }
         var c = ClientConfig(), out = self
         c.global = try? global.decoded(PolicySettings.self)
@@ -253,7 +254,20 @@ extension SyncLocal {
         c.policies = old.compactMap { $0 }
         for key in routers.sorted() { c.forgetRouter(key: key) }
         let now = Dictionary(c.policies.map { ($0.id, SyncFields(of: $0).without(["id"])) }, uniquingKeysWith: { a, _ in a })
-        for i in out.policies.indices { out.policies[i] = now[i] ?? out.policies[i] }
+        for i in out.policies.indices {
+            let was = out.policies[i]
+            out.policies[i] = now[i] ?? was
+            // The helper wrote the older settings by an exit that went
+            // through the router. As it leaves them now is no word either,
+            // unless another way was chosen since.
+            guard was.goes(through: routers), let here = exits?.policies.first(where: { $0.text("uid") == was.text("uid") }) else { continue }
+            func way(_ f: SyncFields) -> [String] { [f.text("action") ?? PlaceAction.tunnel.rawValue, f.text("via") ?? ""] + f.texts("tunnels") }
+            guard way(here) == way(out.policies[i]) else {
+                out.policies[i] = was
+                continue
+            }
+            for key in SyncFields.older { out.policies[i][key] = here[key] }
+        }
         for i in out.profiles.indices {
             out.profiles[i].set("routers", out.profiles[i].texts("routers").filter { !routers.contains($0) })
         }

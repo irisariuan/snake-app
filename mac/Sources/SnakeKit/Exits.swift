@@ -60,9 +60,13 @@ public struct Exit: Codable, Equatable, Identifiable, Sendable {
 
     public var isBuiltIn: Bool { id == Self.directID || id == Self.blockID }
 
-    /// Nothing leaves without its way: by its settings, or as something it
-    /// names is not on this device.
-    public var holds: Bool { killSwitch || fallback == "block" || !(missing ?? []).isEmpty }
+    /// Nothing leaves without its way, by its settings. "Block" while the
+    /// router cannot be reached means the kill switch too: on the router's own
+    /// network only that counts.
+    public var blocksOtherwise: Bool { killSwitch || kind == .router && fallback == "block" }
+
+    /// The same, or as something it names is not on this device.
+    public var holds: Bool { blocksOtherwise || !(missing ?? []).isEmpty }
 
     /// It goes by the order of its tunnels, not by what they measure.
     public var ordered: Bool { (selection ?? "").isEmpty || selection == "priority" }
@@ -295,7 +299,11 @@ extension ClientConfig {
     public mutating func saveExit(_ exit: Exit) {
         var e = exit
         e.name = e.name.trimmingCharacters(in: .whitespaces)
-        if e.kind != .router { (e.router, e.routerPolicy, e.routerTunnel, e.fallback) = (nil, nil, nil, nil) }
+        e.killSwitch = e.blocksOtherwise
+        if e.kind != .router {
+            (e.router, e.routerPolicy, e.routerTunnel, e.fallback) = (nil, nil, nil, nil)
+            e.missing?.removeAll { $0.kind == Missing.router }
+        }
         if e.kind == .direct || e.kind == .block { (e.tunnels, e.selection, e.country, e.missing) = ([], nil, nil, nil) }
         // What another device uses here was settled by choosing.
         if !e.tunnels.isEmpty { e.missing?.removeAll { $0.isElsewhere } }
@@ -394,10 +402,11 @@ extension ClientConfig {
                 removeExit(id: e.id, for: strict ? Exit.blockID : Exit.directID)
             } else if let i = exits.firstIndex(where: { $0.id == e.id }) {
                 exits[i].kind = .tunnels
-                exits[i].killSwitch = strict
                 (exits[i].router, exits[i].routerPolicy, exits[i].routerTunnel, exits[i].fallback) = (nil, nil, nil, nil)
                 exits[i].missing?.removeAll { $0.kind == Missing.router }
                 if exits[i].missing?.isEmpty == true { exits[i].missing = nil }
+                // What is still missing blocks already, only here.
+                exits[i].killSwitch = e.blocksOtherwise || strict && exits[i].missing == nil
             }
         }
     }
@@ -426,7 +435,7 @@ public struct PolicyExits: Equatable, Sendable {
     /// The profiles it is in.
     public var profiles: Set<Int>
     /// Those there were: what came since says itself what the policy does.
-    let known: Set<Int>
+    private(set) var known: Set<Int>
     /// Those where it has another exit than its own.
     public var other: [Int: String] = [:]
 
@@ -450,6 +459,8 @@ public struct PolicyExits: Equatable, Sendable {
 
     public mutating func setOn(_ on: Bool, _ p: inout Policy, in profile: Int?) {
         guard let profile else { return p.enabled = on }
+        // Chosen here, whenever the profile came.
+        known.insert(profile)
         if on { profiles.insert(profile) } else { profiles.remove(profile) }
     }
 
@@ -483,6 +494,22 @@ extension ClientConfig {
         setExits(policies.first { $0.id == policy }?.exit, in: other, policy: policy)
     }
 
+    private mutating func setExit(_ id: String, policy: Int, pinned profile: Int) {
+        if let i = profiles.firstIndex(where: { $0.id == profile }) { profiles[i].setExit(id, policy: policy) }
+    }
+
+    /// A profile from its editor, which opened before the settings went by
+    /// exits: with what was made of it since. linked: the routers it had then,
+    /// of which some may have a profile of their own now.
+    public func withMade(_ profile: Profile, linked: [String]) -> Profile {
+        guard useExits == true, let now = profiles.first(where: { $0.id == profile.id }) else { return profile }
+        var p = profile
+        (p.exits, p.beside) = (now.exits, now.beside)
+        let taken = Set(profiles.filter { $0.id != profile.id }.flatMap(\.routers))
+        p.routers.removeAll { linked.contains($0) && taken.contains($0) }
+        return p
+    }
+
     private mutating func setOn(_ way: PolicyExits, _ policy: Int) {
         setProfiles(way.profiles.union(profiles(using: policy).subtracting(way.known)), for: policy)
     }
@@ -494,7 +521,14 @@ extension ClientConfig {
             add(policy, before: before)
             return apply(way, to: policy.id)
         }
-        let made = policy.from == nil && (policy.exit ?? "").isEmpty ? policies[i].exit : nil
+        let old = policies[i].exit, made = policy.from == nil && (policy.exit ?? "").isEmpty ? old : nil
+        // Where it went by its own exit in a profile that came meanwhile, it
+        // goes on that way.
+        if let old, !old.isEmpty {
+            for p in profiles where !way.known.contains(p.id) && p.policies.contains(policy.id) && p.exits?[String(policy.id)] == nil {
+                setExit(old, policy: policy.id, pinned: p.id)
+            }
+        }
         policies[i] = policy
         guard let made, !made.isEmpty else { return apply(way, to: policy.id) }
         policies[i].exit = made
@@ -542,15 +576,7 @@ extension ClientConfig {
     func killsOnlyHere(_ p: Policy) -> Bool {
         guard p.killSwitch == true, !(p.missing ?? []).isEmpty, p.exit?.isEmpty == false else { return false }
         if exit(exitID(of: p, in: defaultProfile))?.kind == .direct { return false }
-        return !([p.exit] + profiles.map { $0.exits?[String(p.id)] }).contains { exit($0)?.killSwitch == true }
-    }
-
-    /// A policy's older settings, as iCloud has them.
-    func olderFields(_ p: Policy) -> SyncFields {
-        let rest = SyncFields(of: p.withoutOlder)
-        var f = SyncFields(of: p).filter { rest[$0.key] != $0.value }
-        if killsOnlyHere(p) { f["kill_switch"] = .bool(false) }
-        return f
+        return !([p.exit] + profiles.map { $0.exits?[String(p.id)] }).contains { exit($0)?.blocksOtherwise == true }
     }
 
     /// Where iCloud changed the older settings, the exits made of the old ones
@@ -563,7 +589,11 @@ extension ClientConfig {
         var changed: [Int: String] = [:]
         for i in policies.indices {
             guard policies[i].from == nil, let was = before[policies[i].id], let exit = was.exit, !exit.isEmpty else { continue }
-            if olderFields(policies[i]) == old.olderFields(was) {
+            // What came is compared as it is: a kill switch switched on
+            // elsewhere counts here too.
+            var before = SyncFields(of: was).filter { SyncFields.older.contains($0.key) }
+            if old.killsOnlyHere(was) { before["kill_switch"] = .bool(false) }
+            if SyncFields(of: policies[i]).filter({ SyncFields.older.contains($0.key) }) == before {
                 policies[i] = policies[i].withOlder(of: was)
             } else {
                 changed[policies[i].id] = exit
