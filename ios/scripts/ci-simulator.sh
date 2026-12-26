@@ -7,7 +7,7 @@
 #
 # With i/n (like 1/2) it takes every n-th picture starting at the i-th,
 # so that n Simulators share the work; the self test runs in part n
-# (which has the fewest pictures).
+# (which has the fewest pictures). SNAKE_NO_PICTURES=1: the self test alone.
 set -eu
 cd "$(dirname "$0")/.."
 want=${1:-any}
@@ -50,6 +50,8 @@ else
 	sleep 5
 	xcrun simctl terminate "$udid" $id || true
 fi
+
+[ -z "${SNAKE_NO_PICTURES:-}" ] || exit 0
 
 echo "== pictures (part $PART)"
 mkdir -p shots
