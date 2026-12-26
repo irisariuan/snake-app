@@ -327,7 +327,8 @@ private struct DeviceView: View {
                     }
                 }
             }
-            if card.tunnels.isEmpty, let r = card.router {
+            // Exits away from its network use only the tunnel chosen for it.
+            if let r = card.router, !app.config.tunnels.contains(where: { $0.id == r.tunnel }) {
                 Button { sheet = .router(r) } label: {
                     TwoLines(Text("Choose a Tunnel…"), Text("Without one, exits go through it only on its own network"))
                 }
@@ -398,14 +399,19 @@ extension AppModel {
         do {
             let made = try await helper.importSnakey(invite: invite, deviceName: UIDevice.current.name)
             let device = there.serverConfig.newDevice(UIDevice.current.name, made)
-            if let why = await there.saveServer(tr("Adding “\(device.name)”"), shown: SheetShown(), { $0.devices.append(device) }) {
+            if let why = await there.saveServer(tr("Adding “\(device.name)”"), shown: SheetShown(), {
+                // It may be made again on a list that has it (ServerEdits).
+                if !$0.devices.contains(where: { $0.pin == device.pin }) { $0.devices.append(device) }
+            }) {
                 // Its answer may be what got lost.
                 await there.refreshServer()
                 guard there.serverProblem == nil, there.serverConfig.devices.contains(where: { $0.pin == device.pin }) else { return why }
             }
             var new = config
-            _ = new.addSnakey(name: c.name, made: made)
+            let tunnel = new.addSnakey(name: c.name, made: made)
             if let why = await save(new) {
+                await refresh()
+                guard !config.tunnels.contains(where: { $0.id == tunnel.id }) else { return nil }
                 there.removeServerDevice(device)
                 return why
             }

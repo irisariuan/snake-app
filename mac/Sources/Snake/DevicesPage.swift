@@ -503,7 +503,8 @@ struct DevicePage: View {
                     Text("Connections go out from there, through its Snake Server")
                 }
             }
-            if card.tunnels.isEmpty, let r = card.router {
+            // Exits away from its network use only the tunnel chosen for it.
+            if let r = card.router, !model.config.tunnels.contains(where: { $0.id == r.tunnel }) {
                 LabeledContent {
                     Button("Choose a Tunnel…") { sheet = .router(r) }
                 } label: {

@@ -118,14 +118,19 @@ extension AppModel {
         do {
             let made = try await helper.importSnakey(invite: invite, deviceName: deviceName)
             let device = there.serverConfig.newDevice(deviceName, made)
-            if let why = await there.saveServer(tr("Adding “\(device.name)”"), shown: SheetShown(), { $0.devices.append(device) }) {
+            if let why = await there.saveServer(tr("Adding “\(device.name)”"), shown: SheetShown(), {
+                // It may be made again on a list that has it (ServerEdits).
+                if !$0.devices.contains(where: { $0.pin == device.pin }) { $0.devices.append(device) }
+            }) {
                 // Its answer may be what got lost.
                 await there.refreshServer()
                 guard there.serverProblem == nil, there.serverConfig.devices.contains(where: { $0.pin == device.pin }) else { return why }
             }
             var new = config
-            _ = new.addSnakey(name: c.name, made: made)
+            let tunnel = new.addSnakey(name: c.name, made: made)
             if let why = await save(new) {
+                await refresh()
+                guard !config.tunnels.contains(where: { $0.id == tunnel.id }) else { return nil }
                 there.removeServerDevice(device)
                 return why
             }
