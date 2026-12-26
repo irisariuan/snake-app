@@ -375,10 +375,11 @@ routing core is the same Go code as on the Mac, built as a library
     # in a clone of snake-core (needs Go, the Android SDK and NDK):
     sh scripts/build-android.sh /path/to/snake-app/android/app/libs/snakecore.aar
 
-- `demo` shows sample data and never opens a VPN; CI builds it and takes
-  pictures of every page on an emulator.
-- `full` is the real app. snake-core's CI builds it with the core inside
-  (artifact `snake-android`).
+- `demo` shows sample data and never opens a VPN
+  (`sh scripts/pictures.sh <the APK> shots` takes pictures of every page on
+  an emulator).
+- `full` is the real app; `.github/workflows/android-apk.yml` builds it with
+  the core inside.
 - A policy has the tabs Rules (one list of apps, excluded apps, sites,
   networks by AS number, address ranges, and "Route all traffic") and
   MITM. Where it goes is an exit, chosen above its rules, also another
