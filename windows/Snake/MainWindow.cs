@@ -64,10 +64,10 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item(Tr.T("Overview"), "overview", Ui.Glyph.Home));
         nav.MenuItems.Add(Item(Tr.T("Activity"), "activity", Ui.Glyph.History));
         nav.MenuItems.Add(new NavigationViewItemHeader { Content = Tr.T("Routing") });
-        // What every policy starts from is next to the policies.
+        // What counts for every policy is next to the policies.
         nav.MenuItems.Add(Item(Tr.T("Policies"), "policies", Ui.Glyph.Shield, ("policies", Tr.T("Policies")), ("settings", Tr.T("Default"))));
         nav.MenuItems.Add(Item(Tr.T("Profiles"), "profiles", "\uE77B"));
-        nav.MenuItems.Add(Item(Tr.T("Tunnels"), "tunnels", Ui.Glyph.Vpn));
+        nav.MenuItems.Add(Item(Tr.T("Exits"), "tunnels", Ui.Glyph.Vpn));
         nav.MenuItems.Add(Item(Tr.T("Library"), "lists", Ui.Glyph.List, ("lists", Tr.T("Rule lists")), ("extensions", Tr.T("Extensions"))));
         nav.MenuItems.Add(new NavigationViewItemHeader { Content = Tr.T("Network") });
         nav.MenuItems.Add(Item(Tr.T("Devices"), "router", Ui.Glyph.Network, ("router", Tr.T("Routers")), ("server", Tr.T("Snake Server")), ("computers", Tr.T("Computers"))));
@@ -266,15 +266,6 @@ public sealed class MainWindow : Window
         else items.Add(new(Tr.T("Pause"), Enabled: s is not null, Sub:
             [.. new[] { (Tr.T("For 5 minutes"), 5), (Tr.T("For 30 minutes"), 30), (Tr.T("For 1 hour"), 60), (Tr.T("Until I resume"), 0) }
                 .Select(m => new TrayIcon.Item(m.Item1, () => _ = FromTray(Tr.T("Routing could not pause"), model.SetPause(m.Item2))))]));
-        if (model.Loaded)
-        {
-            var connected = model.Config.Mode == Mode.Connected;
-            items.Add(new(Tr.T("How this computer works"), Sub:
-            [
-                new(Tr.T("Alone"), () => _ = FromTray(Tr.T("Could not save"), model.Save(c => c.Mode = Mode.Isolated)), Checked: !connected),
-                new(Tr.T("With my router"), () => _ = FromTray(Tr.T("Could not save"), model.Save(c => c.Mode = Mode.Connected)), Checked: connected),
-            ]));
-        }
         if (model.Loaded && model.Config.Policies.Count > 0)
             items.Add(new(Tr.T("Policies"), Sub: model.Config.Policies.Select(p => new TrayIcon.Item(
                 p.Name.Length > 0 ? p.Name : Tr.F($"Policy {p.Id}"),

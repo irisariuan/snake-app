@@ -4,15 +4,15 @@ using SnakeKit;
 
 namespace Snake;
 
-/// Saved snake routers: recognising them on a network, what each
-/// policy does there, the tunnel that reaches one from elsewhere, and
+/// Saved snake routers: recognising them on a network, the exits that
+/// go through one, the tunnel that reaches it from elsewhere, and
 /// copying a router's policies.
 public sealed class RouterPage(AppModel model) : LivePage(model)
 {
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Model.Config.Mode, Model.Config.Routers, Model.Config.WatchesRouters, Model.Status?.Home, Model.Status?.Stopped, f = Model.Status?.Follows.Select(f => new { f.Router, f.Text }).ToList(), knows = Model.Status?.Knows("follow_router"),
-        p = Model.Config.Policies.Select(p => new { p.Id, p.Name, p.AtRouters, p.Via, followed = p.From is not null }).ToList(),
+        Model.Problem, Model.Config.Routers, Model.Config.Exits, Model.Config.WatchesRouters, Model.Status?.Home, Model.Status?.Stopped, f = Model.Status?.Follows.Select(f => new { f.Router, f.Text }).ToList(), knows = Model.Status?.Knows("follow_router"),
+        t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(),
     });
 
     // Kept across builds, each of which makes new controls.
@@ -48,25 +48,18 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         page.Children.Add(Ui.Title(Titled(Tr.T("Routers"))));
         if (HelperProblem(page)) return;
         var c = Model.Config;
-        var connected = c.Mode == Mode.Connected;
-        var toggle = new ToggleSwitch { IsOn = connected, OnContent = Tr.T("On"), OffContent = Tr.T("Off") };
-        toggle.Toggled += async (_, _) =>
+        if (!c.WatchesRouters)
         {
-            if (toggle.IsOn == (Model.Config.Mode == Mode.Connected)) return;
-            var on = toggle.IsOn;
-            await Report(await Model.Save(cfg => cfg.Mode = on ? Mode.Connected : Mode.Isolated));
-        };
-        page.Children.Add(Ui.Heading(Tr.T("Snake Client")));
-        page.Children.Add(Ui.Card(Ui.Row(Ui.Label(Tr.T("Work with my Snake routers"),
-            Tr.F($"On a saved router's network the router carries the traffic, and each policy says what it does there: use one of the router's policies, leave it to the router, or still use the own tunnels of {Model.Here}. The router never gives its tunnel keys to {Model.Here}.")), toggle)));
-
-        var looks = c.WatchesRouters;
-        if (!looks && c.Routers.Count == 0) return;
+            var look = Ui.Button(Tr.T("Look for a router"), null, () => { }, accent: true);
+            look.Click += async (_, _) => await Report(await Model.Save(cfg => cfg.Mode = Mode.Connected));
+            page.Children.Add(Ui.Card(Ui.Stack(12, Ui.Note(Tr.T("On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere.")), look)));
+            return;
+        }
 
         var home = Model.Status?.Home ?? new HomeStatus();
         if (Model.Status?.Stopped == true)
             page.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Routing is stopped"), Tr.T("Start routing on the Overview page to look for routers.")));
-        else if (looks)
+        else
         {
             var (glyph, title) = home.State switch
             {
@@ -98,13 +91,11 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
             page.Children.Add(card);
             if (home.Missing.Count > 0)
                 page.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("The router does not offer some policies any more"),
-                    string.Join(", ", home.Missing) + Tr.T(". Connections of your policies that use them follow the kill switch.")));
+                    string.Join(", ", home.Missing) + Tr.T(". Exits that name these go by their kill switch here.")));
         }
 
-        if (looks && !connected)
-            page.Children.Add(Ui.Note(home.State == HomeStatus.Home
-                ? Tr.F($"This router is saved, but {Model.Here} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.")
-                : Tr.F($"{Model.HereFirst} works alone. It still looks for saved routers, because a policy can use their policies and a profile can be linked to one.")));
+        if (home.State == HomeStatus.Home) page.Children.Add(Ui.Note(Tr.T("This router is saved. Exits that go through it use it directly here.")));
+        else if (home.State == HomeStatus.Away && c.Routers.Count > 0) page.Children.Add(Ui.Note(Tr.T("Exits that go through a saved router reach it through the tunnel to it.")));
 
         var typing = search.FocusState != FocusState.Unfocused;
         search = new TextBox { PlaceholderText = Tr.T("Search"), Width = 280, IsSpellCheckEnabled = false, Text = search.Text };
@@ -123,12 +114,10 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         {
             var key = r.Key;
             var here = home.State == HomeStatus.Home && home.Key == key;
-            var own = c.Policies.Count(p => p.From is null && p.AtRouters?.GetValueOrDefault(key) is { IsEmpty: false });
-            var via = c.Policies.Count(p => p.Kind == PolicyKind.Via && p.Via == key);
+            var exits = Through(c, key).Select(e => e.Name).ToList();
             var says = new List<string>();
             if (!string.IsNullOrEmpty(r.Group)) says.Add(Tr.F($"Group {r.Group}"));
-            says.Add(own == 0 ? Tr.T("no policy has its own choice here") : own == 1 ? Tr.T("1 policy has its own choice here") : Tr.F($"{own} policies have their own choice here"));
-            if (via > 0) says.Add(via == 1 ? Tr.T("1 policy goes via it") : Tr.F($"{via} policies go via it"));
+            says.Add(exits.Count == 0 ? Tr.T("no exit goes through it") : Tr.F($"exits: {string.Join(", ", exits)}"));
             var tunnel = c.Tunnels.FirstOrDefault(t => t.Id == r.Tunnel)?.Label;
             says.Add(tunnel is null ? Tr.T("no tunnel to it") : Tr.F($"reached through the tunnel {tunnel}"));
             if (r.Tags.Count > 0) says.Add(Tr.F($"tags {string.Join(", ", r.Tags)}"));
@@ -149,50 +138,43 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         if (home.State == HomeStatus.Home && home.Policies.Count > 0)
         {
             page.Children.Add(Ui.Heading(Tr.T("Policies this router offers")));
-            page.Children.Add(Ui.Note(Tr.F($"Choose one for a policy of {Model.Here}: Edit on the router above, or the policy's \"Routers\" tab.")));
+            page.Children.Add(Ui.Note(Tr.T("Choose one of these in an exit that goes through this router. The policies with that exit then follow it.")));
             foreach (var p in home.Policies)
-                page.Children.Add(Ui.Card(Ui.Row(Ui.Label(p.Name, Tr.F($"Through {string.Join(Tr.T(", then "), p.Tunnels)}")),
+            {
+                var used = Through(c, home.Key).Where(e => e.RouterPolicy == p.Name).Select(e => e.Name).ToList();
+                page.Children.Add(Ui.Card(Ui.Row(Ui.Label(p.Name, Tr.F($"Through {string.Join(Tr.T(", then "), p.Tunnels)}"), more: used.Count == 0 ? Tr.T("No exit follows it") : Tr.T("Used by ") + string.Join(", ", used)),
                     Ui.Note(p.Restricted == true ? Tr.T("Only for chosen devices") : ""))));
+            }
         }
     }
 
+    private static IEnumerable<Exit> Through(ClientConfig c, string? router) => c.Exits.Where(e => e.Kind == ExitKind.Router && e.Router == router);
+
     /// A router's sheet: its name and group, the tunnel that reaches it
-    /// from elsewhere, and what each policy does on its network.
+    /// from elsewhere, and the exits that go through it.
     private async Task EditRouter(string key, bool isNew)
     {
         var c = Model.Config;
         var r = c.Copy().Routers.FirstOrDefault(x => x.Key == key) ?? new RouterLink { Key = key };
-        var changed = Model.Watch(x => new
-        {
-            r = x.Routers.Find(y => y.Key == key),
-            at = x.Policies.Where(p => p.AtRouters?.ContainsKey(key) == true).Select(p => new { p.Id, place = p.AtRouters![key] }),
-        });
+        var changed = Model.Watch(x => x.Routers.Find(y => y.Key == key));
         var home = Model.Status?.Home;
         var name = new TextBox { Header = Tr.T("Name"), Text = r.Name ?? "", PlaceholderText = Tr.T("Home, Office, Parents…") };
         var (group, readGroup) = Editors.Named(Tr.T("Group (a label only)"), c.Routers.Select(x => x.Group ?? "").Where(g => g.Length > 0).Distinct().ToList(), r.Group, Tr.T("New group…"));
         var tags = new TextBox { Header = Tr.T("Tags"), Text = string.Join(", ", r.Tags) };
-        var tunnel = new ComboBox { Header = Tr.F($"The tunnel of {Model.Here} that ends at this router"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var tunnel = new ComboBox { Header = Tr.T("Tunnel that reaches this router"), HorizontalAlignment = HorizontalAlignment.Stretch };
         tunnel.Items.Add(Tr.T("None"));
         foreach (var t in c.Tunnels) tunnel.Items.Add(t.Label);
         tunnel.SelectedIndex = c.Tunnels.FindIndex(t => t.Id == r.Tunnel) + 1;
         var form = Ui.Stack(12, name, group, tags, Ui.Note(Tr.T("With commas between them. The group and tags are labels: they change no routing.")), tunnel,
-            Ui.Note(Tr.F($"Policies that go \"via\" this router use this tunnel while {Model.Here} is somewhere else, for example a Snakey or WireGuard server that runs on the router.")));
+            Ui.Note(Tr.F($"A tunnel of {Model.Here} that ends at this router, such as its Snakey server. Away from the router's network, exits that go through the router reach it this way.")));
         var problem = Editors.Problem();
         form.Children.Insert(0, problem);
-        var readPlaces = new List<(int id, Func<Place?> read)>();
-        if (c.Policies.Any(p => p.From is null))
+        if (!isNew)
         {
-            form.Children.Add(Ui.Heading(Tr.T("What each policy does on this router's network")));
-            // What a followed policy does there is the router's to say.
-            foreach (var p in c.Policies.Where(p => p.From is null))
-            {
-                // A router being saved is not in the list yet: offer what it offers now.
-                var cfg = isNew ? WithRouter(c, r, home) : c;
-                var (box, read) = Editors.PlacePicker(cfg, Model.Status, Model.Here, p, key, p.AtRouters?.GetValueOrDefault(key));
-                box.Header = p.Name.Length > 0 ? p.Name : Tr.F($"Policy {p.Id}");
-                form.Children.Add(box);
-                readPlaces.Add((p.Id, read));
-            }
+            var exits = Through(c, key).ToList();
+            form.Children.Add(Ui.Heading(Tr.T("Exits through this router")));
+            if (exits.Count == 0) form.Children.Add(Ui.Note(Tr.T("No exit goes through it yet. Choose this router in a policy, or add an exit for it.")));
+            foreach (var e in exits) form.Children.Add(ExitEditor.Label(Model, e));
         }
         var dialog = Editors.Dialog(Root, isNew ? Tr.T("Save this router") : Tr.T("Edit router"), form);
         Editors.OnSave(dialog, problem, async () =>
@@ -209,15 +191,6 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
                 var at = cfg.Routers.FindIndex(x => x.Key == key);
                 if (at >= 0) cfg.Routers[at] = r;
                 else cfg.Routers.Add(r);
-                foreach (var (id, read) in readPlaces)
-                {
-                    var p = cfg.Policies.FirstOrDefault(x => x.Id == id);
-                    if (p is null) continue;
-                    p.AtRouters ??= new();
-                    if (read() is { } place) p.AtRouters[key] = place;
-                    else p.AtRouters.Remove(key);
-                    p.Tidy();
-                }
             }));
         });
         await Ui.InTurn(dialog);
@@ -230,14 +203,6 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         var said = await Model.Save(change);
         if (said is null) await Model.CheckHome();
         return said;
-    }
-
-    private static ClientConfig WithRouter(ClientConfig c, RouterLink r, HomeStatus? home)
-    {
-        var copy = c.Copy();
-        if (copy.Routers.All(x => x.Key != r.Key))
-            copy.Routers.Add(new RouterLink { Key = r.Key, Name = r.Name, Offered = home?.Key == r.Key ? home.Policies.Select(p => p.Name).ToList() : null });
-        return copy;
     }
 
     /// Copies the rules of this router's policies into policies of this
@@ -387,9 +352,9 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
     private async Task Forget(string key)
     {
         var c = Model.Config;
-        var via = c.Policies.Where(p => p.Kind == PolicyKind.Via && p.Via == key).Select(p => p.Name).ToList();
-        var message = Tr.F($"{Model.HereFirst} then treats its network like any other network.") +
-            (via.Count > 0 ? Tr.F($" These policies go via it: {string.Join(", ", via)}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.") : "") +
+        var through = Through(c, key).Select(e => e.Name).ToList();
+        var message = Tr.T("Nothing goes through it any more, until you save it again.") +
+            (through.Count > 0 ? Tr.F($" These exits go through it: {string.Join(", ", through)}. Each then uses its own tunnels. The policies of one without any go out directly, or are blocked if they may not leave without a tunnel.") : "") +
             (Model.Status?.FollowOf(key) is not null ? Tr.T(" The policies followed from it stay, as your own.") : "");
         if (!await Ui.Confirm(Root, Tr.F($"Forget {c.RouterName(key)}?"), message, Tr.T("Forget"))) return;
         await Report(await Model.Save(cfg => cfg.ForgetRouter(key)));

@@ -160,7 +160,7 @@ public sealed class ComputerPage : LivePage
     [
         ("policies", Tr.T("Policies"), Ui.Glyph.Shield, Tr.T("Which programs and sites go through which tunnel")),
         ("lists", Tr.T("Rule lists"), Ui.Glyph.List, Tr.T("Lists of sites that policies share")),
-        ("tunnels", Tr.T("Tunnels"), Ui.Glyph.Vpn, Tr.T("Add, change and remove its tunnels")),
+        ("tunnels", Tr.T("Exits"), Ui.Glyph.Vpn, Tr.T("Add, change and remove its exits and tunnels")),
         ("profiles", Tr.T("Profiles"), "\uE77B", Tr.T("Sets of policies, by network")),
         ("router", Tr.T("Routers"), Ui.Glyph.Network, Tr.T("Working with my router")),
         ("server", Tr.T("Snake Server"), Ui.Glyph.Server, Tr.T("Devices that connect through it")),
