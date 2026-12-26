@@ -333,10 +333,39 @@ struct ExitsTests {
             let again = try SyncRound(round.config, state: state, cloud: first.doc)
             #expect(again.config.policies[0].exit == to && again.doc.policies == round.doc.policies)
         }
-        // A profile made here says something too.
+    }
+
+    /// Where a policy goes is asked by place: a profile that is made or removed
+    /// says something only where it runs.
+    @Test func newSinceGoesByPlace() {
+        var c = config()
+        (c.profiles, c.defaultProfile) = ([], nil)
+        c.fillUIDs()
+        let uid = c.policies[0].uid!
         var d = c
         d.addProfile(name: "Home")
-        #expect(d.newSince(c, uid: c.policies[0].uid!) == nil)
+        #expect(d.newSince(c, uid: uid) == [])
+        d.routers = [RouterLink(key: "R", name: "Flat")]
+        (d.profiles[0].routers, d.profiles[0].exits) = (["R"], ["1": Exit.blockID])
+        #expect(d.newSince(c, uid: uid) == nil && c.newSince(d, uid: uid) == nil)
+    }
+
+    /// A profile that comes before its exits are made keeps its own.
+    @Test func anEditorWaitsForTheExits() {
+        var c = config()
+        var p = c.policies[0]
+        var way = PolicyExits(p, in: c)
+        let first = way
+        c.profiles.append(Profile(id: 9, name: "New"))
+        c.profiles[c.profiles.count - 1].policies = [1]
+        let made = c.policies[0].exit
+        c.policies[0].exit = nil
+        way.meet(c, &p)
+        #expect(way.isOn(p, in: 9))
+        c.policies[0].exit = made
+        c.profiles[c.profiles.count - 1].exits = ["1": Exit.blockID]
+        way.meet(c, &p)
+        #expect(way.exit(p, in: 9) == Exit.blockID && way != first)
     }
 
     /// An open editor goes on with what came since.

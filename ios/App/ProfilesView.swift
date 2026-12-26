@@ -246,7 +246,7 @@ struct ProfileEditor: View {
         .onAppear {
             guard !loaded else { return }
             loaded = true
-            linked = model.config.useExits == true ? nil : profile.routers
+            linked = model.config.hasExits ? nil : profile.routers
             base = model.editorBase()
             isDefault = typedDefault ?? (profile.id != 0 && model.config.defaultProfile == profile.id)
         }

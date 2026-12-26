@@ -451,8 +451,11 @@ public struct PolicyExits: Equatable, Sendable {
     public mutating func meet(_ c: ClientConfig, _ p: inout Policy) {
         let new = c.profiles.filter { !known.contains($0.id) }
         guard !new.isEmpty || p.exit?.isEmpty != false else { return }
-        known.formUnion(new.map(\.id))
-        guard let now = c.policies.first(where: { $0.id == p.id }) else { return }
+        let now = c.policies.first { $0.id == p.id }
+        // Exits still to be made: its own in the new profiles come with them.
+        let waits = c.useExits == true && now != nil && now?.from == nil && now?.exit?.isEmpty != false
+        if !waits { known.formUnion(new.map(\.id)) }
+        guard let now else { return }
         for prof in new where prof.policies.contains(p.id) { profiles.insert(prof.id) }
         guard p.from == nil, let own = now.exit, !own.isEmpty else { return }
         let unread = p.exit?.isEmpty != false
@@ -587,18 +590,18 @@ extension ClientConfig {
     /// is another, or was not known.
     func newSince(_ was: ClientConfig, uid: String) -> Set<String>? {
         guard let p = was.policies.first(where: { $0.uid == uid }), let q = policies.first(where: { $0.uid == uid }), p.exit?.isEmpty == false else { return nil }
-        // A profile made or removed says where it goes, too.
-        guard was.defaultProfile == defaultProfile, Set(was.profiles.map(\.id)) == Set(profiles.map(\.id)) else { return nil }
-        var pairs = [(was.exit(p.exit), exit(q.exit))]
-        for a in was.profiles {
-            guard let b = profiles.first(where: { $0.id == a.id }) else { continue }
-            guard Set(a.routers) == Set(b.routers) else { return nil }
-            pairs.append((was.exit(was.exitID(of: p, in: a.id)), exit(exitID(of: q, in: a.id))))
+        // The older settings speak of places: away, and at each router.
+        func at(_ router: String?, _ c: ClientConfig, _ p: Policy) -> Exit? {
+            c.exit(c.exitID(of: p, in: router.flatMap { c.profile(linkedTo: $0)?.id } ?? c.defaultProfile))
         }
+        let places = [nil] + Set((was.routers + routers).map(\.key)).map(Optional.some)
+        let goes = [(was.exit(p.exit), exit(q.exit))] + places.map { (at($0, was, p), at($0, self, q)) }
         func way(_ e: Exit) -> [String?] { [e.kind.rawValue, e.router ?? "", e.routerPolicy ?? "", e.routerTunnel ?? "", e.fallback ?? ""] + e.tunnels }
         var out = Set<String>()
-        for case (let a?, let b?) in pairs {
-            guard way(a) == way(b) else { return nil }
+        for case (let a?, let b?) in goes where way(a) != way(b) { return nil }
+        // Also what an exit does in a profile whose router was forgotten.
+        let same = was.profiles.filter { a in profiles.contains { $0.id == a.id } }.map { (was.exit(was.exitID(of: p, in: $0.id)), exit(exitID(of: q, in: $0.id))) }
+        for case (let a?, let b?) in goes + same where way(a) == way(b) {
             if a.killSwitch != b.killSwitch { out.insert("kill_switch") }
             if (a.country ?? "") != (b.country ?? "") { out.insert("expected_country") }
             if (a.selection ?? "") != (b.selection ?? "") { out.insert("selection") }
