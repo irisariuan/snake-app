@@ -18,12 +18,15 @@ public final class PolicySync {
         let read: () async throws -> ClientConfig
         /// Changes them on top of what is saved; the reason of a refusal.
         let change: (_ edit: (inout ClientConfig) throws -> Void) async throws -> String?
+        /// How many changes were made so far (SaveQueue.changes).
+        let changes: () -> Int
 
         public init(ready: @escaping () async -> Ready, read: @escaping () async throws -> ClientConfig,
-                    change: @escaping (_ edit: (inout ClientConfig) throws -> Void) async throws -> String?) {
+                    change: @escaping (_ edit: (inout ClientConfig) throws -> Void) async throws -> String?, changes: @escaping () -> Int) {
             self.ready = ready
             self.read = read
             self.change = change
+            self.changes = changes
         }
     }
 
@@ -530,14 +533,16 @@ public final class PolicySync {
             var pulled = round.pulled, done = round.done
             if !round.config.same(as: config) {
                 if let refused, refused.tag == copy?.tag, refused.config.same(as: config), Date() < refused.until { throw refused.why }
+                var mark = 0
                 do {
-                    let why = try await settings.change { c in
+                    let why = try await settings.change { [settings] c in
                         // Another change was faster: with that one, again.
                         guard c.same(as: config) else { throw Moved() }
                         let (revision, newer) = (c.revision, c.newer)
                         c = round.config
                         (c.revision, c.newer) = (revision, newer)
                         c.olderWords = true
+                        mark = settings.changes()
                     }
                     if let why {
                         let said = Refused(errorDescription: tr("The policies from iCloud were refused on this device: \(why)"))
@@ -548,8 +553,9 @@ public final class PolicySync {
                 } catch is Moved {
                     continue
                 }
-                if let now = try? await settings.read() {
-                    pulled.took(now)
+                // Not what the person changed since.
+                if let now = try? await settings.read(), settings.changes() == mark + 1 {
+                    pulled.took(now, waiting: round.waiting)
                     done.took(now)
                 }
             }

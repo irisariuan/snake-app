@@ -212,7 +212,8 @@ final class AppModel {
                     // The person's own changes went with it.
                     if let why, saves.undoneWithLast > 0 { self?.alert = tr("The policies from iCloud were refused on this device: \(why)") }
                     return why
-                }),
+                },
+                changes: { [saves] in saves.changes }),
             helper: { [weak self] in self?.helper },
             listen: { UIApplication.shared.registerForRemoteNotifications() })
         // SNAKE_TEST_SYNC=1 (sample data only) switches it on, for pictures.

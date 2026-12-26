@@ -68,6 +68,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
+import com.ariuan.snake.hasExits
 import com.ariuan.snake.DNS_ANNOUNCED
 import com.ariuan.snake.DnsDraft
 import com.ariuan.snake.Editing
@@ -149,10 +150,6 @@ fun PolicyEditor(
     var dns by rememberDraft(drafts, "policy.dns") { DnsDraft.of(if (p.from == null) p.leak else p.leak.withoutAnnounced()) }
     // The profiles it is in, and its exits there; a new policy joins the running profile, else the default.
     var way by rememberDraft(drafts, "policy.profiles") { if (original != null) config.waysOf(original.id) else PolicyExits(config.profilesForNewPolicy(status.profile)) }
-    // The editor goes on with the profiles and exits that came since.
-    LaunchedEffect(config.useExits, config.profiles.map { it.id }) {
-        way.meeting(config, p).let { (policy, met) -> p = policy; way = met }
-    }
     // Where a router's policy goes is chosen there (Follow.kt); its rules and
     // options can be changed from here when the router's owner allowed it.
     val from = original?.from
@@ -258,6 +255,17 @@ fun PolicyEditor(
     val leave = leaving(drafts, "policy", { listOf(p, dns, way, appsText, sitesText, opens) }, onDone,
         // The added rule is not saved yet.
         first = use?.let { emptyList<Any?>() })
+    // The editor goes on with the profiles and exits that came since: they
+    // are no change made in it.
+    LaunchedEffect(config.hasExits, config.profiles.map { it.id }) {
+        way.meeting(config, p).let { (policy, met) -> p = policy; way = met }
+        opened.value = opened.value?.let { (policy, ways) -> ways.meeting(config, policy) }
+        drafts.first("policy") { first ->
+            // p, dns, way: as leaving() has them.
+            val (policy, met) = (first.getOrNull(2) as? PolicyExits)?.meeting(config, first[0] as Policy) ?: return@first first
+            listOf(policy, first[1], met) + first.drop(3)
+        }
+    }
     val at = editingRule
     if (at != null) {
         ContentRuleEditor(
