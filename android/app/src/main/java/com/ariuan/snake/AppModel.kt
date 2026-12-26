@@ -829,8 +829,10 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         val id = CompletableDeferred<String?>()
         addPaired(c.name, made) { id.complete(it) }
         if (id.await() == null) {
+            // Taken back only when it is known that the tunnel is not there:
+            // one more device on the server does no harm.
             val kept = withContext(Dispatchers.IO) {
-                runCatching { calls.raw("GET", "/config").let { it.ok && parsed(it.body).tunnels.any { t -> t.snakeyDevice?.second == made.pin } } }.getOrDefault(false)
+                runCatching { calls.raw("GET", "/config").let { !it.ok || parsed(it.body).tunnels.any { t -> t.snakeyDevice?.second == made.pin } } }.getOrDefault(true)
             }
             if (!kept) there.changeServer(tr("Removing \u201c{0}\u201d", device.name)) { it.copy(devices = it.devices.filter { d -> d.pin != device.pin }) }
         }
