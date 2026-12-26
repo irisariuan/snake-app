@@ -29,8 +29,8 @@ struct PoliciesView: View {
 
     /// The global settings (folder nil) or a folder's, open in a sheet.
     struct SettingsTarget: Identifiable {
-        var folder: String?
-        var id: String { folder.map { "folder " + $0 } ?? "global" }
+        var folder: String
+        var id: String { folder }
     }
 
     var body: some View {
