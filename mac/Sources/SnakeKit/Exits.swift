@@ -450,6 +450,7 @@ public struct PolicyExits: Equatable, Sendable {
     /// the policy's settings while it had none here.
     public mutating func meet(_ c: ClientConfig, _ p: inout Policy) {
         let new = c.profiles.filter { !known.contains($0.id) }
+        guard !new.isEmpty || p.exit?.isEmpty != false else { return }
         known.formUnion(new.map(\.id))
         guard let now = c.policies.first(where: { $0.id == p.id }) else { return }
         for prof in new where prof.policies.contains(p.id) { profiles.insert(prof.id) }
@@ -506,6 +507,9 @@ extension ClientConfig {
         setProfiles(way.profiles, for: policy)
         setExits(policies.first { $0.id == policy }?.exit, in: way.other, policy: policy)
     }
+
+    /// The settings go by exits, and the helper has made them.
+    public var hasExits: Bool { useExits == true && policies.allSatisfy { $0.from != nil || $0.exit?.isEmpty == false } }
 
     /// A profile from its editor, which opened before the settings went by
     /// exits: with what was made of it since. linked: the routers it had then,
@@ -564,14 +568,15 @@ extension Policy {
 
 extension ClientConfig {
     /// What says where the policies go, for the next round to compare with.
-    var exitsOnly: ClientConfig? {
+    /// but: without the exits of these policies (uids).
+    func exitsOnly(but waiting: Set<String> = []) -> ClientConfig? {
         guard useExits == true else { return nil }
         var c = ClientConfig()
         (c.useExits, c.exits, c.profiles, c.defaultProfile) = (true, exits, profiles, defaultProfile)
         c.routers = routers.map { RouterLink(key: $0.key) }
         c.policies = policies.filter { $0.from == nil }.map { p in
             var q = Policy(id: p.id, name: "")
-            (q.uid, q.exit) = (p.uid, p.exit)
+            (q.uid, q.exit) = (p.uid, waiting.contains(p.uid ?? "") ? nil : p.exit)
             return q
         }
         return c
@@ -582,7 +587,8 @@ extension ClientConfig {
     /// is another, or was not known.
     func newSince(_ was: ClientConfig, uid: String) -> Set<String>? {
         guard let p = was.policies.first(where: { $0.uid == uid }), let q = policies.first(where: { $0.uid == uid }), p.exit?.isEmpty == false else { return nil }
-        guard was.defaultProfile == defaultProfile else { return nil }
+        // A profile made or removed says where it goes, too.
+        guard was.defaultProfile == defaultProfile, Set(was.profiles.map(\.id)) == Set(profiles.map(\.id)) else { return nil }
         var pairs = [(was.exit(p.exit), exit(q.exit))]
         for a in was.profiles {
             guard let b = profiles.first(where: { $0.id == a.id }) else { continue }
@@ -596,6 +602,7 @@ extension ClientConfig {
             if a.killSwitch != b.killSwitch { out.insert("kill_switch") }
             if (a.country ?? "") != (b.country ?? "") { out.insert("expected_country") }
             if (a.selection ?? "") != (b.selection ?? "") { out.insert("selection") }
+            if (a.missing ?? []) != (b.missing ?? []) { out.insert("missing") }
             if (a.leak ?? Leak()) != (b.leak ?? Leak()) { out.insert("leak") }
         }
         return out

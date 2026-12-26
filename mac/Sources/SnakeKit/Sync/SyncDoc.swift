@@ -128,20 +128,23 @@ public struct SyncState: Codable, Equatable, Sendable {
     /// The tunnels a policy, folder or the global settings used for this
     /// device alone after the last round.
     var own: [OwnTunnels.Item: Set<String>] = [:]
-    /// The exits after the last round (ClientConfig.exitsOnly).
+    /// The exits after the last round (ClientConfig.exitsOnly). Those of a
+    /// policy whose change is not in iCloud yet are left out: all that differs
+    /// from `local` is still to be said.
     var exits: ClientConfig?
 
     public init() {}
 
     /// The helper took the round's settings and gave them back as `config`:
     /// it made exits where iCloud changed something, and wrote the older
-    /// settings by them. Nobody changed that.
-    mutating func took(_ config: ClientConfig) {
+    /// settings by them. Nobody changed that. waiting: SyncRound.waiting.
+    mutating func took(_ config: ClientConfig, waiting: Set<String> = []) {
         guard config.useExits == true else { return }
-        exits = config.exitsOnly
+        exits = config.exitsOnly(but: waiting)
         let now = SyncLocal(config).policies.byKey("uid")
         for i in local.policies.indices {
-            guard let has = now[local.policies[i].text("uid") ?? ""] else { continue }
+            let uid = local.policies[i].text("uid") ?? ""
+            guard !waiting.contains(uid), let has = now[uid] else { continue }
             for key in SyncFields.older { local.policies[i][key] = has[key] }
         }
     }

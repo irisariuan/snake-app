@@ -598,7 +598,7 @@ actor HookCloud: SyncCloud {
         saved.tunnels = [Tunnel(id: "h", name: "Home", type: TunnelType.wireGuard, conf: "secret")]
         var p = Policy(id: 1, name: "One"); p.tunnels = ["h"]; p.domains = ["a.com"]; saved.policies = [p]
         sync = PolicySync(cloud: cloud, safe: safe, settings: .init(ready: { .yes }, read: { [unowned self] in saved },
-            change: { [unowned self] edit in var c = saved; try edit(&c); saved = c; return nil }), file: nil)
+            change: { [unowned self] edit in var c = saved; try edit(&c); saved = c; return nil }, changes: { 0 }), file: nil)
     }
     func share() async { await sync.share(saved) }
 }

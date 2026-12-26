@@ -314,6 +314,31 @@ struct ExitsTests {
         #expect(word.text("expected_country") == "JP" && word["at_routers"] == open.doc.policies[0]["at_routers"] && word["tunnels"] == open.doc.policies[0]["tunnels"])
     }
 
+    /// A change that did not reach iCloud is still one in the next round.
+    @Test func aFailedWriteLosesNothing() throws {
+        var c = config()
+        (c.profiles, c.defaultProfile) = ([], nil)
+        c = mirrored(c)
+        c.fillUIDs()
+        let first = try SyncRound(c, state: SyncState(), cloud: nil)
+        for to in [Exit.blockID, "e2"] {
+            var d = c
+            d.policies[0].exit = to
+            (d.policies[0].action, d.policies[0].tunnels) = to == "e2" ? ("via", []) : ("block", [])
+            d.policies[0].via = to == "e2" ? "R" : nil
+            let round = try SyncRound(d, state: first.done, cloud: first.doc)
+            #expect(round.uploads && round.waiting == [c.policies[0].uid!])
+            var state = round.pulled
+            state.took(round.config, waiting: round.waiting)
+            let again = try SyncRound(round.config, state: state, cloud: first.doc)
+            #expect(again.config.policies[0].exit == to && again.doc.policies == round.doc.policies)
+        }
+        // A profile made here says something too.
+        var d = c
+        d.addProfile(name: "Home")
+        #expect(d.newSince(c, uid: c.policies[0].uid!) == nil)
+    }
+
     /// An open editor goes on with what came since.
     @Test func anEditorMeetsWhatCame() {
         let c = config()
