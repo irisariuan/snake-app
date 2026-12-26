@@ -60,7 +60,7 @@ import java.time.format.FormatStyle
 
 // Following a router (Follow.kt), as mac/Sources/SnakeKit/FollowViews.swift.
 
-private fun older() = tr("The Snake that runs the policies is older and cannot follow a router. Update it first.")
+internal fun older() = tr("The Snake that runs the policies is older and cannot follow a router. Update it first.")
 
 /** The saved routers, and whether their policies are followed. */
 @Composable

@@ -67,14 +67,13 @@ Server, as a router is: a Snakey server (pair a device by icons),
 gateway mode for devices without an app, and an OpenVPN and a WireGuard
 server that hand out profiles.
 
-The Devices page (Mac and iPhone) shows each router and computer once, with
+The Devices page (Mac, iPhone and Android) shows each router and computer once, with
 all that it does for this device: exits that go through it, a tunnel to it,
 policies followed from it, and managing it. The rules that make one card of
 a saved router, a computer and a tunnel are in
-`mac/Sources/SnakeKit/DeviceCards.swift`.
+`mac/Sources/SnakeKit/DeviceCards.swift`, and the same in `DeviceCard.kt`.
 
-Android (Router > Computers) and Windows (the Computers page) still show
-computers apart from routers.
+Windows still shows computers apart from routers.
 
 Managing works with computers of the same network, after pairing by icons:
 their Snake Server page, pause, policies, profiles, tunnels, routers and
@@ -203,7 +202,7 @@ record[status=4xx]:example.com
 
 ### Working with a router
 
-The Devices page shows the saved routers and the one on this network (Android: Router, Windows: Routers). An
+The Devices page shows the saved routers and the one on this network (Windows: Routers). An
 exit can go through a saved router: on its network the router carries the
 traffic and the Mac only tells it which of the router's offered policies
 a connection follows; elsewhere the traffic goes there through the tunnel
@@ -447,7 +446,7 @@ routing core is the same Go code as on the Mac, built as a library
   only that many steps down: 1 is what the app starts itself, 2 also what
   those start. Every program in between is a step, a shell too. Phones
   cannot see which program started another. Needs snake-core PR 214.
-- "Copy this router's policies" (Router page, on a saved router's
+- "Copy this router's policies" (on the page of a router, on that router's
   network) needs a router whose Snake version offers its policies to
   the app.
 - Android itself owns the whole-device kill switch: Settings > Network >

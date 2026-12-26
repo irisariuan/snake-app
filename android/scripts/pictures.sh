@@ -63,7 +63,6 @@ shot settings --es page policies --ez on true --es screen settings
 shot folder --es page policies --ez on true --es folder Office
 shot folder-nested --es page policies --ez on true --es folder Chat
 shot router-settings --es page router --ez on true --es screen router
-shot router-copy --es page router --ez on true --es screen copy
 shot follow --es page router --es follow allowed --es screen follow
 shot follow-waiting --es page router --es follow waiting --es screen follow
 shot follow-ask --es page router --es screen follow
@@ -74,8 +73,9 @@ shot tunnel-snakey --es page tunnels --ez on true --es tunnel home-vps
 shot tunnel-invite --es page tunnels --ez on true --es screen invite
 shot tunnel-pair --es page tunnels --ez on true --es screen pair
 shot tunnel-pair-icons --es page tunnels --ez on true --es screen pair-icons
-shot computers --es page router --es screen computers
+shot computers --es page router
 shot computers-computer --es page router --es screen computers-computer
+shot computers-card --es page router --es screen computers-card
 shot computers-policies --es page router --es screen computers-policies
 shot computers-exits --es page router --es screen computers-exits
 shot computers-routers --es page router --es screen computers-routers

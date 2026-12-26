@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /** Sample computers this phone manages, with a sample server (as the Mac app's DemoHelper). */
 internal class DemoComputers {
-    private val list = mutableListOf(Computer("studio", "Studio", "192.168.50.12:7446"), Computer("nas", "Linux box", "192.168.50.20:7446"))
+    private val list = mutableListOf(Computer("studio", "Studio", "192.168.50.12:7446", "darwin", serverPin = "sha256:Hx2mKc0pV7rT9sW1yZ3bN5dF8gJ4lQ6eA0uI2oP7vXk"), Computer("nas", "Linux box", "192.168.50.20:7446", "linux"))
     private val policies = mutableListOf(
         PolicySwitch(1, "Browsers", true, text = "Connected to tunnel \u201cTokyo\u201d"),
         PolicySwitch(2, "Work", true, text = "Connected over Mamba \u00b7 Home VPS"),
@@ -70,7 +70,7 @@ internal class DemoComputers {
                 ok("""{"error":"the icons differ, so someone may be in between: stopped"}""")
             }
             method == "PUT" -> {
-                val c = Computer(parts[1], body.optString("name"), body.optString("addr"))
+                val c = list.first { it.id == parts[1] }.copy(name = body.optString("name"), addr = body.optString("addr"))
                 list.replaceAll { if (it.id == c.id) c else it }
                 ok(json(c))
             }
@@ -81,7 +81,7 @@ internal class DemoComputers {
         }
     }
 
-    private fun json(c: Computer) = JSONObject().put("id", c.id).put("name", c.name).put("addr", c.addr)
+    private fun json(c: Computer) = JSONObject().put("id", c.id).put("name", c.name).put("addr", c.addr).put("system", c.system).put("server_pin", c.serverPin)
 
     private fun ok(body: Any) = ApiResult(200, body.toString())
 

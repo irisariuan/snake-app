@@ -9,6 +9,7 @@ import android.provider.DocumentsContract
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.MutableState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -786,6 +787,53 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                 },
             )
         }
+    }
+
+    /**
+     * Makes a tunnel to the Snake Server of a computer this phone manages:
+     * it was paired once, so nothing is paired again. Not in the model's
+     * scope, as addSnakey.
+     */
+    fun useAsTunnel(there: ComputerModel, deviceName: String) {
+        val computers = computers
+        val c = there.computer.value
+        if (c.id in computers.joining.value) return
+        computers.joining.value += c.id
+        Snake.scope.launch {
+            val why = try {
+                makeTunnel(c, there, deviceName)
+            } finally {
+                computers.joining.value -= c.id
+            }
+            if (why != null) tellLater(Problem(tr("There is no tunnel to \u201c{0}\u201d yet", c.name), sentence(why)))
+        }
+    }
+
+    /** Returns why not; null also when the dialog of addPaired says it. */
+    private suspend fun makeTunnel(c: Computer, there: ComputerModel, deviceName: String): String? {
+        there.refreshServer()
+        val server = there.server.value ?: return there.serverProblem.value ?: tr("Its Snake Server did not answer")
+        if (server.invite.isEmpty()) return tr("Its Snake Server is off, or has no address for devices. Set that up on its Snake Server page first.")
+        val made = importSnakey(server.invite, deviceName).getOrElse { return said(it.message ?: it.toString()) }
+        val device = (server.config ?: ServerConfig()).newDevice(deviceName, made)
+        fun ServerConfig.has() = devices.any { it.pin == device.pin }
+        val answer = CompletableDeferred<String?>()
+        // It may be made again on a list that has it.
+        there.editServer(tr("Adding \u201c{0}\u201d", device.name), { if (it.has()) it else it.copy(devices = it.devices + device) }) { answer.complete(it) }
+        answer.await()?.let { why ->
+            // Its answer may be what got lost.
+            there.refreshServer()
+            if (there.serverProblem.value != null || there.server.value?.config?.has() != true) return why
+        }
+        var id: String? = null
+        addPaired(c.name, made) { id = it }
+        if (id == null) {
+            val kept = withContext(Dispatchers.IO) {
+                runCatching { calls.raw("GET", "/config").let { it.ok && parsed(it.body).tunnels.any { t -> t.snakeyDevice?.second == made.pin } } }.getOrDefault(false)
+            }
+            if (!kept) there.changeServer(tr("Removing \u201c{0}\u201d", device.name)) { it.copy(devices = it.devices.filter { d -> d.pin != device.pin }) }
+        }
+        return null
     }
 
     /**

@@ -1789,6 +1789,9 @@ val Tunnel.snakeyDevice: Pair<String, String>?
         return if (pin.isEmpty()) null else r.optString("name") to pin
     }
 
+/** The certificate the server of a snakey tunnel is known by; "" when it says none. */
+val Tunnel.snakeyServerPin: String get() = snakeyRoot?.optString("server_pin").orEmpty()
+
 /** The protocols that use the Mamba key, and that know passthrough. */
 private val WITH_MAMBA_KEY = listOf("mamba", "krait", "cobra")
 
