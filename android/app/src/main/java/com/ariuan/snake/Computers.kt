@@ -17,10 +17,26 @@ import org.json.JSONObject
 // /v1/remote/{id}/… is the call /v1/… on that computer. A phone only
 // manages; nothing manages it.
 
-/** A computer this device may manage; addr is host:port. */
-data class Computer(val id: String, val name: String, val addr: String) {
+/**
+ * A computer this device may manage; addr is host:port. The rest is what it
+ * said of itself, only to show it as one device; an older Snake says nothing.
+ */
+data class Computer(
+    val id: String,
+    val name: String,
+    val addr: String,
+    /** "darwin", "windows" or "linux". */
+    val system: String = "",
+    val router: Boolean = false,
+    /** The key a saved router is known by. */
+    val routerKey: String = "",
+    /** The pin that tunnels to its server have. */
+    val serverPin: String = "",
+) {
     companion object {
-        fun from(o: JSONObject) = Computer(o.optString("id"), o.optString("name"), o.optString("addr"))
+        fun from(o: JSONObject) = Computer(
+            o.optString("id"), o.optString("name"), o.optString("addr"), o.optString("system"), o.optBoolean("router"), o.optString("router_key"), o.optString("server_pin"),
+        )
 
         fun list(text: String): List<Computer> = objects(text).map(::from)
     }
@@ -145,7 +161,7 @@ class ComputersModel(
             editing is Editing.OfFolder && editing.fromSettings || editing == Editing.OfDnsLists -> Editing.OfSettings
             else -> null
         }
-        show(listOfNotNull(ComputerPlace.Of(id), ComputerPlace.Page(id, page), over?.let { ComputerPlace.Editor(id, it) }, ComputerPlace.Editor(id, editing)))
+        show(listOfNotNull(ComputerPlace.Device(DeviceCard.ofComputer(id)), ComputerPlace.Page(id, page), over?.let { ComputerPlace.Editor(id, it) }, ComputerPlace.Editor(id, editing)))
         there.pages.drafts.restore(typed)
     }
 
@@ -171,6 +187,14 @@ class ComputersModel(
                 }
             }
         }
+    }
+
+    /** The ones a tunnel is being made to. */
+    val joining = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Asks the ones that have not said yet what they are: a computer says it only when it is asked. */
+    suspend fun ask() = list.value.orEmpty().filter { it.system.isEmpty() }.forEach { c ->
+        outcomeOf { calls.remote(c.id).call("GET", "/status") }
     }
 
     private val remotes = HashMap<String, ComputerModel>()
@@ -249,11 +273,22 @@ class ComputersModel(
     }
 }
 
-/** A page about computers. id: the computer; draft: what a refused save had typed. */
+/** A page about routers and computers. id: the computer; draft: what a refused save had typed. */
 sealed interface ComputerPlace {
     data class Add(val atOnce: String? = null) : ComputerPlace
     data class Edit(val computer: Computer) : ComputerPlace
-    data class Of(val id: String) : ComputerPlace
+
+    /** A router or computer; card: one of its DeviceCard.ids. */
+    data class Device(val card: String) : ComputerPlace {
+        /**
+         * What it was found by the last time: a part of the device can go
+         * while another page is over this one. Not part of what is compared.
+         */
+        var ids: List<String> = listOf(card)
+    }
+
+    /** An editor of this phone's own settings, opened from a device's page. */
+    data class Own(val editing: Editing) : ComputerPlace
     data class Server(val id: String) : ComputerPlace
     /** draft: what the page starts with; first: what it held before anything was typed. */
     data class Settings(val id: String, val draft: ServerSettings, val first: ServerSettings = draft) : ComputerPlace

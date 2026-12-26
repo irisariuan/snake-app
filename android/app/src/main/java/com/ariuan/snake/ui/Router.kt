@@ -45,7 +45,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.ariuan.snake.ACTION_VIA
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
@@ -59,10 +58,15 @@ import com.ariuan.snake.RouterCopies
 import com.ariuan.snake.RouterLink
 import com.ariuan.snake.Status
 import com.ariuan.snake.tr
+import com.ariuan.snake.whatForgettingDoes
 import com.ariuan.snake.capital
 
+/**
+ * The routers of a computer this phone manages. This phone's own are on the
+ * Devices tab (Devices.kt).
+ */
 @Composable
-fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppModel, onRouter: (String) -> Unit, onFollow: (String) -> Unit, onComputers: () -> Unit, copyAtOnce: Boolean = false) {
+fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppModel, onRouter: (String) -> Unit, onFollow: (String) -> Unit) {
     val home = status.home
     Column(
         modifier = Modifier
@@ -70,101 +74,99 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             .padding(horizontal = 16.dp)
             .padding(bottom = 24.dp),
     ) {
-        if (!config.watchesRouters && !config.useExits) {
-            // Without exits, looking for a router would change where the
-            // policies go at home.
-            ExitsNote(model, config)
-            if (model.there == null) ComputersRow(onComputers)
-            return@Column
+        if (!config.watchesRouters) return@Column LookForRouter(model, config)
+        RouterHome(model, config, status, routing)
+        if (home.state == "home" && config.savedRouter(home.key) != null) {
+            OutlinedButton(onClick = { onRouter(home.key) }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Router settings")) }
+            CopyPolicies(model)
         }
-        if (!config.watchesRouters) {
-            FilledTonalButton(
-                onClick = { model.save(model.config.value.copy(mode = MODE_CONNECTED)) { ok -> if (ok) model.checkHome() } },
-                modifier = Modifier.padding(top = 12.dp),
-            ) { Text(tr("Look for a router")) }
-            Note(tr("On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere."))
-            if (model.there == null) ComputersRow(onComputers)
-            return@Column
-        }
-
-        SectionTitle(tr("This network"))
-        Group {
-            val rows = buildList {
-                add(
-                    when {
-                        !routing -> tr("Snake is off") to tr("Switch Snake on to look for the router.")
-                        home.state == "home" -> homeTitle(home) to when (home.marking) {
-                            "tag" -> tr("Connections are handed to the router by a tag on their packets.")
-                            "register" -> tr("Tags do not arrive, so the router is told about each connection.")
-                            else -> tr("The router cannot be told which policy a connection follows.")
-                        }
-
-                        home.state == "found" -> tr("A Snake router is here") to tr("It is not one of your saved routers.")
-                        else -> tr("Away from home") to capital(home.error).ifEmpty { tr("No Snake router on this network.") }
-                    },
-                )
-                if (home.router.isNotEmpty()) add(tr("Router") to listOf(home.router, home.version).filter { it.isNotEmpty() }.joinToString(" · "))
-                if (home.fingerprint.isNotEmpty()) add(tr("Key fingerprint") to home.fingerprint)
-            }
-            rows.forEachIndexed { i, (title, text) -> GroupItem(index = i, count = rows.size, title = title, supporting = text) }
-        }
-        if (home.state == "home" && home.error.isNotEmpty()) Note(capital(home.error))
-        when (home.state) {
-            "home" -> if (home.marking.isNotEmpty()) Note(tr("This router is saved. Exits that go through it use it directly here."))
-            "away" -> if (config.routers.isNotEmpty()) Note(tr("Exits that go through a saved router reach it through the tunnel to it."))
-        }
-
-        Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (home.state == "found" && home.key.isNotEmpty()) {
-                // Saved into the group "Home"; groups are what policies
-                // choose a router policy for.
-                Button(onClick = {
-                    model.save(config.copy(routers = config.routers + RouterLink(key = home.key, name = OLD_ROUTER_GROUP, group = OLD_ROUTER_GROUP))) { ok -> if (ok) model.checkHome() }
-                }) {
-                    Text(tr("Use this router as home"))
-                }
-            }
-            if (routing) FilledTonalButton(onClick = { model.checkHome() }) { Text(tr("Look again")) }
-            if (home.state == "home" && config.savedRouter(home.key) != null) {
-                OutlinedButton(onClick = { onRouter(home.key) }) { Text(tr("Router settings")) }
-            }
-        }
-        if (home.state == "home" && config.savedRouter(home.key) != null) CopyPolicies(model, copyAtOnce)
-        if (home.state == "found") {
-            Note(tr("Compare the fingerprint with the one the router shows in its policy editor (\"Offer to the Snake App on devices\") before you use it."))
-        }
-
-        if (home.policies.isNotEmpty()) {
-            SectionTitle(tr("Policies the router offers"))
-            Group {
-                home.policies.forEachIndexed { i, p ->
-                    val used = config.exits.filter { it.kind == ExitKind.ROUTER && it.router == home.key && it.routerPolicy == p.name }.map { it.name }
-                    GroupItem(
-                        index = i,
-                        count = home.policies.size,
-                        title = p.name,
-                        supporting = (if (used.isEmpty()) tr("No exit follows it") else tr("Used by ") + used.joinToString(", ")) +
-                            if (p.restricted) tr(" · only for some devices") else "",
-                    )
-                }
-            }
-            Note(tr("Choose one of these in an exit that goes through this router. The policies with that exit then follow it."))
-        }
+        RouterOffers(config, home)
         SavedRouters(config, home, onRouter)
         FollowRows(model, config, status, onFollow)
-        if (home.missing.isNotEmpty()) {
-            Note(tr("Not offered by the router any more: ") + home.missing.joinToString(", ") + tr(". Exits that name these go by their kill switch here."))
-        }
-        if (model.there == null) ComputersRow(onComputers)
     }
 }
 
-/** The way to the computers this phone manages. */
+/** While no router is looked for. */
 @Composable
-private fun ComputersRow(onClick: () -> Unit) {
-    SectionTitle(tr("Computers"))
+internal fun LookForRouter(model: AppModel, config: Config) {
+    // Without exits, looking for a router would change where the policies
+    // go at home.
+    if (!config.useExits) return ExitsNote(model, config)
+    FilledTonalButton(
+        onClick = { model.save(model.config.value.copy(mode = MODE_CONNECTED)) { ok -> if (ok) model.checkHome() } },
+        modifier = Modifier.padding(top = 12.dp),
+    ) { Text(tr("Look for a router")) }
+    Note(tr("On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere."))
+}
+
+/** The router of this network: what it says. */
+@Composable
+internal fun RouterHome(model: AppModel, config: Config, status: Status, routing: Boolean) {
+    val home = status.home
+    SectionTitle(tr("This network"))
     Group {
-        GroupItem(index = 0, count = 1, title = tr("Manage your computers"), supporting = tr("Snake on a Mac, a Windows PC or a Linux computer on this network"), onClick = onClick)
+        val rows = buildList {
+            add(
+                when {
+                    !routing -> tr("Snake is off") to tr("Switch Snake on to look for the router.")
+                    home.state == "home" -> homeTitle(home) to when (home.marking) {
+                        "tag" -> tr("Connections are handed to the router by a tag on their packets.")
+                        "register" -> tr("Tags do not arrive, so the router is told about each connection.")
+                        else -> tr("The router cannot be told which policy a connection follows.")
+                    }
+
+                    home.state == "found" -> tr("A Snake router is here") to tr("It is not one of your saved routers.")
+                    else -> tr("Away from home") to capital(home.error).ifEmpty { tr("No Snake router on this network.") }
+                },
+            )
+            if (home.router.isNotEmpty()) add(tr("Router") to listOf(home.router, home.version).filter { it.isNotEmpty() }.joinToString(" · "))
+            if (home.fingerprint.isNotEmpty()) add(tr("Key fingerprint") to home.fingerprint)
+        }
+        rows.forEachIndexed { i, (title, text) -> GroupItem(index = i, count = rows.size, title = title, supporting = text) }
+    }
+    if (home.state == "home" && home.error.isNotEmpty()) Note(capital(home.error))
+    when (home.state) {
+        "home" -> if (home.marking.isNotEmpty()) Note(tr("This router is saved. Exits that go through it use it directly here."))
+        "away" -> if (config.routers.isNotEmpty()) Note(tr("Exits that go through a saved router reach it through the tunnel to it."))
+    }
+    Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (home.state == "found" && home.key.isNotEmpty()) {
+            // Saved into the group "Home"; groups are what policies
+            // choose a router policy for.
+            Button(onClick = {
+                model.save(config.copy(routers = config.routers + RouterLink(key = home.key, name = OLD_ROUTER_GROUP, group = OLD_ROUTER_GROUP))) { ok -> if (ok) model.checkHome() }
+            }) {
+                Text(tr("Use this router as home"))
+            }
+        }
+        if (routing) FilledTonalButton(onClick = { model.checkHome() }) { Text(tr("Look again")) }
+    }
+    if (home.state == "found") {
+        Note(tr("Compare the fingerprint with the one the router shows in its policy editor (\"Offer to the Snake App on devices\") before you use it."))
+    }
+}
+
+/** The policies it offers, and the ones chosen here that it does not. */
+@Composable
+internal fun RouterOffers(config: Config, home: HomeStatus) {
+    if (home.policies.isNotEmpty()) {
+        SectionTitle(tr("Policies the router offers"))
+        Group {
+            home.policies.forEachIndexed { i, p ->
+                val used = config.exits.filter { it.kind == ExitKind.ROUTER && it.router == home.key && it.routerPolicy == p.name }.map { it.name }
+                GroupItem(
+                    index = i,
+                    count = home.policies.size,
+                    title = p.name,
+                    supporting = (if (used.isEmpty()) tr("No exit follows it") else tr("Used by ") + used.joinToString(", ")) +
+                        if (p.restricted) tr(" · only for some devices") else "",
+                )
+            }
+        }
+        Note(tr("Choose one of these in an exit that goes through this router. The policies with that exit then follow it."))
+    }
+    if (home.missing.isNotEmpty()) {
+        Note(tr("Not offered by the router any more: ") + home.missing.joinToString(", ") + tr(". Exits that name these go by their kill switch here."))
     }
 }
 
@@ -209,11 +211,10 @@ private val EntrySaver = listSaver<PairEntry, Int>(save = { listOf(it.count) + i
 
 /**
  * Copies policies of this network's router into this device's list: their
- * rules, not the router's tunnels. askAtOnce: ask the router at once
- * (pictures in CI).
+ * rules, not the router's tunnels.
  */
 @Composable
-private fun CopyPolicies(model: AppModel, askAtOnce: Boolean) {
+internal fun CopyPolicies(model: AppModel) {
     val scope = rememberCoroutineScope()
     var copies by rememberSaveable(stateSaver = CopiesSaver) { mutableStateOf<RouterCopies?>(null) }
     var entry by rememberSaveable(stateSaver = EntrySaver) { mutableStateOf(PairEntry(count = 0)) }
@@ -248,7 +249,6 @@ private fun CopyPolicies(model: AppModel, askAtOnce: Boolean) {
         busy = false
         copies = null
     }
-    LaunchedEffect(Unit) { if (askAtOnce) ask(null) }
     FilledTonalButton(
         onClick = { ask(null) },
         enabled = !busy,
@@ -404,13 +404,9 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
 
         var forgetting by rememberSaveable { mutableStateOf(false) }
         if (forgetting) {
-            val own = if (config.useExits) emptyList() else config.policies.filter { it.action == ACTION_VIA && it.via == key }
             Confirm(
                 tr("Forget the router \u201c{0}\u201d?", original.label),
-                tr("Nothing goes through it any more, until you save it again.") +
-                    (if (mine.isEmpty()) "" else tr(" These exits go through it: {0}. Each then uses its own tunnels. The policies of one without any go out directly, or are blocked if they may not leave without a tunnel.", mine.joinToString(", ") { it.name })) +
-                    (if (own.isEmpty()) "" else tr(" These policies go via it: {0}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.", own.joinToString(", ") { it.name })) +
-                    if (status.following(key) != null) tr(" The policies followed from it stay, as your own.") else "",
+                config.whatForgettingDoes(key, followed = status.following(key) != null),
                 tr("Forget"), onClose = { forgetting = false },
             ) { finish(model.config.value.forgetRouter(key)) }
         }

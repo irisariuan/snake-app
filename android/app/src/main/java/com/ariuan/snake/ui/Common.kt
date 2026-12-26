@@ -409,7 +409,7 @@ private fun Boolean.orNull(): Boolean? = if (this) true else null
 internal fun ownTunnels(model: AppModel): String = if (model.there == null) tr("My tunnels") else tr("Its tunnels")
 
 /** Where the saved routers are. */
-internal fun routersPage(model: AppModel): String = model.page(if (model.there == null) tr("Router") else tr("Routers"))
+internal fun routersPage(model: AppModel): String = model.page(if (model.there == null) tr("Devices") else tr("Routers"))
 
 /** Why a saved router has no policy to choose. */
 internal fun nothingOffered(model: AppModel, status: Status, r: RouterLink): String =

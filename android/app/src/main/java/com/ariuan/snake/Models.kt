@@ -1789,6 +1789,9 @@ val Tunnel.snakeyDevice: Pair<String, String>?
         return if (pin.isEmpty()) null else r.optString("name") to pin
     }
 
+/** The certificate the server of a snakey tunnel is known by; "" when it says none. */
+val Tunnel.snakeyServerPin: String get() = snakeyRoot?.optString("server_pin").orEmpty()
+
 /** The protocols that use the Mamba key, and that know passthrough. */
 private val WITH_MAMBA_KEY = listOf("mamba", "krait", "cobra")
 
@@ -1867,7 +1870,9 @@ fun Tunnel.withSnakeyOffload(on: Boolean): Tunnel {
 
 /** A new snakey tunnel from what the core made of an invite. */
 fun Config.withSnakey(name: String, made: SnakeyImport): Pair<Config, Tunnel> {
-    val t = Tunnel(id = newTunnelId(name), name = name, type = TYPE_SNAKEY, conf = made.conf)
+    // Another may have taken the name since a form checked it.
+    val free = freeTunnelName(name, TYPE_SNAKEY)
+    val t = Tunnel(id = newTunnelId(free), name = free, type = TYPE_SNAKEY, conf = made.conf)
     return copy(tunnels = tunnels + t) to t
 }
 

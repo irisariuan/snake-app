@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.ShownPath
+import com.ariuan.snake.ComputerPlace
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
 import com.ariuan.snake.existsIn
@@ -76,8 +77,8 @@ enum class Tab(private val words: String, val icon: ImageVector) {
     // Named as before there were exits: the open tab is saved by its name,
     // also over an update of the app.
     Tunnels(mark("Exits"), Icons.Filled.Lock),
-    Activity(mark("Activity"), Icons.AutoMirrored.Filled.List),
-    Router(mark("Router"), Icons.Filled.Share);
+    Router(mark("Devices"), Icons.Filled.Share),
+    Activity(mark("Activity"), Icons.AutoMirrored.Filled.List);
 
     val title: String get() = tr(words)
 }
@@ -120,6 +121,12 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
         }
         editing = e
     }
+
+    /** Opens a page of a router or a computer. */
+    fun open(p: ComputerPlace) {
+        edit(Editing.OfComputers)
+        model.computers.show(listOf(p))
+    }
     val loaded by model.loaded.collectAsStateWithLifecycle()
     var opened by remember { mutableStateOf(open == null) }
     var startPolicyTab by rememberSaveable { mutableStateOf(0) }
@@ -136,7 +143,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
         edit(when {
             open.policy != 0 -> Editing.OfPolicy(open.policy)
             open.folder.isNotEmpty() -> Editing.OfFolder(open.folder, false)
-            open.screen.startsWith("computers") -> Editing.OfComputers
+            open.screen.startsWith("computers-") -> Editing.OfComputers
             open.screen == "settings" -> Editing.OfSettings
             open.screen == "path" -> {
                 path = config.policies.firstOrNull()?.let { ShownPath.of(it) }
@@ -224,7 +231,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
     // Each tab keeps its scroll place and search while another tab, or an editor, shows.
     val tabs = rememberSaveableStateHolder()
     if (e == Editing.OfComputers) {
-        Arriving(e) { ComputersPages(model, snackbar, sample = open?.screen?.takeIf { model.demo } ?: "", onDone = { edit(null) }) }
+        Arriving(e) { ComputersPages(model, snackbar, sample = open?.screen?.takeIf { model.demo && it.startsWith("computers-") } ?: "", onDone = { edit(null) }) }
         return
     }
     if (e != null) {
@@ -363,7 +370,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     val records by model.records.collectAsStateWithLifecycle()
                     ActivityScreen(records = records, routing = routing, model = model, test = open?.screen.orEmpty()) { openWith(it, model.drafts) { e -> edit(e) } }
                 }
-                Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model, onRouter = { edit(Editing.OfRouter(it)) }, onFollow = { edit(Editing.OfFollow(it)) }, onComputers = { edit(Editing.OfComputers) }, copyAtOnce = open?.screen == "copy")
+                Tab.Router -> DevicesScreen(config = config, status = status, routing = routing, model = model, open = ::open)
             } } }
         }
     }
@@ -376,7 +383,7 @@ private fun subtitle(tab: Tab, status: com.ariuan.snake.Status, config: com.ariu
         Tab.Policies -> config.shownProfile(status).let { shown -> tr("{0} of {1} on", config.policies.count { config.isOn(it, shown) }, config.policies.size) }
         Tab.Tunnels -> tr("{0} of {1} tunnels connected", status.tunnels.count { it.running }, config.tunnels.size)
         Tab.Activity -> tr("What went where")
-        Tab.Router -> if (status.home.state == "home") tr("At a saved router") else if (config.routers.size == 1) tr("1 saved router") else tr("{0} saved routers", config.routers.size)
+        Tab.Router -> if (status.home.state == "home") tr("At a saved router") else tr("Routers and computers")
     }
 }
 

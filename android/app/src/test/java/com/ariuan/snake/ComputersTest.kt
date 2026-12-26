@@ -322,7 +322,7 @@ class ComputersTest {
             there.refresh(settings = true)
             val pages = there.pages
             helper.edit { it.getJSONArray("policies").getJSONObject(1).put("name", "Other") }
-            computers.show(listOf(ComputerPlace.Of("studio"), ComputerPlace.Page("studio", ComputerPage.POLICIES), ComputerPlace.Editor("studio", Editing.OfPolicy(1))))
+            computers.show(listOf(ComputerPlace.Device(DeviceCard.ofComputer("studio")), ComputerPlace.Page("studio", ComputerPage.POLICIES), ComputerPlace.Editor("studio", Editing.OfPolicy(1))))
             pages.drafts.state("policy") { "typed" }
             pages.save(pages.config.value.named(1, "C"), Editing.OfPolicy(1))
             assertEquals(listOf("C", "B"), pages.names)
@@ -454,7 +454,7 @@ class ComputersTest {
             there.refreshServer()
             // A device paired meanwhile, which this phone has not seen.
             has = has.copy(devices = listOf(ServerDevice("Phone", "p")))
-            computers.show(listOf(ComputerPlace.Of("studio"), ComputerPlace.Gateway("studio")))
+            computers.show(listOf(ComputerPlace.Device(DeviceCard.ofComputer("studio")), ComputerPlace.Gateway("studio")))
             computers.saveFromPage(there, "Naming") { it.copy(gatewayDevices = it.gatewayDevices + GatewayDevice("TV", "192.0.2.9")) }
             assertTrue(computers.working.value)
             assertEquals(1, there.server.value?.config?.gatewayDevices?.size)
