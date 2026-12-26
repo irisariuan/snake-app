@@ -16,9 +16,7 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 # Every job is kept under 7 minutes of run time where the runner allows
-# it (timeout-minutes): long jobs are split into jobs that run side by
-# side (or after the build they need), each with the same checks as
-# before.
+# it (timeout-minutes).
 #
 # Only what is behind the screens is checked here: settings, rules, sync,
 # talking to the core. The pages, texts, icons and pictures are not (the
@@ -60,9 +58,8 @@ jobs:
                 # The app itself: only pages, not tested here.
                 windows/Snake/*) apps= ;;
                 windows/*) apps=windows ;;
-                # The Mac's widgets are made of the same views.
-                ios/WidgetViews/*) apps=mac ;;
-                ios/Kit/*) apps=ios ;;
+                # The packets' way: the shared code and the tunnel extension.
+                ios/Kit/*|ios/Shared/*|ios/Tunnel/*) apps=ios ;;
                 ios/*) apps= ;;
                 # The iPhone's shared code builds on the Mac app's package.
                 mac/Sources/SnakeKit/*|mac/Sources/SnakeGlance/*|mac/Package.swift) apps='mac ios' ;;
@@ -107,7 +104,8 @@ jobs:
       - run: sh scripts/gradle.sh testDemoDebugUnitTest
 
   mac-tests:
-    # The Mac app's code behind the pages (SnakeKit).
+    # The Mac app's code behind the pages (SnakeKit), and its network
+    # extension, which only Xcode builds.
     needs: changes
     if: needs.changes.outputs.mac == 'true'
     runs-on: macos-26
@@ -119,6 +117,10 @@ jobs:
       - uses: actions/checkout@v7
       - run: sw_vers && xcodebuild -version && swift --version
       - run: swift test
+      - name: the network extension compiles (unsigned)
+        run: |
+          xcodebuild -project Xcode/Snake.xcodeproj -target SnakeProxy -configuration Debug -skipPackagePluginValidation \
+            ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1 || { grep -E "error|BUILD|ld:" xcodebuild.log | head -60; tail -20 xcodebuild.log; exit 1; }
 
   windows:
     # The Windows app's code behind the pages (SnakeKit).
@@ -144,7 +146,8 @@ jobs:
           }
 
   ios-tests:
-    # The iPhone app's code behind the pages (Kit), on the Mac.
+    # The iPhone app's code behind the pages (Kit), on the Mac, and its
+    # tunnel extension.
     needs: changes
     if: needs.changes.outputs.ios == 'true'
     runs-on: macos-26
@@ -157,3 +160,7 @@ jobs:
       - run: sw_vers && xcodebuild -version && swift --version
       - name: shared code
         run: cd Kit && swift test
+      - name: the tunnel extension compiles (unsigned)
+        run: |
+          xcodebuild -project Snake.xcodeproj -target SnakeTunnel -configuration Debug -sdk iphoneos -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1 || { grep -E "error|BUILD|ld:" xcodebuild.log | head -60; tail -20 xcodebuild.log; exit 1; }

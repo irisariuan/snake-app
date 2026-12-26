@@ -5,7 +5,7 @@
 #
 #   sh scripts/ci-build.sh [all|simulator|device]   (default: all)
 #
-# CI runs "simulator" and "device" as two jobs side by side.
+# snake-core's CI runs "simulator".
 set -eu
 what=${1:-all}
 case "$what" in all|simulator|device) ;; *) echo "usage: ci-build.sh [all|simulator|device]" >&2; exit 2;; esac
