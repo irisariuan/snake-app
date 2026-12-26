@@ -118,9 +118,29 @@ public sealed class PolicyExits
     public HashSet<int> Profiles { get; } = [];
     /// Those where it has another exit than its own.
     public Dictionary<int, string> Other { get; private set; } = [];
-    /// The profiles there were: what came since says itself what the policy
-    /// does. Null: all.
+    /// The profiles there were when this was read (Meet). Null: all.
     public HashSet<int>? Known { get; init; }
+
+    /// Takes in what came since: the profiles, and the exits that were made
+    /// of the policy's settings while it had none here.
+    public void Meet(ClientConfig c, Policy p)
+    {
+        var fresh = Known is null ? [] : c.Profiles.FindAll(x => !Known.Contains(x.Id));
+        Known?.UnionWith(fresh.Select(x => x.Id));
+        if (c.Policies.Find(x => x.Id == p.Id) is not { } now) return;
+        foreach (var x in fresh.Where(x => x.Policies.Contains(p.Id))) Profiles.Add(x.Id);
+        if (p.From is not null || string.IsNullOrEmpty(now.Exit)) return;
+        var unread = string.IsNullOrEmpty(p.Exit);
+        if (unread) p.Exit = now.Exit;
+        foreach (var x in unread ? c.Profiles : fresh)
+        {
+            // On by its own exit, it goes on that way.
+            if (x.Exits?.GetValueOrDefault(p.Id) is { Length: > 0 } exit) Other[x.Id] = exit;
+            else if (x.Policies.Contains(p.Id)) Other[x.Id] = now.Exit;
+            else Other.Remove(x.Id);
+        }
+        Other = Other.Where(x => x.Value != p.Exit).ToDictionary();
+    }
 
     public bool IsOn(Policy p, int? profile) => profile is { } id ? Profiles.Contains(id) : p.Enabled;
 
@@ -481,13 +501,12 @@ public static class Exits
     }
 
     /// Writes where a policy is on and its exits; its own is in the policy.
-    /// Profiles made since way was read stay as they are.
     public static void SetWays(this ClientConfig c, PolicyExits way, int policy)
     {
         if (c.Policies.Find(p => p.Id == policy) is not { } own) return;
-        c.SetOn(way, policy);
+        c.SetProfilesOf(policy, [.. way.Profiles]);
         if (own.From is not null) return;
-        foreach (var p in c.Profiles.Where(p => way.Known?.Contains(p.Id) != false)) p.SetExit(policy, way.Other.TryGetValue(p.Id, out var other) && other != own.Exit ? other : null);
+        foreach (var p in c.Profiles) p.SetExit(policy, way.Other.TryGetValue(p.Id, out var other) && other != own.Exit ? other : null);
     }
 
     /// Gives a profile from its editor, which opened before the settings went
@@ -500,24 +519,12 @@ public static class Exits
         return [.. linked.Where(key => c.Profiles.Exists(p => p.Id != profile.Id && p.Routers?.Contains(key) == true))];
     }
 
-    private static void SetOn(this ClientConfig c, PolicyExits way, int policy) =>
-        c.SetProfilesOf(policy, way.Profiles.Concat(c.Profiles.Where(p => way.Known?.Contains(p.Id) == false && p.Policies.Contains(policy)).Select(p => p.Id)).ToList());
-
-    /// Puts a policy from its editor in. Without an exit in the editor it
-    /// keeps those that were made while that was open.
+    /// Puts a policy from its editor in.
     public static void Put(this ClientConfig c, Policy policy, PolicyExits way)
     {
-        var old = c.Policies.Find(p => p.Id == policy.Id)?.Exit;
-        var made = policy.From is null && string.IsNullOrEmpty(policy.Exit) ? old : null;
-        // Where it went by its own exit in a profile that came meanwhile, it
-        // goes on that way.
-        if (!string.IsNullOrEmpty(old))
-            foreach (var p in c.Profiles.Where(p => way.Known?.Contains(p.Id) == false && p.Policies.Contains(policy.Id) && string.IsNullOrEmpty(p.Exits?.GetValueOrDefault(policy.Id))))
-                p.SetExit(policy.Id, old);
-        if (!string.IsNullOrEmpty(made)) policy.Exit = made;
+        way.Meet(c, policy);
         c.Put(policy);
-        if (string.IsNullOrEmpty(made)) c.SetWays(way, policy.Id);
-        else c.SetOn(way, policy.Id);
+        c.SetWays(way, policy.Id);
     }
 
     /// A switch or an exit of the profile table; profile null: while none runs.

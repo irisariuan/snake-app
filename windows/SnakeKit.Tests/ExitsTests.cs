@@ -226,6 +226,9 @@ public class ExitsTests
             else p.Exit = Exit.DirectId;
             c.Put(p, own);
             Assert.Equal(chosen ? Exit.BlockId : "e1", c.ExitIdOf(c.Policies[0], 9));
+            // Nothing is left over without a change.
+            c.Put(c.Policies[0].Copy(), c.WaysOf(1));
+            Assert.Equal(chosen ? Exit.BlockId : "e1", c.Profiles[^1].Exits![1]);
         }
     }
 
