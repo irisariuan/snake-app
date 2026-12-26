@@ -7,7 +7,7 @@ content).
 
 | Folder | What |
 | --- | --- |
-| `App/` | The app (SwiftUI): Overview (its menu opens Diagnostics and Computers: other computers with Snake that this device manages), Policies, Tunnels, Activity, Settings |
+| `App/` | The app (SwiftUI): Overview (with Settings and Diagnostics in its bar), Policies, Exits, Devices (routers and computers, each once), Activity |
 | `Tunnel/` | The packet tunnel extension the system starts when Snake is on |
 | `Widgets/` | The widget extension: the countdown on the Lock Screen and in the Dynamic Island while Snake is paused |
 | `Focus/` | The Focus filter's extension: leaves the profile a Focus asks for in the app group, where `Tunnel/` picks it up |

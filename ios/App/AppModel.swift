@@ -5,7 +5,7 @@ import SnakeMobile
 import UIKit
 
 enum AppTab: String, CaseIterable, Hashable {
-    case overview, policies, tunnels, activity, settings
+    case overview, policies, tunnels, devices, activity
 }
 
 /// What the app shows: the core's state, read every two seconds, and
@@ -91,7 +91,7 @@ final class AppModel {
             // The alert goes away first; a sheet cannot open while it does.
             try? await Task.sleep(for: .milliseconds(350))
             if let again {
-                self?.tab = first.there == nil ? again.tab : .overview
+                self?.tab = first.there == nil ? again.tab : .devices
                 self?.reopen = Reopen(draft: again, there: first.there)
                 // The next alert would come in the same moment as the
                 // editor, and one of the two could be lost. Once the
@@ -974,8 +974,8 @@ enum EditDraft {
         switch self {
         case .policy, .folder, .profile, .list, .mitmList, .extension: return .policies
         case .tunnel, .exit: return .tunnels
-        case .server: return .overview // of another computer
-        case .router: return .settings
+        case .server: return .devices // of another computer
+        case .router: return .devices
         }
     }
 }

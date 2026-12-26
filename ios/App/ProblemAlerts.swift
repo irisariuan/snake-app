@@ -58,7 +58,7 @@ final class ProblemAlerts: NSObject, UNUserNotificationCenterDelegate {
     }
 }
 
-/// The switch on the Settings tab.
+/// The switch on the Settings page.
 struct ProblemAlertsSection: View {
     @Environment(\.openURL) private var openURL
     let alerts: ProblemAlerts

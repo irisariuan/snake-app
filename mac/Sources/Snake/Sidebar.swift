@@ -17,7 +17,7 @@ enum SidebarPlace: String, CaseIterable, Identifiable {
         case .profiles: [.profiles]
         case .tunnels: [.tunnels]
         case .library: [.lists, .extensions]
-        case .devices: [.router, .server, .computers]
+        case .devices: [.computers]
         case .diagnostics: [.diagnostics, .helper]
         }
     }
@@ -25,7 +25,6 @@ enum SidebarPlace: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .library: tr("Library")
-        case .devices: tr("Devices")
         default: pages[0].title
         }
     }
@@ -33,7 +32,6 @@ enum SidebarPlace: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .library: "books.vertical"
-        case .devices: "laptopcomputer.and.iphone"
         default: pages[0].symbol
         }
     }

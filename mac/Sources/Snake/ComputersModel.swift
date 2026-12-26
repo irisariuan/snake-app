@@ -1,16 +1,11 @@
 import Foundation
 import SnakeKit
 
-/// A page opened on the Computers page.
+/// A page opened on the Devices page.
 enum ComputerPlace: Hashable {
-    /// A computer, by its id, and one of its pages.
-    case computer(String), page(String, Page)
-
-    var id: String {
-        switch self {
-        case .computer(let id), .page(let id, _): id
-        }
-    }
+    /// A device, by its card's id; a page of a computer, by the computer's id;
+    /// and a page of this Mac.
+    case card(String), page(String, Page), here(Page)
 }
 
 /// The computers this Mac manages, and the devices that manage this Mac.
@@ -69,7 +64,7 @@ extension AppModel {
         for (id, m) in remotes where !list.contains(where: { $0.id == id }) && !m.othersWaiting && m.newClient == nil {
             remotes[id] = nil
         }
-        if computerPath.contains(where: { p in !list.contains { $0.id == p.id } }) { computerPath = [] }
+        if computerPath.contains(where: { p in if case .page(let id, _) = p { !list.contains { $0.id == id } } else { false } }) { computerPath = [] }
     }
 
     /// The model of a computer in the list.
@@ -88,7 +83,61 @@ extension AppModel {
 
     func show(_ page: Page, of id: String) {
         self.page = .computers
-        computerPath = [.computer(id), .page(id, page)]
+        computerPath = [.card(DeviceCard.id(computer: id)), .page(id, page)]
+    }
+
+    /// Opens a page of this Mac, also one that has its place on the Devices page.
+    func open(_ page: Page) {
+        switch page {
+        case .server: (self.page, computerPath) = (.computers, [.here(.server)])
+        case .router: (self.page, computerPath) = (.computers, [])
+        default: self.page = page
+        }
+    }
+
+    /// The routers and computers this Mac uses, each once.
+    var cards: [DeviceCard] { DeviceCard.all(config, computers ?? []) }
+
+    /// Makes a tunnel to the Snake Server of a computer this Mac manages: it
+    /// was paired once, so nothing is paired again.
+    func useAsTunnel(_ c: Computer) {
+        guard let there = model(of: c.id), joining.insert(c.id).inserted else { return }
+        Task {
+            if let why = await makeTunnel(c, there) { tell(tr("There is no tunnel to “\(c.name)” yet. \(why.sentence)")) }
+            joining.remove(c.id)
+        }
+    }
+
+    /// Returns why not.
+    private func makeTunnel(_ c: Computer, _ there: AppModel) async -> String? {
+        await there.refreshServer()
+        guard let server = there.server else { return ServerView.sentence(there.serverProblem ?? tr("its Snake Server did not answer")) }
+        guard let invite = server.status.invite, !invite.isEmpty else {
+            return tr("Its Snake Server is off, or has no address for devices. Set that up on its Snake Server page first.")
+        }
+        do {
+            let made = try await helper.importSnakey(invite: invite, deviceName: deviceName)
+            let device = there.serverConfig.newDevice(deviceName, made)
+            if let why = await there.saveServer(tr("Adding “\(device.name)”"), shown: SheetShown(), {
+                // It may be made again on a list that has it (ServerEdits).
+                if !$0.devices.contains(where: { $0.pin == device.pin }) { $0.devices.append(device) }
+            }) {
+                // Its answer may be what got lost.
+                await there.refreshServer()
+                guard there.serverProblem == nil, there.serverConfig.devices.contains(where: { $0.pin == device.pin }) else { return why }
+            }
+            var new = config
+            let tunnel = new.addSnakey(name: c.name, made: made)
+            if let why = await save(new) {
+                await refresh()
+                guard !config.tunnels.contains(where: { $0.id == tunnel.id }) else { return nil }
+                there.removeServerDevice(device)
+                return why
+            }
+            return nil
+        } catch {
+            return ServerView.sentence(error.localizedDescription)
+        }
     }
 
     /// Just paired: on the list at once.

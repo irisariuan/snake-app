@@ -2,7 +2,7 @@ import SnakeMobile
 import SwiftUI
 import UIKit
 
-/// The computers this device manages (Overview > More > Computers). The core
+/// The computers this device manages (the Devices tab). The core
 /// keeps the keys and makes the calls; each computer has a model of its
 /// own on them.
 @MainActor
@@ -10,6 +10,8 @@ import UIKit
 final class ComputersModel {
     private(set) var list: [Computer]?
     private(set) var problem: String?
+    /// The ones a tunnel is being made to.
+    var joining: Set<String> = []
 
     @ObservationIgnored private weak var app: AppModel?
     @ObservationIgnored private let helper: any HelperAPI

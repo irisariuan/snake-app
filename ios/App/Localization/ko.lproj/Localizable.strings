@@ -46,7 +46,6 @@
 "Add Policy" = "정책 추가";
 "Add Rule List" = "규칙 목록 추가";
 "Add Tunnel" = "터널 추가";
-"Add a Computer" = "컴퓨터 추가";
 "Add a Device" = "기기 추가";
 "Add a Device by Code" = "코드로 기기 추가";
 "Add a List from the Web" = "웹에서 목록 추가";
@@ -134,6 +133,7 @@
 "Choose Profile" = "프로필 선택";
 "Choose a Policy" = "정책 선택";
 "Choose a Tunnel" = "터널 선택";
+"Choose a Tunnel…" = "터널 선택…";
 "Choose one of these in an exit that goes through this router. The policies with that exit then follow it." = "이 라우터를 통과하는 출구에서 이 중 하나를 선택하십시오. 그 출구를 쓰는 정책이 이를 따릅니다.";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more." = "정책에 쓸 목록은 정책 편집기에서 고르십시오. 새로 고치면 웹 주소에서 목록을 다시 다운로드합니다. 다운로드는 이 앱의 연결이므로 정책을 따릅니다. 목록을 길게 누르면 다른 동작이 나타납니다.";
 "Choose what %@ uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "라우터의 각 터널 대신 %1$@이(가) 사용할 것을 선택하십시오. 자동: 같은 이름의 터널을 사용하고, 없으면 라우터로 가는 터널이 있을 때 라우터를 거치며, 그것도 없으면 트래픽을 차단합니다. 라우터의 네트워크에서는 라우터가 트래픽을 처리합니다.";
@@ -149,7 +149,6 @@
 "Code" = "코드";
 "Compare Icons Instead" = "대신 아이콘 비교";
 "Compare all seven, in this order, with the device’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared." = "일곱 개 모두를 이 순서대로 기기 화면과 비교하십시오. 하나라도 다르면 누군가 중간에 있을 수 있습니다. “다름”을 탭하면 아무것도 공유되지 않습니다.";
-"Computers" = "컴퓨터";
 "Configuration" = "구성";
 "Connect" = "연결";
 "Connecting to %@…" = "%1$@에 연결 중…";
@@ -157,6 +156,7 @@
 "Connection" = "연결";
 "Connections" = "연결";
 "Connections Are Handed Over" = "연결 전달 방식";
+"Connections go out from there, through its Snake Server" = "연결이 해당 Snake 서버를 통해 그곳에서 나갑니다";
 "Connects Over" = "연결 방식";
 "Content Rules" = "콘텐츠 규칙";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %@ with the same names; a copy without one goes via the router when the router has a tunnel of %@, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "복사본은 라우터 이름의 폴더에 들어가며 다른 정책 뒤에 놓입니다. 복사본은 %1$@에 있는 같은 이름의 터널을 사용합니다. 같은 이름의 터널이 없으면 라우터에 %2$@의 터널이 있을 때 라우터를 경유하고, 없으면 꺼진 상태로 저장되어 나중에 완료할 수 있습니다. 라우터 자체 네트워크에서는 복사본이 트래픽을 라우터에 맡깁니다. 터널 키와 라우터의 기기 목록은 절대 복사되지 않습니다.";
@@ -209,6 +209,8 @@
 "Do These Match the Device’s Icons?" = "이 아이콘이 기기의 아이콘과 일치합니까?";
 "Done" = "완료";
 "Download" = "다운로드";
+"Each device is here once. Open it to choose what it does for this %@: exits through it, a tunnel to it, managing it." = "각 기기는 여기에 한 번만 표시됩니다. 열어서 이 %1$@을(를) 위해 무엇을 할지 선택하십시오: 이를 통과하는 출구, 이로 연결되는 터널, 관리.";
+"Each device is here once. Open it to choose what it does for this %lld: exits through it, a tunnel to it, managing it." = "각 기기는 여기에 한 번만 표시됩니다. 열어서 이 %1$lld을(를) 위해 무엇을 할지 선택하십시오: 이를 통과하는 출구, 이로 연결되는 터널, 관리.";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "프로필마다 각 정책의 켬/끔을 따로 저장합니다. 프로필을 전환하면 아래 정책도 전환됩니다. 번호는 모든 프로필에서 동일한 순서입니다.";
 "Edit" = "편집";
 "Edit Again" = "다시 편집";
@@ -251,6 +253,7 @@
 "Finding the path…" = "경로를 찾는 중…";
 "First Choice" = "첫 번째 선택";
 "Folder" = "폴더";
+"Follow Its Policies" = "정책 따르기";
 "Follow This Router" = "이 라우터 따르기";
 "Follow a Router" = "라우터 따르기";
 "Follows this router" = "이 라우터를 따름";
@@ -259,6 +262,8 @@
 "For 30 Minutes" = "30분 동안";
 "For 5 Minutes" = "5분 동안";
 "For Devices Away from Home" = "집 밖의 기기용";
+"For This %@" = "이 %1$@에서의 용도";
+"For This %lld" = "이 %1$lld에서의 용도";
 "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "drop: 규칙과 차단하는 정책에 적용됩니다. 응답하지 않음을 선택하면 연결은 열리지만 아무 응답이 없어 앱은 차단된 사실을 모른 채 기다립니다. 규칙마다 따로 지정할 수도 있습니다: drop[type=pretend]:ads.example.com 또는 drop[type=reject]:ads.example.com.";
 "For pictures and other files that are not text." = "사진 등 텍스트가 아닌 파일에 씁니다.";
 "Forget" = "지우기";
@@ -304,6 +309,7 @@
 "It is no longer in the list." = "더 이상 목록에 없습니다.";
 "Its Policies" = "라우터의 정책";
 "Its connections then follow the next policy that matches, or go out directly." = "그러면 해당 연결은 다음으로 일치하는 정책을 따르거나 직접 나갑니다.";
+"Its policies and state are then here too" = "그러면 해당 기기의 정책과 상태도 여기에 표시됩니다";
 "Its policies stay on the %@." = "정책은 %1$@에 그대로 남습니다.";
 "Its policies stay on the %lld." = "정책은 %1$lld에 그대로 남습니다.";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "해당 프로필은 영구적으로 작동하지 않게 됩니다. 다시 허용하려면 다시 추가하고 새 프로필을 전달하십시오.";
@@ -358,7 +364,6 @@
 "Make “%@” your own?" = "“%1$@”을(를) 내 정책으로 만들까요?";
 "Make “%lld” your own?" = "“%1$lld”을(를) 내 정책으로 만들까요?";
 "Mamba Key" = "Mamba 키";
-"Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it." = "라우터를 관리하듯이 같은 네트워크에 있는 Mac, Windows PC 또는 Linux 컴퓨터의 Snake를 관리합니다. 먼저 컴퓨터의 Snake에서 “컴퓨터”를 열고 다른 기기의 관리 허용을 켜십시오.";
 "Messages" = "메시지";
 "Method" = "메서드";
 "More" = "더 보기";
@@ -394,16 +399,15 @@
 "No Connections Yet" = "아직 연결 없음";
 "No Folder" = "폴더 없음";
 "No Tunnels" = "터널 없음";
-"No computer yet." = "아직 컴퓨터가 없습니다.";
 "No connections yet. Open a site, then come back." = "아직 연결이 없습니다. 사이트를 연 다음 돌아오십시오.";
 "No device yet." = "아직 기기가 없습니다.";
+"No exit goes through it yet. Choose this router in a policy, or add an exit for it." = "아직 이 라우터를 통과하는 출구가 없습니다. 정책에서 이 라우터를 선택하거나 출구를 추가하십시오.";
 "No policies yet." = "아직 정책이 없습니다.";
 "No policies." = "정책이 없습니다.";
 "No profiles yet: every policy that is on runs. Add a profile to switch policies off or send them elsewhere at some places, for example at home." = "아직 프로필이 없습니다. 켜져 있는 모든 정책이 실행됩니다. 프로필을 추가하면 집과 같은 특정 장소에서 정책을 끄거나 다른 출구로 보낼 수 있습니다.";
 "No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "보관된 요청이 없습니다. ‘활동’ 페이지에서 실시간 트래픽을 켜고 가로채는 사이트를 연 다음 돌아오십시오.";
+"No router or computer yet." = "아직 라우터나 컴퓨터가 없습니다.";
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "아직 규칙 목록이 없습니다. 규칙 목록은 여러 정책이 함께 쓸 수 있는 사이트와 주소의 모음입니다. 웹에 공개된 차단 목록이 그 예입니다.";
-"No saved routers. Save one under %@Routers to switch profiles by network." = "저장된 라우터가 없습니다. %1$@“라우터”에서 라우터를 저장하면 네트워크별로 프로필을 전환할 수 있습니다.";
-"No saved routers. Save one under %lldRouters to switch profiles by network." = "저장된 라우터가 없습니다. %1$lld“라우터”에서 라우터를 저장하면 네트워크별로 프로필을 전환할 수 있습니다.";
 "No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "여기에 %1$@의 터널이 선택되지 않았습니다. 다른 기기는 각자의 터널을 사용할 수 있습니다. 선택할 때까지 트래픽이 차단됩니다.";
 "No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "여기에 %1$lld의 터널이 선택되지 않았습니다. 다른 기기는 각자의 터널을 사용할 수 있습니다. 선택할 때까지 트래픽이 차단됩니다.";
 "No tunnels yet. Add one on the Exits tab." = "아직 터널이 없습니다. “출구” 탭에서 추가하십시오.";
@@ -412,6 +416,8 @@
 "Not Intercepted" = "가로채지 않음";
 "Not Now" = "나중에";
 "Not on the List Any More" = "더 이상 목록에 없음";
+"Nothing matches “%@”." = "“%1$@”와(과) 일치하는 항목이 없습니다.";
+"Nothing matches “%lld”." = "“%1$lld”와(과) 일치하는 항목이 없습니다.";
 "Nothing yet." = "아직 없습니다.";
 "Nothing yet. A script writes here with log(\"text\"). What it writes is not saved." = "아직 없습니다. 스크립트는 log(\"text\")로 여기에 씁니다. 쓴 내용은 저장되지 않습니다.";
 "Notifications" = "알림";
@@ -426,7 +432,6 @@
 "On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "iPhone과 iPad에서는 자체 암호화된 DNS를 사용하는 브라우저에 적용되지 않습니다.";
 "On or Off" = "켬 또는 끔";
 "On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere." = "Snake가 설치된 라우터의 네트워크에서 여기에 저장하십시오. 그러면 다른 곳에서도 정책이 그 라우터를 통과할 수 있습니다.";
-"On the network of a saved router, exits that go through it hand it their traffic. Elsewhere they reach it through a tunnel." = "저장된 라우터의 네트워크에서는 그 라우터를 통과하는 출구가 트래픽을 라우터에 넘깁니다. 다른 곳에서는 터널로 도달합니다.";
 "On this device, iCloud changes these:" = "iCloud의 상태를 따르면 이 기기에서 다음이 바뀝니다:";
 "One of the tunnels of %@ that ends at this router (its VPN server). Away from the router's network, exits that go through the router reach it this way." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$@의 터널 중 하나. 라우터의 네트워크 밖에서는 이 라우터를 통과하는 출구가 이 터널로 라우터에 도달합니다.";
 "One of the tunnels of %lld that ends at this router (its VPN server). Away from the router's network, exits that go through the router reach it this way." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$lld의 터널 중 하나. 라우터의 네트워크 밖에서는 이 라우터를 통과하는 출구가 이 터널로 라우터에 도달합니다.";
@@ -464,6 +469,7 @@
 "Pace Uploads with BBR" = "BBR로 업로드 속도 조절";
 "Pace Viper with BBR" = "BBR로 Viper 속도 조절";
 "Pair a Device" = "기기 페어링";
+"Pair to Manage…" = "관리하려면 페어링…";
 "Pair with a Snakey Server" = "Snakey 서버와 페어링";
 "Parsed" = "해석됨";
 "Part" = "항목";
@@ -483,6 +489,7 @@
 "Picture" = "이미지";
 "Pin" = "핀";
 "Policies" = "정책";
+"Policies can then go through its tunnels" = "그러면 정책이 이 라우터의 터널을 통과할 수 있습니다";
 "Policies in This Folder Are On" = "이 폴더의 정책 켬";
 "Policies of %@" = "%1$@의 정책";
 "Policies of %lld" = "%1$lld의 정책";
@@ -538,7 +545,7 @@
 "Router" = "라우터";
 "Router (Gateway)" = "라우터(게이트웨이)";
 "Router on This Network" = "이 네트워크의 라우터";
-"Routers" = "라우터";
+"Routers and Computers" = "라우터 및 컴퓨터";
 "Routing Core" = "라우팅 코어";
 "Rule" = "규칙";
 "Rule Lists" = "규칙 목록";
@@ -642,6 +649,7 @@
 "Status" = "상태";
 "Staying On" = "켜진 상태 유지";
 "Stop It" = "중지";
+"Stop Managing" = "관리 중단";
 "Stop Pausing" = "일시 정지 끝내기";
 "Stop following “%@”?" = "“%1$@” 따르기를 중지하시겠습니까?";
 "Stop following “%lld”?" = "“%1$lld” 따르기를 중지하시겠습니까?";
@@ -770,6 +778,7 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "기기 하나의 동작을 선택하려면 “device:%1$@”처럼 해당 이름을 정책의 앱에 추가하십시오. 기기를 쓸어넘겨 제거하십시오.";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "기기 하나의 동작을 선택하려면 “device:%1$lld”처럼 해당 이름을 정책의 앱에 추가하십시오. 기기를 쓸어넘겨 제거하십시오.";
 "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it." = "사이트 자체의 서버 대신 다른 서버에 연결하려면 redirect:old.example.com;to:new.example.com이라고 쓰십시오. 어느 쪽에나 주소를 쓸 수 있습니다. 앱은 이전 이름을 계속 사용합니다. Snake가 이전 사이트를 가로채는 동안에는(MITM 탭) 새 서버에 새 이름으로 요청하고 앱에는 Snake 자체 인증서를 제공합니다. 그렇지 않으면 새 서버에 이전 이름으로 요청하므로 새 서버에 그 이름의 인증서가 필요합니다.";
+"To manage a router, first turn on the experiment “Manage the router from the Snake Apps” on its Snake page." = "라우터를 관리하려면 먼저 라우터의 Snake 페이지에서 실험 기능 “Manage the router from the Snake Apps”를 켜십시오.";
 "Try Again" = "다시 시도";
 "Try It" = "시험해 보기";
 "Try It asks the code about a connection or request that was there. That changes no real traffic." = "‘시험해 보기’는 이전에 있었던 연결이나 요청에 대해 코드에 묻습니다. 실제 트래픽은 바뀌지 않습니다.";
@@ -800,6 +809,8 @@
 "Upgrade Connections to ECH" = "연결을 ECH로 업그레이드";
 "Use Built-In List" = "내장 목록 사용";
 "Use First" = "먼저 사용할 터널";
+"Use It as a Tunnel" = "터널로 사용";
+"Use It in Exits" = "출구에서 사용";
 "Use My Tunnels" = "내 터널 사용";
 "Use New Version" = "새 버전 사용";
 "Use Now" = "지금 사용";
@@ -839,6 +850,7 @@
 "With a web address, Refresh downloads the list again and replaces the rules below." = "웹 주소가 있으면 ‘새로 고침’이 목록을 다시 다운로드해 아래 규칙을 바꿉니다.";
 "With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "웹 주소가 있으면 Snake가 하루에 한 번쯤 새 버전을 확인합니다. 새 버전은 허용하기 전까지 사용되지 않습니다.";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 추가됩니다. 틀리면 대기가 끝나고 새 아이콘이 필요합니다.";
+"Without one, exits go through it only on its own network" = "터널이 없으면 출구는 이 라우터의 네트워크에서만 이를 통과합니다";
 "You can do that on the Exits page." = "“출구” 페이지에서 할 수 있습니다.";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "내 정책은 편집하고 옮길 수 있으며, 더 이상 라우터를 따라 바뀌지 않습니다. 라우터의 정책을 대체한 경우 라우터 폴더의 설정에서 되돌릴 수 있습니다. 둘 다 유지하면 라우터의 정책은 여기에서 꺼집니다. 라우터 자체 네트워크에서는 다른 출구를 선택하기 전까지 계속 라우터가 결정합니다.";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "이 정책들 대신 내 정책이 사용됩니다. 되돌리면 내 정책과 별도로 다시 라우터를 따릅니다.";

@@ -18,18 +18,6 @@ struct SettingsView: View {
     private func form(_ scroll: ScrollViewProxy) -> some View {
         @Bindable var vpn = vpn
         return Form {
-            Section {
-                NavigationLink {
-                    RouterView()
-                } label: {
-                    LabeledContent("Routers", value: model.config.watchesRouters ? model.status?.home.map(RouterView.state) ?? tr("Unknown") : "")
-                }
-            } header: {
-                Text("Snake Client")
-            } footer: {
-                Text("On the network of a saved router, exits that go through it hand it their traffic. Elsewhere they reach it through a tunnel.")
-            }
-
             if let sync = model.sync { PolicySyncSections(sync: sync, config: model.config) { model.apply($0) } }
 
             InterceptionSettings(state: interception)
@@ -91,6 +79,7 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showGlobal) { GlobalSettingsView() }
         .followsInterception(interception, model.helper, here: !model.demo, when: model.status?.knows("mitm") == true)
         .task {
@@ -382,6 +371,9 @@ struct RouterDetail: View {
 /// Connected mode: on the home network the router carries the traffic
 /// and this device only tells it which of its policies a connection
 /// follows. The router never gives its tunnel keys to the device.
+///
+/// The saved routers of a computer this device manages; this device's own are
+/// on the Devices tab.
 struct RouterView: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
@@ -411,9 +403,9 @@ struct RouterView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                if !searching { network(home) }
+                if !searching { RouterHome(home: home) }
                 myRouters
-                if !searching { offered(home) }
+                if !searching { RouterOffers(home: home) }
                 follow
             } else {
                 Section { CoreMissing() }
@@ -436,38 +428,6 @@ struct RouterView: View {
         var c = model.config
         c.moveOldRouter()
         return c.routers
-    }
-
-    @ViewBuilder
-    private func network(_ home: HomeStatus) -> some View {
-        Section {
-            LabeledContent("State", value: Self.state(home))
-            if let address = home.router {
-                LabeledContent("Router", value: address)
-            }
-            if let fingerprint = home.fingerprint {
-                LabeledContent("Key Fingerprint") { Text(fingerprint).monospaced() }
-            }
-            if let version = home.version {
-                LabeledContent("Snake Version", value: version)
-            }
-            if home.state == HomeStatus.home {
-                LabeledContent("Connections Are Handed Over", value: Self.marking(home.marking))
-            }
-            if home.state == HomeStatus.found, let key = home.key {
-                Button("Save This Router as One of Mine") {
-                    var c = model.config
-                    c.moveOldRouter()
-                    c.saveRouter(RouterLink(key: key, group: c.routerGroups.first ?? oldRouterGroup))
-                    // Looks at the network again once the core has the router.
-                    model.apply(c, what: tr("Saving the router"), onSaved: { [model] in model.checkHome() })
-                }
-            }
-        } header: {
-            Text("Router on This Network")
-        } footer: {
-            Text(Self.advice(home))
-        }
     }
 
     @ViewBuilder
@@ -518,36 +478,41 @@ struct RouterView: View {
             FollowSection(host: model) { AnyView($0.holdsNotices()) }
         }
     }
+}
 
-    @ViewBuilder
-    private func offered(_ home: HomeStatus) -> some View {
-        if home.state != HomeStatus.away, home.state != HomeStatus.off {
-            Section {
-                if home.policies.isEmpty {
-                    Text("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\".")
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(home.policies) { p in
-                    LabeledContent {
-                        Text(p.tunnels.isEmpty ? tr("No tunnel") : p.tunnels.joined(separator: tr(", then ")))
-                    } label: {
-                        Label(p.name, systemImage: p.restricted == true ? "lock" : "arrow.triangle.branch")
-                    }
-                }
-            } header: {
-                Text("Offered by the Router")
-            } footer: {
-                Text("Choose one of these in an exit that goes through this router. The policies with that exit then follow it.")
+/// The router of this network: what it says.
+struct RouterHome: View {
+    @Environment(AppModel.self) private var model
+    let home: HomeStatus
+
+    var body: some View {
+        Section {
+            LabeledContent("State", value: Self.state(home))
+            if let address = home.router {
+                LabeledContent("Router", value: address)
             }
-        }
-        if !home.missing.isEmpty {
-            Section("Chosen Here but Not Offered") {
-                ForEach(home.missing, id: \.self) { name in
-                    Label(name, systemImage: "exclamationmark.triangle")
-                }
-                Text("Exits that name these go by their kill switch here: blocked when it is on, sent out without a tunnel when it is off.")
-                    .foregroundStyle(.secondary)
+            if let fingerprint = home.fingerprint {
+                LabeledContent("Key Fingerprint") { Text(fingerprint).monospaced() }
             }
+            if let version = home.version {
+                LabeledContent("Snake Version", value: version)
+            }
+            if home.state == HomeStatus.home {
+                LabeledContent("Connections Are Handed Over", value: Self.marking(home.marking))
+            }
+            if home.state == HomeStatus.found, let key = home.key {
+                Button("Save This Router as One of Mine") {
+                    var c = model.config
+                    c.moveOldRouter()
+                    c.saveRouter(RouterLink(key: key, group: c.routerGroups.first ?? oldRouterGroup))
+                    // Looks at the network again once the core has the router.
+                    model.apply(c, what: tr("Saving the router"), onSaved: { [model] in model.checkHome() })
+                }
+            }
+        } header: {
+            Text("Router on This Network")
+        } footer: {
+            Text(Self.advice(home))
         }
     }
 
@@ -580,6 +545,42 @@ struct RouterView: View {
         default:
             let why = home.error.map { " (\(said($0)))" } ?? ""
             return tr("None of your saved routers is on this network\(why). Exits that go through one reach it through the tunnel to it.")
+        }
+    }
+}
+
+/// The policies it offers.
+struct RouterOffers: View {
+    let home: HomeStatus
+
+    var body: some View {
+        if home.state != HomeStatus.away, home.state != HomeStatus.off {
+            Section {
+                if home.policies.isEmpty {
+                    Text("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\".")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(home.policies) { p in
+                    LabeledContent {
+                        Text(p.tunnels.isEmpty ? tr("No tunnel") : p.tunnels.joined(separator: tr(", then ")))
+                    } label: {
+                        Label(p.name, systemImage: p.restricted == true ? "lock" : "arrow.triangle.branch")
+                    }
+                }
+            } header: {
+                Text("Offered by the Router")
+            } footer: {
+                Text("Choose one of these in an exit that goes through this router. The policies with that exit then follow it.")
+            }
+        }
+        if !home.missing.isEmpty {
+            Section("Chosen Here but Not Offered") {
+                ForEach(home.missing, id: \.self) { name in
+                    Label(name, systemImage: "exclamationmark.triangle")
+                }
+                Text("Exits that name these go by their kill switch here: blocked when it is on, sent out without a tunnel when it is off.")
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

@@ -67,13 +67,21 @@ Server, as a router is: a Snakey server (pair a device by icons),
 gateway mode for devices without an app, and an OpenVPN and a WireGuard
 server that hand out profiles.
 
-The Computers page (Mac and Windows; Overview > More > Computers on the iPhone,
-Router > Computers on Android) manages Snake on other computers of the
-same network, after pairing by icons: their Snake Server page, pause, policies,
-profiles, tunnels, routers and activity, as on the computer itself. On a
-computer it also says which devices may manage it; a phone only manages
-others. A paired device may do almost everything there, so it can also
-read that computer's tunnel keys and activity.
+The Devices page (Mac and iPhone) shows each router and computer once, with
+all that it does for this device: exits that go through it, a tunnel to it,
+policies followed from it, and managing it. The rules that make one card of
+a saved router, a computer and a tunnel are in
+`mac/Sources/SnakeKit/DeviceCards.swift`.
+
+Android (Router > Computers) and Windows (the Computers page) still show
+computers apart from routers.
+
+Managing works with computers of the same network, after pairing by icons:
+their Snake Server page, pause, policies, profiles, tunnels, routers and
+activity, as on the computer itself. A computer also says which devices may
+manage it; a phone only manages others. A paired device may do almost
+everything there, so it can also read that computer's tunnel keys and
+activity.
 
 ### HTTPS interception
 
@@ -195,7 +203,7 @@ record[status=4xx]:example.com
 
 ### Working with a router
 
-The Routers page shows the saved routers and the one on this network. An
+The Devices page shows the saved routers and the one on this network (Android: Router, Windows: Routers). An
 exit can go through a saved router: on its network the router carries the
 traffic and the Mac only tells it which of the router's offered policies
 a connection follows; elsewhere the traffic goes there through the tunnel

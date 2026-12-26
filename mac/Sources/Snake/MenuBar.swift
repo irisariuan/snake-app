@@ -385,7 +385,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: tr("Go Back"))
         alert.addButton(withTitle: button)
         if alert.runModal() == .alertSecondButtonReturn { return true }
-        if let id = holder.computer?.id { AppModel.current?.show(.server, of: id) } else { AppModel.current?.page = .server }
+        if let id = holder.computer?.id { AppModel.current?.show(.server, of: id) } else { AppModel.current?.open(.server) }
         showWindow()
         return false
     }

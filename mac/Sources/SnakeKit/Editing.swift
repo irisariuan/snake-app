@@ -406,6 +406,13 @@ extension Tunnel {
         return (part.name ?? "", pin)
     }
 
+    /// The key of the Snakey server this tunnel leads to.
+    public var snakeyServerPin: String? {
+        guard isSnakey else { return nil }
+        struct Part: Decodable { var server_pin: String? }
+        return (try? JSONDecoder().decode(Part.self, from: Data(conf.utf8)))?.server_pin.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
     /// What this device hands to the server's owner: its name, its pin and
     /// its Mamba key in one line. Public keys only. nil when the tunnel
     /// is not snakey.

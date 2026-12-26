@@ -26,9 +26,8 @@ struct ContentView: View {
                 case .profiles: ProfilesPage().pageMinimum()
                 case .allApps: AllAppsPage().pageMinimum(tabs: true)
                 case .tunnels: TunnelsPage().pageMinimum()
-                case .router: RouterPage().pageMinimum(searchField: true, tabs: true)
-                case .server: ServerPage().pageMinimum(tabs: true)
-                case .computers: ComputersPage().pageMinimum(tabs: true)
+                // This Mac's routers and its server have their place there too (AppModel.open).
+                case .computers, .router, .server: DevicesPage().pageMinimum(searchField: true)
                 case .extensions: ExtensionsPage().pageMinimum(tabs: true)
                 case .activity: ActivityPage()
                 case .diagnostics: DiagnosticsPage().pageMinimum(tabs: true)

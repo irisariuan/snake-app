@@ -46,7 +46,6 @@
 "Add Policy" = "新增策略";
 "Add Rule List" = "新增規則列表";
 "Add Tunnel" = "新增通道";
-"Add a Computer" = "新增電腦";
 "Add a Device" = "新增裝置";
 "Add a Device by Code" = "用代碼新增裝置";
 "Add a List from the Web" = "從網路新增列表";
@@ -134,6 +133,7 @@
 "Choose Profile" = "選取方案";
 "Choose a Policy" = "選擇策略";
 "Choose a Tunnel" = "選擇通道";
+"Choose a Tunnel…" = "選擇通道…";
 "Choose one of these in an exit that goes through this router. The policies with that exit then follow it." = "在經過此路由器的出口中選擇其中之一。使用該出口的策略隨後就會遵循它。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more." = "在策略的編輯器中選擇它使用的列表。重新整理會從網址再次下載列表。下載是此 App 自己的連線，因此會遵循你的策略。按住列表可查看更多操作。";
 "Choose what %@ uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "選擇%1$@用什麼來代替路由器的每條通道。自動：使用同名通道；沒有時，如果有通往路由器的通道就經由路由器；否則阻擋流量。在路由器自己的網路中，由路由器承載流量。";
@@ -149,7 +149,6 @@
 "Code" = "代碼";
 "Compare Icons Instead" = "改為比對圖示";
 "Compare all seven, in this order, with the device’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared." = "請按此順序將全部七個圖示與裝置螢幕上的比較。如有任何不同，可能有人在中間：點一下「不一致」，就不會共享任何內容。";
-"Computers" = "電腦";
 "Configuration" = "設定";
 "Connect" = "連線";
 "Connecting to %@…" = "正在連線到%1$@…";
@@ -157,6 +156,7 @@
 "Connection" = "連線";
 "Connections" = "連線";
 "Connections Are Handed Over" = "連線的移交方式";
+"Connections go out from there, through its Snake Server" = "連線透過它的 Snake 伺服器從那裡送出";
 "Connects Over" = "連線方式";
 "Content Rules" = "內容規則";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %@ with the same names; a copy without one goes via the router when the router has a tunnel of %@, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "拷貝的策略會放在以路由器命名的資料夾中，排在你其他策略之後。它們使用%1$@上同名的通道；沒有同名通道時，如果路由器設有%2$@的通道，則經由路由器，否則會以關閉狀態儲存，等你完成設定。在路由器自己的網路中，拷貝的策略會把流量交給路由器。通道金鑰和路由器的裝置列表絕不會被拷貝。";
@@ -209,6 +209,8 @@
 "Do These Match the Device’s Icons?" = "這些與裝置的圖示一致嗎？";
 "Done" = "完成";
 "Download" = "下載";
+"Each device is here once. Open it to choose what it does for this %@: exits through it, a tunnel to it, managing it." = "每台裝置在這裡只出現一次。打開它即可選擇它為這台%1$@做什麼：讓出口經過它、建立通往它的通道、管理它。";
+"Each device is here once. Open it to choose what it does for this %lld: exits through it, a tunnel to it, managing it." = "每台裝置在這裡只出現一次。打開它即可選擇它為這台%1$lld做什麼：讓出口經過它、建立通往它的通道、管理它。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "每個方案都單獨記錄各策略的開關：切換方案也會切換下面的策略。所有方案的編號順序相同。";
 "Edit" = "編輯";
 "Edit Again" = "再次編輯";
@@ -251,6 +253,7 @@
 "Finding the path…" = "正在尋找路徑…";
 "First Choice" = "首選";
 "Folder" = "資料夾";
+"Follow Its Policies" = "跟隨它的策略";
 "Follow This Router" = "跟隨此路由器";
 "Follow a Router" = "跟隨路由器";
 "Follows this router" = "跟隨此路由器";
@@ -259,6 +262,8 @@
 "For 30 Minutes" = "30 分鐘";
 "For 5 Minutes" = "5 分鐘";
 "For Devices Away from Home" = "供不在家的裝置使用";
+"For This %@" = "用於這台%1$@";
+"For This %lld" = "用於這台%1$lld";
 "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "適用於 drop: 規則和執行阻擋的策略。選擇不予回應時，連線會開啟但一直沒有回應，App 不會得知自己被阻擋，只會等待。規則也可以單獨指定：drop[type=pretend]:ads.example.com 或 drop[type=reject]:ads.example.com。";
 "For pictures and other files that are not text." = "用於圖片和其他非文字檔案。";
 "Forget" = "移除";
@@ -304,6 +309,7 @@
 "It is no longer in the list." = "它已不在列表中。";
 "Its Policies" = "它的策略";
 "Its connections then follow the next policy that matches, or go out directly." = "之後其連線遵循下一個符合的策略，或直接發出。";
+"Its policies and state are then here too" = "之後它的策略和狀態也會顯示在這裡";
 "Its policies stay on the %@." = "其中的策略仍保留在%1$@中。";
 "Its policies stay on the %lld." = "其中的策略仍保留在%1$lld中。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "它的設定檔將永久失效。要讓它重新接入，請再次新增並給它新的設定檔。";
@@ -358,7 +364,6 @@
 "Make “%@” your own?" = "將「%1$@」變為你自己的策略？";
 "Make “%lld” your own?" = "將「%1$lld」變為你自己的策略？";
 "Mamba Key" = "Mamba 金鑰";
-"Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it." = "像管理路由器一樣，管理同一網路中的 Mac、Windows PC 或 Linux 電腦上的 Snake。請先在電腦的 Snake 中打開「電腦」，允許其他裝置管理它。";
 "Messages" = "訊息";
 "Method" = "方法";
 "More" = "更多";
@@ -394,16 +399,15 @@
 "No Connections Yet" = "暫無連線";
 "No Folder" = "無資料夾";
 "No Tunnels" = "沒有通道";
-"No computer yet." = "還沒有電腦。";
 "No connections yet. Open a site, then come back." = "尚無連線。請打開一個網站，然後返回。";
 "No device yet." = "還沒有裝置。";
+"No exit goes through it yet. Choose this router in a policy, or add an exit for it." = "還沒有出口經過它。請在策略中選擇此路由器，或為它新增一個出口。";
 "No policies yet." = "還沒有策略。";
 "No policies." = "沒有策略。";
 "No profiles yet: every policy that is on runs. Add a profile to switch policies off or send them elsewhere at some places, for example at home." = "還沒有方案：所有開啟的策略都會執行。新增方案後，可以在某些地方（例如家中）關閉策略或讓它們走別的出口。";
 "No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "沒有保留的請求。請在「活動」頁面開啟即時流量並打開一個被攔截的網站，然後返回。";
+"No router or computer yet." = "還沒有路由器或電腦。";
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "還沒有規則列表。規則列表是一組網站和位址，可供多個策略共用，例如網路上的阻擋列表。";
-"No saved routers. Save one under %@Routers to switch profiles by network." = "沒有已儲存的路由器。在%1$@「路由器」中儲存一台路由器，即可按網路切換方案。";
-"No saved routers. Save one under %lldRouters to switch profiles by network." = "沒有已儲存的路由器。在%1$lld「路由器」中儲存一台路由器，即可按網路切換方案。";
 "No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "此處沒有為%1$@選擇通道，你的其他裝置可能使用各自的通道。在你選擇之前，流量會被封鎖。";
 "No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "此處沒有為%1$lld選擇通道，你的其他裝置可能使用各自的通道。在你選擇之前，流量會被封鎖。";
 "No tunnels yet. Add one on the Exits tab." = "還沒有通道。請在「出口」標籤頁中新增。";
@@ -412,6 +416,8 @@
 "Not Intercepted" = "未攔截";
 "Not Now" = "暫時不要";
 "Not on the List Any More" = "已不在列表中";
+"Nothing matches “%@”." = "沒有符合「%1$@」的項目。";
+"Nothing matches “%lld”." = "沒有符合「%1$lld」的項目。";
 "Nothing yet." = "尚無內容。";
 "Nothing yet. A script writes here with log(\"text\"). What it writes is not saved." = "尚無內容。指令碼用 log(\"text\") 在此處寫入。寫入的內容不會儲存。";
 "Notifications" = "通知";
@@ -426,7 +432,6 @@
 "On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "在 iPhone 和 iPad 上，這對使用自帶加密 DNS 的瀏覽器無效。";
 "On or Off" = "開或關";
 "On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere." = "在裝有 Snake 的路由器的網路中，可在此儲存它。之後策略就能經過它，在別處也可以。";
-"On the network of a saved router, exits that go through it hand it their traffic. Elsewhere they reach it through a tunnel." = "在已儲存的路由器的網路中，經過它的出口會把流量交給它。在別處，它們透過通道到達它。";
 "On this device, iCloud changes these:" = "使用 iCloud 中的狀態後，此裝置上會有以下變更：";
 "One of the tunnels of %@ that ends at this router (its VPN server). Away from the router's network, exits that go through the router reach it this way." = "%1$@上終點為此路由器（其 VPN 伺服器）的一個通道。離開此路由器的網路時，經過它的出口透過這條通道到達它。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Away from the router's network, exits that go through the router reach it this way." = "%1$lld上終點為此路由器（其 VPN 伺服器）的一個通道。離開此路由器的網路時，經過它的出口透過這條通道到達它。";
@@ -464,6 +469,7 @@
 "Pace Uploads with BBR" = "上傳使用 BBR 控速";
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
 "Pair a Device" = "配對裝置";
+"Pair to Manage…" = "配對以管理…";
 "Pair with a Snakey Server" = "與 Snakey 伺服器配對";
 "Parsed" = "已解析";
 "Part" = "部分";
@@ -483,6 +489,7 @@
 "Picture" = "圖片";
 "Pin" = "指紋";
 "Policies" = "策略";
+"Policies can then go through its tunnels" = "之後策略可以經過它的通道";
 "Policies in This Folder Are On" = "此資料夾中的策略已開啟";
 "Policies of %@" = "%1$@的策略";
 "Policies of %lld" = "%1$lld的策略";
@@ -538,7 +545,7 @@
 "Router" = "路由器";
 "Router (Gateway)" = "路由器（閘道）";
 "Router on This Network" = "此網路中的路由器";
-"Routers" = "路由器";
+"Routers and Computers" = "路由器和電腦";
 "Routing Core" = "路由核心";
 "Rule" = "規則";
 "Rule Lists" = "規則列表";
@@ -642,6 +649,7 @@
 "Status" = "狀態";
 "Staying On" = "保持開啟";
 "Stop It" = "停止它";
+"Stop Managing" = "停止管理";
 "Stop Pausing" = "停止暫停";
 "Stop following “%@”?" = "停止跟隨「%1$@」？";
 "Stop following “%lld”?" = "停止跟隨「%1$lld」？";
@@ -770,6 +778,7 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$@」。滑動裝置即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$lld」。滑動裝置即可移除。";
 "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it." = "要連接到另一台伺服器而不是網站自己的伺服器，請寫 redirect:old.example.com;to:new.example.com。兩邊都可以寫位址。App 仍使用舊名稱。Snake 攔截舊網站時（MITM 分頁），會用新名稱向新伺服器請求，並向 App 提供 Snake 自己的憑證。否則會用舊名稱向新伺服器請求，新伺服器需要有該名稱的憑證。";
+"To manage a router, first turn on the experiment “Manage the router from the Snake Apps” on its Snake page." = "要管理路由器，請先在它的 Snake 頁面中打開實驗功能「Manage the router from the Snake Apps」。";
 "Try Again" = "重試";
 "Try It" = "試試看";
 "Try It asks the code about a connection or request that was there. That changes no real traffic." = "「試試看」會用曾經出現過的連線或請求來詢問程式碼。這不會更改任何真實流量。";
@@ -800,6 +809,8 @@
 "Upgrade Connections to ECH" = "將連線升級為 ECH";
 "Use Built-In List" = "使用內建列表";
 "Use First" = "優先使用";
+"Use It as a Tunnel" = "用作通道";
+"Use It in Exits" = "在出口中使用它";
 "Use My Tunnels" = "使用我的通道";
 "Use New Version" = "使用新版本";
 "Use Now" = "立即使用";
@@ -839,6 +850,7 @@
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
 "With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "填寫網址後，Snake 大約每天檢查一次有沒有新版本。在你同意之前，新版本不會被使用。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會被加入；輸錯會結束等待，並需要新的圖示。";
+"Without one, exits go through it only on its own network" = "沒有通道時，出口僅在它自己的網路中經過它";
 "You can do that on the Exits page." = "可在「出口」頁面進行。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "你可以編輯和移動自己的策略，它不再隨路由器變更。如果用它取代路由器的策略，之後可以在路由器資料夾的設定中恢復那一個。如果兩個都保留，路由器的那一個會在此關閉。在路由器自己的網路上，仍由路由器決定，直到你為它選擇另一個出口。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "這些策略分別由你自己的策略代替。恢復後，它會重新跟隨路由器，與你自己的策略並存。";
