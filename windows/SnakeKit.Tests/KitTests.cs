@@ -171,7 +171,7 @@ public class KitTests
         var s = await d.StatusAsync();
         Assert.Equal(SnakeKit.HomeStatus.Home, s.Home!.State);
         var c = await d.ConfigAsync();
-        c.Policies[0].Tunnels = ["nowhere"];
+        c.Exits[0].Tunnels = [];
         await Assert.ThrowsAsync<HelperException>(() => d.SetConfigAsync(c));
         c = await d.ConfigAsync();
         c.ForgetRouter(c.Routers[0].Key);

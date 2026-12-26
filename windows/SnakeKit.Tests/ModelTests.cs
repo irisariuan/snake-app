@@ -165,7 +165,7 @@ public class ModelTests
         Assert.True(l.BlockQuic);
         // Tunnels: none of its own, so the folder's.
         Assert.Equal(["tokyo"], c.TunnelsOf(work));
-        Assert.Contains("Work", c.PoliciesUsing("tokyo"));
+        Assert.Contains("Work", c.UsersOf("tokyo"));
         c.Folders[0].Off = true;
         Assert.False(c.IsOn(work));
         Assert.True(c.IsOn(browsers));
@@ -397,7 +397,7 @@ public class ModelTests
         // From the Default page: as long as it is the last one there.
         c.Global = new Settings { Tunnels = ["home", "spare"] };
         Assert.Empty(Users("home", new Policy { Id = 1, Name = "Default" }));
-        Assert.Equal(["Default"], c.PoliciesUsing("home"));
+        Assert.Equal(["Default"], c.UsersOf("home"));
         c.Global = new Settings { Tunnels = ["home"] };
         Assert.Equal(["Default"], Users("home", new Policy { Id = 1, Name = "Default" }));
         Assert.Empty(Users("home", new Policy { Id = 1, Name = "Default", Action = Words.Direct }));

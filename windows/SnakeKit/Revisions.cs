@@ -34,7 +34,7 @@ public static class SavedSettings
     private static JsonNode? Tidied(ClientConfig config)
     {
         var c = config.Copy();
-        c.Revision = null;
+        (c.Revision, c.ExitsKnown) = (null, null);
         var tunnels = c.Tunnels.Select(t => t.Id).ToHashSet();
         var routers = c.Routers.Select(r => r.Key).ToHashSet();
         var policies = c.Policies.Select(p => p.Id).ToHashSet();
@@ -49,15 +49,19 @@ public static class SavedSettings
         }
         foreach (var p in c.Policies)
         {
+            // The helper writes the older settings of a policy by its exit.
+            if (!string.IsNullOrEmpty(p.Exit)) p.DropOlder();
             p.Tunnels.RemoveAll(t => !tunnels.Contains(t));
             p.Tidy();
         }
+        foreach (var e in c.Exits) e.Tunnels.RemoveAll(t => !tunnels.Contains(t));
         foreach (var r in c.Routers)
             if (r.Tunnel is { } t && !tunnels.Contains(t)) r.Tunnel = null;
         foreach (var p in c.Profiles)
         {
             p.Name = p.Name.Trim();
             p.Policies = p.Policies.Where(policies.Contains).Distinct().ToList();
+            foreach (var gone in p.Exits?.Keys.Where(k => !policies.Contains(k)).ToList() ?? []) p.Exits!.Remove(gone);
             p.Routers = p.Routers?.Where(routers.Contains).Distinct().ToList();
         }
         if (c.DefaultProfile is { } first && !profiles.Contains(first)) c.DefaultProfile = null;

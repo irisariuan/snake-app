@@ -36,17 +36,19 @@ public sealed partial class DemoHelper : IHelperApi
                 new RouterLink { Key = RouterKey, Name = "Home", Group = "Home", Tags = ["family", "fibre"], Tunnel = "home", Offered = ["Tokyo Apps", "Work"] },
                 new RouterLink { Key = OfficeKey, Name = "Office", Group = "Office", Offered = ["Guests"] },
             ],
-            Global = new Settings { KillSwitch = true, Leak = new Leak { BlockQuic = true } },
-            Folders =
+            Folders = [new Folder { Name = "Work" }, new Folder { Name = "Meetings", Parent = "Work" }],
+            UseExits = true,
+            Exits =
             [
-                new Folder { Name = "Work", Leak = new Leak { DnsServer = "10.20.0.53", BlockDoh = true } },
-                // A folder in a folder: its policies get its settings, then Work's.
-                new Folder { Name = "Meetings", Parent = "Work", KillSwitch = true },
+                new Exit { Id = "e1", Name = "Tokyo first", Tunnels = ["tokyo", "home"], KillSwitch = true, Leak = new Leak { BlockDot = true, BlockDoh = true, BlockQuic = true, WebRtc = true } },
+                new Exit { Id = "e2", Name = "Home: Tokyo Apps", Kind = ExitKind.Router, Router = RouterKey, RouterPolicy = "Tokyo Apps", Tunnels = ["tokyo"], KillSwitch = true, Leak = new Leak { BlockDot = true } },
+                new Exit { Id = "e3", Name = "Office", Tunnels = ["office"], Leak = new Leak { DnsServer = "10.20.0.53" } },
+                new Exit { Id = "e4", Name = "Home router", Kind = ExitKind.Router, Router = RouterKey, Fallback = Words.FallbackBlock, KillSwitch = true },
             ],
             Profiles =
             [
                 new Profile { Id = 1, Name = "Everyday", Policies = [1, 2, 4, 3, 5] },
-                new Profile { Id = 2, Name = "At home", Routers = [RouterKey], Policies = [1, 3] },
+                new Profile { Id = 2, Name = "At home", Routers = [RouterKey], Policies = [1, 3], Exits = new() { [1] = "e2" } },
             ],
             DefaultProfile = 1,
             Tunnels =
@@ -68,15 +70,14 @@ public sealed partial class DemoHelper : IHelperApi
             [
                 new Policy
                 {
-                    Id = 1, Name = "Browsers", Tunnels = ["tokyo", "home"],
-                    AtRouters = new() { [RouterKey] = new Place { Action = Words.RouterPolicy, RouterPolicy = "Tokyo Apps" } },
+                    Id = 1, Name = "Browsers", Exit = "e1",
                     Apps = [@"children:C:\Program Files\Google\Chrome\Application", "name:msedge"],
                     Mitm = ["example.com", "!bank.example.com", "news.example", "drop:news.example/ads"], Content = SampleContent(), MitmLists = ["No Ads in Pages"],
                 },
-                new Policy { Id = 2, Name = "Work sites", Folder = "Work", Tunnels = ["office"], KillSwitch = false, MitmAuto = true, Domains = ["example.org", "*.example.net", "redirect:old.example.com;to:new.example.com"], Cidrs = ["10.20.0.0/16"], Asns = [64500], Lists = ["Video sites"] },
-                new Policy { Id = 4, Name = "Work tools", Folder = "Meetings", Action = Words.Via, Via = RouterKey, ViaFallback = Words.FallbackBlock, Apps = ["name:/^teams.*$/"] },
-                new Policy { Id = 3, Name = "No updates on hotspot", Enabled = false, Action = Words.Block, Apps = ["name:MoUsoCoreWorker"] },
-                new Policy { Id = 5, Name = "Everything else", Tunnels = ["home"], AllTraffic = true, Cidrs = ["192.168.50.0/24"] },
+                new Policy { Id = 2, Name = "Work sites", Folder = "Work", Exit = "e3", MitmAuto = true, Domains = ["example.org", "*.example.net", "redirect:old.example.com;to:new.example.com"], Cidrs = ["10.20.0.0/16"], Asns = [64500], Lists = ["Video sites"] },
+                new Policy { Id = 4, Name = "Work tools", Folder = "Meetings", Exit = "e4", Apps = ["name:/^teams.*$/"] },
+                new Policy { Id = 3, Name = "No updates on hotspot", Enabled = false, Exit = Exit.BlockId, Apps = ["name:MoUsoCoreWorker"] },
+                new Policy { Id = 5, Name = "Everything else", Exit = "e1", AllTraffic = true, Cidrs = ["192.168.50.0/24"] },
             ],
         };
         // Each profile keeps its own switches ("No updates on hotspot",
@@ -110,7 +111,7 @@ public sealed partial class DemoHelper : IHelperApi
         h.Group = saved.Group;
         h.Marking = "register";
         var offered = h.Policies.Select(p => p.Name).ToHashSet();
-        h.Missing = cfg.Policies.Select(p => p.AtRouters?.GetValueOrDefault(RouterKey)?.RouterPolicy).Where(n => !string.IsNullOrEmpty(n) && !offered.Contains(n!)).Select(n => n!).Distinct().ToList();
+        h.Missing = cfg.Exits.Where(e => e.Router == RouterKey).Select(e => e.RouterPolicy).Where(n => !string.IsNullOrEmpty(n) && !offered.Contains(n!)).Select(n => n!).Distinct().ToList();
         return h;
     }
 
@@ -118,7 +119,7 @@ public sealed partial class DemoHelper : IHelperApi
     {
         // First: it can add a profile.
         Follows = Follows(),
-        Version = "demo", Features = ["country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "mitm_again", "mitm_answers", "keep_bodies", "all_private", "path", "follow_router", "follow_own", "extensions", "policy_content", "mitm_lists", "mitm_try", "mitm_auto"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
+        Version = "demo", Features = ["exits", "country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "mitm_again", "mitm_answers", "keep_bodies", "all_private", "path", "follow_router", "follow_own", "extensions", "policy_content", "mitm_lists", "mitm_try", "mitm_auto"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
         Paused = stopped || paused?.Until < DateTimeOffset.Now ? null : paused,
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {
@@ -137,8 +138,9 @@ public sealed partial class DemoHelper : IHelperApi
         var at = home.State == HomeStatus.Home ? home.Key : null;
         var running = RunningProfile()?.Id;
         PolicyWay W(Policy p, string state, string text) => new() { Id = p.Id, State = state, Text = text };
-        return cfg.Policies.Select(p =>
+        return cfg.Policies.Select(policy =>
         {
+            var p = cfg.Effective(policy, running);
             if (!cfg.FolderOn(p) || !cfg.SwitchOn(p.Id, running)) return W(p, "off", "Off");
             var rp = at is null ? null : p.AtRouters?.GetValueOrDefault(at)?.RouterPolicy;
             if (!string.IsNullOrEmpty(rp))
@@ -149,7 +151,7 @@ public sealed partial class DemoHelper : IHelperApi
                 PolicyKind.Block => W(p, "block", "Blocked"),
                 PolicyKind.Direct => W(p, "direct", "Not tunnelled"),
                 PolicyKind.Via => W(p, "router", $"Connected through router \u201c{cfg.RouterName(p.Via)}\u201d"),
-                _ => cfg.TunnelsOf(p).FirstOrDefault() is { } t
+                _ => p.Tunnels.FirstOrDefault() is { } t
                     ? W(p, "tunnel", $"Connected to tunnel \u201c{cfg.Tunnels.FirstOrDefault(x => x.Id == t)?.Name ?? t}\u201d")
                     : W(p, "block", "Blocked: no tunnel is chosen"),
             };
@@ -301,7 +303,6 @@ public sealed partial class DemoHelper : IHelperApi
         {
             Id = next++, Name = p.Name, Enabled = p.Enabled, Folder = "Home", Domains = p.Domains, Asns = p.Asns, Cidrs = p.Cidrs,
             Tunnels = cfg.Tunnels.Where(t => p.Tunnels.Contains(t.Name)).Select(t => t.Id).ToList(),
-            AtRouters = new() { [RouterKey] = new Place { Action = Words.RouterDecides } },
         }).ToList());
     }
 
@@ -322,10 +323,16 @@ public sealed partial class DemoHelper : IHelperApi
     {
         if (config.Revision is { } from && from != Revision) throw new HelperException("the settings changed meanwhile: read them again and redo the change");
         var ids = config.Tunnels.Select(t => t.Id).ToHashSet();
-        foreach (var p in config.Policies.Where(p => p.Kind == PolicyKind.Tunnel))
+        foreach (var p in config.Policies)
         {
-            if (config.TunnelsOf(p).Count == 0) throw new HelperException($"policy \"{p.Name}\": no tunnel chosen");
-            foreach (var t in p.Tunnels.Where(t => !ids.Contains(t))) throw new HelperException($"policy \"{p.Name}\": unknown tunnel \"{t}\"");
+            // Of a policy that was copied. The helper makes exits of more.
+            if (config.UseExits == true && p.From is null && string.IsNullOrEmpty(p.Exit) && p.Tunnels is [var only]) p.Exit = Exit.OnlyTunnel(only);
+        }
+        config.SettleExits();
+        foreach (var (name, p) in config.Policies.Select(p => (p.Name, config.Effective(p, null))).Where(x => x.Item2.Kind == PolicyKind.Tunnel))
+        {
+            if (p.Tunnels.Count == 0) throw new HelperException($"policy \"{name}\": no tunnel chosen");
+            foreach (var t in p.Tunnels.Where(t => !ids.Contains(t))) throw new HelperException($"policy \"{name}\": unknown tunnel \"{t}\"");
         }
         cfg = config.Copy();
         cfg.Revision = null;
