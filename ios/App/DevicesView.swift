@@ -121,7 +121,10 @@ struct DevicesView: View {
         shownForTest = true
         switch ProcessInfo.processInfo.environment["SNAKE_OPEN"] {
         case "computers-computer": path.append(DeviceCard.id(computer: first.id))
-        case "computers-card": path.append(app.cards.first?.id ?? "")
+        case "computers-card":
+            // The saved routers are read apart from the computers.
+            guard let router = app.cards.first(where: { $0.router != nil }) else { shownForTest = false; return }
+            path.append(router.id)
         case "computers-server", "computers-pair", "computers-client": path.append(ComputerPlace.server(first))
         case "computers-policies": path.append(ComputerPlace.page(first, .policies))
         case "computers-tunnels": path.append(ComputerPlace.page(first, .tunnels))
@@ -230,6 +233,21 @@ private struct EndsDevice: ViewModifier {
     }
 }
 
+/// A button's title with a note below it.
+private struct TwoLines: View {
+    let title: Text, note: Text
+
+    init(_ title: Text, _ note: Text) { (self.title, self.note) = (title, note) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            title
+            note.font(.caption).foregroundStyle(.secondary)
+        }
+        .multilineTextAlignment(.leading)
+    }
+}
+
 /// One router or computer: what it does for this device, and its own pages
 /// when this device manages it.
 private struct DeviceView: View {
@@ -296,8 +314,7 @@ private struct DeviceView: View {
                 follow(r)
             } else if card.isRouter, let c = card.computer, let key = c.routerKey, app.config.savedRouter(key: key) == nil {
                 if ExitsNote.shows(app) { ExitsNote(host: app) } else { Button { useInExits(c, key) } label: {
-                    Text("Use It in Exits")
-                    Text("Policies can then go through its tunnels")
+                    TwoLines(Text("Use It in Exits"), Text("Policies can then go through its tunnels"))
                 } }
             }
             ForEach(card.tunnels) { t in
@@ -306,21 +323,18 @@ private struct DeviceView: View {
             if card.tunnels.isEmpty, let c = card.computer, let there, !card.isRouter, there.pages.fullAccess, there.status != nil {
                 if app.computers.joining.contains(c.id) { ProgressView() } else {
                     Button { app.useAsTunnel(c, there) } label: {
-                        Text("Use It as a Tunnel")
-                        Text("Connections go out from there, through its Snake Server")
+                        TwoLines(Text("Use It as a Tunnel"), Text("Connections go out from there, through its Snake Server"))
                     }
                 }
             }
             if card.tunnels.isEmpty, let r = card.router {
                 Button { sheet = .router(r) } label: {
-                    Text("Choose a Tunnel…")
-                    Text("Without one, exits go through it only on its own network")
+                    TwoLines(Text("Choose a Tunnel…"), Text("Without one, exits go through it only on its own network"))
                 }
             }
             if card.computer == nil {
                 Button { sheet = .add } label: {
-                    Text("Pair to Manage…")
-                    Text("Its policies and state are then here too")
+                    TwoLines(Text("Pair to Manage…"), Text("Its policies and state are then here too"))
                 }
             }
         } header: {
