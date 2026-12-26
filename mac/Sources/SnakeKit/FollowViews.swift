@@ -9,6 +9,8 @@ public protocol FollowHost: AnyObject {
     var status: HelperStatus? { get }
     var config: ClientConfig { get }
     var helper: any HelperAPI { get }
+    /// The policies through iCloud. nil: not this model's.
+    var sync: PolicySync? { get }
     /// The device the model is about, inside a sentence.
     var here: String { get }
     /// What the router's owner sees of it, unless the person writes something else.
@@ -62,7 +64,7 @@ private struct MakeOwn: ViewModifier {
             Button("Keep Both") { make(p, keep: true) }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy.")
+            Text("You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it.")
         }
     }
 

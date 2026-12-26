@@ -252,6 +252,8 @@
 "Existing Groups" = "기존 그룹";
 "Exits" = "출구";
 "Exits Through This Router" = "이 라우터를 통과하는 출구";
+"Exits of a profile that no router starts are not synced: they stay on %@." = "라우터가 시작하지 않는 프로필의 출구는 동기화되지 않고 %1$@에만 남습니다.";
+"Exits of a profile that no router starts are not synced: they stay on %lld." = "라우터가 시작하지 않는 프로필의 출구는 동기화되지 않고 %1$lld에만 남습니다.";
 "Exits that name these go by their kill switch here: blocked when it is on, sent out without a tunnel when it is off." = "이 정책을 지정한 출구는 여기서 자체 킬 스위치를 따릅니다. 켜져 있으면 차단되고, 꺼져 있으면 터널 없이 나갑니다.";
 "Export…" = "내보내기…";
 "Failed" = "실패";
@@ -898,7 +900,8 @@
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "메뉴 막대 항목을 표시하면 윈도우를 닫을 때 Snake가 Dock에서 사라지고 메뉴 막대에 남습니다. 표시하지 않으면 윈도우를 닫을 때 Snake가 종료됩니다. Snake를 종료하면 다시 열 때까지 라우팅이 중지됩니다.";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 추가됩니다. 틀리면 대기가 끝나고 새 아이콘이 필요합니다.";
 "Works For" = "대신하는 앱";
-"You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "내 정책은 편집하고 옮길 수 있으며, 더 이상 라우터를 따라 바뀌지 않습니다. 라우터의 정책을 대체한 경우 라우터 폴더의 설정에서 되돌릴 수 있습니다. 둘 다 유지하면 라우터의 정책은 여기에서 꺼집니다. 라우터 자체 네트워크에서는 정책에서 바꾸기 전까지 계속 라우터가 결정합니다.";
+"You can do that on the Exits page." = "“출구” 페이지에서 할 수 있습니다.";
+"You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "내 정책은 편집하고 옮길 수 있으며, 더 이상 라우터를 따라 바뀌지 않습니다. 라우터의 정책을 대체한 경우 라우터 폴더의 설정에서 되돌릴 수 있습니다. 둘 다 유지하면 라우터의 정책은 여기에서 꺼집니다. 라우터 자체 네트워크에서는 다른 출구를 선택하기 전까지 계속 라우터가 결정합니다.";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "이 정책들 대신 내 정책이 사용됩니다. 되돌리면 내 정책과 별도로 다시 라우터를 따릅니다.";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. 터널이 있는 기기에서 iCloud에 저장하거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. ‘iCloud에 저장된 터널 동기화’를 켜서 그중 iCloud에 저장된 터널을 가져오거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";

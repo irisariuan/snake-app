@@ -22,7 +22,11 @@ struct RouterPage: View {
                         }
                     } else {
                         if model.config.watchesRouters, let home = s.home { router(home) }
-                        else if !model.config.watchesRouters {
+                        else if !model.config.watchesRouters, ExitsNote.shows(model) {
+                            // Without exits, looking for a router would
+                            // change where the policies go at home.
+                            Section { ExitsNote(host: model) }
+                        } else if !model.config.watchesRouters {
                             Section {
                                 Button("Look for a Router") {
                                     var c = model.config
@@ -65,9 +69,12 @@ struct RouterPage: View {
                 model.apply(c)
             }
         } message: { r in
-            let via = model.config.exits.filter { $0.router == r.key }.map(\.name).joined(separator: ", ")
+            let c = model.config
+            let via = c.exits.filter { $0.router == r.key }.map(\.name).joined(separator: ", ")
+            let own = c.useExits == true ? "" : c.policies.filter { $0.awayAction == .via && $0.via == r.key }.map(\.name).joined(separator: ", ")
             Text(tr("Nothing goes through it any more, until you save it again.")
                 + (via.isEmpty ? "" : tr(" These exits go through it: \(via). Each then uses its own tunnels. The policies of one without any go out directly, or are blocked if they may not leave without a tunnel."))
+                + (own.isEmpty ? "" : tr(" These policies go via it: \(own). Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel."))
                 + (model.config.policies(from: r.key).isEmpty ? "" : tr(" The policies followed from it stay, as your own.")))
         }
         .onChange(of: model.config.routers, initial: true) {

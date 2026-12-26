@@ -25,6 +25,14 @@ struct ExitsTests {
         return c
     }
 
+    /// As the helper writes the older settings by the exits.
+    private func mirrored(_ config: ClientConfig) -> ClientConfig {
+        var c = config
+        (c.policies[0].tunnels, c.policies[0].killSwitch) = (["a"], true)
+        c.policies[1].action = "block"
+        return c
+    }
+
     @Test func readsAndWrites() throws {
         let c = config()
         let sent = try JSONSerialization.jsonObject(with: JSONEncoder().encode(c.asSent)) as! [String: Any]
@@ -128,9 +136,111 @@ struct ExitsTests {
         #expect(!has.holds(sent))
     }
 
+    /// Blocked for want of a way, it opens only when it has one.
+    @Test func blockedStaysBlocked() {
+        var c = config()
+        c.routers[0].tunnel = nil
+        c.exits[1].missing = [Missing(kind: Missing.choice)]
+        var e = c.exits[1]
+        e.name = "Other"
+        c.saveExit(e)
+        #expect(c.exits[1].missing?.count == 1 && c.exits[1].holds)
+        #expect(c.detail(of: c.exits[1], here: "this Mac").hasSuffix("else blocked"))
+        var gone = c
+        gone.forgetRouter(key: "R")
+        #expect(gone.exitID(of: gone.policies[0], in: 1) == Exit.blockID)
+        c.routers[0].tunnel = "b"
+        c.saveExit(e)
+        #expect(c.exits[1].missing == nil)
+        // One with a tunnel left keeps to that.
+        c.exits[1].tunnels = ["a"]
+        c.exits[1].missing = [Missing(kind: Missing.tunnel, id: "x", name: "X")]
+        c.forgetRouter(key: "R")
+        #expect(c.exits[1].kind == .tunnels && c.exits[1].killSwitch)
+    }
+
+    @Test func anEditorKeepsWhatWasMadeMeanwhile() {
+        var c = config()
+        var old = c.policies[0]
+        old.exit = nil
+        var before = c
+        before.profiles = [c.profiles[1]]
+        before.policies[0] = old
+        let way = PolicyExits(old, in: before)
+        old.name = "New name"
+        c.save(old, way)
+        #expect(c.policies[0].name == "New name" && c.policies[0].exit == "e1")
+        #expect(c.profiles[0].policies == [1, 2] && c.profiles[0].exits == ["1": "e2"])
+        // Chosen in the editor, it counts; the new profile stays.
+        old.exit = Exit.blockID
+        c.save(old, way)
+        #expect(c.policies[0].exit == Exit.blockID && c.profiles[0].exits == ["1": "e2"])
+    }
+
+    /// iCloud changed the older settings: the exits made of the old ones go.
+    @Test func dropsExitsThatICloudChanged() throws {
+        var c = config()
+        c = mirrored(c)
+        c.policies[0].enabled = true
+        var hand = Profile(id: 3, name: "By hand")
+        hand.policies = [1]
+        c.profiles.append(hand)
+        c.defaultProfile = 2
+        c.fillUIDs()
+        var cloud = try SyncRound(c, state: SyncState(), cloud: nil).doc
+        let same = try SyncRound(c, state: SyncState(), cloud: cloud).config
+        #expect(same.policies.map(\.exit) == ["e1", Exit.blockID] && same.profiles[0].exits == ["1": "e2"])
+        let state = try SyncRound(c, state: SyncState(), cloud: nil).done
+        let k = try #require(cloud.policies.firstIndex { $0.text("name") == "P" })
+        cloud.policies[k]["kill_switch"] = .bool(false)
+        let new = try SyncRound(c, state: state, cloud: cloud).config
+        #expect(new.policies.map(\.exit) == [nil, Exit.blockID] && new.policies[0].killSwitch == false)
+        #expect(new.profiles[0].exits == nil && new.profiles[2].exits == ["1": "e1"])
+        // It is saved when the helper has it, whatever exits it made.
+        var sent = new
+        sent.olderWords = true
+        var has = sent
+        has.policies[0].exit = "e3"
+        has.exits.append(Exit(id: "e3", name: "A"))
+        has.exits[2].tunnels = ["a"]
+        has.profiles[2].exits = nil
+        #expect(has.holds(sent))
+        has.policies[0].killSwitch = true
+        #expect(!has.holds(sent))
+        #expect(!c.holds(sent))
+    }
+
+    /// A tunnel this device lacks blocks here, and nowhere else.
+    @Test func blockingHereIsNotSynced() {
+        var c = config()
+        c.exits[0].killSwitch = false
+        c.exits[0].missing = [Missing(kind: Missing.tunnel, id: "x", name: "X")]
+        (c.policies[0].killSwitch, c.policies[0].missing) = (true, c.exits[0].missing)
+        c.fillUIDs()
+        #expect(SyncLocal(c).policies[0]["kill_switch"] == .bool(false))
+        c.exits[0].killSwitch = true
+        #expect(SyncLocal(c).policies[0]["kill_switch"] == .bool(true))
+    }
+
+    @Test func makingExitsIsOneSave() {
+        var sent = config()
+        sent.exits = []
+        sent.profiles[0].exits = nil
+        for i in sent.policies.indices { sent.policies[i].exit = nil }
+        var has = config()
+        has.profiles.append(Profile(id: 3, name: "Router"))
+        has.defaultProfile = 3
+        #expect(has.holds(sent))
+        has.policies[0].name = "Else"
+        #expect(!has.holds(sent))
+    }
+
     @Test func newPolicies() {
         var c = config()
         #expect(c.newPolicy().exit == "e1")
+        // One that lets traffic out without its tunnel is not the usual one.
+        c.exits[0].killSwitch = false
+        #expect(c.newPolicy().exit == "tunnel:b")
         c.exits = []
         #expect(c.newPolicy().exit == "tunnel:a")
         c.tunnels = []
@@ -141,7 +251,7 @@ struct ExitsTests {
 
     /// iCloud has the older settings; which exits do that is each device's.
     @Test func staysOutOfICloud() throws {
-        var c = config()
+        var c = mirrored(config())
         c.fillUIDs()
         let local = SyncLocal(c)
         #expect(local.policies[0]["exit"] == nil && local.profiles[0]["exits"] == nil)

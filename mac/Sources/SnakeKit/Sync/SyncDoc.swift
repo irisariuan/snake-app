@@ -168,7 +168,11 @@ struct SyncLocal: Codable, Equatable, Sendable {
 
     init(_ c: ClientConfig, but brought: FromRouters) {
         let own = c.policies.filter { !brought.policies.contains($0.id) }
-        policies = own.map { SyncFields(of: $0).without(["id", "mitm_held", "exit"]) }
+        policies = own.map { p in
+            var f = SyncFields(of: p).without(["id", "mitm_held", "exit"])
+            if c.killsOnlyHere(p) { f["kill_switch"] = .bool(false) }
+            return f
+        }
         folders = c.folders.filter { !brought.folders.contains($0.name) }.map(SyncFields.init(of:))
         lists = c.ruleLists.filter { !brought.lists.contains($0.name) }.map(SyncFields.init(of:))
         // What waits for a yes, or got a no, is about this device alone.
