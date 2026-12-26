@@ -133,7 +133,7 @@ public sealed partial class DemoHelper
     public Task<LiveTraffic> LiveAsync(long after, CancellationToken ct = default) => Task.FromResult(new LiveTraffic
     {
         Seq = LiveSeq, Content = keepsContent, Hold = pausedSites, HoldWhat = pausedWhat,
-        Events = cleared || after == LiveSeq ? [] : [.. (seen ? held is null ? [1L, 2, 3, 4] : [1L, 2, 3, 4, 5] : new[] { 1L, 3 }).Concat(seen && sentAgain ? [6L] : []).Concat(seen && heldAnswer is not null ? [7L] : []).Select(id => Sample(id, false))],
+        Events = cleared || after == LiveSeq ? [] : [.. (seen ? held is null ? [1L, 2, 3, 4, 8] : [1L, 2, 3, 4, 5, 8] : new[] { 1L, 3 }).Concat(seen && sentAgain ? [6L] : []).Concat(seen && heldAnswer is not null ? [7L] : []).Select(id => Sample(id, false))],
     });
 
     public Task<Exchange> ExchangeAsync(long id, CancellationToken ct = default) => Task.FromResult(Sample(id, keepsContent));
@@ -228,6 +228,9 @@ public sealed partial class DemoHelper
                 (e.Path, e.Status, e.Received, e.HeldAnswer, e.Done) = ("/offer", 200, 21, heldAnswer, heldAnswer != "waiting");
                 if (heldAnswer == "stopped") e.Blocked = ContentRule.Download;
                 break;
+            case 8:
+                (e.Method, e.Host, e.Path, e.Status, e.Received, e.Stream, e.Done) = ("POST", "news.example", "/ask", 200, 73, true, false);
+                break;
             default:
                 (e.Method, e.Path, e.Blocked) = ("POST", "/track?id=7", ContentRule.Upload);
                 e.Matches = [new() { Rule = "No tracking", Count = 1 }];
@@ -235,13 +238,18 @@ public sealed partial class DemoHelper
         }
         if (content)
         {
-            var more = Json.Read<Exchange>(id switch { 1 or 6 => SampleNews, 2 => SamplePicture, 4 => SampleTalk, 5 => SampleWaiting, 7 => SampleOffer, _ => SampleBlocked });
+            var more = Json.Read<Exchange>(id switch { 1 or 6 => SampleNews, 2 => SamplePicture, 4 => SampleTalk, 5 => SampleWaiting, 7 => SampleOffer, 8 => SampleStream, _ => SampleBlocked });
             (e.RequestHeaders, e.RequestBody, e.AnswerHeaders, e.AnswerBody, e.Parsed, e.Messages) = (more.RequestHeaders, more.RequestBody, more.AnswerHeaders, more.AnswerBody, more.Parsed, more.Messages);
             (e.WholeRequest, e.WholeAnswer) = (more.WholeRequest, more.WholeAnswer);
             if (id == 1) e.Parsed!.Changes = Json.Read<List<MessageChange>>(SampleChanged);
         }
         return e;
     }
+
+    // An answer that goes on.
+    private const string SampleStream = """
+        {"parsed":{"req_headers":[{"name":"Accept","value":"text/event-stream"},{"name":"Content-Type","value":"application/json"}],"resp_headers":[{"name":"Content-Type","value":"text/event-stream"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"ask\""},{"text":": "},{"kind":"string","text":"\"Say hello\""},{"text":",\n  "},{"kind":"key","text":"\"stream\""},{"text":": "},{"kind":"word","text":"true\n"},{"text":"}"}]],"raw":["{\"ask\":\"Say hello\",\"stream\":true}"]},"resp_body":{"kind":"text","format":"SSE","blocks":[[{"kind":"key","text":"event"},{"text":": word\n"},{"kind":"key","text":"data"},{"text":": {"},{"kind":"key","text":"\"text\""},{"text":":"},{"kind":"string","text":"\"Hello\""},{"text":"}\n\n"},{"kind":"key","text":"event"},{"text":": word\n"},{"kind":"key","text":"data"},{"text":": {"},{"kind":"key","text":"\"text\""},{"text":":"},{"kind":"string","text":"\" there\""},{"text":"}\n\n"}]],"raw":["event: word\ndata: {\"text\":\"Hello\"}\n\nevent: word\ndata: {\"text\":\" there\"}\n\n"]}},"req_body":"{\"ask\":\"Say hello\",\"stream\":true}","req_headers":["accept: text/event-stream","content-type: application/json"],"resp_body":"event: word\ndata: {\"text\":\"Hello\"}\n\nevent: word\ndata: {\"text\":\" there\"}\n\n","resp_headers":["content-type: text/event-stream"]}
+        """;
 
     // A WebSocket's messages.
     private const string SampleTalk = """

@@ -181,7 +181,7 @@ public struct ExchangeForm<Connection: View>: View {
                 LabeledContent("Sent", value: Exchange.size(exchange.sent))
             }
             Section("Answer") {
-                LabeledContent("Status", value: exchange.outcome)
+                LabeledContent("Status", value: exchange.progress)
                 LabeledContent("Received", value: Exchange.size(exchange.received))
                 if let error = exchange.error { LabeledContent("Problem", value: said(error).escapingControls) }
             }
@@ -214,8 +214,8 @@ public struct ExchangeForm<Connection: View>: View {
                     guard !Task.isCancelled else { return }
                     problem = error.localizedDescription
                     if !kept { exchange.dropContents() }
-                    // A WebSocket stays open for long: one failure does not end it.
-                    guard exchange.webSocket == true else { return }
+                    // These stay open for long: one failure does not end them.
+                    guard exchange.webSocket == true || exchange.stream == true else { return }
                 }
                 if !exchange.done { try? await Task.sleep(for: .seconds(1)) }
             } while !exchange.done && !Task.isCancelled

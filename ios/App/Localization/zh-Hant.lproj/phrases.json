@@ -561,6 +561,8 @@
 "Stopped: the icons differed, so nothing was shared. Start pairing again on the {0}.": "已停止：圖示不一致，因此未共享任何內容。請在{0}上重新開始配對。",
 "Stopping": "正在停止",
 "Storage of “{0}”": "「{0}」的儲存空間",
+"Streamed": "已串流",
+"Streaming": "正在串流",
 "Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers.": "這類行還能修改更多內容：append:example.com;body:text 在網站傳送的內容結尾加入文字，header:example.com;set:\"User-Agent: Test\" 修改你傳送的標頭（也可以用 add: 和 delete:），slow[delay=2s;speed=50KB]:example.com 使網站變慢。對於 JSON，replace:example.com;field:user.name;to:Bob 修改一個欄位。在方括號中寫 method=POST 或 status=404，該行就只針對這樣的請求或回應。",
 "Switch Snake on to see where connections go.": "開啟 Snake 即可檢視連線的去向。",
 "Switch live traffic on to use this request.": "開啟即時流量才能使用此請求。",

@@ -179,13 +179,13 @@ public class InterceptionTests
         List<Exchange> Sockets(int open)
         {
             var many = Enumerable.Range(1, 300).Select(n => E(n)).ToList();
-            foreach (var e in many) e.WebSocket = e.Id <= open;
+            foreach (var e in many) (e.WebSocket, e.Stream) = (e.Id <= open && e.Id % 2 == 1, e.Id <= open && e.Id % 2 == 0);
             var with = new LiveTraffic();
             with.Add(new() { Events = many, Seq = 300, Content = true }, 0);
             return with.Events;
         }
         Assert.Equal((200, 1L, 102L), (Sockets(1).Count, Sockets(1)[0].Id, Sockets(1)[1].Id));
-        Assert.Equal((200, 100), (Sockets(150).Count, Sockets(150).Count(e => e.IsOpenSocket)));
+        Assert.Equal((200, 100), (Sockets(150).Count, Sockets(150).Count(e => e.StaysOpen)));
         // Why contents are missing is only said where it holds.
         Assert.Empty(new Exchange { Done = true, RequestHeaders = ["a: b"] }.Missing);
         Assert.Single(new Exchange { Done = true, RequestHeaders = ["a: b"], Blocked = "upload" }.Missing);
@@ -225,6 +225,18 @@ public class InterceptionTests
         await demo.PassOnAsync(7, new HeldReply { Answer = await demo.AnswerDraftAsync(7) });
         Assert.EndsWith("changed by you", (await demo.ExchangeAsync(7)).Detail);
         await Assert.ThrowsAsync<HelperException>(() => demo.PassOnAsync(7, new HeldReply()));
+    }
+
+    [Fact]
+    public async Task Streams()
+    {
+        var e = Json.Read<Exchange>("""{"id":1,"time":"2026-12-24T10:00:00Z","status":200,"received":73,"stream":true}""");
+        Assert.Equal(("200 \u00b7 Streaming", $"200 \u00b7 Streaming \u00b7 {Exchange.Size(73)}"), (e.Progress, e.Detail));
+        e.Done = true;
+        Assert.Equal(("200", $"200 \u00b7 Streamed \u00b7 {Exchange.Size(73)}"), (e.Progress, e.Detail));
+        var demo = new DemoHelper();
+        await demo.KeepContentAsync(true);
+        Assert.Equal("SSE", (await demo.ExchangeAsync(8)).Parsed?.AnswerBody?.Format);
     }
 
     [Fact]

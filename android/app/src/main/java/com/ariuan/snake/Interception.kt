@@ -325,6 +325,8 @@ data class Exchange(
     val heldAnswer: String = "",
     /** It became a WebSocket, which is done when its connection ends. */
     val webSocket: Boolean = false,
+    /** Its answer comes, or came, bit by bit; an older core does not say. */
+    val stream: Boolean = false,
     /** Of a WebSocket, both ways. */
     val messageCount: Int = 0,
     /** The beginnings of the newest ones, the oldest first. A list has none. */
@@ -363,6 +365,13 @@ data class Exchange(
 
     /** A WebSocket that goes on, maybe for hours. */
     val openSocket: Boolean get() = webSocket && !done
+
+    /** More of its answer comes, maybe for as long. */
+    val streaming: Boolean get() = stream && !done
+    val staysOpen: Boolean get() = openSocket || streaming
+
+    /** "200 · Streaming" */
+    val progress: String get() = if (streaming && !isWaiting) outcome + " \u00b7 " + tr("Streaming") else outcome
     val failed: Boolean get() = blocked.isNotEmpty() || error.isNotEmpty()
 
     /** It waits for the person. */
@@ -389,7 +398,8 @@ data class Exchange(
         outcome,
         app.ifEmpty { null },
         if (!webSocket) null else if (messageCount == 1) tr("1 message") else tr("{0} messages", messageCount),
-        if (done) bytesText(received) else null,
+        if (!stream) null else if (done) tr("Streamed") else tr("Streaming"),
+        if (done || !webSocket && received > 0) bytesText(received) else null,
         if (again) tr("sent by you") else null,
         if (held == "changed" || heldAnswer == "changed") tr("changed by you") else if (edited) tr("changed by a rule") else null,
         if (faked) tr("a fake response") else null,
@@ -424,6 +434,7 @@ data class Exchange(
             held = o.optString("held"),
             heldAnswer = o.optString("held_answer"),
             webSocket = o.optBoolean("websocket"),
+            stream = o.optBoolean("stream"),
             messageCount = o.optInt("msgs_sent") + o.optInt("msgs_received"),
             messages = o.objects("messages").map(SocketMessage::from),
             wholeRequest = whole(o, "req_whole"),
@@ -538,12 +549,12 @@ data class LiveTraffic(
     }
 
     /**
-     * As the core does: a WebSocket that goes on stays, but not more than half
-     * of the list is for those.
+     * As the core does: a WebSocket or a stream that goes on stays, but not
+     * more than half of the list is for those.
      */
     private fun newest(all: List<Exchange>): List<Exchange> {
-        val open = all.filter { it.openSocket }.takeLast(MOST / 2)
-        val stay = (open + all.filter { !it.openSocket }.takeLast(MOST - open.size)).mapTo(HashSet()) { it.id }
+        val open = all.filter { it.staysOpen }.takeLast(MOST / 2)
+        val stay = (open + all.filter { !it.staysOpen }.takeLast(MOST - open.size)).mapTo(HashSet()) { it.id }
         return all.filter { it.id in stay }
     }
 

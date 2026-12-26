@@ -172,8 +172,8 @@ public sealed partial class ActivityPage
     {
         var line = e.Conn is { } conn ? Model.Records.Find(r => r.Conn == conn) : null;
         // What is open is only built again when there is more to read, or less.
-        // A WebSocket's follows it by itself, to its end.
-        var details = $"{live.Content}\n{e.WebSocket}\n{e.Done && !e.WebSocket}\n{(line is null ? "" : Went(line) + line.Verdict.PolicyName)}";
+        // A WebSocket's and a stream's follow it by themselves, to its end.
+        var details = $"{live.Content}\n{e.WebSocket}\n{e.Done && !e.WebSocket && !e.Stream}\n{(line is null ? "" : Went(line) + line.Verdict.PolicyName)}";
         var now = details + "\n" + Json.Write(e);
         if (row.Shown == now) return;
         var same = row.Shown.StartsWith(details + "\n", StringComparison.Ordinal);
@@ -205,6 +205,7 @@ public sealed partial class ActivityPage
         panel.Children.Add(actions);
         panel.Children.Add(notes);
         InfoBar? problem = null;
+        ExchangeContents? shown = null;
         if (messages is not null) panel.Children.Add(messages);
         panel.Children.Add(contents);
         var (read, had) = (false, "\n"); // e is more than the list's; the contents shown
@@ -217,7 +218,7 @@ public sealed partial class ActivityPage
             Line(Tr.T("Method"), e.ShownMethod);
             Line(Tr.T("Program"), e.App.Path ?? e.App.Id);
             Line(Tr.T("Time"), e.Time.ToLocalTime().ToString("T"));
-            Line(Tr.T("Answer"), e.Outcome);
+            Line(Tr.T("Answer"), e.Progress);
             Line(Tr.T("Problem"), string.IsNullOrEmpty(e.Error) ? null : Format.Sentence(e.Error).ControlsShown());
             Line(Tr.T("Sent"), Exchange.Size(e.Sent));
             Line(Tr.T("Received"), Exchange.Size(e.Received));
@@ -233,8 +234,9 @@ public sealed partial class ActivityPage
             var now = Json.Write(new { e.Parsed, e.RequestHeaders, e.RequestBody, e.AnswerHeaders, e.AnswerBody, e.WholeRequest, e.WholeAnswer });
             if (now == had) return;
             had = now;
+            if (shown?.Update(e) == true) return;
             contents.Children.Clear();
-            contents.Children.Add(new ExchangeContents(e, Model, () => messages?.Redraw()));
+            contents.Children.Add(shown = new ExchangeContents(e, Model, () => messages?.Redraw()));
         }
         Fill();
         var looking = false;
@@ -256,8 +258,8 @@ public sealed partial class ActivityPage
                     var why = Model.Said(x);
                     if (problem is null) panel.Children.Add(problem = Ui.Info(InfoBarSeverity.Error, "", why));
                     else if (problem.Message != why) problem.Message = why;
-                    // A WebSocket stays open for long: one failure does not end it.
-                    if (!e.IsOpenSocket) break;
+                    // These stay open for long: one failure does not end them.
+                    if (!e.StaysOpen) break;
                     await Task.Delay(1000);
                     continue;
                 }

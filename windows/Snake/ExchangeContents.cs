@@ -17,7 +17,7 @@ namespace Snake;
 public sealed partial class ExchangeContents : StackPanel
 {
     private const string RawKey = "live_traffic_raw";
-    private readonly Exchange exchange = new();
+    private Exchange exchange = new();
     private readonly AppModel? model;
     /// Only this, in place of an exchange.
     private readonly (string Title, ParsedExchange.Body Body)? message;
@@ -55,6 +55,16 @@ public sealed partial class ExchangeContents : StackPanel
         Children.Add(shown);
         ActualThemeChanged += (_, _) => Fill();
         Fill();
+    }
+
+    /// Shows more of the same exchange, and keeps the choice above it with its
+    /// focus. false: it has to be made anew.
+    public bool Update(Exchange e)
+    {
+        if (e.Parsed is null != exchange.Parsed is null) return false;
+        exchange = e;
+        Fill();
+        return true;
     }
 
     public void Fill()

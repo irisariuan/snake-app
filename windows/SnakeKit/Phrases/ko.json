@@ -1028,6 +1028,8 @@
 "Stopped: the icons differed, so nothing was shared. Start pairing again on the {0}.": "중지됨: 아이콘이 달라 아무것도 공유되지 않았습니다. {0}에서 페어링을 다시 시작하십시오.",
 "Storage of “{0}”": "‘{0}’의 저장 공간",
 "Storage…": "저장 공간…",
+"Streamed": "스트리밍됨",
+"Streaming": "스트리밍 중",
 "Studio": "작업실",
 "Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers.": "이런 줄로 더 많은 것을 바꿀 수 있습니다. append:example.com;body:text는 사이트가 보내는 내용 끝에 텍스트를 추가하고, header:example.com;set:\"User-Agent: Test\"는 보내는 헤더를 바꾸며(add:와 delete:도 됩니다), slow[delay=2s;speed=50KB]:example.com은 사이트를 느리게 합니다. JSON에서는 replace:example.com;field:user.name;to:Bob이 필드 하나를 바꿉니다. 대괄호에 method=POST나 status=404를 쓰면 그 줄은 그런 요청이나 응답에만 적용됩니다.",
 "Switch live traffic on to use this request.": "이 요청을 사용하려면 실시간 트래픽을 켜십시오.",

@@ -2957,6 +2957,8 @@
   "Requests to {0} are paused.": "{0} へのリクエストを一時停止しています。",
   "{0} requests wait for you.": "{0} 件のリクエストが待機しています。",
   "Stop Pausing": "一時停止を終了",
+  "Streaming": "ストリーミング中",
+  "Streamed": "ストリーミング済み",
   "They go on by themselves after 5 minutes, or soon after you leave this page.": "5 分後、またはこのページを離れてまもなく、自動的に続行します。",
   "all sites": "すべてのサイト",
   "The Snake that runs the policies is older and cannot pause, send again or export requests. Update it first.": "ポリシーを実行している Snake が古いため、リクエストの一時停止、再送信、書き出しができません。先にアップデートしてください。",

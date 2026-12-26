@@ -2957,6 +2957,8 @@
   "Requests to {0} are paused.": "发往 {0} 的请求已暂停。",
   "{0} requests wait for you.": "有 {0} 个请求在等待您处理。",
   "Stop Pausing": "停止暂停",
+  "Streaming": "正在流式传输",
+  "Streamed": "已流式传输",
   "They go on by themselves after 5 minutes, or soon after you leave this page.": "它们会在 5 分钟后，或在您离开此页面后不久自动继续。",
   "all sites": "所有网站",
   "The Snake that runs the policies is older and cannot pause, send again or export requests. Update it first.": "运行策略的 Snake 版本较旧，无法暂停、再次发送或导出请求。请先更新它。",

@@ -130,7 +130,7 @@ extension DemoHelper {
     /// Without the switch only what a rule recorded is there.
     private func sampleLive(_ path: String, _ now: String) -> String {
         let seq = (sampleSeen ? 5 : 3) + sampleChanges
-        var ids = sampleSeen ? [1, 2, 3, 4] : [1, 3]
+        var ids = sampleSeen ? [1, 2, 3, 4, 8] : [1, 3]
         if sampleSeen, sampleHeld != nil { ids.append(5) }
         if sampleSeen, sampleAgain { ids.append(6) }
         if sampleSeen, sampleHeldAnswer != nil { ids.append(7) }
@@ -219,7 +219,7 @@ extension DemoHelper {
 
     private func sampleExchange(_ id: Int, _ now: String, content: Bool) -> String {
         // The list says that contents are kept, without them.
-        let more = content ? "," + [Self.sampleNews, Self.samplePicture, Self.sampleBlocked, Self.sampleTalk(now), Self.sampleWaiting, Self.sampleNews, Self.sampleOffer][max(1, min(id, 7)) - 1] : ""
+        let more = content ? "," + [Self.sampleNews, Self.samplePicture, Self.sampleBlocked, Self.sampleTalk(now), Self.sampleWaiting, Self.sampleNews, Self.sampleOffer, Self.sampleStream][max(1, min(id, 8)) - 1] : ""
         let what = [
             #""host":"news.example","method":"GET","path":"/api/front?page=1&lang=en","status":200,"received":95,"edited":true,"matches":[{"rule":"No Ads","action":"replace","count":2}]"#,
             #""host":"news.example","method":"GET","path":"/logo.png","status":200,"received":473"#,
@@ -228,9 +228,10 @@ extension DemoHelper {
             #""host":"example.com","method":"POST","path":"/cart","held":"\#(sampleHeld ?? "waiting")","received":\#(sampleHeld == "waiting" ? "0" : "18,\"status\":200")"#,
             #""host":"news.example","method":"GET","path":"/api/front?page=1&lang=en","status":200,"received":95,"again":true"#,
             #""host":"example.com","method":"GET","path":"/offer","status":200,"received":21,"held_answer":"\#(sampleHeldAnswer ?? "waiting")"\#(sampleHeldAnswer == "stopped" ? ",\"blocked\":\"download\"" : "")"#,
-        ][max(1, min(id, 7)) - 1]
+            #""host":"news.example","method":"POST","path":"/ask","status":200,"received":73,"stream":true,"resp_cut":true,"resp_more":true"#,
+        ][max(1, min(id, 8)) - 1]
         return """
-            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":\(id != 4 && (id != 5 || sampleHeld != "waiting") && (id != 7 || sampleHeldAnswer != "waiting")),"has_content":\(content || sampleSeen)\(more)}
+            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":\(id != 4 && id != 8 && (id != 5 || sampleHeld != "waiting") && (id != 7 || sampleHeldAnswer != "waiting")),"has_content":\(content || sampleSeen)\(more)}
             """
     }
 
@@ -259,5 +260,6 @@ extension DemoHelper {
     private static let sampleBlocked = ##""req_headers":["content-type: application/json"],"req_body":"{\"page\":\"front\",\"seconds\":42}","parsed":{"query":[{"name":"id","value":"7"}],"req_headers":[{"name":"Content-Type","value":"application/json"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"page\""},{"text":": "},{"kind":"string","text":"\"front\""},{"text":",\n  "},{"kind":"key","text":"\"seconds\""},{"text":": "},{"kind":"number","text":"42\n"},{"text":"}"}]],"raw":["{\"page\":\"front\",\"seconds\":42}"]}}"##
     private static let sampleWaiting = ##""req_headers":["content-type: application/json"],"req_body":"{\"item\":7,\"count\":1}","parsed":{"req_headers":[{"name":"Content-Type","value":"application/json"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"item\""},{"text":": "},{"kind":"number","text":"7"},{"text":",\n  "},{"kind":"key","text":"\"count\""},{"text":": "},{"kind":"number","text":"1\n"},{"text":"}"}]],"raw":["{\"item\":7,\"count\":1}"]}}"##
     private static let sampleOffer = ##""req_headers":["accept: application/json"],"resp_headers":["content-type: application/json","x-cache: HIT"],"resp_body":"{\"item\":7,\"price\":20}","parsed":{"req_headers":[{"name":"Accept","value":"application/json"}],"resp_headers":[{"name":"Content-Type","value":"application/json"},{"name":"X-Cache","value":"HIT"}],"resp_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"item\""},{"text":": "},{"kind":"number","text":"7"},{"text":",\n  "},{"kind":"key","text":"\"price\""},{"text":": "},{"kind":"number","text":"20\n"},{"text":"}"}]],"raw":["{\"item\":7,\"price\":20}"]}}"##
+    private static let sampleStream = ##""parsed":{"req_headers":[{"name":"Accept","value":"text/event-stream"},{"name":"Content-Type","value":"application/json"}],"resp_headers":[{"name":"Content-Type","value":"text/event-stream"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"ask\""},{"text":": "},{"kind":"string","text":"\"Say hello\""},{"text":",\n  "},{"kind":"key","text":"\"stream\""},{"text":": "},{"kind":"word","text":"true\n"},{"text":"}"}]],"raw":["{\"ask\":\"Say hello\",\"stream\":true}"]},"resp_body":{"kind":"text","format":"SSE","blocks":[[{"kind":"key","text":"event"},{"text":": word\n"},{"kind":"key","text":"data"},{"text":": {"},{"kind":"key","text":"\"text\""},{"text":":"},{"kind":"string","text":"\"Hello\""},{"text":"}\n\n"},{"kind":"key","text":"event"},{"text":": word\n"},{"kind":"key","text":"data"},{"text":": {"},{"kind":"key","text":"\"text\""},{"text":":"},{"kind":"string","text":"\" there\""},{"text":"}\n\n"}]],"raw":["event: word\ndata: {\"text\":\"Hello\"}\n\nevent: word\ndata: {\"text\":\" there\"}\n\n"]}},"req_body":"{\"ask\":\"Say hello\",\"stream\":true}","req_headers":["accept: text/event-stream","content-type: application/json"],"resp_body":"event: word\ndata: {\"text\":\"Hello\"}\n\nevent: word\ndata: {\"text\":\" there\"}\n\n","resp_headers":["content-type: text/event-stream"]"##
     private static let samplePicture = ##""req_headers":["accept: image/*"],"resp_headers":["content-type: image/png"],"parsed":{"req_headers":[{"name":"Accept","value":"image/*"}],"resp_headers":[{"name":"Content-Type","value":"image/png"}],"resp_body":{"kind":"image","format":"PNG","data":"iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAAADFBMVEUAAAAufTKBx4T///+bL6pVAAAAAXRSTlMAQObYZgAAAXtJREFUeNp0lCFy60AMhpXM5IE8HNIbNKS8oMkRAvwHBBX7PuYlnrF/gxzBOY9RsIHV2ZVsx97pgszkm9W32pVk+WPtgMvq/5IAALDa8LoFWG7xDfOWAwAAQLaKGGM2mNZ5qRglk2KUAEvJi8IkrriydImDnLUDd5IszHrwCLI0AADAjYwxE8gn4Key0Z7x3I0rWh2C9eyn3qiqXQlcRtCoal/PIL+r6sAZsJ3Auzl14F1ZIJOjKzo2wZrJsTAFybavAygB8D6Q4SeAOqbVk2yURSafjGl1BspMvlggb5S14UxOtOjCAis5ddHPeNYQQNDFa4RsAhhoKcV8u0o+lJZ0BH0l/7VjO3C84o/s1V/CbvCUfetvZdan7MPTsPSX1adsG7XnNclDtlQrAOKtHyJstasxlktEaFX1aojI0eoOALhWIvJGEuMK4J9VGQCAbxHZzQrgIiKbfFJ4567bMm3cpLWT5k/GIx2gZMSSIUzHNBnkdNSTj8HL+h0AAS9v7U8slUAAAAAASUVORK5CYII=","raw":["00000000  89 50 4e 47 0d 0a 1a 0a  00 00 00 0d 49 48 44 52  |.PNG........IHDR|\n00000010  00 00 00 40 00 00 00 40  02 03 00 00 00 d7 07 99  |...@...@........|\n00000020  4d 00 00 00 0c 50 4c 54  45 00 00 00 2e 7d 32 81  |M....PLTE....}2.|\n00000030  c7 84 ff ff ff 9b 2f aa  55 00 00 00 01 74 52 4e  |....../.U....tRN|\n00000040  53 00 40 e6 d8 66 00 00  01 7b 49 44 41 54 78 da  |S.@..f...{IDATx.|\n00000050  74 94 21 72 eb 40 0c 86  95 cc e4 81 3c 1c d2 1b  |t.!r.@......<...|\n"]}}"##
 }
