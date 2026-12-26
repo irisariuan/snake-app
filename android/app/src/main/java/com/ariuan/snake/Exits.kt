@@ -445,7 +445,7 @@ data class PolicyExits(
     }
 
     /** The same everywhere. */
-    fun choosingAll(id: String, p: Policy): Pair<Policy, PolicyExits> = p.copy(exit = id) to copy(other = emptyMap())
+    fun choosingAll(id: String, p: Policy): Pair<Policy, PolicyExits> = p.copy(exit = id) to copy(other = emptyMap(), known = known?.plus(profiles))
 }
 
 fun Config.waysOf(policy: Int): PolicyExits =
@@ -466,14 +466,16 @@ fun Config.withWays(way: PolicyExits, policy: Int): Config {
 val Config.hasExits: Boolean get() = useExits && policies.all { it.from != null || it.exit.isNotEmpty() }
 
 /**
- * A profile from its editor, which opened before the settings went by exits:
- * with what was made of it since. linked: the routers it had then, of which
- * some may have a profile of their own now.
+ * A profile from its editor, which opened (as was) before the core had made
+ * the exits: with what was made of it since, and the person's own changes.
+ * Some of its routers may have a profile of their own now.
  */
-fun Config.withMade(profile: Profile, linked: List<String>): Profile {
+fun Config.withMade(profile: Profile, was: Profile): Profile {
     val now = profile(profile.id)?.takeIf { useExits } ?: return profile
-    val taken = profiles.filter { it.id != profile.id }.flatMap { it.routers }.intersect(linked.toSet())
-    return profile.copy(exits = now.exits, rest = now.rest, routers = profile.routers - taken)
+    val taken = profiles.filter { it.id != profile.id }.flatMap { it.routers }.intersect(was.routers.toSet())
+    val changed = (was.exits.keys + profile.exits.keys).filter { was.exits[it] != profile.exits[it] }
+    val exits = now.exits - changed.toSet() + profile.exits.filterKeys { it in changed }
+    return profile.copy(exits = exits, rest = if (profile.rest == was.rest) now.rest else profile.rest, routers = profile.routers - taken)
 }
 
 /** With a policy from its editor that is there already. */

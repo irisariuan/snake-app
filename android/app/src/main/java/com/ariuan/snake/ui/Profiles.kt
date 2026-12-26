@@ -160,17 +160,17 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
     // As in the policy editor.
     fun part(c: Config, id: Int?) = id?.let { c.profile(it) }?.let { it to (c.defaultProfile == it.id) }
     val base = rememberDraft(model.drafts, "profile.base") { part(config, id) }
-    // The routers it had when it opened before the settings went by exits; null: they did already.
-    val linked = rememberDraft(model.drafts, "profile.linked") { original?.routers?.takeIf { !config.hasExits } }
+    // As it was when it opened before the exits were made; null: they were already.
+    val unmade = rememberDraft(model.drafts, "profile.unmade") { original?.takeIf { !config.hasExits } }
     val names = rememberDraft(model.drafts, "profile.names") { config.profiles.map { it.name }.toSet() }
 
     // It goes on with those.
     fun takeMade(c: Config) {
-        val had = linked.value?.takeIf { c.hasExits } ?: return
-        linked.value = null
-        p = c.withMade(p, had)
+        val was = unmade.value?.takeIf { c.hasExits } ?: return
+        unmade.value = null
+        p = c.withMade(p, was)
         // That is no change made here.
-        model.drafts.first("profile") { listOf(c.withMade(it[0] as Profile, had)) + it.drop(1) }
+        model.drafts.first("profile") { listOf(c.withMade(it[0] as Profile, was)) + it.drop(1) }
     }
     LaunchedEffect(config.hasExits) { takeMade(config) }
 

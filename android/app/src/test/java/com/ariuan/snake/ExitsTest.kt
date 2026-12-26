@@ -133,10 +133,12 @@ class ExitsTest {
     fun aProfileKeepsWhatWasMadeMeanwhile() {
         val c = config.copy(useExits = true, profiles = listOf(config.profiles[0].copy(routers = listOf("R")), config.profiles[1].copy(routers = listOf("S"))))
         val old = c.profiles[0].copy(name = "New", routers = listOf("R", "S"), exits = emptyMap())
-        assertEquals(c.profiles[0].copy(name = "New"), c.withMade(old, listOf("R", "S")))
+        assertEquals(c.profiles[0].copy(name = "New"), c.withMade(old, old))
+        // An exit chosen meanwhile stays.
+        assertEquals(Exit.BLOCK_ID, c.withMade(old.copy(exits = mapOf(1 to Exit.BLOCK_ID)), old).exits[1])
         // One linked in the editor moves here.
-        assertEquals(listOf("R", "S"), c.withMade(old, listOf("R")).routers)
-        assertEquals(old, c.copy(useExits = false).withMade(old, listOf("R", "S")))
+        assertEquals(listOf("R", "S"), c.withMade(old, old.copy(routers = listOf("R"))).routers)
+        assertEquals(old, c.copy(useExits = false).withMade(old, old))
     }
 
     @Test
@@ -168,8 +170,10 @@ class ExitsTest {
         val soon = e.copy(policies = e.policies.map { it.copy(exit = "") })
         val (w, waiting) = own.meeting(soon, p)
         assertTrue(waiting.isOn(w, 9))
+        val (all, everywhere) = waiting.choosingAll(Exit.DIRECT_ID, w)
         val then = e.copy(profiles = e.profiles.map { if (it.id == 9) it.copy(exits = mapOf(1 to Exit.BLOCK_ID)) else it })
         assertEquals(Exit.BLOCK_ID, waiting.meeting(then, w).let { (r, met) -> met.exit(r, 9) })
+        assertEquals(Exit.DIRECT_ID, everywhere.meeting(then, all).let { (r, met) -> met.exit(r, 9) })
         assertTrue(!soon.hasExits && then.hasExits)
     }
 
