@@ -115,7 +115,28 @@ class ExitsTest {
         assertTrue(config.withExit(waits).exits[1].missing.isEmpty())
         // One with a tunnel left keeps to that.
         val left = waits.copy(tunnels = listOf("a"), missing = listOf(Missing(Missing.TUNNEL, name = "X")))
-        assertTrue(c.copy(exits = listOf(c.exits[0], left)).forgetRouter("R").exits[1].let { it.kind == ExitKind.TUNNELS && it.killSwitch })
+        assertTrue(c.copy(exits = listOf(c.exits[0], left)).forgetRouter("R").exits[1].let { it.kind == ExitKind.TUNNELS && it.holds && !it.killSwitch })
+    }
+
+    /** "Block" without the router is a kill switch, also on the router's own network. */
+    @Test
+    fun blocksOnTheRoutersNetworkToo() {
+        val shut = config.exits[1].copy(killSwitch = false, fallback = FALLBACK_BLOCK)
+        assertEquals(true, shut.give(config.policies[0]).killSwitch)
+        assertTrue(config.withExit(shut).exits[1].killSwitch)
+        // Not of a router any more.
+        val e = config.withExit(shut.copy(kind = ExitKind.TUNNELS, tunnels = listOf("a"), missing = listOf(Missing(Missing.ROUTER, name = "Q")))).exits[1]
+        assertTrue(e.missing.isEmpty() && !e.killSwitch && e.router.isEmpty())
+    }
+
+    @Test
+    fun aProfileKeepsWhatWasMadeMeanwhile() {
+        val c = config.copy(useExits = true, profiles = listOf(config.profiles[0].copy(routers = listOf("R")), config.profiles[1].copy(routers = listOf("S"))))
+        val old = c.profiles[0].copy(name = "New", routers = listOf("R", "S"), exits = emptyMap())
+        assertEquals(c.profiles[0].copy(name = "New"), c.withMade(old, listOf("R", "S")))
+        // One linked in the editor moves here.
+        assertEquals(listOf("R", "S"), c.withMade(old, listOf("R")).routers)
+        assertEquals(old, c.copy(useExits = false).withMade(old, listOf("R", "S")))
     }
 
     @Test
@@ -128,6 +149,13 @@ class ExitsTest {
         // Chosen in the editor, it counts; the new profile stays.
         val d = config.saving(old.copy(exit = Exit.BLOCK_ID), way)
         assertTrue(d.policies[0].exit == Exit.BLOCK_ID && d.profiles == config.profiles)
+        // In a profile that came meanwhile it goes on as it went, or as the person said there.
+        val e = config.copy(profiles = config.profiles + Profile(9, "New", policies = listOf(1)))
+        val own = config.waysOf(1)
+        val p = e.policies[0]
+        assertEquals("e1", e.saving(p.copy(exit = Exit.DIRECT_ID), own).let { it.exitOf(it.policies[0], 9) })
+        val (q, way9) = own.choosing(Exit.BLOCK_ID, p, 9)
+        assertEquals(Exit.BLOCK_ID, e.saving(q, way9).let { it.exitOf(it.policies[0], 9) })
     }
 
     @Test
