@@ -322,6 +322,8 @@ data class Policy(
     val mitmAuto: Boolean = false,
     /** All of these came from elsewhere: not used until the person says so. */
     val mitmHeld: Boolean = false,
+    /** The exit it goes to (Exits.kt), where the running profile names no other. "": it goes by its own settings above. */
+    val exit: String = "",
     val rest: Map<String, String> = emptyMap(),
 ) {
     /** Blocked connections stay silent. */
@@ -406,13 +408,14 @@ data class Policy(
         put("mitm_lists", JSONArray(mitmLists))
         put("mitm_auto", mitmAuto)
         if (mitmHeld && (mitm.isNotEmpty() || content.isNotEmpty() || mitmLists.isNotEmpty() || mitmAuto)) put("mitm_held", true)
+        if (exit.isNotEmpty()) put("exit", exit)
     }
 
     companion object {
         private val known = setOf(
             "id", "name", "enabled", "action", "via", "via_fallback", "at_routers", "other_routers", "tunnels", "router_policy",
             "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder", "drop_mode", "selection",
-            "expected_country", "all_traffic_rules", "from", "mitm", "content", "mitm_lists", "mitm_auto", "mitm_held",
+            "expected_country", "all_traffic_rules", "from", "mitm", "content", "mitm_lists", "mitm_auto", "mitm_held", "exit",
         )
 
         fun from(o: JSONObject) = Policy(
@@ -447,6 +450,7 @@ data class Policy(
             mitmLists = o.strings("mitm_lists"),
             mitmAuto = o.optBoolean("mitm_auto"),
             mitmHeld = o.optBoolean("mitm_held"),
+            exit = o.optString("exit"),
             rest = o.rest(known),
         )
     }
@@ -556,7 +560,7 @@ fun Config.forgetRouter(key: String): Config = copy(
     routers = routers.filter { it.key != key },
     policies = policies.map { withoutRouter(it, key) },
     profiles = profiles.map { it.copy(routers = it.routers - key) },
-).stopFollowing(key, remove = false)
+).stopFollowing(key, remove = false).takeRouterFromExits(key)
 
 private fun Config.withoutRouter(policy: Policy, key: String): Policy {
     val tunnels = tunnelsOf(policy).isNotEmpty()
@@ -768,6 +772,10 @@ data class Config(
     val profilePick: Int = 0,
     /** true: a policy's on/off belongs to each profile (Profile.policies is the set on in it); see adoptProfileSwitches. */
     val profileSwitches: Boolean = false,
+    /** Named ways out that policies share (Exits.kt). */
+    val exits: List<Exit> = emptyList(),
+    /** Every policy has an exit. The core makes them of the older settings when this is saved the first time. */
+    val useExits: Boolean = false,
     val rest: Map<String, String> = emptyMap(),
     /** Which settings these are (see Revisions); null: a core that is stopped. Not a setting: never sent with them. */
     val revision: String? = null,
@@ -798,6 +806,8 @@ data class Config(
         if (defaultProfile != 0) put("default_profile", defaultProfile)
         if (profilePick != 0) put("profile_pick", profilePick)
         if (profileSwitches) put("profile_switches", true)
+        if (exits.isNotEmpty()) put("exits", JSONArray().also { a -> exits.forEach { a.put(it.toJson()) } })
+        if (useExits) put("use_exits", true)
     }
 
     fun tunnel(id: String): Tunnel? = tunnels.firstOrNull { it.id == id }
@@ -913,8 +923,9 @@ data class Config(
         id = (policies.maxOfOrNull { it.id } ?: 0) + 1,
         name = "",
         killSwitch = true,
-        leak = Leak(blockDot = true, blockDoh = true, webRtc = true),
+        leak = usualLeak,
         mitmAuto = intercepts,
+        exit = if (useExits) usualExit() else "",
     )
 
     /** An id for a new tunnel, from its name: lower case letters, digits and dashes. */
@@ -932,7 +943,7 @@ data class Config(
         private val known = setOf(
             "version", "mode", "tunnels", "policies", "rule_lists", "mitm_lists", "extensions", "routers", "router_port", "router", "block_dot", "block_doh",
             "doh_canary", "dns_lists", "sniff_sni", "mitm", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
-            "revision",
+            "revision", "exits", "use_exits", "exits_known",
         )
 
         fun parse(text: String): Config {
@@ -967,6 +978,8 @@ data class Config(
                 defaultProfile = o.optInt("default_profile"),
                 profilePick = o.optInt("profile_pick"),
                 profileSwitches = o.optBoolean("profile_switches"),
+                exits = o.objects("exits").map(Exit::from),
+                useExits = o.optBoolean("use_exits"),
                 revision = o.optString("revision").ifEmpty { null },
                 rest = o.rest(known),
             )
@@ -1444,8 +1457,9 @@ fun capital(text: String): String = said(text).replaceFirstChar { it.uppercase()
  */
 fun Config.tunnelUsers(id: String): List<Policy> {
     val on = tunnels.filter { it.enabled && it.id != id }.map { it.id }.toSet()
+    // Those with an exit: exitsKeeping.
     return policies.filter { p ->
-        val ways = waysOf(p).filter { id in it }
+        val ways = if (p.exit.isNotEmpty()) emptyList() else waysOf(p).filter { id in it }
         ways.isNotEmpty() && (id in p.tunnels || ways.any { way -> way.none { it in on } })
     }
 }
@@ -1470,6 +1484,15 @@ private fun Config.waysOf(p: Policy): List<List<String>> {
  * the Mac app: a tunnel in use is taken out of its policies first.
  */
 fun Config.deleteProblem(id: String): Problem? {
+    val kept = exitsKeeping(id)
+    if (kept.isNotEmpty()) {
+        val names = kept.joinToString(", ") { "\u201c" + it.name + "\u201d" }
+        return Problem(
+            tr("Could not delete \u201c{0}\u201d", tunnelName(id)),
+            if (kept.all { id in it.tunnels }) tr("These exits still go through it: {0}. Take it out of them first.", names)
+            else tr("These exits still go through it, some by way of a saved router: {0}. Give them another way first.", names),
+        )
+    }
     val users = tunnelUsers(id)
     if (users.isEmpty()) return null
     val names = users.joinToString(", ") { "\u201c" + it.name.ifEmpty { tr("Policy {0}", it.id) } + "\u201d" }
@@ -1872,6 +1895,8 @@ data class Profile(
     val policies: List<Int> = emptyList(),
     /** The router whose policies it has (null: this device's own profile). */
     val from: Origin? = null,
+    /** The exits of policies (by their ids) that have another in this profile. */
+    val exits: Map<Int, String> = emptyMap(),
     val rest: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -1880,12 +1905,14 @@ data class Profile(
         put("name", name)
         if (routers.isNotEmpty()) put("routers", JSONArray(routers))
         put("policies", JSONArray(policies))
+        if (exits.isNotEmpty()) put("exits", JSONObject().also { m -> exits.forEach { (p, e) -> m.put(p.toString(), e) } })
         from?.let { put("from", it.toJson()) }
     }
 
     companion object {
-        private val known = setOf("id", "name", "routers", "policies", "from")
-        fun from(o: JSONObject) = Profile(o.optInt("id"), o.optString("name"), o.strings("routers"), o.ints("policies"), Origin.of(o), o.rest(known))
+        private val known = setOf("id", "name", "routers", "policies", "from", "exits")
+        fun from(o: JSONObject) = Profile(o.optInt("id"), o.optString("name"), o.strings("routers"), o.ints("policies"), Origin.of(o),
+            o.optJSONObject("exits")?.let { m -> m.keys().asSequence().mapNotNull { k -> k.toIntOrNull()?.let { it to m.optString(k) } }.toMap() } ?: emptyMap(), o.rest(known))
     }
 }
 

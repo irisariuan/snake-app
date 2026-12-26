@@ -54,13 +54,16 @@ private fun Config.tidied(): Any? {
         otherDns = otherDns.takeIf { it in hasTunnel } ?: "",
         global = global.kept(),
         folders = folders.map { it.copy(settings = it.settings.kept(), parent = it.parent.takeIf { p -> p in hasFolder } ?: "") },
-        policies = policies.map { p -> p.copy(tunnels = p.tunnels.filter { it in hasTunnel }) },
+        // The core writes the older settings of a policy by its exit.
+        policies = policies.map { p -> (if (p.exit.isEmpty()) p else p.withoutOlder()).let { q -> q.copy(tunnels = q.tunnels.filter { it in hasTunnel }) } },
+        exits = exits.map { e -> e.copy(tunnels = e.tunnels.filter { it in hasTunnel }) },
         routers = routers.map { it.copy(tunnel = it.tunnel.takeIf { t -> t in hasTunnel } ?: "") },
         profiles = profiles.map { p ->
             p.copy(
                 name = p.name.trim(),
                 policies = p.policies.filter { it in hasPolicy }.distinct(),
                 routers = p.routers.filter { it in hasRouter }.distinct(),
+                exits = p.exits.filterKeys { it in hasPolicy },
             )
         },
         defaultProfile = defaultProfile.takeIf { it in hasProfile } ?: 0,
