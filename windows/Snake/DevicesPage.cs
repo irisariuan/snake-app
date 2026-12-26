@@ -118,7 +118,14 @@ public sealed class DevicesPage : LivePage
         if (typing)
         {
             var box = search;
-            box.Loaded += (_, _) => { box.Focus(FocusState.Programmatic); box.SelectionStart = box.Text.Length; };
+            // Once: the page is kept, and comes on screen again later.
+            void Once(object sender, RoutedEventArgs e)
+            {
+                box.Loaded -= Once;
+                box.Focus(FocusState.Programmatic);
+                box.SelectionStart = box.Text.Length;
+            }
+            box.Loaded += Once;
         }
         noResults = Ui.Note("");
         cards.Clear();
