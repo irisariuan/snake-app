@@ -72,7 +72,7 @@ public static class ExitEditor
         var tunnelsTitle = Ui.Heading("");
         var firstPart = Ui.Stack(12, first, knowsSelection ? firstNote : Editors.Older(false));
         var tunnelPart = Ui.Stack(12, tunnelsTitle, missing, tunnels, firstPart);
-        var kill = new ToggleSwitch { Header = Tr.T("Kill switch"), IsOn = e.KillSwitch };
+        var kill = new ToggleSwitch { Header = Tr.T("Kill switch"), IsOn = e.BlocksOtherwise };
         kill.OnContent = Tr.T("When nothing above works, the traffic is blocked.");
         kill.OffContent = Tr.T("When nothing above works, the traffic goes out without a tunnel.");
         var knowsCountry = model.Status?.Knows("country") ?? true;
@@ -120,6 +120,8 @@ public static class ExitEditor
             firstNote.Text = Editors.UseFirstNote(model.Status, readFirst());
             firstNote.Visibility = Ui.Shown(firstNote.Text.Length > 0);
             kill.IsEnabled = !(viaRouter && router.Blocks);
+            // "Block" there is the same as the kill switch.
+            if (!kill.IsEnabled) kill.IsOn = true;
             ShowMissing();
         }
         kind.SelectionChanged += (_, _) => ShowParts();
@@ -155,7 +157,7 @@ public static class ExitEditor
                 x.Country = country.SelectedIndex > 0 ? countries[country.SelectedIndex - 1].Code : null;
                 router.Read(x);
                 if (x.Kind == ExitKind.Router && string.IsNullOrEmpty(x.Router)) return Tr.T("Choose the router it goes through.");
-                if (x.Kind == ExitKind.Tunnels && x.Tunnels.Count == 0 && x.Missing.Count == 0) return Tr.T("Choose at least one tunnel.");
+                if (x.Kind == ExitKind.Tunnels && x.Tunnels.Count == 0 && x.Missing.TrueForAll(m => m.Kind == Missing.Router)) return Tr.T("Choose at least one tunnel.");
             }
             if (x.Kind != ExitKind.Block)
             {

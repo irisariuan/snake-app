@@ -275,8 +275,6 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         return menu;
     }
 
-    /// The editor with a connection's rule added that is not saved yet (from
-    /// the Activity page; this page need not be on screen).
     /// Without what the helper writes by its exit: that is no change.
     private static Policy? BySettings(Policy? policy)
     {
@@ -285,6 +283,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         return p;
     }
 
+    /// The editor with a connection's rule added that is not saved yet (from
+    /// the Activity page; this page need not be on screen).
     public Task Use(RuleUse use) => Edit(use.PolicyId, use: use);
 
     /// The editor, for a new policy (id null) or an existing one. It stays

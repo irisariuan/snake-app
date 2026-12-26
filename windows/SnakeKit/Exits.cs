@@ -64,9 +64,13 @@ public sealed class Exit
     [JsonIgnore] public bool IsOrdered => string.IsNullOrEmpty(Selection) || Selection == "priority";
     [JsonIgnore] public bool BlocksWithoutRouter => Fallback == Words.FallbackBlock;
 
-    /// Nothing leaves without its way: by its settings, or as something it
-    /// names is not on this device.
-    [JsonIgnore] public bool Holds => KillSwitch || BlocksWithoutRouter || Missing.Count > 0;
+    /// Nothing leaves without its way, by its settings. "Block" while the
+    /// router cannot be reached means the kill switch too: on the router's
+    /// own network only that counts.
+    [JsonIgnore] public bool BlocksOtherwise => KillSwitch || (Kind == ExitKind.Router && BlocksWithoutRouter);
+
+    /// The same, or as something it names is not on this device.
+    [JsonIgnore] public bool Holds => BlocksOtherwise || Missing.Count > 0;
 
     public Exit Copy() => Json.Read<Exit>(Json.Write(this));
 
@@ -85,7 +89,7 @@ public sealed class Exit
         p.DropOlder();
         p.Tunnels = [.. Tunnels];
         (p.Selection, p.Country, p.Leak) = (Selection, Country, Leak);
-        p.KillSwitch = KillSwitch || Missing.Count > 0 || Kind == ExitKind.Direct;
+        p.KillSwitch = Holds || Kind == ExitKind.Direct;
         switch (Kind)
         {
             case ExitKind.Tunnels: p.OtherRouters = new Place { Action = Words.Tunnel }; break;
@@ -132,8 +136,14 @@ public sealed class PolicyExits
 
     public void Switch(bool on, Policy p, int? profile)
     {
-        if (profile is not { } id) p.Enabled = on;
-        else if (on) Profiles.Add(id);
+        if (profile is not { } id)
+        {
+            p.Enabled = on;
+            return;
+        }
+        // Chosen here, whenever the profile came.
+        Known?.Add(id);
+        if (on) Profiles.Add(id);
         else Profiles.Remove(id);
     }
 
@@ -347,7 +357,12 @@ public static class Exits
     {
         var e = exit.Copy();
         e.Name = e.Name.Trim();
-        if (e.Kind != ExitKind.Router) (e.Router, e.RouterPolicy, e.RouterTunnel, e.Fallback) = (null, null, null, null);
+        e.KillSwitch = e.BlocksOtherwise;
+        if (e.Kind != ExitKind.Router)
+        {
+            (e.Router, e.RouterPolicy, e.RouterTunnel, e.Fallback) = (null, null, null, null);
+            e.Missing.RemoveAll(m => m.Kind == Missing.Router);
+        }
         if (e.Kind is ExitKind.Direct or ExitKind.Block) (e.Tunnels, e.Selection, e.Country, e.Missing) = ([], null, null, []);
         // What another device uses here was settled by choosing.
         if (e.Tunnels.Count > 0) e.Missing.RemoveAll(m => m.IsElsewhere);
@@ -434,8 +449,11 @@ public static class Exits
                 c.RemoveExit(e.Id, strict ? Exit.BlockId : Exit.DirectId);
                 continue;
             }
-            (e.Kind, e.KillSwitch, e.Router, e.RouterPolicy, e.RouterTunnel, e.Fallback) = (ExitKind.Tunnels, strict, null, null, null, null);
+            e.KillSwitch = e.BlocksOtherwise;
+            (e.Kind, e.Router, e.RouterPolicy, e.RouterTunnel, e.Fallback) = (ExitKind.Tunnels, null, null, null, null);
             e.Missing.RemoveAll(m => m.Kind == Missing.Router);
+            // What is still missing blocks already, only here.
+            if (strict && e.Missing.Count == 0) e.KillSwitch = true;
         }
     }
 
@@ -472,6 +490,16 @@ public static class Exits
         foreach (var p in c.Profiles.Where(p => way.Known?.Contains(p.Id) != false)) p.SetExit(policy, way.Other.TryGetValue(p.Id, out var other) && other != own.Exit ? other : null);
     }
 
+    /// Gives a profile from its editor, which opened before the settings went
+    /// by exits, what was made of it since. linked: the routers it had then;
+    /// gives back those of them that have a profile of their own now.
+    public static List<string> TakeMade(this ClientConfig c, Profile profile, List<string> linked)
+    {
+        if (c.UseExits != true || c.Profiles.Find(p => p.Id == profile.Id) is not { } now) return [];
+        (profile.Exits, profile.Extra) = (now.Exits, now.Extra);
+        return [.. linked.Where(key => c.Profiles.Exists(p => p.Id != profile.Id && p.Routers?.Contains(key) == true))];
+    }
+
     private static void SetOn(this ClientConfig c, PolicyExits way, int policy) =>
         c.SetProfilesOf(policy, way.Profiles.Concat(c.Profiles.Where(p => way.Known?.Contains(p.Id) == false && p.Policies.Contains(policy)).Select(p => p.Id)).ToList());
 
@@ -479,7 +507,13 @@ public static class Exits
     /// keeps those that were made while that was open.
     public static void Put(this ClientConfig c, Policy policy, PolicyExits way)
     {
-        var made = policy.From is null && string.IsNullOrEmpty(policy.Exit) ? c.Policies.Find(p => p.Id == policy.Id)?.Exit : null;
+        var old = c.Policies.Find(p => p.Id == policy.Id)?.Exit;
+        var made = policy.From is null && string.IsNullOrEmpty(policy.Exit) ? old : null;
+        // Where it went by its own exit in a profile that came meanwhile, it
+        // goes on that way.
+        if (!string.IsNullOrEmpty(old))
+            foreach (var p in c.Profiles.Where(p => way.Known?.Contains(p.Id) == false && p.Policies.Contains(policy.Id) && string.IsNullOrEmpty(p.Exits?.GetValueOrDefault(policy.Id))))
+                p.SetExit(policy.Id, old);
         if (!string.IsNullOrEmpty(made)) policy.Exit = made;
         c.Put(policy);
         if (string.IsNullOrEmpty(made)) c.SetWays(way, policy.Id);

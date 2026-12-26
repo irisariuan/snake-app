@@ -106,6 +106,8 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
         var c = Model.Config;
         var p = id is null ? new Profile { Id = c.NextProfileId() } : c.Copy().Profiles.FirstOrDefault(x => x.Id == id);
         if (p is null) return;
+        // Null: the settings go by exits already.
+        List<string>? had = c.UseExits == true || id is null ? null : [.. p.Routers ?? []];
         // A deleted policy may still be on its list.
         var changed = id is null ? null : Model.Watch(x => x.Profiles.Find(y => y.Id == id) is { } y
             ? new { y.Name, y.Routers, on = y.Policies.Where(n => x.Policies.Any(z => z.Id == n)), y.Exits, first = x.DefaultProfile == id } : null);
@@ -155,11 +157,12 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
                 var at = cfg.Profiles.FindIndex(x => x.Id == p.Id);
                 // A copy: saving settles its exits (SettleExits).
                 var put = Json.Read<Profile>(Json.Write(p));
+                var gone = had is null ? [] : cfg.TakeMade(put, had);
                 if (at >= 0) cfg.Profiles[at] = put;
                 else cfg.Profiles.Add(put);
                 // p comes in with no routers: tick by tick, each linked
                 // router moves here from whichever profile had it.
-                foreach (var key in linked) cfg.LinkRouter(key, p.Id);
+                foreach (var key in linked.Except(gone)) cfg.LinkRouter(key, p.Id);
                 if (isDefault.IsChecked == true) cfg.DefaultProfile = p.Id;
                 else if (cfg.DefaultProfile == p.Id) cfg.DefaultProfile = null;
             }));

@@ -160,7 +160,41 @@ public class ExitsTests
         c.Exits[1].Tunnels = ["a"];
         c.Exits[1].Missing.Add(new() { Kind = Missing.Tunnel, Name = "X" });
         c.ForgetRouter("R");
-        Assert.True(c.Exits[1].Kind == ExitKind.Tunnels && c.Exits[1].KillSwitch);
+        Assert.True(c.Exits[1].Kind == ExitKind.Tunnels && c.Exits[1].Holds && !c.Exits[1].KillSwitch);
+    }
+
+    /// "Block" without the router is a kill switch, also on the router's own network.
+    [Fact]
+    public void BlocksOnTheRoutersNetworkToo()
+    {
+        var c = Config();
+        var e = c.Exits[1].Copy();
+        (e.KillSwitch, e.Fallback) = (false, Words.FallbackBlock);
+        Assert.True(e.Give(c.Policies[0]).KillSwitch);
+        c.PutExit(e);
+        Assert.True(c.Exits[1].KillSwitch);
+        // Not of a router any more.
+        (e.Kind, e.Tunnels) = (ExitKind.Tunnels, ["a"]);
+        e.Missing.Add(new() { Kind = Missing.Router, Name = "Q" });
+        c.PutExit(e);
+        Assert.True(c.Exits[1].Missing.Count == 0 && !c.Exits[1].KillSwitch && c.Exits[1].Router is null);
+    }
+
+    [Fact]
+    public void AProfileKeepsWhatWasMadeMeanwhile()
+    {
+        var c = Config();
+        c.UseExits = true;
+        (c.Profiles[0].Routers, c.Profiles[1].Routers) = (["R"], ["S"]);
+        var old = c.Copy().Profiles[0];
+        old.Exits = null;
+        Assert.Equal(["S"], c.TakeMade(old, ["R", "S"]));
+        Assert.Equal("e2", old.Exits![1]);
+        // One linked in the editor moves here.
+        Assert.Empty(c.TakeMade(old, ["R"]));
+        (c.UseExits, old.Exits) = (null, null);
+        Assert.Empty(c.TakeMade(old, ["R", "S"]));
+        Assert.Null(old.Exits);
     }
 
     [Fact]
@@ -180,6 +214,19 @@ public class ExitsTests
         c.Put(old.Copy(), way);
         Assert.Equal(Exit.BlockId, c.Policies[0].Exit);
         Assert.Equal(Json.Write(Config().Profiles), Json.Write(c.Profiles));
+        // In a profile that came meanwhile it goes on as it went, or as the
+        // person said there.
+        foreach (var chosen in new[] { false, true })
+        {
+            c = Config();
+            var own = c.WaysOf(1);
+            c.Profiles.Add(new() { Id = 9, Name = "New", Policies = [1] });
+            var p = c.Policies[0].Copy();
+            if (chosen) own.Choose(Exit.BlockId, p, 9);
+            else p.Exit = Exit.DirectId;
+            c.Put(p, own);
+            Assert.Equal(chosen ? Exit.BlockId : "e1", c.ExitIdOf(c.Policies[0], 9));
+        }
     }
 
     [Fact]
