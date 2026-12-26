@@ -2,6 +2,7 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.withoutTunnel
 import com.ariuan.snake.label
 
 import android.app.Activity
@@ -83,7 +84,6 @@ import com.ariuan.snake.TYPE_SNAKEY
 import com.ariuan.snake.TYPE_WIREGUARD
 import com.ariuan.snake.Tunnel
 import com.ariuan.snake.asksForSignIn
-import com.ariuan.snake.bytesText
 import com.ariuan.snake.snakeyDevice
 import com.ariuan.snake.snakeyDeviceCode
 import com.ariuan.snake.snakeyInvite
@@ -102,8 +102,9 @@ import com.ariuan.snake.typeLabel
 import com.ariuan.snake.deleteProblem
 import com.ariuan.snake.tr
 
+/** The ways out: the exits that policies go through, and the tunnels these are made of. */
 @Composable
-fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (String) -> Unit) {
+fun ExitsScreen(config: Config, status: Status, model: AppModel, onExit: (String?) -> Unit, onEdit: (String?) -> Unit) {
     val restarting by model.restarting.collectAsState()
     val checking by model.checking.collectAsState()
     var path by rememberSaveable(stateSaver = ShownPathSaver) { mutableStateOf<ShownPath?>(null) }
@@ -114,8 +115,16 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
             .padding(horizontal = 16.dp)
             .padding(bottom = 96.dp),
     ) {
+        if (!config.useExits) {
+            ExitsNote(model, config)
+        } else {
+            if (config.exits.isEmpty()) Note(tr("An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Add a tunnel first, then choose it in a policy or add an exit for it."))
+            else ExitList(model, config) { onExit(it) }
+            FilledTonalButton(onClick = { onExit(null) }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("New exit")) }
+        }
+        SectionTitle(tr("Tunnels"))
         if (config.tunnels.isEmpty()) {
-            Note(tr("Tunnels are the own connections of {0}: WireGuard or OpenVPN from a .conf or .ovpn file, or Snakey by pairing with a server (its icons) or from its invite. They are used when a policy names them. The router never gives its tunnels to {1}.", model.here, model.here))
+            Note(tr("Tunnels are the own connections of {0}: WireGuard or OpenVPN from a .conf or .ovpn file, or Snakey by pairing with a server (its icons) or from its invite. They are used when an exit names them. The router never gives its tunnels to {1}.", model.here, model.here))
             return@Column
         }
         val thisVersion = if (model.there == null) tr("This version of the app") else tr("The version of Snake there")
@@ -251,7 +260,7 @@ fun TunnelEditor(
                 model.report(problem)
             } else {
                 // Shown at once; a refusal undoes it with a message (AppModel.save).
-                model.save(now.copy(tunnels = now.tunnels.filter { it.id != original.id }))
+                model.save(now.withoutTunnel(original.id))
                 onDone()
             }
         }

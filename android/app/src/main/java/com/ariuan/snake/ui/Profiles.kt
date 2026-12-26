@@ -33,7 +33,6 @@ import com.ariuan.snake.RouterLink
 import com.ariuan.snake.Status
 import com.ariuan.snake.profile
 import com.ariuan.snake.profileLinkedTo
-import com.ariuan.snake.replaceProfile
 import com.ariuan.snake.routerName
 import com.ariuan.snake.withNewProfile
 import com.ariuan.snake.withoutProfile
@@ -100,7 +99,7 @@ fun ProfileRow(config: Config, status: Status, onOpen: () -> Unit, onLists: () -
 @Composable
 fun ProfilesPage(model: AppModel, config: Config, status: Status, snackbar: SnackbarHostState, onProfile: (Int?) -> Unit, onDone: () -> Unit) {
     EditorPage(title = tr("Profiles"), snackbar = snackbar, canSave = false, onSave = null, onBack = onDone) {
-        Note(tr("A profile is a set of your policies. One profile runs at a time: the one you pick here, else the one linked to the saved router of the network you are on, else the default. Policies outside the running profile are left out. With no profile running, every policy runs."))
+        Note(tr("A profile says which of your policies are on, and which exit each goes through. One profile runs at a time: the one you pick here, else the one linked to the saved router of the network you are on, else the default. Policies outside the running profile are left out. With no profile running, every policy runs."))
 
         SectionTitle(tr("Running now"))
         Text(runningText(status.profile, config), style = MaterialTheme.typography.bodyLarge)
@@ -117,6 +116,12 @@ fun ProfilesPage(model: AppModel, config: Config, status: Status, snackbar: Snac
                 model.save(config.copy(defaultProfile = it))
             }
             Note(tr("Runs where no linked router is found. None: every policy runs there."))
+
+            if (config.policies.isNotEmpty()) {
+                SectionTitle(tr("What each policy does"))
+                ProfileTable(model, config, status.profile?.id)
+                Note(tr("Off, or the exit the policy goes through while the profile runs. Changes are saved as you make them."))
+            }
 
             SectionTitle(tr("Profiles"))
             Group {
@@ -214,14 +219,7 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
             Note(tr("No policies yet."))
         } else {
             Note(tr("Policies are shared: one policy can be in several profiles. Their order stays the one on the Policies page."))
-            config.policies.forEach { pol ->
-                val also = config.profiles.filter { it.id != p.id && pol.id in it.policies }.map { it.name }
-                SwitchRow(
-                    pol.name.ifEmpty { tr("Policy {0}", pol.id) },
-                    if (also.isEmpty()) tr("In no other profile") else tr("Also in ") + also.joinToString(", "),
-                    pol.id in p.policies,
-                ) { p = p.copy(policies = if (it) p.policies + pol.id else p.policies - pol.id) }
-            }
+            ProfilePolicies(config, p) { p = it }
         }
 
         if (original != null) {

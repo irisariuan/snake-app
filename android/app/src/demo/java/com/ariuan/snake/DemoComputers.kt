@@ -20,10 +20,13 @@ internal class DemoComputers {
           {"id":"tokyo","name":"Tokyo","type":"wireguard","enabled":true,"conf":"[Interface]\nPrivateKey = (sample)\nAddress = 10.9.0.3/32\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 0.0.0.0/0\nEndpoint = tokyo.example.net:51820\n"},
           {"id":"vps","name":"Home VPS","type":"snakey","enabled":true,"conf":"{}"}],
          "policies":[
-          {"id":1,"name":"Browsers","enabled":true,"tunnels":["tokyo"],"kill_switch":true,"apps":["/Applications/Safari.app"]},
-          {"id":2,"name":"Work","enabled":true,"folder":"Office","tunnels":["vps"],"domains":["corp.example.com"]},
-          {"id":3,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org"]},
-          {"id":4,"name":"Everything else","enabled":false,"all_traffic":true,"tunnels":["tokyo"]}],
+          {"id":1,"name":"Browsers","enabled":true,"exit":"e1","apps":["/Applications/Safari.app"]},
+          {"id":2,"name":"Work","enabled":true,"folder":"Office","exit":"e2","domains":["corp.example.com"]},
+          {"id":3,"name":"Trackers","enabled":true,"exit":"block","domains":["ads.example.org"]},
+          {"id":4,"name":"Everything else","enabled":false,"all_traffic":true,"exit":"e1"}],
+         "use_exits":true,"exits":[
+          {"id":"e1","name":"Tokyo","tunnels":["tokyo"],"kill_switch":true,"leak":{"block_dot":true}},
+          {"id":"e2","name":"Home VPS","tunnels":["vps"]}],
          "rule_lists":${DemoLists.SAMPLES},"folders":[{"name":"Office"}],
          "profiles":[{"id":1,"name":"Home","policies":[1,2,3]},{"id":2,"name":"Travel","policies":[1,2,3,4]}],"default_profile":1,"profile_switches":true,
          "routers":[{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Flat","group":"Home","tunnel":"vps","offered":["Tokyo apps","Work"]}]}
@@ -153,7 +156,7 @@ internal class DemoComputers {
     }
 
     private fun status() = JSONObject().put("version", "demo").put("running", true)
-        .put("features", JSONArray(listOf("country", "selection", "selection_speed", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_ech", "open_ech", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "keep_bodies", "all_private", "path", "policy_content")))
+        .put("features", JSONArray(listOf("exits", "country", "selection", "selection_speed", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_ech", "open_ech", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "keep_bodies", "all_private", "path", "policy_content")))
         .also { if (paused) it.put("paused", JSONObject()) }
         .put(
             "tunnels",

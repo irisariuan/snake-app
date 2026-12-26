@@ -597,7 +597,7 @@ private fun Config.withoutRouter(policy: Policy, key: String): Policy {
 
 /**
  * This config with what the router editor changes taken from draft: the
- * router's name, group, tags and tunnel, and each policy's choice for it.
+ * router's name, group, tags and tunnel.
  * Everything else stays as it is here, so a change made elsewhere while
  * the editor was open (a policy switched, a tunnel added, the profile
  * picked) is kept. A router forgotten meanwhile stays forgotten.
@@ -607,24 +607,18 @@ fun Config.withRouterFrom(draft: Config, key: String): Config {
     if (savedRouter(key) == null) return this
     return copy(
         routers = routers.map { if (it.key == key) it.copy(name = d.name, group = d.group, tags = d.tags, tunnel = d.tunnel) else it },
-        policies = policies.map { p ->
-            val dp = draft.policies.firstOrNull { it.id == p.id } ?: return@map p
-            val pl = dp.atRouters[key]
-            p.copy(atRouters = if (pl != null) p.atRouters + (key to pl) else p.atRouters - key)
-        },
     )
 }
 
 /**
  * This config with what the settings editor changes taken from draft:
- * the global settings, where other lookups go, and encrypted DNS.
+ * where other lookups go, and encrypted DNS.
  * Everything else stays as it is here, and so do those of them that are
  * the same in base, which draft was made from.
  */
 fun Config.withSettingsFrom(draft: Config, base: Config): Config {
     fun <T> pick(of: (Config) -> T): T = if (of(draft) != of(base)) of(draft) else of(this)
     return copy(
-        global = global.copy(tunnels = pick { it.global.tunnels }, killSwitch = pick { it.global.killSwitch }, leak = pick { it.global.leak }),
         otherDns = pick { it.otherDns },
         blockDot = pick { it.blockDot },
         blockDoh = pick { it.blockDoh },
