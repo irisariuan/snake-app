@@ -406,6 +406,7 @@ data class PolicyExits(
      */
     fun meeting(c: Config, p: Policy): Pair<Policy, PolicyExits> {
         val new = known?.let { k -> c.profiles.filter { it.id !in k } } ?: emptyList()
+        if (new.isEmpty() && p.exit.isNotEmpty()) return p to this
         val met = copy(known = known?.plus(new.map { it.id }))
         val now = c.policies.firstOrNull { it.id == p.id } ?: return p to met
         val way = met.copy(profiles = profiles + new.filter { p.id in it.policies }.map { it.id })
@@ -457,6 +458,9 @@ fun Config.withWays(way: PolicyExits, policy: Int): Config {
         p.copy(exits = if (id == null || id == own.exit) p.exits - policy else p.exits + (policy to id))
     })
 }
+
+/** The settings go by exits, and the core has made them. */
+val Config.hasExits: Boolean get() = useExits && policies.all { it.from != null || it.exit.isNotEmpty() }
 
 /**
  * A profile from its editor, which opened before the settings went by exits:

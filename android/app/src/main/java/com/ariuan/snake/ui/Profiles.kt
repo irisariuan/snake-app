@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
+import com.ariuan.snake.hasExits
 import com.ariuan.snake.Editing
 import com.ariuan.snake.PROFILE_BY_ROUTER
 import com.ariuan.snake.PROFILE_DEFAULT
@@ -165,11 +166,13 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
 
     // It goes on with those.
     fun takeMade(c: Config) {
-        val had = linked.value?.takeIf { c.useExits } ?: return
+        val had = linked.value?.takeIf { c.hasExits } ?: return
         linked.value = null
         p = c.withMade(p, had)
+        // That is no change made here.
+        model.drafts.first("profile") { listOf(c.withMade(it[0] as Profile, had)) + it.drop(1) }
     }
-    LaunchedEffect(config.useExits) { takeMade(config) }
+    LaunchedEffect(config.hasExits) { takeMade(config) }
 
     val save: () -> Unit = save@{
         takeMade(model.config.value)

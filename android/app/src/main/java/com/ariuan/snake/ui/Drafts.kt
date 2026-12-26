@@ -50,6 +50,13 @@ class Drafts {
 
     fun clear() = values.clear()
 
+    /** Changes what leaving() compares with, when something else than the person changed the draft. */
+    @Suppress("UNCHECKED_CAST")
+    fun first(name: String, change: (List<Any?>) -> List<Any?>) {
+        val first = values["$name.first"] as? MutableState<List<Any?>> ?: return
+        first.value = change(first.value)
+    }
+
     /** What is typed now, for restore: a refused save's editor opens with it again. */
     fun copy(): Map<String, Any?> = values.mapValues { it.value.value }
 
