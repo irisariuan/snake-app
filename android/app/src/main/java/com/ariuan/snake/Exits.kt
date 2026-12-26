@@ -397,9 +397,27 @@ data class PolicyExits(
     val profiles: Set<Int>,
     /** Those where it has another exit than its own. */
     val other: Map<Int, String> = emptyMap(),
-    /** The profiles there were: what came since says itself what the policy does. null: all. */
+    /** The profiles there were when this was read (meeting). null: all. */
     val known: Set<Int>? = null,
 ) {
+    /**
+     * With what came since: the profiles, and the exits that were made of the
+     * policy's settings while it had none here.
+     */
+    fun meeting(c: Config, p: Policy): Pair<Policy, PolicyExits> {
+        val new = known?.let { k -> c.profiles.filter { it.id !in k } } ?: emptyList()
+        val met = copy(known = known?.plus(new.map { it.id }))
+        val now = c.policies.firstOrNull { it.id == p.id } ?: return p to met
+        val way = met.copy(profiles = profiles + new.filter { p.id in it.policies }.map { it.id })
+        if (p.from != null || now.exit.isEmpty()) return p to way
+        val unread = p.exit.isEmpty()
+        val own = if (unread) now.exit else p.exit
+        // On by its own exit, it goes on that way.
+        val more = (if (unread) c.profiles else new).associate { it.id to (it.exits[p.id]?.ifEmpty { null } ?: now.exit.takeIf { _ -> p.id in it.policies }) }
+        val exits = other.filterKeys { it !in more } + more.mapNotNull { (id, exit) -> exit?.let { id to it } }
+        return p.copy(exit = own) to way.copy(other = exits.filterValues { it != own })
+    }
+
     fun isOn(p: Policy, profile: Int?): Boolean = if (profile == null) p.enabled else profile in profiles
 
     fun exit(p: Policy, profile: Int?): String = profile?.let { other[it] } ?: p.exit
@@ -429,17 +447,15 @@ data class PolicyExits(
 fun Config.waysOf(policy: Int): PolicyExits =
     PolicyExits(profilesUsing(policy), profiles.filter { !it.exits[policy].isNullOrEmpty() }.associate { it.id to it.exits.getValue(policy) }, profiles.map { it.id }.toSet())
 
-/** With where a policy is on and its exits; its own is in the policy. Profiles made since way was read stay as they are. */
+/** With where a policy is on and its exits; its own is in the policy. */
 fun Config.withWays(way: PolicyExits, policy: Int): Config {
     val own = policies.firstOrNull { it.id == policy } ?: return this
-    return withOn(way, policy).let { c ->
-        if (own.from != null) c
-        else c.copy(profiles = c.profiles.map { p ->
-            if (way.known?.contains(p.id) == false) return@map p
-            val id = way.other[p.id]
-            p.copy(exits = if (id == null || id == own.exit) p.exits - policy else p.exits + (policy to id))
-        })
-    }
+    val c = withPolicyIn(policy, way.profiles)
+    if (own.from != null) return c
+    return c.copy(profiles = c.profiles.map { p ->
+        val id = way.other[p.id]
+        p.copy(exits = if (id == null || id == own.exit) p.exits - policy else p.exits + (policy to id))
+    })
 }
 
 /**
@@ -453,26 +469,10 @@ fun Config.withMade(profile: Profile, linked: List<String>): Profile {
     return profile.copy(exits = now.exits, rest = now.rest, routers = profile.routers - taken)
 }
 
-private fun Config.withOn(way: PolicyExits, policy: Int): Config =
-    withPolicyIn(policy, way.profiles + profilesUsing(policy).filter { way.known?.contains(it) == false })
-
-/**
- * With a policy from its editor that is there already. Without an exit in
- * the editor it keeps those that were made while that was open.
- */
+/** With a policy from its editor that is there already. */
 fun Config.saving(policy: Policy, way: PolicyExits): Config {
-    val old = policies.firstOrNull { it.id == policy.id }?.exit.orEmpty()
-    val made = old.takeIf { policy.from == null && policy.exit.isEmpty() && it.isNotEmpty() }
-    val c = copy(
-        policies = policies.map { if (it.id == policy.id) policy.copy(exit = made ?: policy.exit) else it },
-        // Where it went by its own exit in a profile that came meanwhile, it
-        // goes on that way.
-        profiles = profiles.map { p ->
-            if (old.isEmpty() || way.known?.contains(p.id) != false || policy.id !in p.policies || !p.exits[policy.id].isNullOrEmpty()) p
-            else p.copy(exits = p.exits + (policy.id to old))
-        },
-    )
-    return if (made == null) c.withWays(way, policy.id) else c.withOn(way, policy.id)
+    val (p, met) = way.meeting(this, policy)
+    return copy(policies = policies.map { if (it.id == p.id) p else it }).withWays(met, p.id)
 }
 
 /** With a switch or an exit of the profile table; profile null: while none runs. */

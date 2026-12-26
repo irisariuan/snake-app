@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,7 @@ import com.ariuan.snake.Status
 import com.ariuan.snake.profile
 import com.ariuan.snake.profileLinkedTo
 import com.ariuan.snake.routerName
+import com.ariuan.snake.withMade
 import com.ariuan.snake.withNewProfile
 import com.ariuan.snake.withoutProfile
 import com.ariuan.snake.tr
@@ -161,7 +163,16 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
     val linked = rememberDraft(model.drafts, "profile.linked") { original?.routers?.takeIf { !config.useExits } }
     val names = rememberDraft(model.drafts, "profile.names") { config.profiles.map { it.name }.toSet() }
 
+    // It goes on with those.
+    fun takeMade(c: Config) {
+        val had = linked.value?.takeIf { c.useExits } ?: return
+        linked.value = null
+        p = c.withMade(p, had)
+    }
+    LaunchedEffect(config.useExits) { takeMade(config) }
+
     val save: () -> Unit = save@{
+        takeMade(model.config.value)
         var c = model.config.value
         var out = p.copy(name = p.name.trim())
         val has = part(c, base.value?.first?.id)
@@ -172,7 +183,6 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
             out = out.copy(id = made.id)
             c = next
         }
-        linked.value?.let { if (has != null) out = c.withMade(out, it) }
         // A router is linked to one profile at most: it leaves the others.
         c = c.copy(profiles = c.profiles.map { o -> if (o.id == out.id) out else o.copy(routers = o.routers - out.routers.toSet()) })
         c = c.copy(defaultProfile = if (isDefault) out.id else if (c.defaultProfile == out.id) 0 else c.defaultProfile)
