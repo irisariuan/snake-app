@@ -118,7 +118,7 @@ fun ComputersPages(model: AppModel, snackbar: SnackbarHostState, sample: String,
                 )
             }
             is ComputerPlace.Edit -> ComputerEditor(model, p.computer, snackbar, back)
-            is ComputerPlace.Device -> DevicePage(model, config, p.card, list, snackbar, back)
+            is ComputerPlace.Device -> DevicePage(model, config, p, list, snackbar, back)
             is ComputerPlace.Own -> EditorOf(
                 model, p.editing, snackbar,
                 open = { computers.open(ComputerPlace.Own(it)) },

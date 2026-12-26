@@ -29,7 +29,6 @@ import com.ariuan.snake.Config
 import com.ariuan.snake.DeviceCard
 import com.ariuan.snake.Editing
 import com.ariuan.snake.ExitKind
-import com.ariuan.snake.RouterLink
 import com.ariuan.snake.Status
 import com.ariuan.snake.find
 import com.ariuan.snake.following
@@ -91,14 +90,20 @@ fun DevicesScreen(config: Config, status: Status, routing: Boolean, model: AppMo
 
 /** One router or computer: what it does for this phone, and its own pages when this phone manages it. */
 @Composable
-internal fun DevicePage(model: AppModel, config: Config, id: String, list: List<Computer>?, snackbar: SnackbarHostState, onBack: () -> Unit) {
+internal fun DevicePage(model: AppModel, config: Config, place: ComputerPlace.Device, list: List<Computer>?, snackbar: SnackbarHostState, onBack: () -> Unit) {
     val computers = model.computers
     val status by model.status.collectAsStateWithLifecycle()
-    // What it was found by the last time: a part of it can go.
-    var ids by remember { mutableStateOf(listOf(id)) }
-    val card = remember(config, list, ids) { DeviceCard.all(config, list.orEmpty()).find(listOf(id) + ids) }
+    var ids by remember { mutableStateOf(place.ids) }
+    val card = remember(config, list, ids) { DeviceCard.all(config, list.orEmpty()).find(ids) }
     val there = card?.computer?.let { computers.model(it.id) }
-    LaunchedEffect(card?.ids, list == null) { if (card != null) ids = card.ids else if (list != null) onBack() }
+    LaunchedEffect(card?.ids, list == null) {
+        if (card != null) {
+            ids = card.ids
+            place.ids = card.ids
+        } else if (list != null) {
+            onBack()
+        }
+    }
     Polling(there) {
         computers.refresh()
         there?.refresh()
@@ -140,14 +145,14 @@ private fun Uses(model: AppModel, config: Config, status: Status, card: DeviceCa
         if (exits.isEmpty()) Note(tr("No exit goes through it yet. Choose this router in a policy, or add an exit for it."))
         else ExitList(model, config, exits) { own(Editing.OfExit(it)) }
     }
+    val canFollow = knows(model, "follow_router")
     val rows = buildList<Triple<String, String, (() -> Unit)?>> {
         if (router != null) {
-            val knows = status.knows("follow_router")
             add(
                 Triple(
                     tr("Follow its policies"),
-                    if (!knows) older() else status.following(router.key)?.text ?: tr("They become a profile here and change when they change there"),
-                    if (knows) ({ own(Editing.OfFollow(router.key)) }) else null,
+                    if (!canFollow) older() else status.following(router.key)?.text ?: tr("They become a profile here and change when they change there"),
+                    if (canFollow) ({ own(Editing.OfFollow(router.key)) }) else null,
                 ),
             )
         } else if (computer != null && computer.router && computer.routerKey.isNotEmpty() && config.useExits) {
@@ -191,30 +196,30 @@ private fun Uses(model: AppModel, config: Config, status: Status, card: DeviceCa
 @Composable
 private fun Ends(model: AppModel, config: Config, status: Status, card: DeviceCard) {
     val computers = model.computers
-    var forgetting by remember { mutableStateOf<RouterLink?>(null) }
-    var removing by remember { mutableStateOf<Computer?>(null) }
+    var forgetting by rememberSaveable { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.padding(top = 16.dp)) {
         card.router?.let { r ->
             OutlinedButton(onClick = { computers.open(ComputerPlace.Own(Editing.OfRouter(r.key))) }) { Text(tr("Name, group and tunnel")) }
-            OutlinedButton(onClick = { forgetting = r }) { Text(tr("Forget this router"), color = MaterialTheme.colorScheme.error) }
+            OutlinedButton(onClick = { forgetting = true }) { Text(tr("Forget this router"), color = MaterialTheme.colorScheme.error) }
         }
         // Also while it cannot be reached: its address may have changed.
         card.computer?.let { c ->
             OutlinedButton(onClick = { computers.open(ComputerPlace.Edit(c)) }) { Text(tr("Name and address")) }
-            OutlinedButton(onClick = { removing = c }) { Text(tr("Stop managing it"), color = MaterialTheme.colorScheme.error) }
+            OutlinedButton(onClick = { removing = true }) { Text(tr("Stop managing it"), color = MaterialTheme.colorScheme.error) }
         }
     }
-    forgetting?.let { r ->
+    card.router?.takeIf { forgetting }?.let { r ->
         Confirm(
             tr("Forget the router \u201c{0}\u201d?", r.label), config.whatForgettingDoes(r.key, followed = status.following(r.key) != null),
-            tr("Forget"), { forgetting = null },
+            tr("Forget"), { forgetting = false },
         ) { model.save(model.config.value.forgetRouter(r.key)) { ok -> if (ok) model.checkHome() } }
     }
-    removing?.let { c ->
+    card.computer?.takeIf { removing }?.let { c ->
         Confirm(
             tr("Stop managing \u201c{0}\u201d?", c.name),
             tr("This phone can no longer manage it, until you pair again. It also stays on that computer's list of devices: remove it there too."),
-            tr("Stop managing"), { removing = null },
+            tr("Stop managing"), { removing = false },
         ) { computers.remove(c) }
     }
 }

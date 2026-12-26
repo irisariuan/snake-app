@@ -279,7 +279,13 @@ sealed interface ComputerPlace {
     data class Edit(val computer: Computer) : ComputerPlace
 
     /** A router or computer; card: one of its DeviceCard.ids. */
-    data class Device(val card: String) : ComputerPlace
+    data class Device(val card: String) : ComputerPlace {
+        /**
+         * What it was found by the last time: a part of the device can go
+         * while another page is over this one. Not part of what is compared.
+         */
+        var ids: List<String> = listOf(card)
+    }
 
     /** An editor of this phone's own settings, opened from a device's page. */
     data class Own(val editing: Editing) : ComputerPlace

@@ -825,9 +825,10 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             there.refreshServer()
             if (there.serverProblem.value != null || there.server.value?.config?.has() != true) return why
         }
-        var id: String? = null
-        addPaired(c.name, made) { id = it }
-        if (id == null) {
+        // It is told once the save ended, which can be after addPaired returns.
+        val id = CompletableDeferred<String?>()
+        addPaired(c.name, made) { id.complete(it) }
+        if (id.await() == null) {
             val kept = withContext(Dispatchers.IO) {
                 runCatching { calls.raw("GET", "/config").let { it.ok && parsed(it.body).tunnels.any { t -> t.snakeyDevice?.second == made.pin } } }.getOrDefault(false)
             }

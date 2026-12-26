@@ -1870,7 +1870,9 @@ fun Tunnel.withSnakeyOffload(on: Boolean): Tunnel {
 
 /** A new snakey tunnel from what the core made of an invite. */
 fun Config.withSnakey(name: String, made: SnakeyImport): Pair<Config, Tunnel> {
-    val t = Tunnel(id = newTunnelId(name), name = name, type = TYPE_SNAKEY, conf = made.conf)
+    // Another may have taken the name since a form checked it.
+    val free = freeTunnelName(name, TYPE_SNAKEY)
+    val t = Tunnel(id = newTunnelId(free), name = free, type = TYPE_SNAKEY, conf = made.conf)
     return copy(tunnels = tunnels + t) to t
 }
 

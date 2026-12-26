@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.ComputerModel
 import com.ariuan.snake.ComputerPlace
+import com.ariuan.snake.DeviceCard
 import com.ariuan.snake.ComputersModel
 import com.ariuan.snake.GatewayDevice
 import com.ariuan.snake.passthroughServerNote
@@ -294,7 +295,7 @@ internal fun ServerSettingsPage(model: AppModel, there: ComputerModel, place: Co
         onSave = {
             val typed = s
             there.changeServer(tr("Saving the server's settings"), again = {
-                model.computers.show(listOf(ComputerPlace.Of(place.id), ComputerPlace.Server(place.id), place.copy(draft = typed)))
+                model.computers.show(listOf(ComputerPlace.Device(DeviceCard.ofComputer(place.id)), ComputerPlace.Server(place.id), place.copy(draft = typed)))
             }) { typed.applyTo(it) }
             onBack()
         },
