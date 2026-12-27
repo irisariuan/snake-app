@@ -212,4 +212,31 @@ private actor SpyCloud: SyncCloud {
         for d in [a, c] { await d.sync.sync() }
         #expect(c.sync.isSaved("Mine-here") && c.sync.withTunnels && !a.sync.withTunnels)
     }
+
+    /// Emptied before the other device heard of it.
+    @Test func aDeletedTunnelStaysDeletedInANewDocument() async throws {
+        let cloud = SpyCloud(), (a, b, _, _) = await pair(cloud, ["Home", "Old"])
+        a.sync.delete(a.saved.tunnels[1], from: &a.saved)
+        await a.sync.sync()
+        await cloud.empty()
+        for d in [a, b, a] { await d.sync.sync() }
+        #expect(a.saved.tunnels.map(\.name) == ["Home"] && b.saved.tunnels.count == 2 && a.sync.isSaved("Home-here"))
+    }
+
+    /// A device without any began anew, so nothing there says it.
+    @Test(arguments: [true, false]) func removedIsSaidAgain(refused: Bool) async throws {
+        let cloud = SpyCloud(), (a, b, ka, kb) = await pair(cloud, ["Home", "Old"])
+        await a.sync.leaveTunnels(removing: true)
+        await b.sync.sync()
+        let c = Device(cloud, MemorySafe(keys: ["c"]))
+        _ = await c.sync.turnOn()
+        await c.sync.startOver()
+        (ka.keys, kb.keys) = (["a", "c"], ["a", "c"])
+        let old = try #require(b.saved.tunnels.first { $0.name == "Old" }).id
+        if refused { await cloud.fail(.unreachable) }
+        await b.sync.setSaved(old, true)
+        await cloud.fail(nil)
+        for d in [b, a, b] { await d.sync.sync() }
+        #expect(b.sync.isSaved(old) && b.sync.withTunnels)
+    }
 }

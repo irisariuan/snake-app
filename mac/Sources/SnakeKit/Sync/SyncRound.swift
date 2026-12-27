@@ -83,9 +83,9 @@ public struct SyncRound: Sendable {
             v != .removed && (safe.flatMap { s in try? SyncVault.read(s.open(v)) }.map { $0.renewed != true && $0.tunnels.keys.contains { before.links[$0] != nil } } ?? false)
         } == true
         let found = cloud
-        if removed {
+        if removed || wasRemoved {
             cloud?.vault = .removed
-            sealed = .removed
+            sealed = removed ? .removed : sealed ?? .removed
         }
         vaultProblem = problem
         c.adoptProfileSwitches()

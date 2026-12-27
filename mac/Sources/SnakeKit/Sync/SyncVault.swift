@@ -103,7 +103,7 @@ struct VaultRound {
         func at(_ id: String?) -> Int? { id.flatMap { id in self.tunnels.firstIndex { $0.id == id } } }
 
         // Deleted or taken out elsewhere.
-        for (ref, id) in shared where vault.gone.contains(ref) {
+        for (ref, id) in state.shared where vault.gone.contains(ref) {
             done.own[ref] = id
             if !wished.contains(id) { self.saved.remove(id) }
         }
@@ -180,7 +180,8 @@ struct VaultRound {
             done.shared[ref] = t.id
         }
         pulled = done
-        let unsaid = out.subtracting(theirs?.gone ?? [])
+        // Not one that was saved again since.
+        let unsaid = out.subtracting(theirs?.gone ?? []).subtracting(vault.renewed == true && !same ? there : [])
         pulled.gone = unsaid.isEmpty ? nil : unsaid
         // An empty vault may not go to iCloud.
         done.gone = vault.tunnels.isEmpty && !vault.gone.isEmpty ? vault.gone : nil
