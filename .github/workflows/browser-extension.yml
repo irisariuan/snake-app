@@ -146,7 +146,8 @@ jobs:
           gh release view firefox-updates > /dev/null 2>&1 || gh release create firefox-updates --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Update file of the Firefox extension" --notes "Firefox reads updates.json to find a newer version of Snake's extension. Do not delete this: installed copies know no other address."
           # An older run that ends late does not take the newer one's place.
-          if gh release view firefox-updates --json assets --jq '.assets[].name' | grep -qx updates.json; then
+          assets="$(gh release view firefox-updates --json assets --jq '.assets[].name')"
+          if grep -qx updates.json <<< "$assets"; then
             gh release download firefox-updates --pattern updates.json --output there.json
             there="$(jq -er '.addons[].updates[0].version' there.json)"
             if [ "$there" != "$VERSION" ] && [ "$(printf '%s\n' "$there" "$VERSION" | sort -V | tail -n 1)" = "$there" ]; then
