@@ -639,6 +639,29 @@ import Testing
         try a.sync(&cloud)
         try apart()
         #expect(b.goes("One", "Travel") == "Out" && b.goes("One") == Exit.directID)
+        // The other way round it follows.
+        a.config.policies[0].exit = a.id("Out")
+        try a.sync(&cloud)
+        b.config.policies[0].exit = b.id("Out")
+        try apart()
+        a.config.policies[0].exit = a.id("Office")
+        try a.sync(&cloud)
+        try apart()
+        #expect(b.goes("One", "Travel") == "Office" && cloud?.policies[0]["exits"] == nil)
+    }
+
+    /// A new profile sends it out directly here, and it gets a site there.
+    @Test func aSiteAddedThereDoesNotGoDirect() throws {
+        var (a, b, cloud) = try pair()
+        b.config.addProfile(name: "New")
+        b.config.profiles[1].policies = [1]
+        b.config.setExit(Exit.directID, policy: 1, in: b.config.profiles[1].id)
+        a.config.policies[0].domains.append("secret.example")
+        try a.sync(&cloud)
+        let notices = try b.sync(&cloud)
+        try a.sync(&cloud)
+        for d in [a, b] { #expect(!(d.goes("One", "New") == Exit.directID && d.policy("One").domains.contains("secret.example"))) }
+        #expect(notices.count == 1)
     }
 
     /// A new device starts with the default profile in iCloud, and from then

@@ -114,8 +114,14 @@ struct SyncMerge {
             for f in d.policies { wrote[f.text("uid") ?? "", default: []].formUnion(said(f).keys) }
         }
         let was = on(base), old = base.policies.byKey("uid")
+        // Sent out directly by another device, which did not know that they are
+        // on here in a profile. Any other new exit counts there too.
+        let there = theirs.policies.byKey("uid")
+        let opened = Set(mine.policies.filter { f in
+            !direct.contains(f.text("exit") ?? "") && there[f.text("uid") ?? ""]?.text("exit").map(direct.contains) == true
+        }.keys("uid"))
         for d in [\SyncMerge.mine, \SyncMerge.theirs] {
-            let profiles = on(self[keyPath: d]).map { p in (uid: p.uid, policies: d == \SyncMerge.mine ? p.policies.union(runs[p.uid] ?? []) : p.policies) }
+            let profiles = on(self[keyPath: d]).map { p in (uid: p.uid, policies: d == \SyncMerge.mine ? p.policies.union((runs[p.uid] ?? []).intersection(opened)) : p.policies) }
             let there = Set(profiles.map(\.uid))
             write(&self[keyPath: d]) { uid, f in
                 own(f, uid, profiles).merging(old[uid].map { b in
@@ -280,8 +286,9 @@ struct SyncMerge {
         }
         if about.contains(where: { m[$0] != b[$0] && m[$0] != t[$0] }), about.contains(where: { t[$0] != b[$0] && m[$0] != t[$0] }),
            out.goesDirect(direct) || out.usesTags {
-            // An exit given to it here in a profile that says nothing of one there stays.
-            for k in about where !(k.hasPrefix("exits/") && t[k] == nil && b[k] == nil) { (out[k], own[k]) = (t[k], m[k]) }
+            // An exit given to it here in a profile that says nothing of one
+            // there stays, unless that is what lets the traffic out.
+            for k in about where !(k.hasPrefix("exits/") && t[k] == nil && b[k] == nil && m[k]?.string.map(direct.contains) != true) { (out[k], own[k]) = (t[k], m[k]) }
             clash = true
         }
         return Merged(fields: out.fields, mine: own.fields, clash: clash)
