@@ -13,6 +13,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
     case defaults
     /// The other device's order is used.
     case order
+    /// Another device deleted the one that this device uses.
+    case defaultProfileDeleted(name: String)
     /// The other device's way to connect is used.
     case tunnel(name: String)
     /// The devices have different ones under this name.
@@ -38,6 +40,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
             tr("The settings that all policies share were changed on two devices at the same time. The ones from iCloud are used.")
         case .order:
             tr("The order of the policies was changed on two devices at the same time. The one from iCloud is used.")
+        case .defaultProfileDeleted(let name):
+            tr("The profile “\(name)” was deleted on another device. It was the default profile here, so this device has none now. Check which policies are on.")
         case .tunnel(let name):
             tr("The tunnel “\(name)” was changed on two devices at the same time. The version from iCloud is used.")
         case .tunnelApart(let name):
@@ -114,8 +118,14 @@ struct SyncMerge {
             for f in d.policies { wrote[f.text("uid") ?? "", default: []].formUnion(said(f).keys) }
         }
         let was = on(base), old = base.policies.byKey("uid")
+        // Sent out directly by another device, which did not know that they are
+        // on here in a profile. Any other new exit counts there too.
+        let there = theirs.policies.byKey("uid")
+        let opened = Set(mine.policies.filter { f in
+            !direct.contains(f.text("exit") ?? "") && there[f.text("uid") ?? ""]?.text("exit").map(direct.contains) == true
+        }.keys("uid"))
         for d in [\SyncMerge.mine, \SyncMerge.theirs] {
-            let profiles = on(self[keyPath: d]).map { p in (uid: p.uid, policies: d == \SyncMerge.mine ? p.policies.union(runs[p.uid] ?? []) : p.policies) }
+            let profiles = on(self[keyPath: d]).map { p in (uid: p.uid, policies: d == \SyncMerge.mine ? p.policies.union((runs[p.uid] ?? []).intersection(opened)) : p.policies) }
             let there = Set(profiles.map(\.uid))
             write(&self[keyPath: d]) { uid, f in
                 own(f, uid, profiles).merging(old[uid].map { b in
@@ -212,7 +222,9 @@ struct SyncMerge {
         d.folders = folders()
         let g = item(base.global, mine.global, theirs.global)
         d.global = g.fields
-        let dns = item(base.dns ?? [:], mine.dns ?? [:], theirs.dns ?? [:])
+        var (mineDNS, theirDNS) = (mine.dns ?? [:], theirs.dns ?? [:])
+        SyncFields.saferDNS(&mineDNS, &theirDNS, since: base.dns ?? [:])
+        let dns = item(base.dns ?? [:], mineDNS, theirDNS)
         d.dns = dns.fields.isEmpty ? nil : dns.fields
         if g.clash || dns.clash { notices.append(.defaults) }
         d.profiles = profiles(d.policies)
@@ -282,8 +294,9 @@ struct SyncMerge {
         }
         if about.contains(where: { m[$0] != b[$0] && m[$0] != t[$0] }), about.contains(where: { t[$0] != b[$0] && m[$0] != t[$0] }),
            out.goesDirect(direct) || out.usesTags {
-            // An exit given to it here in a profile that says nothing of one there stays.
-            for k in about where !(k.hasPrefix("exits/") && t[k] == nil && b[k] == nil) { (out[k], own[k]) = (t[k], m[k]) }
+            // An exit given to it here in a profile that says nothing of one
+            // there stays, unless that is what lets the traffic out.
+            for k in about where !(k.hasPrefix("exits/") && t[k] == nil && b[k] == nil && m[k]?.string.map(direct.contains) != true) { (out[k], own[k]) = (t[k], m[k]) }
             clash = true
         }
         return Merged(fields: out.fields, mine: own.fields, clash: clash)
@@ -432,7 +445,8 @@ struct SyncMerge {
                 guard var one = m[u] ?? t[u], one != b[u] else { return nil }
                 if b[u] == nil {
                     // A profile and a policy that never met: the policy goes
-                    // on doing what it did where it was made.
+                    // on doing what it did where it was made, as far as this
+                    // device knows: `theirs` has only the last default chosen.
                     let (has, other) = m[u] != nil ? (mineHas, theirs.running(in: theirs.defaultProfile)) : (theirsHas, mine.running(in: home))
                     let new = other.subtracting(has).subtracting(baseHas)
                     let on = Set(one.texts("policies")).union(new)

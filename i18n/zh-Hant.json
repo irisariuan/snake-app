@@ -985,6 +985,7 @@
   "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly.": "路由器的通道金鑰不會被拷貝，而是使用這裡的同名通道；如果沒有，流量會經由路由器或被阻擋，絕不會直接連線。",
   "The router's tunnels here": "路由器的通道在這裡對應",
   "The rule list “{0}” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “{1}”.": "規則清單「{0}」在兩部裝置上同時被更改。現在使用 iCloud 中的版本，此裝置的版本已保留為「{1}」。",
+  "The profile “{0}” was deleted on another device. It was the default profile here, so this device has none now. Check which policies are on.": "方案「{0}」已在另一台裝置上刪除。它是這台裝置的預設方案，因此這台裝置現在沒有預設方案。請檢查哪些策略已開啟。",
   "The settings of the folder “{0}” were changed on two devices at the same time. The ones from iCloud are used.": "資料夾「{0}」的設定在兩部裝置上同時被更改。現在使用 iCloud 中的設定。",
   "The settings that all policies share were changed on two devices at the same time. The ones from iCloud are used.": "所有策略共用的設定在兩部裝置上同時被更改。現在使用 iCloud 中的設定。",
   "The tunnel “{0}” is not the same on this device and in iCloud, so this device keeps its own and does not share it.": "通道「{0}」在此裝置上與 iCloud 中的不同，因此此裝置保留自己的通道，且不會分享它。",

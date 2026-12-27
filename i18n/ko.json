@@ -985,6 +985,7 @@
   "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly.": "라우터의 터널 키는 복사되지 않습니다. 대신 여기에 있는 같은 이름의 터널을 사용하며, 없으면 트래픽은 라우터를 거치거나 차단되고 직접 나가지 않습니다.",
   "The router's tunnels here": "여기에서의 라우터 터널",
   "The rule list “{0}” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “{1}”.": "규칙 목록 “{0}”이(가) 두 기기에서 동시에 변경되었습니다. iCloud의 버전을 사용하고, 이 기기의 버전은 “{1}”(으)로 남겨 두었습니다.",
+  "The profile “{0}” was deleted on another device. It was the default profile here, so this device has none now. Check which policies are on.": "프로필 “{0}”이(가) 다른 기기에서 삭제되었습니다. 이 기기의 기본 프로필이었으므로 이제 이 기기에는 기본 프로필이 없습니다. 어떤 정책이 켜져 있는지 확인하세요.",
   "The settings of the folder “{0}” were changed on two devices at the same time. The ones from iCloud are used.": "폴더 “{0}”의 설정이 두 기기에서 동시에 변경되었습니다. iCloud의 설정을 사용합니다.",
   "The settings that all policies share were changed on two devices at the same time. The ones from iCloud are used.": "모든 정책이 함께 쓰는 설정이 두 기기에서 동시에 변경되었습니다. iCloud의 설정을 사용합니다.",
   "The tunnel “{0}” is not the same on this device and in iCloud, so this device keeps its own and does not share it.": "터널 “{0}”이(가) 이 기기와 iCloud에서 서로 달라, 이 기기는 자기 터널을 유지하고 공유하지 않습니다.",

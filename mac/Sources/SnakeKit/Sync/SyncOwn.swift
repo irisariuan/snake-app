@@ -32,6 +32,8 @@ struct OwnTunnels {
     let device: String
     /// Nothing was synced here before.
     let first: Bool
+    /// It has got no policies and no profiles from iCloud so far.
+    let new: Bool
     private let shared: Set<String>
     private let known: Bool
     private let links: [String: String]
@@ -67,6 +69,7 @@ struct OwnTunnels {
         self.shared = shared
         self.links = links
         first = base == nil
+        new = base.map { $0.policies.isEmpty && $0.profiles.isEmpty } ?? true
         let there = theirs.items
         for (item, f) in there { refs[item] = Set(f.texts("tunnels")) }
         // One that is no longer named there was taken out of the policy, or

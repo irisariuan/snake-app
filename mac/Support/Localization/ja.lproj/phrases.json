@@ -687,6 +687,7 @@
 "The profile cannot be shown again. You would have to remove the device and add it again.": "プロファイルはもう一度表示できません。その場合、デバイスを削除して追加し直す必要があります。",
 "The profile is {0}. It holds this tunnel’s keys, so open it only where nobody else can see the screen. A change takes effect when you save: the tunnel then connects again with the new text, and its line in the list says what is wrong if the text cannot be used.": "プロファイルは、{0}です。このトンネルの鍵が含まれるため、ほかの人に画面を見られない場所でだけ開いてください。変更は保存すると有効になります。トンネルは新しい内容で接続し直し、使えない場合はリストの行に理由が表示されます。",
 "The profile “{0}” no longer exists.": "プロファイル「{0}」はもうありません。",
+"The profile “{0}” was deleted on another device. It was the default profile here, so this device has none now. Check which policies are on.": "プロファイル「{0}」が別のデバイスで削除されました。このデバイスのデフォルトのプロファイルだったため、現在このデバイスにはデフォルトのプロファイルがありません。どのポリシーがオンになっているか確認してください。",
 "The request would be blocked.": "リクエストはブロックされます。",
 "The router answers, but neither way of handing over connections works on this network.": "ルーターは応答しますが、接続を引き渡す方法がこのネットワークではどちらも使えません。",
 "The router does not offer this tunnel any more. Its policy chooses the tunnel.": "ルーターはこのトンネルをもう公開していません。ルーターのポリシーがトンネルを選びます。",

@@ -985,6 +985,7 @@
   "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly.": "路由器的隧道密钥不会被拷贝，而是使用这里的同名隧道；如果没有，流量会经由路由器或被拦截，绝不会直连。",
   "The router's tunnels here": "路由器的隧道在这里对应",
   "The rule list “{0}” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “{1}”.": "规则列表“{0}”在两台设备上同时被更改。现在使用 iCloud 中的版本，此设备的版本已保留为“{1}”。",
+  "The profile “{0}” was deleted on another device. It was the default profile here, so this device has none now. Check which policies are on.": "方案“{0}”已在另一台设备上删除。它是此设备的默认方案，因此此设备现在没有默认方案。请检查哪些策略已打开。",
   "The settings of the folder “{0}” were changed on two devices at the same time. The ones from iCloud are used.": "文件夹“{0}”的设置在两台设备上同时被更改。现在使用 iCloud 中的设置。",
   "The settings that all policies share were changed on two devices at the same time. The ones from iCloud are used.": "所有策略共用的设置在两台设备上同时被更改。现在使用 iCloud 中的设置。",
   "The tunnel “{0}” is not the same on this device and in iCloud, so this device keeps its own and does not share it.": "隧道“{0}”在此设备上与 iCloud 中的不同，因此此设备保留自己的隧道，且不会共享它。",
