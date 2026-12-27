@@ -222,7 +222,11 @@ struct SyncMerge {
         d.folders = folders()
         let g = item(base.global, mine.global, theirs.global)
         d.global = g.fields
-        if g.clash { notices.append(.defaults) }
+        var (mineDNS, theirDNS) = (mine.dns ?? [:], theirs.dns ?? [:])
+        SyncFields.saferDNS(&mineDNS, &theirDNS, since: base.dns ?? [:])
+        let dns = item(base.dns ?? [:], mineDNS, theirDNS)
+        d.dns = dns.fields.isEmpty ? nil : dns.fields
+        if g.clash || dns.clash { notices.append(.defaults) }
         d.profiles = profiles(d.policies)
         d.defaultProfile = mine.defaultProfile == base.defaultProfile ? theirs.defaultProfile
             : theirs.defaultProfile == base.defaultProfile ? mine.defaultProfile : theirs.defaultProfile ?? mine.defaultProfile

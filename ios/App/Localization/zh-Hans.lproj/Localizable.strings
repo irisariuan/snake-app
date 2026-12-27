@@ -324,7 +324,7 @@
 "Keep Snake On" = "让 Snake 保持开启";
 "Keep in iCloud" = "保留在 iCloud 中";
 "Keep of Each Body" = "每个正文保留";
-"Keeps policies, exits, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs, and which one is the default, is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "让策略、出口、文件夹、规则列表、扩展和方案在你的 Mac、iPhone 和 iPad 上保持一致。每台设备在运行扩展之前都会先询问。扩展存储在 iCloud 中的内容也会同步，仅限你已允许的设备。使用哪个方案、哪个是默认方案，由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。";
+"Keeps policies, exits, folders, rule lists, extensions, profiles and the settings for encrypted DNS the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs, and which one is the default, is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "让策略、出口、文件夹、规则列表、扩展、方案和加密 DNS 的设置在你的 Mac、iPhone 和 iPad 上保持一致。每台设备在运行扩展之前都会先询问。扩展存储在 iCloud 中的内容也会同步，仅限你已允许的设备。使用哪个方案、哪个是默认方案，由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。";
 "Key Fingerprint" = "密钥指纹";
 "Kill Switch" = "断网保护";
 "Kind" = "类型";

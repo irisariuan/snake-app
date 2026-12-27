@@ -721,4 +721,44 @@ import Testing
         #expect(cloud?.defaultProfile != nil && cloud?.defaultProfile == a.config.profiles[0].uid)
         #expect(try !a.round(cloud).uploads)
     }
+
+    @Test func theEncryptedDNSSettings() throws {
+        var (a, b, cloud) = try pair()
+        #expect(cloud?.dns == nil)
+        a.config.otherDNS = "Home-here"
+        (a.config.blockDoT, a.config.sniffSNI) = ("always", true)
+        a.config.dnsLists = DNSLists()
+        a.config.dnsLists?.dohDomains = []
+        b.config.dnsLists = DNSLists()
+        b.config.dnsLists?.canaryDomains = ["canary.example", "# off.example"]
+        b.config.dohCanary = false
+        try a.sync(&cloud)
+        #expect(try b.sync(&cloud).isEmpty)
+        try a.sync(&cloud)
+        for d in [a, b] {
+            #expect(d.config.blockDoT == "always" && d.config.blockDoH == nil && d.config.sniffSNI == true && d.config.dohCanary == false)
+            #expect(d.config.dnsLists?.dohDomains == [] && d.config.dnsLists?.dohAddresses == nil && d.config.dnsLists?.canaryDomains?.count == 2)
+        }
+        #expect(b.config.otherDNS == nil && a.config.otherDNS == "Home-here")
+        #expect(try !a.round(cloud).uploads && !b.round(cloud).uploads)
+        // Changed on both: iCloud's, with a word. Taken back: on both.
+        (a.config.blockDoT, b.config.blockDoT) = ("never", "policy")
+        a.config.dnsLists = nil
+        try a.sync(&cloud)
+        #expect(try b.sync(&cloud) == [.defaults])
+        #expect(b.config.blockDoT == "never" && b.config.dnsLists == nil)
+        for i in 0..<2 { if i == 0 { (a.config.blockDoT, a.config.sniffSNI, a.config.dohCanary) = (nil, nil, nil) }; try a.sync(&cloud); try b.sync(&cloud) }
+        #expect(cloud?.dns == nil && b.config.blockDoT == nil && b.config.sniffSNI == nil)
+        // One that turns the sync on for the first time.
+        var c = Device("Home")
+        (c.config.blockDoT, c.config.blockDoH) = ("always", "always")
+        a.config.blockDoT = "never"
+        try a.sync(&cloud)
+        // The one that protects more holds.
+        #expect(try !c.sync(&cloud).contains(.defaults))
+        #expect(c.config.blockDoT == "always" && cloud?.dns?.text("block_dot") == "always" && c.config.blockDoH == "always" && cloud?.dns?.text("block_doh") == "always")
+        // What a newer app says there is not guessed at.
+        cloud?.dns?["sniff_sni"] = .string("maybe")
+        #expect(throws: SyncError.unreadable) { try a.round(cloud) }
+    }
 }
