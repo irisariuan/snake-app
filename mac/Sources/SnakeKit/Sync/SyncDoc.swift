@@ -70,7 +70,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
         func whole(_ list: [SyncFields], _ keys: String...) -> Bool {
             list.allSatisfy { f in keys.allSatisfy { f.text($0)?.trimmingCharacters(in: .whitespaces).isEmpty == false } }
         }
-        guard whole(d.policies, "uid"), whole(d.profiles, "uid", "name"), whole(d.folders, "name"), whole(d.lists, "name"), whole(d.mitmLists, "name"), whole(d.extensions, "name"), whole(d.exits, "uid", "name") else { throw SyncError.unreadable }
+        guard whole(d.policies, "uid"), whole(d.profiles, "uid", "name"), whole(d.folders, "name"), whole(d.lists, "name"), whole(d.mitmLists, "name"), whole(d.extensions, "name"), whole(d.exits, "uid") else { throw SyncError.unreadable }
         d.policies = d.policies.unique("uid")
         d.profiles = d.profiles.unique("uid")
         d.folders = d.folders.unique("name")
@@ -137,6 +137,8 @@ public struct SyncState: Codable, Equatable, Sendable {
     /// policy whose change is not in iCloud yet are left out: all that differs
     /// from `local` is still to be said.
     var exits: ClientConfig?
+    /// `exits` as they were before the changes that are not in iCloud yet.
+    var exitsBefore: ClientConfig?
 
     public init() {}
 
@@ -167,6 +169,7 @@ public struct SyncState: Codable, Equatable, Sendable {
         device = try c.decodeIfPresent(String.self, forKey: .device)
         own = try c.decodeIfPresent([OwnTunnels.Item: Set<String>].self, forKey: .own) ?? [:]
         exits = try c.decodeIfPresent(ClientConfig.self, forKey: .exits)
+        exitsBefore = try c.decodeIfPresent(ClientConfig.self, forKey: .exitsBefore)
     }
 }
 

@@ -168,7 +168,8 @@ public struct ExitEditor: View {
                 }
                 if exit.kind == .router { router }
                 if exit.kind == .tunnels || exit.kind == .router && exit.fallback != "block" { tunnels }
-                if !first.isNew, let sync = host.sync, sync.sharesByExit, let saved = host.config.exits.first(where: { $0.id == exit.id }), let uid = saved.uid {
+                if !first.isNew, let sync = host.sync, sync.sharesByExit, exit.kind == .tunnels || exit.kind == .router && exit.fallback != "block",
+                   let saved = host.config.exits.first(where: { $0.id == exit.id }), let uid = saved.uid {
                     SharedTunnelsSection(sync: sync, exit: uid, tunnels: host.config.tunnels.filter { saved.tunnels.contains($0.id) })
                 }
                 if exit.kind == .tunnels || exit.kind == .router { safety }

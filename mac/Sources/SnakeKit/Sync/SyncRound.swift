@@ -80,9 +80,10 @@ public struct SyncRound: Sendable {
         // Nothing there though something was: iCloud was emptied, which is
         // no word about the policies. This device's go there again.
         var theirs = cloud ?? state.base
-        var stands: [OwnTunnels.Item: OwnTunnels.Item] = [:]
+        var stands: [OwnTunnels.Item: OwnTunnels.Item] = [:], shares = shares
         if byExits, state.base.map({ !$0.byExits }) ?? (theirs?.byExits == false) {
             let up = ExitsUpgrade(c, state: state, theirs: theirs, newID: newID)
+            shares = up.moved(shares)
             (c, state, theirs, stands) = (up.config, up.state, up.theirs, up.names)
         }
         // Which tunnels are saved in iCloud, unless they are closed here.
@@ -96,7 +97,7 @@ public struct SyncRound: Sendable {
         c = masked()
         let device = state.device ?? newID()
         state.device = device
-        var shares = shares, links: [String: String] = [:]
+        var links: [String: String] = [:]
         func item(_ uid: String) -> OwnTunnels.Item { SyncDoc.chooser(uid, byExits: byExits) }
         /// Settles which tunnels each exit (or policy) shares, here and there, and
         /// which ones are only this device's.
@@ -188,9 +189,19 @@ public struct SyncRound: Sendable {
         s.own = own.all(in: self.config, names: before)
         let there = theirs?.policies.byKey("uid") ?? [:]
         waiting = Set(doc.policies.filter { $0 != there[$0.text("uid") ?? ""] }.compactMap { $0.text("uid") })
-        if !byExits { s.exits = self.config.exitsOnly(but: waiting) }
+        if !byExits {
+            s.exits = self.config.exitsOnly(but: waiting)
+            s.exitsBefore = waiting.isEmpty ? nil : state.exitsBefore ?? state.exits
+        }
         s.base = theirs
         s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all, own: own, names: names($0, since: state.base)), byExits: byExits) } ?? SyncLocal()
+        if let theirs {
+            // A name given here to an exit that has none there is still to be said.
+            let named = theirs.exits.byKey("uid").mapValues { $0["name"] != nil }, was = state.local.exits.byKey("uid")
+            for i in s.local.exits.indices {
+                if let uid = s.local.exits[i].text("uid"), named[uid] == false, let old = was[uid]?["name"] { s.local.exits[i]["name"] = old }
+            }
+        }
         pulled = s
         if !byExits { s.exits = self.config.exitsOnly() }
         s.base = doc

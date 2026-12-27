@@ -128,6 +128,8 @@ public final class PolicySync {
     @ObservationIgnored private var writing: Task<Void, Never>?
     @ObservationIgnored private var round: Task<Void, Never>?
     @ObservationIgnored private var again = false
+    /// Rounds in a row that found the helper without exits.
+    @ObservationIgnored private var unmade = 0
     @ObservationIgnored private var soon: Task<Void, Never>?
     @ObservationIgnored private var loop: Task<Void, Never>?
 
@@ -216,12 +218,15 @@ public final class PolicySync {
                 again = false
                 do {
                     try await self.sync(tries: 8)
+                    unmade = 0
                     if isOn { (problem, last) = (nil, Date()) }
                     kept.last = last
                     if isOn { await syncStorages() }
                 } catch is NotYet {
                     changed()
-                } catch SyncError.exitsPending {
+                } catch SyncError.exitsPending where unmade < 10 {
+                    // The helper is at it.
+                    unmade += 1
                     changed()
                 } catch {
                     failed(error)

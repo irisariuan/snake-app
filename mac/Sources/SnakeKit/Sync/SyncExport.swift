@@ -65,8 +65,25 @@ struct SyncExport {
         var names = base.routers
         for r in config.routers where names[r.key] == nil { names[r.key] = r.name ?? "" }
         d.tunnels = tunnels.filter { d.usedTunnels.contains($0.key) }
+        nameExits(&d.exits, base.exits, d.tunnels.values.map(\.name))
         d.routers = names.filter { d.usedRouters.contains($0.key) }
         return d
+    }
+
+    /// An exit is called after its tunnels until the person names it. While the
+    /// document does not name such a tunnel, nor does it name the exit: each
+    /// device has its own name for it then.
+    private func nameExits(_ list: inout [SyncFields], _ base: [SyncFields], _ named: [String]) {
+        let here = now.exits.byKey("uid"), was = base.byKey("uid"), cloud = theirs.exits.byKey("uid")
+        let all = config.tunnels.map(\.name), secret = all.filter { !Set(named.map(Tunnel.nameKey)).contains(Tunnel.nameKey($0)) }
+        for i in list.indices {
+            guard let uid = list[i].text("uid"), let name = here[uid]?.text("name") else { continue }
+            if list[i].text("name") == name {
+                if name != was[uid]?.text("name"), name != cloud[uid]?.text("name"), Exit.isNamed(name, after: secret) { list[i]["name"] = nil }
+            } else if list[i].text("name") == nil, Exit.isNamed(name, after: all), !Exit.isNamed(name, after: secret) {
+                list[i]["name"] = .string(name)
+            }
+        }
     }
 
     /// Writes down what the person chose since to share of these.
@@ -139,7 +156,11 @@ struct SyncExport {
         let cloud = theirs.byKey(key), seen = there.byKey(key)
         /// Just as iCloud has it, also after a round that this device could
         /// not write down.
-        func same(_ k: String) -> SyncFields? { here[k] == seen[k] ? cloud[k] : nil }
+        func same(_ k: String) -> SyncFields? {
+            // One without a name there got this device's: a new one is a word.
+            if exits, cloud[k]?.text("name") == nil, here[k]?.text("name") != was[k]?.text("name") { return nil }
+            return here[k] == seen[k] ? cloud[k] : nil
+        }
         func at(_ k: String) -> OwnTunnels.Item { exits ? .exit(k) : key == "uid" ? .policy(k) : .folder(k) }
         // Only exits, or policies and folders, have tunnels.
         let uses = [now, base, theirs].joined().contains { $0["tunnels"] != nil || $0[OwnTunnels.field] != nil }
