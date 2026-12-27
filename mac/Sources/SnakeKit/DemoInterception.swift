@@ -79,7 +79,6 @@ extension DemoHelper {
             if method == "PUT", let body { sampleContent = (try? JSONDecoder().decode([String: Bool].self, from: body))?["content"] ?? false }
             if method == "DELETE" { sampleCleared = true }
             if !sampleContent { sampleHold = HoldOrder(sites: []) }
-            if sampleContent { sampleSeen = true }
             json = sampleLive(path, now)
         case ("PUT", "/v1/mitm/hold"):
             sampleHold = (try? JSONDecoder().decode(HoldOrder.self, from: body ?? Data())) ?? HoldOrder(sites: [])
@@ -127,16 +126,16 @@ extension DemoHelper {
         return Data(json.utf8)
     }
 
-    /// Without the switch only what a rule recorded is there.
+    /// The requests are there without the switch too.
     private func sampleLive(_ path: String, _ now: String) -> String {
-        let seq = (sampleSeen ? 5 : 3) + sampleChanges
-        var ids = sampleSeen ? [1, 2, 3, 4, 8] : [1, 3]
-        if sampleSeen, sampleHeld != nil { ids.append(5) }
-        if sampleSeen, sampleAgain { ids.append(6) }
-        if sampleSeen, sampleHeldAnswer != nil { ids.append(7) }
+        let seq = 5 + sampleChanges
+        var ids = [1, 2, 3, 4, 8]
+        if sampleHeld != nil { ids.append(5) }
+        if sampleAgain { ids.append(6) }
+        if sampleHeldAnswer != nil { ids.append(7) }
         let events = sampleCleared || path.hasSuffix("after=\(seq)") ? "" : ids.map { sampleExchange($0, now, content: false) }.joined(separator: ",")
         let hold = sampleHold.sites.map { "\"\($0)\"" }.joined(separator: ",")
-        return "{\"events\":[\(events)],\"seq\":\(seq),\"content\":\(sampleContent),\"hold\":[\(hold)],\"hold_what\":\"\(sampleHold.what?.rawValue ?? "")\"}"
+        return "{\"events\":[\(events)],\"seq\":\(seq),\"content\":\(sampleContent),\"stay\":true,\"hold\":[\(hold)],\"hold_what\":\"\(sampleHold.what?.rawValue ?? "")\"}"
     }
 
     struct RuleQuestion: Decodable {
@@ -231,7 +230,7 @@ extension DemoHelper {
             #""host":"news.example","method":"POST","path":"/ask","status":200,"received":73,"stream":true,"resp_cut":true,"resp_more":true"#,
         ][max(1, min(id, 8)) - 1]
         return """
-            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":\(id != 4 && id != 8 && (id != 5 || sampleHeld != "waiting") && (id != 7 || sampleHeldAnswer != "waiting")),"has_content":\(content || sampleSeen)\(more)}
+            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":\(id != 4 && id != 8 && (id != 5 || sampleHeld != "waiting") && (id != 7 || sampleHeldAnswer != "waiting")),"has_content":\(content || sampleContent)\(more)}
             """
     }
 

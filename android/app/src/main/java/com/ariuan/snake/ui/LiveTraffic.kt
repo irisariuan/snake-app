@@ -73,8 +73,8 @@ internal class LiveState(private val model: AppModel) {
     /** The requests are looked at, and kept with their contents. */
     val on: Boolean get() = wanted ?: live.content
 
-    // quiet: the requests are looked at only while they are kept with their
-    // contents, so that opening the Activity page alone starts nothing.
+    // While this is asked for, all requests are noted. quiet: only an older
+    // helper reads it, and notes them only while it keeps their contents.
     suspend fun read() {
         val mine = turn
         val after = live.seq
@@ -142,8 +142,8 @@ internal class LiveState(private val model: AppModel) {
 }
 
 /**
- * The switch above the Activity list. Without it only what a content rule
- * recorded is there. scope is the page's: the bar comes and goes with the list.
+ * The switch above the Activity list. Without it the requests are there
+ * without their headers and bodies. scope is the page's: the bar comes and goes with the list.
  */
 @Composable
 internal fun LiveTrafficBar(state: LiveState, routing: Boolean, scope: CoroutineScope, onSave: () -> Unit) {
@@ -151,7 +151,7 @@ internal fun LiveTrafficBar(state: LiveState, routing: Boolean, scope: Coroutine
         SwitchRow(
             tr("Live traffic"),
             if (!routing) tr("Requests can be seen while Snake is on.")
-            else tr("Shows the requests in connections that Snake opens from now on, with their contents, while this page is open. They stay on this device until you switch this off, and can hold passwords."),
+            else tr("Shows requests with their headers and bodies from now on. These stay on this device until you switch this off or have not looked for 10 minutes, and can hold passwords."),
             state.on,
             enabled = routing || state.on, // what is kept can always be dropped
         ) { on -> scope.launch { state.keepContent(on) } }

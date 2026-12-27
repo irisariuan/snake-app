@@ -44,6 +44,22 @@ import Testing
         #expect(has.holds(sent))
     }
 
+    @Test func capturesUnseen() throws {
+        var m = Interception()
+        #expect(m.capturesUnseen)
+        m.capturesUnseen = false
+        #expect(m.onlyWatched == true)
+        // On again: the helper has to be told, and answers without it.
+        m.capturesUnseen = true
+        #expect(try String(decoding: JSONEncoder().encode(m), as: UTF8.self).contains(#""only_watched":false"#))
+        var sent = ClientConfig(), has = ClientConfig()
+        m.isOn = true
+        sent.mitm = m
+        m.onlyWatched = nil
+        has.mitm = m
+        #expect(has.holds(sent))
+    }
+
     @Test func fileNames() throws {
         func name(_ path: String, _ type: String = "", sent: Bool = false) throws -> String {
             let headers = type.isEmpty ? "[]" : "[\"Content-Type: \(type)\"]"
@@ -140,8 +156,9 @@ import Testing
 
     @Test func liveTraffic() async throws {
         let demo = DemoHelper()
-        // Without the switch: only what a rule recorded.
-        #expect(try await demo.liveTraffic(after: 0).events.map(\.id) == [1, 3])
+        // Without the switch too, but nothing of what is in them.
+        let bare = try await demo.liveTraffic(after: 0)
+        #expect(bare.events.map(\.id) == [1, 2, 3, 4, 8] && !bare.content && bare.stay == true)
         _ = try await demo.keepContent(true)
         var l = LiveTraffic()
         l.add(try await demo.liveTraffic(after: 0), after: 0)
@@ -201,9 +218,15 @@ import Testing
         #expect(SitePicture.open(huge) == nil)
         #endif
         #expect("a\n\n".withoutLastBreak == "a\n" && "a".withoutLastBreak == "a")
-        // Switched off: only what a rule was for stays.
-        l.events = [news, logo]
-        l.switched(to: false)
+        // Switched off they stay, but not what the browser told. An older
+        // helper keeps only what a rule was for.
+        var told = logo
+        told.id = 9
+        told.browser = try JSONDecoder().decode(Exchange.Told.self, from: Data("{}".utf8))
+        l.events = [news, logo, told]
+        l.switched(to: false, stay: true)
+        #expect(l.events.map(\.id) == [1, 2])
+        l.switched(to: false, stay: false)
         #expect(l.events.map(\.id) == [1])
         #expect(try await demo.clearLive().events.isEmpty)
     }
@@ -312,7 +335,7 @@ import Testing
         let demo = DemoHelper()
         let s = LiveTrafficState()
         await s.read(demo)
-        #expect(s.live.events.count == 2 && s.problem == nil && !s.isOn)
+        #expect(s.live.events.count == 5 && s.problem == nil && !s.isOn)
         #expect(await s.keepContent(true, demo) == nil)
         #expect(s.isOn && s.live.content)
         #expect(await s.clear(demo) == nil)

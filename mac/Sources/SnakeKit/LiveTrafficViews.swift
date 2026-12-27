@@ -4,8 +4,8 @@ import SwiftUI
 // The parts of the Activity page about the requests in connections that
 // Snake opened, the same on the Mac and the iPhone.
 
-/// The switch at the top of the list. Without it only what a content rule
-/// recorded is there.
+/// The switch at the top of the list. Without it the requests are there without
+/// their headers and bodies.
 public struct LiveTrafficBar: View {
     private let state: LiveTrafficState
     private let helper: any HelperAPI
@@ -69,7 +69,7 @@ public struct LiveTrafficBar: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Live Traffic").fontWeight(.medium)
-                Text(unable ?? tr("Shows the requests in connections that Snake opens from now on, with their contents, while this page is open. They stay on this device until you switch this off, and can hold passwords."))
+                Text(unable ?? tr("Shows requests with their headers and bodies from now on. These stay on this device until you switch this off or have not looked for 10 minutes, and can hold passwords."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if unable == nil, browser {

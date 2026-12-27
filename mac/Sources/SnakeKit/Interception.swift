@@ -22,6 +22,9 @@ public struct Interception: Codable, Equatable, Sendable {
     /// How much of one body live traffic keeps, in bytes: `KeptBodies`.
     /// Sent also as 0: without the field the helper keeps the one it has.
     public var keepBodies: Int64?
+    /// Requests are noted only while an app shows them. Sent also as false:
+    /// without the field the helper keeps the one it has.
+    public var onlyWatched: Bool?
 
     enum CodingKeys: String, CodingKey {
         case on
@@ -30,6 +33,7 @@ public struct Interception: Codable, Equatable, Sendable {
         case openECH = "open_ech"
         case blockRefused = "block_refused"
         case keepBodies = "keep_bodies"
+        case onlyWatched = "only_watched"
     }
 
     public init() {}
@@ -63,6 +67,12 @@ public struct Interception: Codable, Equatable, Sendable {
     public var kept: Int64 {
         get { keepBodies ?? 0 }
         set { keepBodies = newValue }
+    }
+
+    /// Requests are noted also while no app shows them.
+    public var capturesUnseen: Bool {
+        get { onlyWatched != true }
+        set { onlyWatched = !newValue }
     }
 
     /// The choices for `kept`, and one that is none of them.
@@ -599,13 +609,16 @@ public struct LiveTraffic: Codable, Equatable, Sendable {
     @NullAsEmpty public var events: [Exchange] = []
     public var seq: UInt64 = 0
     public var content = false
+    /// Requests that no rule was for stay without `content`. An older helper
+    /// does not say so, and removes them.
+    public var stay: Bool?
     /// The sites of which something waits for the person.
     @NullAsEmpty public var hold: [String] = []
     /// What of them: see HoldWhat. An older helper does not say.
     public var holdWhat: HoldWhat?
 
     enum CodingKeys: String, CodingKey {
-        case events, seq, content, hold
+        case events, seq, content, stay, hold
         case holdWhat = "hold_what"
     }
 
@@ -639,14 +652,15 @@ public struct LiveTraffic: Codable, Equatable, Sendable {
         }
         seq = new.seq
         (hold, holdWhat) = (new.hold, new.holdWhat)
-        switched(to: new.content)
+        switched(to: new.content, stay: new.stay == true)
     }
 
-    /// Without the switch only what a content rule was for stays, as in the helper.
-    mutating func switched(to on: Bool) {
+    /// Without the switch what the browser told of goes, and with an older helper
+    /// (not `stay`) all that no content rule was for, as in the helper.
+    mutating func switched(to on: Bool, stay: Bool) {
         content = on
         if !on { (hold, holdWhat) = ([], nil) }
-        if !on { events.removeAll { $0.matches.isEmpty } }
+        if !on { events.removeAll { stay ? $0.browser != nil : $0.matches.isEmpty } }
     }
 }
 
@@ -789,8 +803,8 @@ extension HelperAPI {
     public func newAuthority() async throws -> Authority { try await askInterception("POST", "/ca") }
     /// Tries again the apps and sites that were left alone.
     public func askAgain() async throws -> InterceptionStatus { try await askInterception("DELETE", "/passed") }
-    // quiet: the requests are looked at only while they are kept with their
-    // contents, so that opening the Activity page alone starts nothing.
+    // While this is asked for, all requests are noted. quiet: only an older
+    // helper reads it, and notes them only while it keeps their contents.
     public func liveTraffic(after seq: UInt64) async throws -> LiveTraffic { try await askInterception("GET", "/live?quiet=1&after=\(seq)") }
     public func exchange(_ id: UInt64) async throws -> Exchange { try await askInterception("GET", "/live/\(id)?parsed=1") }
     /// All that is kept of a message.
@@ -1149,7 +1163,7 @@ public final class LiveTrafficState {
             do {
                 let new = try await helper.keepContent(w)
                 turn += 1
-                live.switched(to: new.content)
+                live.switched(to: new.content, stay: new.stay == true)
                 if wanted == w { return nil }
             } catch {
                 return error.localizedDescription

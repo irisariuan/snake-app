@@ -3,6 +3,7 @@ package com.ariuan.snake
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -40,6 +41,17 @@ class InterceptionTest {
         assertEquals(m, Interception.from(m.toJson()))
         val on = Interception(on = true)
         assertTrue(Config(mitm = on).holds(Config(mitm = on.copy(keepBodies = 0))))
+    }
+
+    @Test
+    fun capturesUnseen() {
+        assertNull(Interception().onlyWatched)
+        // On again: the core has to be told, and answers without it.
+        val m = Interception(on = true, onlyWatched = false)
+        assertTrue(m.toJson().has("only_watched"))
+        assertEquals(m, Interception.from(m.toJson()))
+        assertTrue(Config(mitm = Interception(on = true)).holds(Config(mitm = m)))
+        assertFalse(Config(mitm = Interception(on = true)).holds(Config(mitm = m.copy(onlyWatched = true))))
     }
 
     @Test
@@ -137,9 +149,10 @@ class InterceptionTest {
         assertEquals(l, l.adding(LiveTraffic(listOf(e(9)), 9), 2))
         // The core started again.
         assertEquals(listOf(1L), l.adding(LiveTraffic(listOf(e(1)), 1, content = true), 4).events.map { it.id })
-        // Switched off: only what a rule was for stays.
-        val matched = e(4).copy(matches = listOf(Exchange.Match("r", 1)))
-        assertEquals(listOf(matched), LiveTraffic(listOf(e(3), matched), 4, true).switched(false).events)
+        // Switched off they stay.
+        val off = LiveTraffic(listOf(e(3), e(4)), 4, true).switched(false)
+        assertEquals(listOf(3L, 4L), off.events.map { it.id })
+        assertFalse(off.content)
         val many = LiveTraffic().adding(LiveTraffic((1L..300).map { e(it) }, 300, content = true), 0)
         assertEquals(listOf(200L, 101L), listOf(many.events.size.toLong(), many.events[0].id))
         // A WebSocket that goes on stays, but the list is not only for those.

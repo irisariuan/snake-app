@@ -103,6 +103,7 @@ extension ClientConfig {
         c.quotedSites = nil // the helper sets it by the rules it has
         c.exitsKnown = nil
         if c.mitm?.keepBodies == 0 { c.mitm?.keepBodies = nil }
+        if c.mitm?.onlyWatched == false { c.mitm?.onlyWatched = nil }
         guard let json = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(c)) else { return nil }
         return try? JSONSerialization.data(withJSONObject: Self.filled(json), options: .sortedKeys)
     }

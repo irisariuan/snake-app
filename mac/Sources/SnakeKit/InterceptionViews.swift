@@ -742,7 +742,7 @@ public struct InterceptionOptions: View {
     private func knows(_ word: String) -> Bool { status?.knows(word) ?? true }
 
     public var body: some View {
-        let (knowsECH, knowsOpenECH, knowsKept) = (knows("mitm_ech"), knows("open_ech"), knows("keep_bodies"))
+        let (knowsECH, knowsOpenECH, knowsKept, knowsUnseen) = (knows("mitm_ech"), knows("open_ech"), knows("keep_bodies"), knows("mitm_requests"))
         if config.hiddenOnly {
             Label(tr("Snake opens only sites whose name can be hidden, because of an earlier setting. All listed sites can be opened now."), systemImage: "info.circle")
             Button("Open All Listed Sites") { change(tr("Opening all listed sites")) { $0.hiddenOnly = false } }
@@ -768,11 +768,17 @@ public struct InterceptionOptions: View {
             Text("Block Apps That Refuse the Certificate")
             Text("Off: their connections to the site go on unopened.")
         }
+        Toggle(isOn: toggle(tr("Capture in Background"), \.capturesUnseen)) {
+            Text("Capture in Background")
+            Text("Snake notes the newest requests to these sites also while Activity is closed. It keeps their full address, which can hold private codes, the app and the result in memory only. Off: requests are noted only while Activity is open.")
+            if !knowsUnseen { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
+        }
+        .disabled(!knowsUnseen)
         Picker(selection: Binding(get: { config.kept }, set: { most in change(tr("Changing how much is kept")) { $0.kept = most } })) {
             ForEach(config.keptChoices, id: \.value) { Text(verbatim: $0.name).tag($0.value) }
         } label: {
             Text("Keep of Each Body")
-            Text("The requests to these sites are in Activity, with Live Traffic switched on there.")
+            Text("The requests to these sites are in Activity. Switch on Live Traffic there to see their headers and bodies too.")
             Text(verbatim: knowsKept ? tr("How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.") : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
             if config.kept != 0 { Text("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free.") }
         }

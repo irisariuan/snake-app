@@ -26,6 +26,9 @@ public sealed class Interception
     /// How much of one body live traffic keeps, in bytes: 0 the start, below
     /// 0 all. Sent also as 0: without the field the helper keeps the one it has.
     [JsonPropertyName("keep_bodies")] public long? KeepBodies { get; set; }
+    /// Requests are noted only while an app shows them. Sent also as false:
+    /// without the field the helper keeps the one it has.
+    [JsonPropertyName("only_watched")] public bool? OnlyWatched { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     /// The choices for KeepBodies, and one that is none of them.
@@ -41,7 +44,7 @@ public sealed class Interception
         }
     }
 
-    [JsonIgnore] public bool IsEmpty => KeepBodies is null && On != true && EchOnly != true && EchAsSent != true && OpenEch != true && BlockRefused != true && Extra is not { Count: > 0 };
+    [JsonIgnore] public bool IsEmpty => KeepBodies is null && OnlyWatched is null && On != true && EchOnly != true && EchAsSent != true && OpenEch != true && BlockRefused != true && Extra is not { Count: > 0 };
 
     /// The lines of a text box (WinUI ends them with \r, Shift+Enter with \v) that hold something.
     public static List<string> Lines(string text) =>
@@ -479,6 +482,9 @@ public sealed class LiveTraffic
     [JsonPropertyName("events")] public List<Exchange> Events { get; set => field = value ?? []; } = [];
     [JsonPropertyName("seq")] public long Seq { get; set; }
     [JsonPropertyName("content")] public bool Content { get; set; }
+    /// Requests that no rule was for stay without Content. An older helper
+    /// does not say so, and removes them.
+    [JsonPropertyName("stay")] public bool Stay { get; set; }
     /// The sites of which something waits for the person.
     [JsonPropertyName("hold")] public List<string> Hold { get; set => field = value ?? []; } = [];
     /// What of them: Requests, Answers or Both.
@@ -548,17 +554,18 @@ public sealed class LiveTraffic
         }
         Seq = more.Seq;
         (Hold, HoldWhat) = (more.Hold, more.HoldWhat);
-        Switched(more.Content);
+        Switched(more.Content, more.Stay);
         return true;
     }
 
-    /// Without the switch only what a content rule was for stays, as in the helper.
-    public void Switched(bool on)
+    /// Without the switch what the browser told of goes, and with an older helper
+    /// (not stay) all that no content rule was for, as in the helper.
+    public void Switched(bool on, bool stay)
     {
         Content = on;
         if (on) return;
         (Hold, HoldWhat) = ([], Requests);
-        Events = Events.Where(e => e.Matches.Count > 0).ToList();
+        Events = Events.Where(e => stay ? e.Browser is null : e.Matches.Count > 0).ToList();
     }
 
     /// The Activity list: connections (newest first) and requests (oldest
@@ -687,8 +694,8 @@ public partial interface IHelperApi
     Task<Authority> NewAuthorityAsync(CancellationToken ct = default);
     /// Tries again the programs and sites that were left alone.
     Task<InterceptionStatus> AskAgainAsync(CancellationToken ct = default);
-    /// The requests are looked at only while they are kept with their
-    /// contents (quiet), so that opening the Activity page alone starts nothing.
+    /// While this is asked for, all requests are noted. quiet: only an older
+    /// helper reads it, and notes them only while it keeps their contents.
     Task<LiveTraffic> LiveAsync(long after, CancellationToken ct = default);
     Task<Exchange> ExchangeAsync(long id, CancellationToken ct = default);
     /// All that is kept of a WebSocket's message.

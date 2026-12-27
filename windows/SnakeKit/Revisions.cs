@@ -88,6 +88,7 @@ public static class SavedSettings
         if (c.ProfilePick is { } pick && !profiles.Contains(pick)) c.ProfilePick = null;
         c.ProfileSwitches = true;
         if (c.Mitm is { KeepBodies: 0 } m) m.KeepBodies = null;
+        if (c.Mitm is { OnlyWatched: false } noted) noted.OnlyWatched = null;
         return Filled(JsonNode.Parse(Json.Write(c)));
     }
 

@@ -27,6 +27,11 @@ data class Interception(
      * Sent also as 0: without the field the core keeps the one it has.
      */
     val keepBodies: Long? = null,
+    /**
+     * Requests are noted only while the app shows them. Sent also as false:
+     * without the field the core keeps the one it has.
+     */
+    val onlyWatched: Boolean? = null,
     val rest: Map<String, String> = emptyMap(),
 ) {
     /** The choices for keepBodies, and one that is none of them. */
@@ -45,10 +50,11 @@ data class Interception(
         if (openEch) put("open_ech", true)
         if (blockRefused) put("block_refused", true)
         keepBodies?.let { put("keep_bodies", it) }
+        onlyWatched?.let { put("only_watched", it) }
     }
 
     companion object {
-        private val known = setOf("on", "ech_only", "ech_as_sent", "open_ech", "block_refused", "keep_bodies")
+        private val known = setOf("on", "ech_only", "ech_as_sent", "open_ech", "block_refused", "keep_bodies", "only_watched")
 
         fun from(o: JSONObject) = Interception(
             on = o.optBoolean("on"),
@@ -57,6 +63,7 @@ data class Interception(
             openEch = o.optBoolean("open_ech"),
             blockRefused = o.optBoolean("block_refused"),
             keepBodies = if (o.has("keep_bodies")) o.optLong("keep_bodies") else null,
+            onlyWatched = if (o.has("only_watched")) o.optBoolean("only_watched") else null,
             rest = o.rest(known),
         )
     }
@@ -561,8 +568,8 @@ data class LiveTraffic(
         return all.filter { it.id in stay }
     }
 
-    /** Without the switch only what a content rule was for stays, as in the core. */
-    fun switched(on: Boolean): LiveTraffic = copy(events = if (on) events else events.filter { it.matches.isNotEmpty() }, content = on, hold = if (on) hold else emptyList(), holdWhat = if (on) holdWhat else REQUESTS)
+    /** Without the switch the requests stay, without their contents. */
+    fun switched(on: Boolean): LiveTraffic = copy(content = on, hold = if (on) hold else emptyList(), holdWhat = if (on) holdWhat else REQUESTS)
 
     val waiting: Int get() = events.count { it.isWaiting }
 
