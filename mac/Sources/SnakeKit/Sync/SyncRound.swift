@@ -160,7 +160,8 @@ public struct SyncRound: Sendable {
         }
         var said: [SyncNotice]
         if let theirs {
-            var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, on: kept.uidsOn, runs: switches ? [:] : kept.runsInProfiles, newID: newID)
+            var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, on: kept.uidsOn, runs: switches ? [:] : kept.runsInProfiles,
+                              home: kept.profiles.first { $0.id == kept.defaultProfile }?.uid, newID: newID)
             var d = m.doc()
             d.vault = sealed
             d.format = d.formatNeeded

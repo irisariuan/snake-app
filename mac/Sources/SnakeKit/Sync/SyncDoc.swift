@@ -42,7 +42,8 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     @NullAsEmpty var extensions: [SyncFields] = []
     @NullAsEmpty var exits: [SyncFields] = []
     var global: SyncFields = [:]
-    /// The uid of a profile.
+    /// The uid of a profile: the last one chosen on a device. Since exits each
+    /// device has its own, and only a new one starts with this.
     var defaultProfile: String?
     public var tunnels: [String: TunnelName] = [:]
     /// Names of the routers named above, by key.

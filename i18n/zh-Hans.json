@@ -3054,7 +3054,7 @@
   "Shared storage “{0}” in iCloud": "iCloud 中的共享存储空间“{0}”",
   "Its own storage in iCloud": "它自己在 iCloud 中的存储空间",
   "This device cannot open what your extensions stored in iCloud: its key has not come here yet. Check on all devices that Passwords and Keychain is on in the iCloud settings. If it never comes, start over: iCloud then has what is on your devices.": "此设备无法打开你的扩展存储在 iCloud 中的内容：其密钥尚未到达此设备。请在所有设备的 iCloud 设置中确认“密码和钥匙串”已打开。如果密钥一直没有到达，请重新开始：之后 iCloud 中会是你各设备上的内容。",
-  "Keeps policies, exits, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.": "让策略、出口、文件夹、规则列表、扩展和方案在你的 Mac、iPhone 和 iPad 上保持一致。每台设备在运行扩展之前都会先询问。扩展存储在 iCloud 中的内容也会同步，仅限你已允许的设备。使用哪个方案由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。",
+  "Keeps policies, exits, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs, and which one is the default, is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.": "让策略、出口、文件夹、规则列表、扩展和方案在你的 Mac、iPhone 和 iPad 上保持一致。每台设备在运行扩展之前都会先询问。扩展存储在 iCloud 中的内容也会同步，仅限你已允许的设备。使用哪个方案、哪个是默认方案，由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。",
   "While the sync with iCloud is on, it is emptied on your other devices too.": "iCloud 同步打开时，你的其他设备上也会被清空。",
   "1 line is the same": "1 行相同",
   "{0} lines are the same": "{0} 行相同",

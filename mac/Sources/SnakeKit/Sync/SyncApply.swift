@@ -217,7 +217,12 @@ extension SyncRound {
             if byExits { p.exits = p.exits?.mapValues { alive.contains($0) ? $0 : Exit.blockID } }
             return p
         }
-        if !routersProfiles.contains(where: { $0.id == c.defaultProfile }) {
+        if byExits {
+            // Each device has its own. A new one starts with the document's.
+            let new = mine.first && config.defaultProfile == nil && !had.contains { !brought.profiles.contains($0.id) }
+            if new { c.defaultProfile = profiles.first { $0.uid == doc.defaultProfile }?.id }
+            if !c.profiles.contains(where: { $0.id == c.defaultProfile }) { c.defaultProfile = nil }
+        } else if !routersProfiles.contains(where: { $0.id == c.defaultProfile }) {
             c.defaultProfile = c.profiles.first { $0.uid != nil && $0.uid == doc.defaultProfile }?.id
         }
         if !c.profiles.contains(where: { $0.id == c.profilePick }) { c.profilePick = nil }

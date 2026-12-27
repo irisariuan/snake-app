@@ -640,4 +640,37 @@ import Testing
         try apart()
         #expect(b.goes("One", "Travel") == "Out" && b.goes("One") == Exit.directID)
     }
+
+    /// A new device starts with the default profile in iCloud, and from then
+    /// on each keeps its own.
+    @Test func eachDeviceHasItsDefaultProfile() throws {
+        var a = Device("Home"), b = Device("Home"), c = Device("Home"), cloud: SyncDoc?
+        a.share()
+        a.exit("Out", "Home")
+        a.add("One", "Out")
+        for n in ["Travel", "Work"] { a.config.addProfile(name: n) }
+        a.config.defaultProfile = 1
+        func home(_ d: Device) -> String? { d.config.profiles.first { $0.id == d.config.defaultProfile }?.name }
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(home(b) == "Travel")
+        b.config.defaultProfile = b.config.profiles[1].id
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(home(a) == "Travel" && home(b) == "Work")
+        #expect(try !a.round(cloud).uploads && !b.round(cloud).uploads)
+        // One with a profile of its own is not new.
+        c.config.addProfile(name: "Mine")
+        try c.sync(&cloud)
+        #expect(home(c) == nil && c.config.profiles.count == 3)
+        a.config.defaultProfile = nil
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(home(a) == nil && home(b) == "Work")
+        // Deleted there: it is nobody's any more.
+        a.config.profiles.removeAll { $0.name == "Work" }
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.config.defaultProfile == nil && b.config.profiles.count == 2)
+    }
 }
