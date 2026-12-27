@@ -65,6 +65,7 @@ extension SyncRound {
             let global = try read(here(doc.global, .global), PolicySettings.self)
             c.global = global.isEmpty ? nil : global
         }
+        if byExits { try (doc.dns ?? [:]).putDNS(in: &c) }
         let exits = byExits ? try Self.exits(doc, in: c, here: here) : (c.exits, [:])
         /// What the document says of a policy's exit, here. One it does not
         /// explain lets nothing out.

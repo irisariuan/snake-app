@@ -56,7 +56,7 @@ public struct PolicySyncSections: View {
                 }
             }
         } footer: {
-            Text("Keeps policies, exits, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs, and which one is the default, is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.")
+            Text("Keeps policies, exits, folders, rule lists, extensions, profiles and the settings for encrypted DNS the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs, and which one is the default, is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.")
         }
         if sync.isOn {
             SwitchesSection(sync: sync)

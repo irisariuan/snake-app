@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the person's devices share through iCloud: policies, folders, rule
-/// lists, extensions, profiles and the settings policies inherit. Whether an
+/// lists, extensions, profiles, exits, the encrypted DNS settings and those policies inherit. Whether an
 /// extension may run is not here: each device asks for that itself. A tunnel's keys and
 /// sign-in only in `vault`, sealed and by the person's choice. Never a saved router's key exchange, nor of HTTPS interception more than
 /// the rules of each policy, which wait on a device that has it on (Policy.mitmHeld).
@@ -42,6 +42,8 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     @NullAsEmpty var extensions: [SyncFields] = []
     @NullAsEmpty var exits: [SyncFields] = []
     var global: SyncFields = [:]
+    /// SyncDNS.swift; nil: nothing is set.
+    var dns: SyncFields?
     /// The uid of a profile: the last one chosen on a device. Since exits each
     /// device has its own, and only a new one starts with this.
     var defaultProfile: String?
@@ -52,7 +54,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     public var vault: SealedVault?
 
     enum CodingKeys: String, CodingKey {
-        case format, policies, profiles, folders, lists, extensions, exits, global
+        case format, policies, profiles, folders, lists, extensions, exits, global, dns
         case mitmLists = "mitm_lists"
         case defaultProfile = "default_profile"
         case tunnels, routers, vault
@@ -61,7 +63,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     public init() {}
 
     /// Nothing to share: a device that was never set up.
-    public var isEmpty: Bool { policies.isEmpty && profiles.isEmpty && folders.isEmpty && lists.isEmpty && mitmLists.isEmpty && extensions.isEmpty && exits.isEmpty && global.isEmpty && vault == nil }
+    public var isEmpty: Bool { policies.isEmpty && profiles.isEmpty && folders.isEmpty && lists.isEmpty && mitmLists.isEmpty && extensions.isEmpty && exits.isEmpty && global.isEmpty && dns == nil && vault == nil }
 
     /// A document as it is stored, or why it cannot be used here.
     public static func read(_ data: Data) throws -> SyncDoc {
@@ -185,6 +187,7 @@ struct SyncLocal: Codable, Equatable, Sendable {
     @NullAsEmpty var extensions: [SyncFields] = []
     @NullAsEmpty var exits: [SyncFields] = []
     var global: SyncFields = [:]
+    var dns: SyncFields?
     var defaultProfile: String?
     /// The saved routers' keys.
     var routers: Set<String> = []
@@ -216,6 +219,7 @@ struct SyncLocal: Codable, Equatable, Sendable {
         extensions = c.extensions.filter { $0.from == nil }.map(SyncFields.init(of:))
         // Of an exit's policy it says nothing, and a router's keeps to its own.
         global = byExits ? [:] : c.global.map(SyncFields.init(of:)) ?? [:]
+        dns = byExits ? .dns(of: c) : nil
         routers = Set(c.routers.map(\.key))
         let uids = Dictionary(own.compactMap { p in p.uid.map { (p.id, $0) } }, uniquingKeysWith: { a, _ in a })
         for p in c.profiles where !brought.profiles.contains(p.id) {

@@ -64,6 +64,8 @@ struct SyncExport {
         d.mitmLists = items(now.mitmLists, before.mitmLists, base.mitmLists, theirs.mitmLists, there.mitmLists, key: "name")
         d.extensions = items(now.extensions, before.extensions, base.extensions, theirs.extensions, there.extensions, key: "name")
         d.global = marked(now.global == there.global ? theirs.global : item(now.global, before.global, base.global, .global), now.global, .global)
+        let dns = now.dns == there.dns ? theirs.dns : item(now.dns ?? [:], before.dns ?? [:], base.dns ?? [:], .global)
+        d.dns = dns?.isEmpty == true ? nil : dns
         d.defaultProfile = now.defaultProfile == before.defaultProfile || isRoutersDefault ? base.defaultProfile : now.defaultProfile
         var names = base.routers
         for r in config.routers where names[r.key] == nil { names[r.key] = r.name ?? "" }
