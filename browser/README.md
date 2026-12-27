@@ -92,9 +92,10 @@ number of the run (`0.4.0.7`).
   (`sign.py`). An installed copy looks for a newer one in the file
   `updates.json` of the release `firefox-updates`, so that release stays.
 - **Chrome** installs only from the Chrome Web Store, or unpacked in Developer
-  mode. `python3 browser/build.py --store` makes the store's file. The store
-  gives the extension an id of its own: it must then be added to
-  `BrowserHosts` on both platforms.
+  mode. `python3 browser/build.py --store --version 0.5.0.7` makes the store's
+  file, uploaded by hand with a higher version each time. The store gave the
+  extension an id of its own; `BrowserHosts` allows both, in the apps after
+  version 0.4.0.
 
 The extension can be newer than the Snake App. What an older helper does not
 know must stay hidden or be harmless (`pages` in `BrowserView`).

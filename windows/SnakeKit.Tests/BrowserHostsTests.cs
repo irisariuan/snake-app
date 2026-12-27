@@ -22,7 +22,8 @@ public class BrowserHostsTests
             hosts.Allow(firefox, @"C:\old\snake.exe");
             Assert.Equal(@"Software\Google\Chrome\NativeMessagingHosts\com.ariuan.snake", chrome.Key);
             Assert.Equal(@"C:\old\snake.exe", Read(chrome).GetProperty("path").GetString());
-            Assert.StartsWith("chrome-extension://", Read(chrome).GetProperty("allowed_origins")[0].GetString());
+            Assert.Equal(["chrome-extension://bmhhbcfmckkhlgfnnobenpkljklacjec/", "chrome-extension://bkbgmdopoafplhgkdnkjbgpejbajccko/"],
+                Read(chrome).GetProperty("allowed_origins").EnumerateArray().Select(e => e.GetString()));
             Assert.Equal("snake@ariuan.com", Read(firefox).GetProperty("allowed_extensions")[0].GetString());
             hosts.Forbid(firefox);
             hosts.Renew(@"C:\new\snake.exe");

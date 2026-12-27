@@ -19,7 +19,7 @@ import Testing
         }
         let chrome = try read(.chrome), firefox = try read(.firefox)
         #expect(chrome["path"] as? String == "/Applications/Snake App.app/Contents/Resources/snake" && chrome["type"] as? String == "stdio")
-        #expect(chrome["allowed_origins"] as? [String] == ["chrome-extension://\(HostBrowser.chromeID)/"] && chrome["allowed_extensions"] == nil)
+        #expect(chrome["allowed_origins"] as? [String] == ["chrome-extension://bmhhbcfmckkhlgfnnobenpkljklacjec/", "chrome-extension://bkbgmdopoafplhgkdnkjbgpejbajccko/"] && chrome["allowed_extensions"] == nil)
         #expect(firefox["allowed_extensions"] as? [String] == ["snake@ariuan.com"] && firefox["allowed_origins"] == nil)
 
         try HostBrowser.firefox.forbid(home: home)

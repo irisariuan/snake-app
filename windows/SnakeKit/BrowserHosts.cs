@@ -9,15 +9,17 @@ namespace SnakeKit;
 /// and takes them away.
 /// https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging
 /// https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/Native_manifests
-public sealed record HostBrowser(string Name, string Key, string List, string Extension)
+public sealed record HostBrowser(string Name, string Key, string List, params string[] Extensions)
 {
     public const string Host = "com.ariuan.snake";
 
-    /// The extensions' ids: browser/chrome-key.txt gives Chrome's, and
+    /// The extensions' ids: browser/chrome-key.txt gives Chrome's first one,
+    /// for the unpacked extension, the Chrome Web Store gave the second, and
     /// browser/src/manifest.json has Firefox's.
     public static readonly IReadOnlyList<HostBrowser> All =
     [
-        new("Chrome", @"Software\Google\Chrome\NativeMessagingHosts\" + Host, "allowed_origins", "chrome-extension://bmhhbcfmckkhlgfnnobenpkljklacjec/"),
+        new("Chrome", @"Software\Google\Chrome\NativeMessagingHosts\" + Host, "allowed_origins",
+            "chrome-extension://bmhhbcfmckkhlgfnnobenpkljklacjec/", "chrome-extension://bkbgmdopoafplhgkdnkjbgpejbajccko/"),
         new("Firefox", @"Software\Mozilla\NativeMessagingHosts\" + Host, "allowed_extensions", "snake@ariuan.com"),
     ];
 }
@@ -33,7 +35,7 @@ public sealed class BrowserHosts(string folder, Func<string, string?> read, Acti
 
     private static string Manifest(HostBrowser b, string tool) => JsonSerializer.Serialize(new Dictionary<string, object>
     {
-        ["name"] = HostBrowser.Host, ["description"] = "Snake", ["path"] = tool, ["type"] = "stdio", [b.List] = new[] { b.Extension },
+        ["name"] = HostBrowser.Host, ["description"] = "Snake", ["path"] = tool, ["type"] = "stdio", [b.List] = b.Extensions,
     }, Written);
 
     public bool Allowed(HostBrowser b) => read(b.Key) is not null;
