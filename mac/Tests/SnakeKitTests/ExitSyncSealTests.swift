@@ -175,4 +175,41 @@ private actor SpyCloud: SyncCloud {
         for d in [a, b] { await d.sync.sync() }
         #expect(await cloud.written == n)
     }
+
+    /// Taken out once, a tunnel can be saved again in a document begun anew.
+    @Test(arguments: [true, false], [true, false]) func aTunnelSavedAgainStays(all: Bool, emptied: Bool) async throws {
+        let cloud = SpyCloud(), (a, b, ka, kb) = await pair(cloud, ["Home", "Old"])
+        if all { await a.sync.leaveTunnels(removing: true) } else { await a.sync.setSaved("Old-here", false) }
+        await b.sync.sync()
+        if emptied {
+            await cloud.empty()
+        } else {
+            kb.keys = ["b"]
+            a.add("Two", "Out")
+            await a.sync.sync()
+            await b.sync.sync()
+            #expect(b.sync.isLocked)
+            await b.sync.startOver()
+            ka.keys = ["a", "b"]
+        }
+        let old = try #require(b.saved.tunnels.first { $0.name == "Old" }).id
+        await b.sync.setSaved(old, true)
+        for d in [a, b, a, b] { await d.sync.sync() }
+        #expect(b.sync.isSaved(old) && b.sync.withTunnels && a.saved.tunnels.count == 2)
+        let n = await cloud.written
+        for d in [a, b] { await d.sync.sync() }
+        #expect(await cloud.written == n)
+    }
+
+    /// A new device begins anew with its own tunnel, which nobody took out.
+    @Test func anotherDevicesTunnelStays() async throws {
+        let cloud = SpyCloud(), (a, _, ka, _) = await pair(cloud, ["Home"]), kc = MemorySafe(keys: ["c"]), c = Device(cloud, kc, "Mine")
+        await a.sync.leaveTunnels(removing: true)
+        _ = await c.sync.turnOn()
+        await c.sync.startOver()
+        await c.sync.setSaved("Mine-here", true)
+        ka.keys = ["a", "c"]
+        for d in [a, c] { await d.sync.sync() }
+        #expect(c.sync.isSaved("Mine-here") && c.sync.withTunnels && !a.sync.withTunnels)
+    }
 }

@@ -43,6 +43,10 @@ public struct SyncRound: Sendable {
                 safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
         var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
+        // Said again in a document that lacks it: tunnels saved from now on are
+        // new ones.
+        let wasRemoved = state.base?.vault == .removed && cloud?.vault == nil
+        if cloud == nil, wasRemoved { sealed = .removed }
         if let safe, var kept = state.vault {
             let old = cloud?.vault.flatMap { $0 == .removed ? nil : $0 }
             if let old, let sent = kept.sent.first, sent.last == old { kept = sent }
@@ -51,7 +55,7 @@ public struct SyncRound: Sendable {
                 // One that cannot be opened any more says nothing.
                 let last = kept.last.flatMap { try? SyncVault.read(safe.open($0)) }
                 var v = try VaultRound(c.tunnels, links: state.links, picked: state.picked, saved: state.saved ?? [], wished: wished, state: kept, last: last, theirs: there,
-                                       renewed: cloud?.vault == .removed, newID: newID)
+                                       renewed: cloud?.vault == .removed || wasRemoved, newID: newID)
                 if v.vault != there, there != nil || !v.vault.tunnels.isEmpty { sealed = try safe.seal(v.vault.data(), with: old?.key ?? key) }
                 (v.pulled.last, v.done.last) = (old, sealed == .removed ? nil : sealed)
                 // Removed before it was switched on here: not again.
@@ -70,11 +74,13 @@ public struct SyncRound: Sendable {
                 problem = error.localizedDescription
             }
         }
+        let before = state
         var cloud = cloud
         // Taken out of iCloud, and put back by a device that did not hear of it:
-        // it began the document anew. Saved there again they are `renewed`.
+        // it began the document anew. Saved there again they are `renewed`, and
+        // another device's own are not among those known here.
         let removed = state.vault == nil && state.base?.vault == .removed && cloud?.vault.map { v in
-            v != .removed && (safe.flatMap { s in try? SyncVault.read(s.open(v)) }.map { $0.renewed != true } ?? false)
+            v != .removed && (safe.flatMap { s in try? SyncVault.read(s.open(v)) }.map { $0.renewed != true && $0.tunnels.keys.contains { before.links[$0] != nil } } ?? false)
         } == true
         let found = cloud
         if removed {
@@ -83,7 +89,7 @@ public struct SyncRound: Sendable {
         }
         vaultProblem = problem
         c.adoptProfileSwitches()
-        let before = state, wereNamed = Set([state.base, cloud].compactMap { $0?.tunnels.values.map(\.name) }.joined())
+        let wereNamed = Set([state.base, cloud].compactMap { $0?.tunnels.values.map(\.name) }.joined())
         let byExits = wanted ?? (c.useExits == true && cloud?.byExits != false)
         if cloud?.byExits ?? state.base?.byExits == true || byExits {
             guard c.useExits == true else { throw SyncError.noExits }

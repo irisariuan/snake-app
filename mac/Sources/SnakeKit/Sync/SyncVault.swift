@@ -86,12 +86,15 @@ struct VaultRound {
         let same = theirs?.id == state.vault
         // Taken out before, and back with an old copy or a device that did not
         // hear of it.
-        let back = vault.renewed == true && !same ? [] : (last?.gone ?? []).union(state.gone ?? []).intersection(vault.tunnels.keys)
+        let out = (last?.gone ?? []).union(state.gone ?? []), there = Set(vault.tunnels.keys)
+        let back = vault.renewed == true && !same ? [] : out.intersection(there)
         for ref in back { vault.tunnels[ref] = nil }
-        vault.gone.formUnion(back)
+        // Also in a new vault: saved again, such a tunnel is another one, as the
+        // others would take this one out.
+        vault.gone.formUnion(back.union(out.subtracting(there)))
+        done.own = state.own.filter { same || !there.contains($0.key) }
         let last = same ? last : nil
         let shared = same ? state.shared : [:]
-        done.own = same ? state.own : [:]
         // Switched on again here, and the one in iCloud was removed since:
         // what was chosen for that one does not go back by itself.
         self.saved = (state.fresh || vault.renewed == true) && !state.vault.isEmpty && !same ? saved.intersection(wished) : saved
@@ -166,8 +169,8 @@ struct VaultRound {
             }
         }
         self.saved.formIntersection(self.tunnels.map(\.id))
-        let there = Set(done.shared.values)
-        for t in self.tunnels where self.saved.contains(t.id) && !there.contains(t.id) {
+        let has = Set(done.shared.values)
+        for t in self.tunnels where self.saved.contains(t.id) && !has.contains(t.id) {
             let known = self.links.filter { $0.value == t.id }.keys.sorted()
             let ref = known.first { r in
                 vault.tunnels[r] == nil && !vault.gone.contains(r) && done.own[r] != t.id && (picked[r] != t.id || shared[r] == t.id)
@@ -177,7 +180,10 @@ struct VaultRound {
             done.shared[ref] = t.id
         }
         pulled = done
-        pulled.gone = back.isEmpty ? nil : back
+        let unsaid = out.subtracting(theirs?.gone ?? [])
+        pulled.gone = unsaid.isEmpty ? nil : unsaid
+        // An empty vault may not go to iCloud.
+        done.gone = vault.tunnels.isEmpty && !vault.gone.isEmpty ? vault.gone : nil
         for ref in deleted { pulled.shared[ref] = shared[ref] }
         pulled.shared = pulled.shared.filter { theirs?.tunnels[$0.key] != nil }
     }
