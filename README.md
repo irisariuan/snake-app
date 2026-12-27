@@ -90,6 +90,7 @@ activity.
 
 Snake can open the HTTPS connections to sites you list, show them live, and
 record, block or change what is in them with content rules, in all four apps.
+The same rules work on `http://` pages of those sites, which need no certificate.
 Each policy has its own sites and content rules, in its MITM tab.
 The switch, the certificate and the other options are in Settings (the
 Default page on Android and Windows). Activity shows what goes through, and
@@ -150,8 +151,9 @@ fake[method=POST;delay=2s;type=text/html]:example.com;text:id=7;body:"<p>hi ther
   or `''`. A backslash takes away the meaning of the character behind it
   (`\"`), and `\n`, `\r`, `\t` are a new line, a return and a tab.
 - `drop:` lines come first, then the first `fake:` line that fits.
-- It is for `https://` pages, needs HTTPS interception to be on, and an app
-  that does not accept Snake's certificate gets the site's own answer.
+- It needs HTTPS interception to be on, and an app that does not accept Snake's
+  certificate gets the site's own answer. On `http://` pages, which need no
+  certificate, it works while the site can be reached.
 - An app or helper older than this line does not load settings that have it.
 
 #### Changing requests and answers
@@ -262,6 +264,9 @@ settings that have it, so update Snake before you write one.
 - The app does not notice and still says the old name. A secure site (HTTPS)
   therefore needs a certificate for the old name on the new server. This is
   not a web redirect: the address bar stays as it is.
+- With HTTPS interception on for the old name, Snake asks the new server for the
+  new name instead, for `https://` and `http://` pages. Then no such certificate
+  is needed. On `http://` pages nothing proves who the server is.
 - `!` and `drop:` rules come first. A `drop:cidr:` rule also counts for the
   new address. Where a rule leads is not redirected again, so two sites can
   be swapped.

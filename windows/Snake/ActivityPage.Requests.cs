@@ -188,7 +188,7 @@ public sealed partial class ActivityPage
         var opened = open.Contains(row.Key);
         if (!same || !opened) row.Box.Content = opened ? row.Details() : null;
         if (opened) row.Box.IsExpanded = true;
-        row.Hay = string.Join("\n", who, e.App.Path ?? "", e.ShownMethod, "https://" + e.Place, e.Detail).ToLowerInvariant();
+        row.Hay = string.Join("\n", who, e.App.Path ?? "", e.ShownMethod, e.Address, e.Detail).ToLowerInvariant();
     }
 
     /// One request and its answer. The list has no headers and bodies: they
@@ -214,7 +214,7 @@ public sealed partial class ActivityPage
             actions.Show(e);
             about.Children.Clear();
             var (grid, Line) = Lines();
-            Line(Tr.T("Address"), "https://" + e.Place);
+            Line(Tr.T("Address"), e.Address);
             Line(Tr.T("Method"), e.ShownMethod);
             Line(Tr.T("Program"), e.App.Path ?? e.App.Id);
             Line(Tr.T("Time"), e.Time.ToLocalTime().ToString("T"));

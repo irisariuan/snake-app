@@ -275,6 +275,8 @@ public sealed class Exchange
     /// The connection it came on (FlowRecord.Conn).
     [JsonPropertyName("conn")] public long? Conn { get; set; }
     [JsonPropertyName("app")] public AppInfo App { get; set => field = value ?? new(); } = new();
+    /// "http" for a page without HTTPS; an older helper does not say.
+    [JsonPropertyName("scheme")] public string? Scheme { get; set; }
     [JsonPropertyName("host")] public string Host { get; set; } = "";
     [JsonPropertyName("method")] public string Method { get; set; } = "";
     [JsonPropertyName("path")] public string Path { get; set; } = "";
@@ -348,6 +350,7 @@ public sealed class Exchange
     // The names come from outside.
     [JsonIgnore] public string ShownMethod => Method.ControlsShown();
     [JsonIgnore] public string Place => (Host + Path).ControlsShown();
+    [JsonIgnore] public string Address => (Scheme == "http" ? "http://" : "https://") + Place;
     [JsonIgnore] public bool IsFailed => !string.IsNullOrEmpty(Blocked) || !string.IsNullOrEmpty(Error);
 
     /// It waits for the person.

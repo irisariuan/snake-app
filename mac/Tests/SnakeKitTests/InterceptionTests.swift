@@ -365,7 +365,9 @@ import Testing
     @Test func whatComesFromOutsideIsEscaped() throws {
         let text = #"{"id":1,"time":"2026-12-24T10:00:00Z","app":{},"host":"a.example","method":"GET","path":"/\u202ea","sent":0,"received":0,"ms":0,"done":true}"#
         let e = try GoTime.decoder().decode(Exchange.self, from: Data(text.utf8))
-        #expect(e.place == "a.example/\\u{202e}a" && e.address.hasSuffix("/\\u{202e}a"))
+        #expect(e.place == "a.example/\\u{202e}a" && e.address == "https://a.example/\\u{202e}a")
+        let plain = text.replacingOccurrences(of: #""host""#, with: #""scheme":"http","host""#)
+        #expect(try GoTime.decoder().decode(Exchange.self, from: Data(plain.utf8)).address.hasPrefix("http://a.example/"))
         let said = try GoTime.decoder().decode(SocketMessage.self, from: Data(#"{"n":9,"time":"2026-12-24T10:00:00Z","kind":"close","size":4,"text":"\u202eb","code":1000}"#.utf8))
         #expect(said.line == "Closed the connection · 1000 · \\u{202e}b" && !said.opens)
     }

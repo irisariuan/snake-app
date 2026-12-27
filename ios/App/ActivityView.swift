@@ -329,7 +329,7 @@ private struct RecordForm<Requests: View>: View {
             Section("Decision") {
                 LabeledContent("Went", value: went)
                 if let took = record.tookText { LabeledContent("Answered In", value: took) }
-                if record.intercepted == true { LabeledContent("HTTPS", value: tr("Opened by Snake")) }
+                if record.intercepted == true { LabeledContent(record.dst.hasSuffix(":80") ? "HTTP" : "HTTPS", value: tr("Opened by Snake")) }
                 LabeledContent("Policy", value: record.verdict.policyName ?? tr("None"))
                 if let rule = record.verdict.rule, !rule.isEmpty {
                     LabeledContent("Rule", value: rule)
