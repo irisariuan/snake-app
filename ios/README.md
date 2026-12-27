@@ -9,8 +9,9 @@ content).
 | --- | --- |
 | `App/` | The app (SwiftUI): Overview (with Settings and Diagnostics in its bar), Policies, Exits, Devices (routers and computers, each once), Activity |
 | `Tunnel/` | The packet tunnel extension the system starts when Snake is on |
-| `Widgets/` | The widget extension: the countdown on the Lock Screen and in the Dynamic Island while Snake is paused |
+| `Widgets/` | The widget extension: widgets, controls for Control Center, and the countdown on the Lock Screen and in the Dynamic Island while Snake is paused |
 | `Focus/` | The Focus filter's extension: leaves the profile a Focus asks for in the app group, where `Tunnel/` picks it up |
+| `../browser/` | The Safari extension: the target `SnakeSafari` takes it from there |
 | `Shared/` | What the app and the widget extension both compile |
 | `Kit/` | Swift package `SnakeMobile`: what both share (uses `SnakeKit` from `../mac`) |
 | `Support/` | Entitlements and the extension's Info.plist |
@@ -19,8 +20,8 @@ content).
 ## How it works
 
 The system routes all traffic into the tunnel extension
-(`NEPacketTunnelProvider`). The routing core (Go, the private
-`snake-core` repository, built with gomobile into
+(`NEPacketTunnelProvider`). The routing core (Go, from
+[snake-core](https://github.com/irisariuan/snake-core), built with gomobile into
 `Kit/Frameworks/Mobile.xcframework`) decides each connection by the
 policies: through one of the device's own tunnels, directly, or blocked.
 The app talks to the core in the extension while Snake is on, and to its
@@ -49,22 +50,29 @@ data), but nothing is routed.
 
 ## What needs the paid Apple Developer Program
 
-Routing on a real iPhone. Apple's Network Extensions capability is not
-part of a free account
-([supported capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios)),
-and the Simulator has no VPN support. When the account exists:
+Routing on a real iPhone. Apple's Network Extensions capability is not part of a free
+account ([supported capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios)),
+and the Simulator has no VPN support. With a paid team:
 
-1. In Xcode, select the project, and for all four targets
-   (`Snake`, `SnakeTunnel`, `SnakeWidgets`, `SnakeFocusFilter`) choose the team under Signing & Capabilities. Signing
-   is set to automatic.
-2. Xcode then registers the four app ids (`com.ariuan.snake`,
-   `com.ariuan.snake.tunnel`, `com.ariuan.snake.widgets`, `com.ariuan.snake.focus`), the app group `group.com.ariuan.snake`
-   and the Network Extensions capability (packet tunnel); the
-   entitlement files in `Support/` already ask for them.
-3. Run on the iPhone. The first time Snake is switched on, iOS asks to
-   allow a VPN configuration.
+1. In Xcode, select the project. For each of these targets, choose the team under
+   Signing & Capabilities. Signing is set to automatic, so Xcode registers the ids.
+
+   | Target | App id |
+   |---|---|
+   | `Snake` | `com.ariuan.snake` |
+   | `SnakeTunnel` | `com.ariuan.snake.tunnel` |
+   | `SnakeWidgets` | `com.ariuan.snake.widgets` |
+   | `SnakeFocusFilter` | `com.ariuan.snake.focus` |
+   | `SnakeSafari` | `com.ariuan.snake.safari` |
+
+   The entitlement files in `Support/` ask for the app group `group.com.ariuan.snake`,
+   the packet tunnel and iCloud.
+2. Run it on the iPhone. The first time Snake is switched on, iOS asks to allow a VPN
+   configuration.
 
 ## TestFlight
+
+Usually the workflow `testflight` does this ([how to release](../docs/RELEASE.md)). By hand:
 
 ```sh
 sh scripts/build-core.sh ../../snake-core
@@ -94,7 +102,7 @@ and only for the App Store in France. The owner has to answer again
 before a release there, or when Snake gets encryption that is not a
 published standard.
 
-## Not possible or not there yet
+## Limits
 
 - Rules by app: iOS only tells a tunnel which app a connection belongs
   to on managed devices

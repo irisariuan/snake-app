@@ -7,7 +7,23 @@ adds the site to a policy, and pauses Snake.
 Without more it looks at a tab only when its button is pressed (`activeTab`),
 and at the page's other servers only when asked to.
 
+## Install
+
+Safari's comes with the Snake App. For the others, take the newest `browser-`
+[release](https://github.com/irisariuan/snake-app/releases) (not released yet):
+
+- **Firefox** 140 or later: open `Snake-for-Firefox.xpi`. If the release has only
+  `Snake-for-Firefox-unsigned.zip`, unpack it and load `manifest.json` as under
+  [Try it](#try-it). Firefox then forgets it when it closes.
+- **Chrome:** unpack `Snake-for-Chrome.zip` into a folder that stays. In
+  `chrome://extensions`, switch on Developer mode, press Load unpacked and choose
+  the folder.
+
+Then allow the browser in the Snake App, under Browser Extension.
+
 ## What it can tell Snake about pages
+
+**Not released yet**: it came after version 0.4.0 of the apps.
 
 Two switches in the popup, both off at first. The first one has the browser
 ask for access to all sites, and gives it back when it goes off. They are

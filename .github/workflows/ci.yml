@@ -57,7 +57,7 @@ jobs:
             [ -s "$RUNNER_TEMP/files" ] || run=$all
             while IFS= read -r -d '' f; do
               case "$f" in
-                README.md) apps= ;;
+                *.md|.github/wiki/*|.github/workflows/docs.yml) apps= ;;
                 # The translations: each app has its own copy in its own folder.
                 i18n/*) apps= ;;
                 # Tested above, except Safari's part.
