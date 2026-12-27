@@ -19,11 +19,11 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     /// extensions, which such an app would take out for everyone. 6: the same
     /// for a policy's content rules. 7: and for MITM rule lists. 8:
     /// a policy chooses its tunnel by download speed, which such an app's helper
-    /// refuses, with everything else.
-    public static let format = 8
+    /// refuses, with everything else. 9: exits (SyncExits.swift).
+    public static let format = 9
 
     /// Without these an app that knows only 3 goes on with it.
-    var formatNeeded: Int { policies.contains { ["speed", "balanced"].contains($0.text("selection")) } ? 8 : !mitmLists.isEmpty || policies.contains { $0["mitm_lists"] != nil } ? 7 : policies.contains { $0["content"] != nil } ? 6 : !extensions.isEmpty ? 5 : policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
+    var formatNeeded: Int { byExits ? Self.exitsFormat : policies.contains { ["speed", "balanced"].contains($0.text("selection")) } ? 8 : !mitmLists.isEmpty || policies.contains { $0["mitm_lists"] != nil } ? 7 : policies.contains { $0["content"] != nil } ? 6 : !extensions.isEmpty ? 5 : policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
 
     /// A tunnel as far as the others need to know it.
     public struct TunnelName: Codable, Equatable, Sendable {
@@ -40,6 +40,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     @NullAsEmpty var mitmLists: [SyncFields] = []
     /// With their code. No two have names that differ only by case.
     @NullAsEmpty var extensions: [SyncFields] = []
+    @NullAsEmpty var exits: [SyncFields] = []
     var global: SyncFields = [:]
     /// The uid of a profile.
     var defaultProfile: String?
@@ -50,7 +51,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     public var vault: SealedVault?
 
     enum CodingKeys: String, CodingKey {
-        case format, policies, profiles, folders, lists, extensions, global
+        case format, policies, profiles, folders, lists, extensions, exits, global
         case mitmLists = "mitm_lists"
         case defaultProfile = "default_profile"
         case tunnels, routers, vault
@@ -59,7 +60,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     public init() {}
 
     /// Nothing to share: a device that was never set up.
-    public var isEmpty: Bool { policies.isEmpty && profiles.isEmpty && folders.isEmpty && lists.isEmpty && mitmLists.isEmpty && extensions.isEmpty && global.isEmpty && vault == nil }
+    public var isEmpty: Bool { policies.isEmpty && profiles.isEmpty && folders.isEmpty && lists.isEmpty && mitmLists.isEmpty && extensions.isEmpty && exits.isEmpty && global.isEmpty && vault == nil }
 
     /// A document as it is stored, or why it cannot be used here.
     public static func read(_ data: Data) throws -> SyncDoc {
@@ -69,13 +70,14 @@ public struct SyncDoc: Codable, Equatable, Sendable {
         func whole(_ list: [SyncFields], _ keys: String...) -> Bool {
             list.allSatisfy { f in keys.allSatisfy { f.text($0)?.trimmingCharacters(in: .whitespaces).isEmpty == false } }
         }
-        guard whole(d.policies, "uid"), whole(d.profiles, "uid", "name"), whole(d.folders, "name"), whole(d.lists, "name"), whole(d.mitmLists, "name"), whole(d.extensions, "name") else { throw SyncError.unreadable }
+        guard whole(d.policies, "uid"), whole(d.profiles, "uid", "name"), whole(d.folders, "name"), whole(d.lists, "name"), whole(d.mitmLists, "name"), whole(d.extensions, "name"), whole(d.exits, "uid") else { throw SyncError.unreadable }
         d.policies = d.policies.unique("uid")
         d.profiles = d.profiles.unique("uid")
         d.folders = d.folders.unique("name")
         d.lists = d.lists.unique("name")
         d.mitmLists = d.mitmLists.unique("name")
         d.extensions = d.extensions.unique("name")
+        d.exits = d.exits.unique("uid")
         return d
     }
 
@@ -87,11 +89,11 @@ public struct SyncDoc: Codable, Equatable, Sendable {
 
     /// The tunnels that are used somewhere, by id.
     var usedTunnels: Set<String> {
-        Set((policies + folders + [global]).flatMap { $0.texts("tunnels") })
+        Set((policies + folders + exits + [global]).flatMap { $0.texts("tunnels") })
     }
 
     var usedRouters: Set<String> {
-        Set(policies.flatMap(\.routersNamed) + profiles.flatMap { $0.texts("routers") })
+        Set((policies + exits).flatMap(\.routersNamed) + profiles.flatMap { $0.texts("routers") })
     }
 }
 
@@ -101,6 +103,8 @@ public enum SyncError: Error, Equatable {
     /// Something in iCloud is not as this app writes it. Leaving out what it
     /// cannot read could send traffic past a policy, so it takes nothing.
     case unreadable
+    /// The helper is from before exits, or has not made them yet.
+    case noExits, exitsPending
     /// Those of all devices together are more than the core takes.
     case extensionsTooLarge
 }
@@ -128,10 +132,13 @@ public struct SyncState: Codable, Equatable, Sendable {
     /// The tunnels a policy, folder or the global settings used for this
     /// device alone after the last round.
     var own: [OwnTunnels.Item: Set<String>] = [:]
-    /// The exits after the last round (ClientConfig.exitsOnly). Those of a
+    /// While the document is from before exits: those after the last round
+    /// (ClientConfig.exitsOnly). Those of a
     /// policy whose change is not in iCloud yet are left out: all that differs
     /// from `local` is still to be said.
     var exits: ClientConfig?
+    /// `exits` as they were before the changes that are not in iCloud yet.
+    var exitsBefore: ClientConfig?
 
     public init() {}
 
@@ -139,7 +146,7 @@ public struct SyncState: Codable, Equatable, Sendable {
     /// it made exits where iCloud changed something, and wrote the older
     /// settings by them. Nobody changed that. waiting: SyncRound.waiting.
     mutating func took(_ config: ClientConfig, waiting: Set<String> = []) {
-        guard config.useExits == true else { return }
+        guard config.useExits == true, base?.byExits != true else { return }
         exits = config.exitsOnly(but: waiting)
         let now = SyncLocal(config).policies.byKey("uid")
         for i in local.policies.indices {
@@ -162,6 +169,7 @@ public struct SyncState: Codable, Equatable, Sendable {
         device = try c.decodeIfPresent(String.self, forKey: .device)
         own = try c.decodeIfPresent([OwnTunnels.Item: Set<String>].self, forKey: .own) ?? [:]
         exits = try c.decodeIfPresent(ClientConfig.self, forKey: .exits)
+        exitsBefore = try c.decodeIfPresent(ClientConfig.self, forKey: .exitsBefore)
     }
 }
 
@@ -174,6 +182,7 @@ struct SyncLocal: Codable, Equatable, Sendable {
     var lists: [SyncFields] = []
     @NullAsEmpty var mitmLists: [SyncFields] = []
     @NullAsEmpty var extensions: [SyncFields] = []
+    @NullAsEmpty var exits: [SyncFields] = []
     var global: SyncFields = [:]
     var defaultProfile: String?
     /// The saved routers' keys.
@@ -183,26 +192,33 @@ struct SyncLocal: Codable, Equatable, Sendable {
 
     /// Everything but what a router brought: each device gets that from the
     /// router itself. Policies and profiles need their uids.
-    init(_ c: ClientConfig) { self.init(c, but: FromRouters(c)) }
+    /// - Parameter byExits: in the words of a document that has exits.
+    init(_ c: ClientConfig, byExits: Bool = false) { self.init(c, but: FromRouters(c), byExits: byExits) }
 
-    init(_ c: ClientConfig, but brought: FromRouters) {
+    init(_ c: ClientConfig, but brought: FromRouters, byExits: Bool = false) {
         let own = c.policies.filter { !brought.policies.contains($0.id) }
+        let named = c.profiles.filter { !brought.profiles.contains($0.id) }
         policies = own.map { p in
             var f = SyncFields(of: p).without(["id", "mitm_held", "exit"])
+            if byExits { return f.naming(p, in: c, profiles: named) }
             if c.killsOnlyHere(p) { f["kill_switch"] = .bool(false) }
             return f
         }
         folders = c.folders.filter { !brought.folders.contains($0.name) }.map(SyncFields.init(of:))
+        if byExits {
+            folders = folders.map { $0.without(SyncFields.olderOfFolder) }
+            exits = c.exits.filter { $0.uid != nil }.map(SyncFields.init(exit:))
+        }
         lists = c.ruleLists.filter { !brought.lists.contains($0.name) }.map(SyncFields.init(of:))
         // What waits for a yes, or got a no, is about this device alone.
         mitmLists = c.mitmLists.map { SyncFields(of: $0).without(["waiting", "skipped"]) }
         extensions = c.extensions.filter { $0.from == nil }.map(SyncFields.init(of:))
-        global = c.global.map(SyncFields.init(of:)) ?? [:]
+        // Of an exit's policy it says nothing, and a router's keeps to its own.
+        global = byExits ? [:] : c.global.map(SyncFields.init(of:)) ?? [:]
         routers = Set(c.routers.map(\.key))
         let uids = Dictionary(own.compactMap { p in p.uid.map { (p.id, $0) } }, uniquingKeysWith: { a, _ in a })
         for p in c.profiles where !brought.profiles.contains(p.id) {
-            // Each device makes exits of the older settings, which say the
-            // same (Exits.swift).
+            // Its exits are with the policies.
             var f = SyncFields(of: p).without(["id", "exits", "beside"])
             f.set("policies", p.policies.compactMap { uids[$0] })
             profiles.append(f)
@@ -225,7 +241,7 @@ extension SyncFields {
     var routersNamed: [String] {
         let places = self["at_routers"]?.fields ?? [:]
         let through = ([self, self["other_routers"]?.fields ?? [:]] + places.values.compactMap(\.fields)).compactMap { $0.text("via") }
-        return places.keys.sorted() + through
+        return places.keys.sorted() + through + [text("router")].compactMap { $0 }
     }
 
     /// The document's tunnels that this device lacks.
@@ -281,11 +297,11 @@ extension ClientConfig {
         }
     }
 
-    /// Gives every policy and profile that has none its uid. The second of
+    /// Gives every policy, profile and exit that has none its uid. The second of
     /// two with the same one is a copy, so a new one.
     public mutating func fillUIDs(_ new: () -> String = { UUID().uuidString.lowercased() }) {
         func whole(_ uids: [String?]) -> Bool { !uids.contains { $0?.isEmpty ?? true } && Set(uids).count == uids.count }
-        if whole(policies.map(\.uid)), whole(profiles.map(\.uid)) { return }
+        if whole(policies.map(\.uid)), whole(profiles.map(\.uid)), whole(exits.map(\.uid)) { return }
         let brought = FromRouters(self)
         var seen = Set<String>()
         for i in policies.indices where !brought.policies.contains(policies[i].id) {
@@ -296,6 +312,11 @@ extension ClientConfig {
         for i in profiles.indices where !brought.profiles.contains(profiles[i].id) {
             if let u = profiles[i].uid, !u.isEmpty, seen.insert(u).inserted { continue }
             profiles[i].uid = new()
+        }
+        seen = []
+        for i in exits.indices {
+            if let u = exits[i].uid, !u.isEmpty, seen.insert(u).inserted { continue }
+            exits[i].uid = new()
         }
     }
 }
@@ -308,6 +329,7 @@ extension ClientConfig {
         var all: [Missing] = global?.missing ?? []
         for f in folders { all += f.missing ?? [] }
         for p in policies { all += p.missing ?? [] }
+        for e in exits { all += e.missing ?? [] }
         return all.filter { m in m.kind == Missing.tunnel && !m.isElsewhere && m.id.map { seen.insert($0).inserted } == true }
     }
 

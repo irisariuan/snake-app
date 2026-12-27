@@ -15,6 +15,9 @@ public struct SyncRound: Sendable {
     /// Policies (uids) whose change is only in `doc`: with `pulled` it is still
     /// to be said.
     let waiting: Set<String>
+    /// The person's choices of what to share, by exits when the round went over
+    /// to those: with `pulled` they are still to be said.
+    let shares: [String: PolicyTunnels]
     /// Why the tunnels were left out.
     public let vaultProblem: String?
 
@@ -27,11 +30,14 @@ public struct SyncRound: Sendable {
     ///   - shares: policies (uids) for which the person chose since then
     ///     which tunnels are shared.
     ///   - switches: whether it syncs which policies are on.
+    ///   - byExits: nil: exits are synced as such, unless what is there is
+    ///     from before them. true: also then, so it is written anew; only when
+    ///     there is nothing left to sync the old way.
     ///   - safe: opens the tunnels in iCloud; nil: this device does not share
     ///     them (as without `state.vault`), and leaves what is there.
     /// Throws when `cloud` cannot be used here (SyncError).
     init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], shares: [String: PolicyTunnels] = [:],
-                switches: Bool = true,
+                switches: Bool = true, byExits wanted: Bool? = nil,
                 safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
         var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
@@ -64,10 +70,27 @@ public struct SyncRound: Sendable {
         }
         vaultProblem = problem
         c.adoptProfileSwitches()
+        let before = state, wereNamed = Set([state.base, cloud].compactMap { $0?.tunnels.values.map(\.name) }.joined())
+        let byExits = wanted ?? (c.useExits == true && cloud?.byExits != false)
+        if cloud?.byExits ?? state.base?.byExits == true || byExits {
+            guard c.useExits == true else { throw SyncError.noExits }
+            guard byExits, c.hasExits else { throw SyncError.exitsPending }
+        }
         c.fillUIDs(newID)
+        if cloud?.byExits == false, state.base?.byExits == true {
+            // Emptied, and an older app was first to fill it: they never met.
+            (state.base, state.local) = (nil, SyncLocal())
+        }
         // Nothing there though something was: iCloud was emptied, which is
         // no word about the policies. This device's go there again.
         var theirs = cloud ?? state.base
+        var stands: [OwnTunnels.Item: OwnTunnels.Item] = [:], shares = shares
+        let chosen = shares
+        if byExits, state.base.map({ !$0.byExits }) ?? (theirs?.byExits == false) {
+            let up = ExitsUpgrade(c, state: state, theirs: theirs, newID: newID)
+            shares = up.moved(shares)
+            (c, state, theirs, stands) = (up.config, up.state, up.theirs, up.names)
+        }
         // Which tunnels are saved in iCloud, unless they are closed here.
         let open = vault.map { Set($0.vault.tunnels.keys) } ?? (theirs?.vault.map { $0 == .removed } ?? true ? [] : nil)
         // From here on `c` has the document's switches, unless this device
@@ -79,11 +102,12 @@ public struct SyncRound: Sendable {
         c = masked()
         let device = state.device ?? newID()
         state.device = device
-        var shares = shares, links: [String: String] = [:]
-        /// Settles which tunnels each policy shares, here and there, and
+        var links: [String: String] = [:]
+        func item(_ uid: String) -> OwnTunnels.Item { SyncDoc.chooser(uid, byExits: byExits) }
+        /// Settles which tunnels each exit (or policy) shares, here and there, and
         /// which ones are only this device's.
         func settled() -> OwnTunnels {
-            let was = state.base?.shares ?? [:], there = theirs?.shares ?? [:], known = Set(theirs?.policies.keys("uid") ?? [])
+            let was = state.base?.shares ?? [:], there = theirs?.shares ?? [:], known = Set(theirs?.choosers.keys("uid") ?? [])
             func changed(_ u: String) -> Bool { known.contains(u) && there[u] != was[u] }
             // Chosen on another device too: that one was first.
             shares = shares.filter { !changed($0.key) }
@@ -98,36 +122,37 @@ public struct SyncRound: Sendable {
             state.base = state.base?.without(tunnelsOf: alone)
             // More is shared since, by its list, or by none on purpose.
             let joined = now.keys.filter { u in
-                changed(u) && (now[u] == .all || was[u] == .own && now[u] == .saved) && theirs?.policies.contains { $0.text("uid") == u && (!$0.texts("tunnels").isEmpty || $0.texts(OwnTunnels.field).isEmpty) } ?? false
+                changed(u) && (now[u] == .all || was[u] == .own && now[u] == .saved) && theirs?.choosers.contains { $0.text("uid") == u && (!$0.texts("tunnels").isEmpty || $0.texts(OwnTunnels.field).isEmpty) } ?? false
             }
             links = Self.linked(state.links, theirs ?? SyncDoc(), c)
             return OwnTunnels(device: device, shared: Set((vault?.done.shared ?? [:]).values), links: links, before: state.own,
                               theirs: theirs ?? SyncDoc(), base: state.base, saved: open,
-                              apart: Set(alone.map { .policy($0) }), whole: Set(whole.map { .policy($0) }), joined: Set(joined.map { .policy($0) }))
+                              apart: Set(alone.map(item)), whole: Set(whole.map(item)), joined: Set(joined.map(item)), byExits: byExits)
         }
         var own = settled()
         /// The folders that got another name in `doc`.
         func names(_ doc: SyncDoc, since old: SyncDoc?) -> [OwnTunnels.Item: OwnTunnels.Item] {
-            guard let old else { return [:] }
-            return Dictionary(doc.renamed(\.folders, since: old).map { (.folder($1), .folder($0)) }, uniquingKeysWith: { a, _ in a })
+            guard let old else { return stands }
+            return stands.merging(doc.renamed(\.folders, since: old).map { (.folder($1), .folder($0)) }) { a, _ in a }
         }
 
         func export() throws -> (SyncDoc, [String: String]) {
-            let there = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: links, own: own, names: names($0, since: state.base))) } ?? SyncLocal()
-            var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, own: own, shares: shares, newID: newID)
+            let there = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: links, own: own, names: names($0, since: state.base)), byExits: byExits) } ?? SyncLocal()
+            var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, own: own, wereNamed: wereNamed, shares: shares, byExits: byExits, newID: newID)
             let d = e.doc()
             own = e.own
             return (d, e.links)
         }
         var (mine, all) = try export()
         var copies: [String: String] = [:]
-        let used = Dictionary(c.policies.map { ($0.uid ?? "", $0.tunnels) }, uniquingKeysWith: { a, _ in a })
+        let used = Dictionary(c.policies.map { ($0.uid ?? "", $0.tunnels) } + c.exits.map { ($0.uid ?? "", $0.tunnels) }, uniquingKeysWith: { a, _ in a })
         let twins = theirs.map { t in
             SyncMerge.twins(base: state.base, mine: mine, theirs: t, switches: switches) { u, refs in refs.map { links[$0] ?? "" } == used[u] }
         } ?? [:]
         if !twins.isEmpty {
             for i in kept.policies.indices { kept.policies[i].uid = kept.policies[i].uid.map { twins[$0] ?? $0 } }
             for i in kept.profiles.indices { kept.profiles[i].uid = kept.profiles[i].uid.map { twins[$0] ?? $0 } }
+            for i in kept.exits.indices { kept.exits[i].uid = kept.exits[i].uid.map { twins[$0] ?? $0 } }
             c = masked()
             for (old, new) in twins { if let chosen = shares.removeValue(forKey: old) { shares[new] = chosen } }
             own = settled()
@@ -135,7 +160,7 @@ public struct SyncRound: Sendable {
         }
         var said: [SyncNotice]
         if let theirs {
-            var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, on: kept.uidsOn, newID: newID)
+            var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, on: kept.uidsOn, runs: switches ? [:] : kept.runsInProfiles, newID: newID)
             var d = m.doc()
             d.vault = sealed
             d.format = d.formatNeeded
@@ -149,10 +174,10 @@ public struct SyncRound: Sendable {
             said = vault?.notices ?? []
         }
         uploads = cloud != doc
-        var before = names(doc, since: mine)
-        for (copy, of) in copies { before[.policy(copy)] = .policy(of) }
-        let result = try Self.applied(doc, to: c, links: all, own: own, names: before)
-        self.config = switches ? result : result.keepingSwitches(of: kept, names: before)
+        var called = names(doc, since: mine)
+        for (copy, of) in copies { called[.policy(copy)] = .policy(of) }
+        let result = try Self.applied(doc, to: c, links: all, own: own, names: called)
+        self.config = switches ? result : result.keepingSwitches(of: kept, names: called)
         if !switches {
             let had = Set(kept.policies.map(\.id)), on = result.uidsOn
             let new = result.policies.filter { p in !had.contains(p.id) && p.uid.map { on.contains($0) && copies[$0] == nil } ?? false }
@@ -166,16 +191,37 @@ public struct SyncRound: Sendable {
         s.vault = vault?.pulled ?? state.vault
         s.saved = state.saved
         s.device = device
-        s.own = own.all(in: self.config, names: before)
+        s.own = own.all(in: self.config, names: called)
         let there = theirs?.policies.byKey("uid") ?? [:]
         waiting = Set(doc.policies.filter { $0 != there[$0.text("uid") ?? ""] }.compactMap { $0.text("uid") })
-        s.exits = self.config.exitsOnly(but: waiting)
+        if !byExits {
+            s.exits = self.config.exitsOnly(but: waiting)
+            s.exitsBefore = waiting.isEmpty ? nil : state.exitsBefore ?? state.exits
+        }
         s.base = theirs
-        s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all, own: own, names: names($0, since: state.base))) } ?? SyncLocal()
+        s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all, own: own, names: names($0, since: state.base)), byExits: byExits) } ?? SyncLocal()
+        if let theirs {
+            // A name given here to an exit that has none there is still to be said.
+            let named = theirs.exits.byKey("uid").mapValues { $0["name"] != nil }, was = state.local.exits.byKey("uid")
+            let now = Dictionary(self.config.exits.map { ($0.uid ?? "", $0.name) }, uniquingKeysWith: { a, _ in a })
+            for i in s.local.exits.indices {
+                if let uid = s.local.exits[i].text("uid"), named[uid] == false, let old = was[uid]?["name"] ?? now[uid].map(SyncValue.string) { s.local.exits[i]["name"] = old }
+            }
+        }
+        if byExits, let cloud, !cloud.byExits {
+            // While iCloud is from before exits, so is what this device knows of
+            // it: another one can be faster to write it anew.
+            (s.base, s.local, s.own, s.exits, s.exitsBefore) = (before.base, before.local, before.own, before.exits, before.exitsBefore)
+            self.shares = chosen
+        } else {
+            self.shares = shares
+        }
         pulled = s
-        s.exits = self.config.exitsOnly()
+        (s.exits, s.exitsBefore) = (nil, nil)
+        s.own = own.all(in: self.config, names: called)
+        if !byExits { s.exits = self.config.exitsOnly() }
         s.base = doc
-        s.local = SyncLocal(result)
+        s.local = SyncLocal(result, byExits: byExits)
         s.vault = vault?.done ?? state.vault
         done = s
     }

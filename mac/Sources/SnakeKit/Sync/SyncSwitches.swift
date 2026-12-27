@@ -17,6 +17,12 @@ public struct SwitchChange: Hashable, Identifiable, Sendable {
 }
 
 extension ClientConfig {
+    /// The policies (uids) that are on in each profile (its uid).
+    var runsInProfiles: [String: Set<String>] {
+        let uids = Dictionary(policies.compactMap { p in p.uid.map { (p.id, $0) } }, uniquingKeysWith: { a, _ in a })
+        return Dictionary(profiles.compactMap { p in p.uid.map { ($0, Set(p.policies.compactMap { uids[$0] })) } }, uniquingKeysWith: { a, _ in a })
+    }
+
     /// With the switches as the document has them. What it does not know is
     /// off, and a profile it does not know runs what runs there: the others
     /// hear nothing of this device's switches.
@@ -25,7 +31,7 @@ extension ClientConfig {
     ///   - keeping: what the document does not know stays as it is here.
     func withSwitches(of theirs: SyncDoc?, base: SyncDoc?, local: SyncLocal, keeping: Bool) -> ClientConfig {
         var c = self
-        let brought = FromRouters(self), now = SyncLocal(self, but: brought)
+        let brought = FromRouters(self), now = SyncLocal(self, but: brought, byExits: (base ?? theirs)?.byExits == true)
         /// Its fields there, or at the last round when it was deleted since.
         func find(_ list: KeyPath<SyncDoc, [SyncFields]>, _ key: String) -> (String) -> SyncFields? {
             let there = theirs?[keyPath: list].byKey(key) ?? [:], was = base?[keyPath: list].byKey(key) ?? [:]

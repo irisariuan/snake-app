@@ -7,19 +7,24 @@ struct SyncUnits: Equatable {
     var parts: [String: SyncValue] = [:]
 
     private static let way = ["action", "via", "via_fallback"]
+    private static let wayOfExit = ["kind", "router", "router_policy", "router_tunnel", "fallback"]
     private static let leak: [String: String] = [
         "dns_server": "dns", "dns_protocol": "dns", "dns_tls_name": "dns", "dns_doh_path": "dns",
         "block_dot": "dot", "own_dot": "dot", "block_doh": "doh", "own_doh": "doh",
     ]
 
     init(_ fields: SyncFields) {
+        // A policy from before exits has a router_policy of its own.
+        let isExit = fields["kind"] != nil || fields["router"] != nil
         for (k, v) in fields {
             switch k {
             case "leak":
                 for (field, v) in v.fields ?? [:] { add(field, v, to: "leak/" + (Self.leak[field] ?? field)) }
             case "at_routers":
                 for (key, v) in v.fields ?? [:] { parts["at_routers/" + key] = v }
-            case _ where Self.way.contains(k):
+            case "exits":
+                for (key, v) in v.fields ?? [:] { parts["exits/" + key] = v }
+            case _ where Self.way.contains(k) || isExit && Self.wayOfExit.contains(k):
                 add(k, v, to: "way")
             default:
                 parts[k] = v
@@ -34,7 +39,7 @@ struct SyncUnits: Equatable {
     }
 
     var fields: SyncFields {
-        var out: SyncFields = [:], leak: SyncFields = [:], places: SyncFields = [:]
+        var out: SyncFields = [:], leak: SyncFields = [:], places: SyncFields = [:], exits: SyncFields = [:]
         for (k, v) in parts {
             if k == "way" {
                 out.merge(v.fields ?? [:]) { a, _ in a }
@@ -42,12 +47,15 @@ struct SyncUnits: Equatable {
                 leak.merge(v.fields ?? [:]) { a, _ in a }
             } else if k.hasPrefix("at_routers/") {
                 places[String(k.dropFirst("at_routers/".count))] = v
+            } else if k.hasPrefix("exits/") {
+                exits[String(k.dropFirst("exits/".count))] = v
             } else {
                 out[k] = v
             }
         }
         if !leak.isEmpty { out["leak"] = .object(leak) }
         if !places.isEmpty { out["at_routers"] = .object(places) }
+        if !exits.isEmpty { out["exits"] = .object(exits) }
         return out
     }
 
@@ -58,16 +66,17 @@ struct SyncUnits: Equatable {
 
     /// Where the traffic goes.
     static func isPlace(_ part: String) -> Bool {
-        part == "way" || part == "other_routers" || part.hasPrefix("at_routers/")
+        part == "way" || part == "other_routers" || part.hasPrefix("at_routers/") || part == "exit" || part.hasPrefix("exits/")
     }
 
     /// Which traffic the policy takes.
     static let takes: Set<String> = ["all_traffic", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists"]
 
     /// Somewhere the traffic goes out as it is.
-    var goesDirect: Bool {
+    /// - Parameter exits: those that do so.
+    func goesDirect(_ exits: Set<String>) -> Bool {
         parts.contains { k, v in
-            Self.isPlace(k) && ["direct", "router_decides"].contains(v.fields?.text("action"))
+            Self.isPlace(k) && (v.string.map(exits.contains) ?? false) || Self.isPlace(k) && ["direct", "router_decides"].contains(v.fields?.text("action"))
         }
     }
 
