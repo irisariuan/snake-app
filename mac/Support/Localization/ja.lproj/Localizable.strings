@@ -300,7 +300,6 @@
 "Goes Through" = "通り道";
 "Goes To" = "行き先";
 "Group" = "グループ";
-"HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS の傍受";
 "HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS の傍受がオフなので、これらのルールはまだ使われていません。「設定」でオンにしてください。";
 "Headers" = "ヘッダ";

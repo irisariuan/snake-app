@@ -294,6 +294,8 @@ data class Exchange(
     val time: Instant? = null,
     /** The app's package name, "" when not known. */
     val app: String = "",
+    /** "http" for a page without HTTPS; an older core does not say. */
+    val scheme: String = "",
     val host: String = "",
     val method: String = "",
     val path: String = "",
@@ -354,7 +356,7 @@ data class Exchange(
         return (if (sent) "request" else name.ifEmpty { "answer" }) + "." + (ends.firstOrNull { it.first in type }?.second ?: "bin")
     }
 
-    val address: String get() = "https://$host$path"
+    val address: String get() = (if (scheme == "http") "http://" else "https://") + host + path
 
     /** Why there is less to see than one may expect. Not for one of the list, which has no contents. */
     val missing: List<String>
@@ -412,6 +414,7 @@ data class Exchange(
             id = o.optLong("id"),
             time = time(o.optString("time")),
             app = appOf(o),
+            scheme = o.optString("scheme"),
             host = o.optString("host"),
             method = o.optString("method"),
             path = o.optString("path"),
