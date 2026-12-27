@@ -659,6 +659,7 @@
 "The policy “{0}” uses this list, so it needs a rule. Without one the policy could take everything of its apps.": "策略“{0}”正在使用此列表，因此列表至少需要一条规则。没有规则时，该策略可能会接管其应用的全部流量。",
 "The profile cannot be shown again. You would have to remove the device and add it again.": "配置文件无法再次显示。否则你需要移除该设备并重新添加。",
 "The profile “{0}” no longer exists.": "方案“{0}”已不存在。",
+"The profile “{0}” was deleted on another device. It was the default profile here, so this device has none now. Check which policies are on.": "方案“{0}”已在另一台设备上删除。它是此设备的默认方案，因此此设备现在没有默认方案。请检查哪些策略已打开。",
 "The request would be blocked.": "请求会被阻止。",
 "The router answers, but neither way of handing over connections works on this network.": "路由器有应答，但两种移交连接的方式在此网络中都不可用。",
 "The router does not offer this tunnel any more. Its policy chooses the tunnel.": "路由器不再提供此隧道，由路由器的策略选择隧道。",

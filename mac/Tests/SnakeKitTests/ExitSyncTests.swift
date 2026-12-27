@@ -639,6 +639,29 @@ import Testing
         try a.sync(&cloud)
         try apart()
         #expect(b.goes("One", "Travel") == "Out" && b.goes("One") == Exit.directID)
+        // The other way round it follows.
+        a.config.policies[0].exit = a.id("Out")
+        try a.sync(&cloud)
+        b.config.policies[0].exit = b.id("Out")
+        try apart()
+        a.config.policies[0].exit = a.id("Office")
+        try a.sync(&cloud)
+        try apart()
+        #expect(b.goes("One", "Travel") == "Office" && cloud?.policies[0]["exits"] == nil)
+    }
+
+    /// A new profile sends it out directly here, and it gets a site there.
+    @Test func aSiteAddedThereDoesNotGoDirect() throws {
+        var (a, b, cloud) = try pair()
+        b.config.addProfile(name: "New")
+        b.config.profiles[1].policies = [1]
+        b.config.setExit(Exit.directID, policy: 1, in: b.config.profiles[1].id)
+        a.config.policies[0].domains.append("secret.example")
+        try a.sync(&cloud)
+        let notices = try b.sync(&cloud)
+        try a.sync(&cloud)
+        for d in [a, b] { #expect(!(d.goes("One", "New") == Exit.directID && d.policy("One").domains.contains("secret.example"))) }
+        #expect(notices.count == 1)
     }
 
     /// A new device starts with the default profile in iCloud, and from then
@@ -670,8 +693,33 @@ import Testing
         // Deleted there: it is nobody's any more.
         a.config.profiles.removeAll { $0.name == "Work" }
         try a.sync(&cloud)
-        try b.sync(&cloud)
+        #expect(try b.sync(&cloud) == [.defaultProfileDeleted(name: "Work")])
         #expect(b.config.defaultProfile == nil && b.config.profiles.count == 2)
+        #expect(try b.sync(&cloud).isEmpty)
+    }
+
+    /// Switched on before there was anything in iCloud, it is still new.
+    @Test func anEmptyDeviceThatWasFirstGetsTheDefaultProfile() throws {
+        var a = Device("Home"), b = Device("Home"), cloud: SyncDoc?
+        try b.sync(&cloud)
+        a.config.addProfile(name: "Travel")
+        a.config.defaultProfile = 1
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.config.defaultProfile == b.config.profiles.first?.id && b.config.profiles.count == 1)
+    }
+
+    /// Another device was faster to write, so this one says its choice again.
+    @Test func aDefaultProfileIsSaidAgainAfterARefusedWrite() throws {
+        var (a, b, cloud) = try pair()
+        a.config.defaultProfile = 1
+        let r = try a.round(cloud)
+        (a.config, a.state) = (r.config, r.pulled)
+        b.config.policies[0].domains.append("more.example")
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(cloud?.defaultProfile != nil && cloud?.defaultProfile == a.config.profiles[0].uid)
+        #expect(try !a.round(cloud).uploads)
     }
 
     @Test func theEncryptedDNSSettings() throws {

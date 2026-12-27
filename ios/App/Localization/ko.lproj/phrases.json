@@ -659,6 +659,7 @@
 "The policy “{0}” uses this list, so it needs a rule. Without one the policy could take everything of its apps.": "정책 “{0}”에서 이 목록을 사용하므로 규칙이 하나 이상 필요합니다. 규칙이 없으면 정책이 해당 앱의 모든 트래픽에 적용될 수 있습니다.",
 "The profile cannot be shown again. You would have to remove the device and add it again.": "프로필은 다시 표시할 수 없습니다. 그러면 기기를 제거하고 다시 추가해야 합니다.",
 "The profile “{0}” no longer exists.": "프로필 “{0}”이(가) 더 이상 없습니다.",
+"The profile “{0}” was deleted on another device. It was the default profile here, so this device has none now. Check which policies are on.": "프로필 “{0}”이(가) 다른 기기에서 삭제되었습니다. 이 기기의 기본 프로필이었으므로 이제 이 기기에는 기본 프로필이 없습니다. 어떤 정책이 켜져 있는지 확인하세요.",
 "The request would be blocked.": "요청이 차단됩니다.",
 "The router answers, but neither way of handing over connections works on this network.": "라우터가 응답하지만 연결을 전달하는 두 방식 모두 이 네트워크에서 작동하지 않습니다.",
 "The router does not offer this tunnel any more. Its policy chooses the tunnel.": "라우터가 이 터널을 더 이상 제공하지 않습니다. 라우터의 정책이 터널을 선택합니다.",
