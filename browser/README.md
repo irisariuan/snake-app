@@ -23,8 +23,9 @@ Then allow the browser in the Snake App, under Browser Extension.
 
 ## What it can tell Snake about pages
 
-It needs version 0.5.0 of the Snake App or later. What the extension reads, in words for the people who use it: [PRIVACY.md](PRIVACY.md), which is also the
-privacy policy in the Chrome Web Store.
+It needs version 0.5.0 of the Snake App or later. What the extension reads, in words for
+the people who use it: [PRIVACY.md](PRIVACY.md), which is also the privacy policy in the
+Chrome Web Store.
 
 Two switches in the popup, both off at first. The first one has the browser
 ask for access to all sites, and gives it back when it goes off. They are
