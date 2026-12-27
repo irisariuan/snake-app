@@ -102,7 +102,7 @@ jobs:
           APP: ${{ inputs.app }}
         run: |
           echo "$APP" | grep -qxE '[0-9a-f]{40}' || { echo "app must be a full commit id"; exit 1; }
-          git merge-base --is-ancestor "$APP" "$GITHUB_SHA" || { echo "$APP is not on main"; exit 1; }
+          git rev-list --first-parent "$GITHUB_SHA" | grep -xF "$APP" || { echo "$APP is not on main"; exit 1; }
           git checkout -q --detach "$APP"
       - uses: actions/download-artifact@v4
         with:
@@ -202,7 +202,9 @@ jobs:
           CORE: ${{ needs.helper.outputs.core }}
           APP: ${{ needs.build.outputs.app }}
         run: |
-          gh release create "mac-$NUMBER" Snake.dmg --repo "$GITHUB_REPOSITORY" --target "$APP" \
+          # The tag stays on main's commit: this token may not tag one whose
+          # workflow files differ from main's.
+          gh release create "mac-$NUMBER" Snake.dmg --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Snake for Mac $VERSION ($NUMBER)" --notes "Open Snake.dmg and drag Snake into Applications. Needs a Mac with Apple silicon and macOS 26 or later.
 
           Built from snake-app $APP and [snake-core $CORE](https://github.com/irisariuan/snake-core/tree/$CORE)."
