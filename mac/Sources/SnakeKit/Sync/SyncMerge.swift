@@ -13,6 +13,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
     case defaults
     /// The other device's order is used.
     case order
+    /// Another device deleted the one that this device uses.
+    case defaultProfileDeleted(name: String)
     /// The other device's way to connect is used.
     case tunnel(name: String)
     /// The devices have different ones under this name.
@@ -38,6 +40,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
             tr("The settings that all policies share were changed on two devices at the same time. The ones from iCloud are used.")
         case .order:
             tr("The order of the policies was changed on two devices at the same time. The one from iCloud is used.")
+        case .defaultProfileDeleted(let name):
+            tr("The profile “\(name)” was deleted on another device. It was the default profile here, so this device has none now. Check which policies are on.")
         case .tunnel(let name):
             tr("The tunnel “\(name)” was changed on two devices at the same time. The version from iCloud is used.")
         case .tunnelApart(let name):
@@ -437,7 +441,8 @@ struct SyncMerge {
                 guard var one = m[u] ?? t[u], one != b[u] else { return nil }
                 if b[u] == nil {
                     // A profile and a policy that never met: the policy goes
-                    // on doing what it did where it was made.
+                    // on doing what it did where it was made, as far as this
+                    // device knows: `theirs` has only the last default chosen.
                     let (has, other) = m[u] != nil ? (mineHas, theirs.running(in: theirs.defaultProfile)) : (theirsHas, mine.running(in: home))
                     let new = other.subtracting(has).subtracting(baseHas)
                     let on = Set(one.texts("policies")).union(new)
