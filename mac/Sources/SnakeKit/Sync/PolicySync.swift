@@ -65,6 +65,9 @@ public final class PolicySync {
     public private(set) var last: Date?
     /// Why the last one did not.
     public private(set) var problem: String?
+    /// This device cannot use what is in iCloud: it lacks its key, or that is
+    /// not sealed any more (`startOver`).
+    public private(set) var isLocked = false
     public private(set) var notes: [Note]
 
     /// What stays on this device between two runs of the app.
@@ -216,12 +219,16 @@ public final class PolicySync {
             }
             repeat {
                 again = false
+                let over = startsAnew
                 do {
                     try await self.sync(tries: 8)
                     unmade = 0
-                    if isOn { (problem, last) = (nil, Date()) }
+                    if isOn { (problem, last, isLocked) = (nil, Date(), false) }
                     kept.last = last
+                    if over { startsAnew = false }
                     if isOn { await syncStorages() }
+                } catch let e as SafeError where e.passes {
+                    // The next round finds it open.
                 } catch is NotYet {
                     changed()
                 } catch SyncError.exitsPending where unmade < 10 {
@@ -229,6 +236,7 @@ public final class PolicySync {
                     unmade += 1
                     changed()
                 } catch {
+                    if over { startsAnew = false }
                     failed(error)
                 }
                 save()
@@ -270,6 +278,19 @@ public final class PolicySync {
         startsOver = false
     }
 
+    /// The next round that can do it does.
+    @ObservationIgnored private var startsAnew = false
+
+    /// Puts what this device has in the place of what it cannot open in
+    /// iCloud. The others keep what they have, and add it.
+    public func startOver() async {
+        guard isOn else { return }
+        startsAnew = true
+        // Were that not to work, it is still locked.
+        settled = nil
+        await sync()
+    }
+
     /// A storage was emptied, or an extension may use one from now on.
     private func storagesChanged() {
         storagesUrgent = true
@@ -298,8 +319,9 @@ public final class PolicySync {
     /// The policies stay, here and in iCloud.
     public func turnOff() {
         isOn = false
+        startsAnew = false
         (storageProblem, storagesLocked) = (nil, false)
-        problem = nil
+        (problem, isLocked) = (nil, false)
         soon?.cancel()
         soon = nil
         save()
@@ -498,8 +520,10 @@ public final class PolicySync {
         // Switched off meanwhile.
         guard isOn else { return }
         problem = error.localizedDescription
+        // Its key may come at any time.
+        isLocked = [.locked, .inTheOpen].contains(error as? SyncError)
         let why = error as? CloudError
-        if why == .erased || first && why?.passes != true {
+        if why == .erased || first && why?.passes != true && !isLocked {
             let text = problem
             if why == .erased {
                 // Deleted there on purpose: the keys do not go back.
@@ -532,22 +556,34 @@ public final class PolicySync {
             }
             let config = try await settings.read()
             if let settled, kept.removeTunnels != true, copy != nil, copy?.tag == kept.tag, config.same(as: settled) { return await watch() }
-            let state = kept.state, data = copy?.data, picked = picks, wished = wishes, chosen = kept.shares, remove = kept.removeTunnels == true, switches = withSwitches
+            let state = kept.state, data = copy?.data, picked = picks, wished = wishes, chosen = kept.shares, remove = kept.removeTunnels == true, switches = withSwitches, over = startsAnew
             let byExits = upgrades && copy?.tag == kept.tag ? true : nil
             upgrades = false
             let (round, new, removed) = try await Task.detached { [safe, erased] in
-                var theirs = try data.map(SyncDoc.read), state = state
+                let there = try data.flatMap { d -> (doc: SyncDoc, key: String?)? in
+                    do {
+                        return try SyncDoc.open(d, with: safe, known: state.base?.byExits == true)
+                    } catch let e as SyncError where e == .locked || e == .inTheOpen {
+                        // What this device has could not be locked.
+                        guard config.useExits == true else { throw SyncError.noExits }
+                        guard over else { throw e }
+                        return nil
+                    }
+                }
+                var theirs = there?.doc, state = state
                 let had = theirs?.vault.map { $0 != .removed } ?? false
                 // Another device took the tunnels out: that ends it here too.
                 let removed = state.vault?.seen == true && state.vault?.fresh == false && theirs?.vault == .removed
                 if removed { state.vault = nil }
                 if remove, had { theirs?.vault = .removed }
                 let r = try SyncRound(config, state: state, cloud: theirs, wished: Set(wished.filter(\.value).keys), shares: chosen ?? [:],
-                                      switches: switches, byExits: byExits, safe: safe)
+                                      switches: switches, byExits: byExits, key: there?.key, safe: safe)
                 var doc = r.doc
                 // For the devices that did not hear of it.
-                if erased { doc.vault = .removed }
-                return (r, r.uploads || erased || remove && had ? try doc.data() : nil, removed)
+                if erased || remove && data != nil && there == nil { doc.vault = .removed }
+                // More than the round knows of.
+                if remove, had, !r.uploads, doc.byExits { doc.count = (doc.count ?? 0) + 1 }
+                return (r, r.uploads || erased || remove && had ? try doc.sealed(with: safe, key: there?.key) : nil, removed)
             }.value
             // Switched off meanwhile.
             guard isOn else { return }
@@ -589,6 +625,8 @@ public final class PolicySync {
             }
             keep(pulled)
             kept.tag = copy?.tag
+            // Until all of it is in iCloud.
+            settled = nil
             note(round.notices)
             save()
             // On disk before iCloud has it.
@@ -596,9 +634,9 @@ public final class PolicySync {
             guard isOn else { return }
             guard withTunnels == (state.vault != nil && !removed), remove == (kept.removeTunnels == true), removed || wished == wishes,
                   chosen == kept.shares, switches == withSwitches else { continue }
-            if new != nil && (copy != nil || !round.doc.isEmpty) || erased {
+            if let new, copy != nil || !round.doc.isEmpty || erased {
                 do {
-                    kept.tag = try await cloud.write(new ?? round.doc.data(), over: copy?.tag)
+                    kept.tag = try await cloud.write(new, over: copy?.tag)
                 } catch {
                     if kept.shares == chosen, let chosen, round.shares != chosen {
                         kept.shares = round.shares
@@ -793,7 +831,10 @@ extension PolicySync {
     /// The app's: through iCloud, or with sample data only in memory. nil: this
     /// build cannot use iCloud.
     public static func make(demo: Bool, file: URL, settings: Settings, helper: @escaping @MainActor () -> (any HelperAPI)?, listen: @escaping () -> Void) -> PolicySync? {
-        if demo { return PolicySync(cloud: MemoryCloud(copy: sample), safe: MemorySafe(), settings: settings, file: nil) }
+        if demo {
+            let safe = MemorySafe()
+            return PolicySync(cloud: MemoryCloud(copy: sample(safe)), safe: safe, settings: settings, file: nil)
+        }
         #if canImport(CloudKit)
         guard let cloud = ICloud(), let stored = ICloud(record: "extension-storages") else { return nil }
         let sync = PolicySync(cloud: cloud, safe: KeychainSafe(), settings: settings,
@@ -812,7 +853,7 @@ extension PolicySync {
     }
 
     /// Sample data: a policy of another device, with a tunnel of its own.
-    private static var sample: Data? {
+    private static func sample(_ safe: MemorySafe) -> Data? {
         var c = ClientConfig()
         c.tunnels = [Tunnel(id: "office", name: "Office", type: TunnelType.wireGuard, conf: "")]
         var p = Policy(id: 1, name: "Office Files")
@@ -823,6 +864,6 @@ extension PolicySync {
         e.tunnels = ["office"]
         c.exits = [e]
         c.useExits = true
-        return try? SyncRound(c, state: SyncState(), cloud: nil).doc.data()
+        return try? SyncRound(c, state: SyncState(), cloud: nil).doc.sealed(with: safe, key: nil)
     }
 }

@@ -34,7 +34,13 @@ import Testing
         }
     }
 
-    private func document(_ cloud: MemoryCloud) async throws -> SyncDoc { try SyncDoc.read(#require(await cloud.read()).data) }
+    private func document(_ cloud: MemoryCloud) async throws -> SyncDoc {
+        struct Opener: SyncSafe {
+            func open(_ sealed: SealedVault, about: String) -> Data { sealed.data }
+            func seal(_ data: Data, with key: String?, about: String) -> SealedVault { SealedVault(key: key ?? "", data: data) }
+        }
+        return try SyncDoc.open(#require(await cloud.read()).data, with: Opener()).doc
+    }
 
     @Test func exitsAreSharedFromTheFirstRound() async throws {
         let cloud = MemoryCloud(), safe = MemorySafe(), mac = device(cloud, "Home", "Mac", safe: safe), phone = device(cloud, safe: safe)
@@ -133,5 +139,63 @@ import Testing
         phone.saved.removeExit(id: phone.saved.exits[1].id, for: Exit.blockID)
         for d in [phone, mac] { await d.sync.sync() }
         #expect(mac.saved.exits.map(\.name) == ["Out"] && mac.saved.policies[1].exit == Exit.blockID && mac.saved.policies[1].enabled)
+    }
+
+    /// Only the format is in the open, and without the key nothing changes.
+    @Test func theWholeDocumentIsSealed() async throws {
+        let cloud = MemoryCloud(), safe = MemorySafe(), mac = device(cloud, "Home", safe: safe), phone = device(cloud, "Phone", safe: MemorySafe())
+        add(mac, "One", exit: "Out", "Home")
+        _ = await mac.sync.turnOn()
+        let data = try #require(await cloud.read()).data
+        let outside = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(Set(outside.keys) == ["format", "sealed"] && outside["format"] as? Int == 9)
+        #expect(throws: SyncError.unreadable) { try SyncDoc.open(Data(#"{"format":9,"policies":[]}"#.utf8), with: safe) }
+        #expect(throws: SyncError.newerApp) { try SyncDoc.open(Data(#"{"format":10}"#.utf8), with: safe) }
+        add(phone, "Two", exit: "Way", "Phone")
+        let writes = await cloud.written
+        #expect(await phone.sync.turnOn() == nil)
+        #expect(phone.sync.isOn && phone.sync.isLocked && phone.sync.problem != nil && phone.names == ["Two"])
+        #expect(await cloud.written == writes)
+        try await opened(mac, phone, cloud, safe)
+    }
+
+    private func opened(_ mac: Device, _ phone: Device, _ cloud: MemoryCloud, _ safe: MemorySafe) async throws {
+        // Without the key it starts over: the Mac loses nothing by that.
+        await phone.sync.startOver()
+        #expect(!phone.sync.isLocked && phone.sync.problem == nil && phone.names == ["Two"])
+        await mac.sync.sync()
+        #expect(mac.sync.isLocked && mac.names == ["One"])
+        safe.keys.insert(try key(await cloud.read()?.data))
+        await mac.sync.sync()
+        #expect(!mac.sync.isLocked && Set(mac.names) == ["One", "Two"])
+        await phone.sync.sync()
+        #expect(Set(phone.names) == ["One", "Two"] && Set(phone.saved.exits.map(\.name)) == Set(mac.saved.exits.map(\.name)))
+        let writes = await cloud.written
+        for d in [mac, phone] { await d.sync.sync() }
+        #expect(await cloud.written == writes)
+    }
+
+    private func key(_ data: Data?) throws -> String {
+        let outside = try JSONSerialization.jsonObject(with: #require(data)) as? [String: Any]
+        return try #require((outside?["sealed"] as? [String: Any])?["key"] as? String)
+    }
+
+    /// One that starts over from an older state deletes nothing elsewhere.
+    @Test func startingOverDeletesNothing() async throws {
+        let cloud = MemoryCloud(), macs = MemorySafe(), phones = MemorySafe()
+        let mac = device(cloud, "Home", safe: macs), phone = device(cloud, "Home", safe: phones)
+        add(mac, "One", exit: "Out", "Home")
+        _ = await mac.sync.turnOn()
+        phones.keys = macs.keys
+        _ = await phone.sync.turnOn()
+        add(mac, "Two", exit: "Second", "Home")
+        await mac.sync.sync()
+        phones.keys = []
+        await phone.sync.sync()
+        #expect(phone.sync.isLocked && phone.names == ["One"])
+        await phone.sync.startOver()
+        macs.keys.formUnion(phones.keys)
+        for d in [mac, phone, mac] { await d.sync.sync() }
+        for d in [mac, phone] { #expect(d.names.sorted() == ["One", "Two"] && d.saved.exits.map(\.name).sorted() == ["Out", "Second"] && d.sync.notes.isEmpty) }
     }
 }

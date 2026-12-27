@@ -32,6 +32,11 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     }
 
     public var format = 3
+    /// Made with it, since exits. In another one nothing that a device
+    /// remembers holds: what is not there was not deleted.
+    var id: String?
+    /// Goes up each time it is written: one with a lower number is an old copy.
+    var count: Int?
     /// In the order that decides.
     var policies: [SyncFields] = []
     var profiles: [SyncFields] = []
@@ -54,7 +59,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     public var vault: SealedVault?
 
     enum CodingKeys: String, CodingKey {
-        case format, policies, profiles, folders, lists, extensions, exits, global, dns
+        case format, id, count, policies, profiles, folders, lists, extensions, exits, global, dns
         case mitmLists = "mitm_lists"
         case defaultProfile = "default_profile"
         case tunnels, routers, vault
@@ -106,6 +111,10 @@ public enum SyncError: Error, Equatable {
     /// Something in iCloud is not as this app writes it. Leaving out what it
     /// cannot read could send traffic past a policy, so it takes nothing.
     case unreadable
+    /// This device lacks the key that the document is sealed with.
+    case locked
+    /// It is not sealed any more, so anyone could have written it.
+    case inTheOpen
     /// The helper is from before exits, or has not made them yet.
     case noExits, exitsPending
     /// Those of all devices together are more than the core takes.

@@ -100,7 +100,7 @@ public final class StorageSync {
         try await Task.detached { [safe] in
             guard let sealed = try? JSONDecoder().decode(SealedVault.self, from: data) else { throw Problem.locked }
             do {
-                return (sealed.key, String(decoding: try Self.unpacked(safe.open(sealed)), as: UTF8.self))
+                return (sealed.key, String(decoding: try Packed.open(safe.open(sealed)), as: UTF8.self))
             } catch SafeError.noKey, SyncError.unreadable {
                 throw Problem.locked
             }
@@ -109,20 +109,9 @@ public final class StorageSync {
 
     private func seal(_ doc: String, _ key: String?) async throws -> Data {
         try await Task.detached { [safe] in
-            try JSONEncoder().encode(safe.seal(Self.packed(Data(doc.utf8)), with: key))
+            try JSONEncoder().encode(safe.seal(Packed.make(Data(doc.utf8)), with: key))
         }.value
     }
-
-    // Before it is sealed: afterwards nothing makes it smaller.
-    #if canImport(CloudKit)
-    private nonisolated static func packed(_ d: Data) throws -> Data { try (d as NSData).compressed(using: .zlib) as Data }
-    private nonisolated static func unpacked(_ d: Data) throws -> Data {
-        do { return try (d as NSData).decompressed(using: .zlib) as Data } catch { throw SyncError.unreadable }
-    }
-    #else
-    private nonisolated static func packed(_ d: Data) -> Data { d }
-    private nonisolated static func unpacked(_ d: Data) -> Data { d }
-    #endif
 }
 
 extension Notification.Name {

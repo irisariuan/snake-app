@@ -7,22 +7,34 @@ import Security
 /// Seals the tunnels before they go to iCloud, and opens them.
 public protocol SyncSafe: Sendable {
     /// Throws SafeError.noKey while this device lacks the key.
-    func open(_ sealed: SealedVault) throws -> Data
+    /// - Parameter about: what it was sealed as: nothing opens as another thing.
+    func open(_ sealed: SealedVault, about: String) throws -> Data
     /// With the key named, or without a name with any that is there, or a new one.
-    func seal(_ data: Data, with key: String?) throws -> SealedVault
+    func seal(_ data: Data, with key: String?, about: String) throws -> SealedVault
+}
+
+extension SyncSafe {
+    func open(_ sealed: SealedVault) throws -> Data { try open(sealed, about: "") }
+    func seal(_ data: Data, with key: String?) throws -> SealedVault { try seal(data, with: key, about: "") }
 }
 
 public enum SafeError: Error, Equatable {
     case noKey
     /// The system's keychain refused, with its number.
     case keychain(Int)
+
+    /// The device was not unlocked since it started: later it opens.
+    var passes: Bool {
+        // errSecInteractionNotAllowed
+        self == .keychain(-25308)
+    }
 }
 
 extension SafeError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .noKey: tr("The key for the tunnels in iCloud has not come to this device yet. Check on both devices that Passwords and Keychain is on in the iCloud settings. If it never comes, switch this off, remove the tunnels from iCloud and switch it on again.")
-        case .keychain(let code): tr("The keychain of this device refused the key for the tunnels (error \("\(code)")).")
+        case .keychain(let code): tr("The keychain of this device refused the key for what Snake keeps in iCloud (error \("\(code)")).")
         }
     }
 }
@@ -35,20 +47,20 @@ extension SafeError: LocalizedError {
 struct KeychainSafe: SyncSafe {
     private static let service = "Snake tunnels in iCloud"
 
-    func open(_ sealed: SealedVault) throws -> Data {
+    func open(_ sealed: SealedVault, about: String) throws -> Data {
         guard let key = try keys(named: sealed.key).first?.key else { throw SafeError.noKey }
         do {
-            return try ChaChaPoly.open(ChaChaPoly.SealedBox(combined: sealed.data), using: key, authenticating: Data(sealed.key.utf8))
+            return try ChaChaPoly.open(ChaChaPoly.SealedBox(combined: sealed.data), using: key, authenticating: Data((about + sealed.key).utf8))
         } catch {
             throw SyncError.unreadable
         }
     }
 
-    func seal(_ data: Data, with name: String?) throws -> SealedVault {
+    func seal(_ data: Data, with name: String?, about: String) throws -> SealedVault {
         let found = try keys(named: name).min { $0.id < $1.id }
         if name != nil, found == nil { throw SafeError.noKey }
         let (id, key) = try found ?? make()
-        return SealedVault(key: id, data: try ChaChaPoly.seal(data, using: key, authenticating: Data(id.utf8)).combined)
+        return SealedVault(key: id, data: try ChaChaPoly.seal(data, using: key, authenticating: Data((about + id).utf8)).combined)
     }
 
     private func query(_ more: [CFString: Any]) -> CFDictionary {
@@ -100,12 +112,12 @@ final class MemorySafe: SyncSafe, @unchecked Sendable {
         set { lock.withLock { ids = newValue } }
     }
 
-    func open(_ sealed: SealedVault) throws -> Data {
+    func open(_ sealed: SealedVault, about: String) throws -> Data {
         guard keys.contains(sealed.key) else { throw SafeError.noKey }
         return sealed.data
     }
 
-    func seal(_ data: Data, with key: String?) throws -> SealedVault {
+    func seal(_ data: Data, with key: String?, about: String) throws -> SealedVault {
         if let key, !keys.contains(key) { throw SafeError.noKey }
         let id = key ?? keys.min() ?? UUID().uuidString
         lock.withLock { _ = ids.insert(id) }
