@@ -13,7 +13,6 @@ const rest = 60000; // after Snake could not be reached
 
 const collected = new Collector();
 let on = shares();
-let live = false;
 let timer;
 let closing;
 let restsUntil = 0;
@@ -40,9 +39,9 @@ async function note(d) {
   if (!pages) return;
   const t = await tab(d.tabId);
   if (t.shut) return;
-  if (d.type === "main_frame") t.page = siteOf(d.url);
   if (d.fromCache) return;
-  keep({ page: t.page, url: d.url, ip: d.ip, error: d.error, kind: d.type, method: d.method, status: d.statusCode, time: start, took: d.timeStamp - start }, full);
+  // A download leaves the tab on the page it has (onUpdated below).
+  keep({ page: d.type === "main_frame" ? siteOf(d.url) : t.page, url: d.url, ip: d.ip, error: d.error, kind: d.type, method: d.method, status: d.statusCode, time: start, took: d.timeStamp - start }, full);
 }
 
 function keep(request, full) {
@@ -51,23 +50,26 @@ function keep(request, full) {
   if (!collected.empty) timer ??= setTimeout(report, every);
 }
 
+/// One report, at most every second.
 async function report() {
   try {
-    while (!collected.empty) {
-      const { pages, full } = await on;
-      if (!pages) break;
-      const { requests, ...rest } = collected.take();
-      // Addresses leave the browser only while live traffic is open.
-      const was = live;
-      ({ live = false } = await ask({ do: "report", full, ...rest, ...(live && full ? { requests } : {}) }));
-      if (live && !was && full && requests.length) await ask({ do: "report", full, requests });
-    }
-  } catch {
-    restsUntil = Date.now() + rest;
-    live = false;
+    const { pages, full } = await on;
+    if (pages) {
+      // Addresses leave the browser only while live traffic is open, and only
+      // Snake knows that: it is asked each time, before they are sent.
+      const { live = false } = await ask({ do: "report", full, pages: collected.takePages() });
+      const still = await on; // the switches can have gone off meanwhile
+      const requests = collected.takeRequests();
+      if (live && still.pages && still.full && requests.length) await ask({ do: "report", full: true, requests });
+      else collected.requests = [];
+      if (!still.pages) collected.clear();
+    } else collected.clear();
+  } catch (e) {
+    collected.clear();
+    // One report that Snake does not take is no reason to stop.
+    if (e.code !== "refused") restsUntil = Date.now() + rest;
   }
-  collected.clear();
-  timer = undefined;
+  timer = collected.empty ? undefined : setTimeout(report, every);
   clearTimeout(closing);
   closing = setTimeout(hangUp, idle);
 }
@@ -82,7 +84,11 @@ function seen(message, sender) {
   });
 }
 
-async function readPages() {
+// One after another: two quick switches would cross.
+let reading = Promise.resolve();
+const readPages = () => (reading = reading.then(register).catch(() => {}));
+
+async function register() {
   const { pages } = await on;
   const known = await browser.scripting.getRegisteredContentScripts({ ids: ["seen"] });
   if (pages && !known.length) await browser.scripting.registerContentScripts([{ id: "seen", js: ["seen.js"], matches: ["<all_urls>"], allFrames: true, runAt: "document_start" }]);
@@ -93,7 +99,7 @@ let listening = false;
 
 // Again after the browser allowed it: before, there is no webRequest.
 function listen() {
-  if (safari) return void readPages().catch(() => {});
+  if (safari) return void readPages();
   if (listening || !browser.webRequest) return;
   listening = true;
   const all = { urls: ["<all_urls>"] };
@@ -107,8 +113,9 @@ function listen() {
 
 function changed() {
   on = shares();
-  on.then(({ pages }) => {
+  on.then(({ pages, full }) => {
     if (!pages) collected.clear();
+    if (!full) collected.requests = [];
   });
   listen();
 }
@@ -125,7 +132,7 @@ browser.permissions.onAdded.addListener(async () => {
   if (!safari && !browser.webRequest && (await browser.permissions.contains(NEEDED))) browser.runtime.reload();
 });
 browser.permissions.onRemoved.addListener(changed);
-// Back, or a page that was kept: there may be no request for it.
+// The page a tab shows. Back, or a page that was kept, may make no request.
 browser.tabs.onUpdated.addListener((id, { url }) => url && tabs.delete(id));
 browser.tabs.onRemoved.addListener((id) => tabs.delete(id));
 if (safari) browser.runtime.onMessage.addListener(seen);

@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using SnakeKit;
 
 namespace Snake;
@@ -73,7 +74,8 @@ internal sealed class BrowserPagesPart : UserControl
             if (mine != state.Turn) return;
             state.Problem = model.Said(e);
         }
-        Redraw();
+        // Not under an open menu: it would close. The next answer shows it.
+        if (XamlRoot is null || VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Count == 0) Redraw();
     }
 
     /// Takes the pages away at once; they come back when the helper refuses.
@@ -105,10 +107,20 @@ internal sealed class BrowserPagesPart : UserControl
         var now = Json.Write(new { pages = state.List.Pages.Select(p => new { p.Id, p.Page, p.Detail }), state.Open, servers = state.Page?.Asked, state.Problem });
         if (now == shown) return;
         shown = now;
+        var keepFocus = Scroller() is { } scroller ? LivePage.Focused(body, scroller) : null;
         body.Children.Clear();
         if (state.List.Pages.Count > 0) body.Children.Add(Pages());
+        keepFocus?.Invoke();
         // Nothing to show takes no room either.
         Visibility = body.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// What the page scrolls in; null while the part is not on it.
+    private ScrollViewer? Scroller()
+    {
+        DependencyObject? up = this;
+        while (up is not (null or ScrollViewer)) up = VisualTreeHelper.GetParent(up);
+        return up as ScrollViewer;
     }
 
     private Expander Pages()

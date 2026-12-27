@@ -14,6 +14,11 @@ public enum BrowserLink {
     static let patience = 95
     public static let path = "/v1/browser"
 
+    /// What pages loaded: it comes about every second and changes nothing.
+    public static func isReport(_ question: Data) -> Bool {
+        (try? JSONSerialization.jsonObject(with: question) as? [String: Any])?["do"] as? String == "report"
+    }
+
     /// Why there is no view, as browser/src/popup.js tells them apart.
     public enum Trouble: String, Sendable {
         case helper, off, old, refused

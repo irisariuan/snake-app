@@ -109,7 +109,7 @@ public abstract class LivePage : UserControl
         shown = key;
         if (!first && Update()) return;
         built = ActualTheme;
-        var keepFocus = Focused();
+        var keepFocus = Focused(body, Scroller);
         body.Children.Clear();
         if (Back is { } back) body.Children.Add(Ui.Button(Tr.T("Back"), "\uE72B", back));
         Build(body);
@@ -125,13 +125,13 @@ public abstract class LivePage : UserControl
     /// Puts the keyboard back on the same control of the page after it was
     /// built again; null when it is not on the page. Not when the page got
     /// more or fewer controls: it would be another one's.
-    private Action? Focused()
+    internal static Action? Focused(Panel body, ScrollViewer scroller)
     {
-        if (XamlRoot is null || Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) is not Control on) return null;
+        if (body.XamlRoot is null || Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(body.XamlRoot) is not Control on) return null;
         var before = Ui.Inside(body).OfType<Control>().ToList();
         var at = before.IndexOf(on);
         // Out of sight, the page would jump back to it.
-        if (at < 0 || on.TransformToVisual(Scroller).TransformPoint(default).Y is var top && (top < 0 || top + on.ActualHeight > Scroller.ViewportHeight)) return null;
+        if (at < 0 || on.TransformToVisual(scroller).TransformPoint(default).Y is var top && (top < 0 || top + on.ActualHeight > scroller.ViewportHeight)) return null;
         var (how, count) = (on.FocusState, before.Count);
         return () =>
         {
