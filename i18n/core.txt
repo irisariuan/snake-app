@@ -1206,3 +1206,12 @@ a line in a list of DNS servers is longer than {0} bytes
 another device has a newer version of Snake: update Snake on this device
 what extensions stored in iCloud cannot be read
 there is no iCloud on this device
+
+# snake-core daemon/browser, internal/browserlink
+this has changed in the meantime
+this is not a site
+these are too many servers at once
+a pause lasts up to a day
+this Snake does not know what the extension asks
+the extension's message cannot be read
+the helper's answer cannot be read

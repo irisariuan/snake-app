@@ -24,7 +24,8 @@ app=build/Snake.app
 dmg=build/Snake.dmg
 ext=$app/Contents/Library/SystemExtensions/com.ariuan.snake.proxy.systemextension
 widgets=$app/Contents/PlugIns/SnakeWidgets.appex
-[ -d "$ext" ] && [ -d "$widgets" ] || { echo "build the app first: DOWNLOAD=... sh scripts/bundle.sh" >&2; exit 1; }
+safari=$app/Contents/PlugIns/SnakeSafari.appex
+[ -d "$ext" ] && [ -d "$widgets" ] && [ -d "$safari" ] || { echo "build the app first: DOWNLOAD=... sh scripts/bundle.sh" >&2; exit 1; }
 [ -f "$app/Contents/Resources/snaked" ] || [ "$what" = try ] || { echo "the app has no helper inside" >&2; exit 1; }
 work=$(mktemp -d)
 keychain=
@@ -46,7 +47,7 @@ buddy() { /usr/libexec/PlistBuddy -c "$1" "$2"; }
 # What the app and the extension may do. The files in Support are for
 # development; a Developer ID signature needs other values (Apple:
 # "Network Extensions Entitlement", app-proxy-provider-systemextension).
-for name in Snake Extension Widgets; do
+for name in Snake Extension Widgets Safari; do
 	sed "s/\$(DEVELOPMENT_TEAM)/$TEAM/g" "Support/$name.entitlements" > "$work/$name.plist"
 	! grep -q '\$(' "$work/$name.plist" || { echo "Support/$name.entitlements has a value this script does not know" >&2; exit 1; }
 done
@@ -118,6 +119,7 @@ for tool in snaked openvpn snake; do
 done
 sign "$ext" --entitlements "$work/Extension.plist" "$@"
 sign "$widgets" --entitlements "$work/Widgets.plist" "$@"
+sign "$safari" --entitlements "$work/Safari.plist" "$@"
 sign "$app" --entitlements "$work/Snake.plist" "$@"
 quiet "check the signature" codesign --verify --deep --strict "$app"
 

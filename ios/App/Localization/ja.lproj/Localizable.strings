@@ -113,6 +113,7 @@
 "Both Together" = "両方を合わせて最も良いもの";
 "Bring Back" = "元に戻す";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "iCloud に保存したトンネルを、鍵、ユーザ名、パスワードと一緒にこのデバイスに取り込みます。iCloud では、あなたのデバイスだけが iCloud キーチェーンに持つ鍵でロックされます。多くのサーバーでは、1 つの鍵を同時に使えるデバイスは 1 台だけです。2 台が同じトンネルを同時に使うと、互いに接続が切れることがあります。同じ名前のトンネルをすでに持っているデバイスでは、そのトンネルが残ります。";
+"Browser Extension" = "ブラウザ拡張機能";
 "Browsers and other tools can open the file. Without logins, Snake leaves out cookies, login headers and what looks like a login in addresses. Bodies stay as they are, and can hold passwords." = "ファイルはブラウザなどのツールで開けます。ログイン情報を除く場合、Cookie、ログイン用のヘッダ、アドレス内のログイン情報らしきものを取り除きます。本文はそのままなので、パスワードが含まれることがあります。";
 "Camera Not Allowed" = "カメラが許可されていません";
 "Cancel" = "キャンセル";
@@ -634,6 +635,7 @@
 "Snake makes a new key for %lld. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。アイコンが正しければ、%2$lldに渡るのは公開部分だけです。";
 "Snake makes a new key for %lld. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。サーバーの所有者に渡すのはデバイスコードだけで、次の手順で表示されます。";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "選ぶまで、Snake は今のバージョンを使います。これらのルールで、どのサイトの暗号化された通信を Snake が読み取り、変更できるかが決まります。";
+"Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees your policies' names, but no keys, other settings or activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on." = "Safari の Snake 拡張機能は、開いているサイトの経路を表示し、サイトをポリシーに追加し、Snake を一時停止できます。ポリシーの名前は見えますが、鍵、その他の設定、アクティビティは見えません。設定アプリの「アプリ」>「Safari」>「機能拡張」でオンにしてください。Snake がオンの間だけ動作します。";
 "Snakey Invite" = "Snakey の招待";
 "Snakey Protocols" = "Snakey プロトコル";
 "Snakey Server" = "Snakey サーバー";

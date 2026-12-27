@@ -11,7 +11,18 @@
 		5B0000000000000000000201 /* com.ariuan.snake.proxy.systemextension in Embed System Extensions */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000221 /* com.ariuan.snake.proxy.systemextension */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5B0000000000000000000202 /* SnakeFlows in Frameworks */ = {isa = PBXBuildFile; productRef = 5B0000000000000000000212 /* SnakeFlows */; };
 		5BE000000000000000000101 /* SnakeWidgets.appex in Embed Widgets */ = {isa = PBXBuildFile; fileRef = 5BE000000000000000000021 /* SnakeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5BB000000000000000000101 /* SnakeSafari.appex in Embed Widgets */ = {isa = PBXBuildFile; fileRef = 5BB000000000000000000021 /* SnakeSafari.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5BE000000000000000000102 /* SnakeGlance in Frameworks */ = {isa = PBXBuildFile; productRef = 5BE000000000000000000112 /* SnakeGlance */; };
+		5BB000000000000000000102 /* SnakeGlance in Frameworks */ = {isa = PBXBuildFile; productRef = 5BB000000000000000000112 /* SnakeGlance */; };
+		5BB000000000000000000400 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 5BB000000000000000000300 /* manifest.json */; };
+		5BB000000000000000000401 /* popup.html in Resources */ = {isa = PBXBuildFile; fileRef = 5BB000000000000000000301 /* popup.html */; };
+		5BB000000000000000000402 /* popup.css in Resources */ = {isa = PBXBuildFile; fileRef = 5BB000000000000000000302 /* popup.css */; };
+		5BB000000000000000000403 /* popup.js in Resources */ = {isa = PBXBuildFile; fileRef = 5BB000000000000000000303 /* popup.js */; };
+		5BB000000000000000000404 /* link.js in Resources */ = {isa = PBXBuildFile; fileRef = 5BB000000000000000000304 /* link.js */; };
+		5BB000000000000000000405 /* words.js in Resources */ = {isa = PBXBuildFile; fileRef = 5BB000000000000000000305 /* words.js */; };
+		5BB000000000000000000406 /* icons in Resources */ = {isa = PBXBuildFile; fileRef = 5BB000000000000000000306 /* icons */; };
+		5BB000000000000000000407 /* phrases in Resources */ = {isa = PBXBuildFile; fileRef = 5BB000000000000000000307 /* phrases */; };
+		5BB000000000000000000408 /* _locales in Resources */ = {isa = PBXBuildFile; fileRef = 5BB000000000000000000308 /* _locales */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -28,6 +39,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 5BE000000000000000000031;
 			remoteInfo = SnakeWidgets;
+		};
+		5BB000000000000000000103 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5B0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5BB000000000000000000031;
+			remoteInfo = SnakeSafari;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -50,6 +68,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				5BE000000000000000000101 /* SnakeWidgets.appex in Embed Widgets */,
+				5BB000000000000000000101 /* SnakeSafari.appex in Embed Widgets */,
 			);
 			name = "Embed Widgets";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -60,6 +79,16 @@
 		5B0000000000000000000021 /* Snake.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Snake.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5B0000000000000000000221 /* com.ariuan.snake.proxy.systemextension */ = {isa = PBXFileReference; explicitFileType = "wrapper.system-extension"; includeInIndex = 0; path = com.ariuan.snake.proxy.systemextension; sourceTree = BUILT_PRODUCTS_DIR; };
 		5BE000000000000000000021 /* SnakeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SnakeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5BB000000000000000000021 /* SnakeSafari.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SnakeSafari.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5BB000000000000000000300 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manifest.json; path = ../../browser/src/manifest.json; sourceTree = "<group>"; };
+		5BB000000000000000000301 /* popup.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = popup.html; path = ../../browser/src/popup.html; sourceTree = "<group>"; };
+		5BB000000000000000000302 /* popup.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; name = popup.css; path = ../../browser/src/popup.css; sourceTree = "<group>"; };
+		5BB000000000000000000303 /* popup.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = popup.js; path = ../../browser/src/popup.js; sourceTree = "<group>"; };
+		5BB000000000000000000304 /* link.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = link.js; path = ../../browser/src/link.js; sourceTree = "<group>"; };
+		5BB000000000000000000305 /* words.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = words.js; path = ../../browser/src/words.js; sourceTree = "<group>"; };
+		5BB000000000000000000306 /* icons */ = {isa = PBXFileReference; lastKnownFileType = folder; name = icons; path = ../../browser/src/icons; sourceTree = "<group>"; };
+		5BB000000000000000000307 /* phrases */ = {isa = PBXFileReference; lastKnownFileType = folder; name = phrases; path = ../../browser/src/phrases; sourceTree = "<group>"; };
+		5BB000000000000000000308 /* _locales */ = {isa = PBXFileReference; lastKnownFileType = folder; name = _locales; path = ../../browser/src/_locales; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -79,6 +108,12 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			name = Widgets;
 			path = ../Widgets;
+			sourceTree = "<group>";
+		};
+		5BB000000000000000000011 /* Safari */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Safari;
+			path = ../../browser/safari;
 			sourceTree = "<group>";
 		};
 		5BE000000000000000000012 /* WidgetViews */ = {
@@ -114,6 +149,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5BB000000000000000000042 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5BB000000000000000000102 /* SnakeGlance in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -122,6 +165,7 @@
 			children = (
 				5B0000000000000000000011 /* Snake */,
 				5B0000000000000000000211 /* Extension */,
+				5BB000000000000000000004 /* Safari pages */,
 				5B0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -132,8 +176,25 @@
 				5B0000000000000000000021 /* Snake.app */,
 				5B0000000000000000000221 /* com.ariuan.snake.proxy.systemextension */,
 				5BE000000000000000000021 /* SnakeWidgets.appex */,
+				5BB000000000000000000021 /* SnakeSafari.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		5BB000000000000000000004 /* Safari pages */ = {
+			isa = PBXGroup;
+			children = (
+				5BB000000000000000000300 /* manifest.json */,
+				5BB000000000000000000301 /* popup.html */,
+				5BB000000000000000000302 /* popup.css */,
+				5BB000000000000000000303 /* popup.js */,
+				5BB000000000000000000304 /* link.js */,
+				5BB000000000000000000305 /* words.js */,
+				5BB000000000000000000306 /* icons */,
+				5BB000000000000000000307 /* phrases */,
+				5BB000000000000000000308 /* _locales */,
+			);
+			name = "Safari pages";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -154,6 +215,7 @@
 			dependencies = (
 				5B0000000000000000000204 /* PBXTargetDependency */,
 				5BE000000000000000000104 /* PBXTargetDependency */,
+				5BB000000000000000000104 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				5B0000000000000000000011 /* Snake */,
@@ -213,6 +275,29 @@
 			productReference = 5BE000000000000000000021 /* SnakeWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		5BB000000000000000000031 /* SnakeSafari */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5BB000000000000000000072 /* Build configuration list for PBXNativeTarget "SnakeSafari" */;
+			buildPhases = (
+				5BB000000000000000000041 /* Sources */,
+				5BB000000000000000000042 /* Frameworks */,
+				5BB000000000000000000043 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5BB000000000000000000011 /* Safari */,
+			);
+			name = SnakeSafari;
+			packageProductDependencies = (
+				5BB000000000000000000112 /* SnakeGlance */,
+			);
+			productName = SnakeSafari;
+			productReference = 5BB000000000000000000021 /* SnakeSafari.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -230,6 +315,9 @@
 						CreatedOnToolsVersion = 26.0;
 					};
 					5BE000000000000000000031 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					5BB000000000000000000031 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -258,6 +346,7 @@
 				5B0000000000000000000031 /* SnakeApp */,
 				5B0000000000000000000231 /* SnakeProxy */,
 				5BE000000000000000000031 /* SnakeWidgets */,
+				5BB000000000000000000031 /* SnakeSafari */,
 			);
 		};
 /* End PBXProject section */
@@ -281,6 +370,22 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5BB000000000000000000043 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5BB000000000000000000400 /* manifest.json in Resources */,
+				5BB000000000000000000401 /* popup.html in Resources */,
+				5BB000000000000000000402 /* popup.css in Resources */,
+				5BB000000000000000000403 /* popup.js in Resources */,
+				5BB000000000000000000404 /* link.js in Resources */,
+				5BB000000000000000000405 /* words.js in Resources */,
+				5BB000000000000000000406 /* icons in Resources */,
+				5BB000000000000000000407 /* phrases in Resources */,
+				5BB000000000000000000408 /* _locales in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -308,6 +413,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5BB000000000000000000041 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -320,6 +432,11 @@
 			isa = PBXTargetDependency;
 			target = 5BE000000000000000000031 /* SnakeWidgets */;
 			targetProxy = 5BE000000000000000000103 /* PBXContainerItemProxy */;
+		};
+		5BB000000000000000000104 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5BB000000000000000000031 /* SnakeSafari */;
+			targetProxy = 5BB000000000000000000103 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -487,6 +604,28 @@
 			};
 			name = Debug;
 		};
+		5BB000000000000000000083 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(SNAKE_ENTITLEMENTS_$(SNAKE_SIGNED))";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "../Support/Safari-Info.plist";
+				SNAKE_ENTITLEMENTS_YES = ../Support/Safari.entitlements;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake.safari;
+				PRODUCT_NAME = SnakeSafari;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
 		5BE000000000000000000084 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -505,6 +644,28 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake.widgets;
 				PRODUCT_NAME = SnakeWidgets;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		5BB000000000000000000084 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(SNAKE_ENTITLEMENTS_$(SNAKE_SIGNED))";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "../Support/Safari-Info.plist";
+				SNAKE_ENTITLEMENTS_YES = ../Support/Safari.entitlements;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake.safari;
+				PRODUCT_NAME = SnakeSafari;
 				SKIP_INSTALL = YES;
 			};
 			name = Release;
@@ -548,6 +709,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		5BB000000000000000000072 /* Build configuration list for PBXNativeTarget "SnakeSafari" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5BB000000000000000000083 /* Debug */,
+				5BB000000000000000000084 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -567,6 +737,10 @@
 			productName = SnakeFlows;
 		};
 		5BE000000000000000000112 /* SnakeGlance */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SnakeGlance;
+		};
+		5BB000000000000000000112 /* SnakeGlance */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SnakeGlance;
 		};

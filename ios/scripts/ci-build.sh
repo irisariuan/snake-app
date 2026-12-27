@@ -41,6 +41,11 @@ uploadable() {
 	test -f "$1/PlugIns/SnakeTunnel.appex/PrivacyInfo.xcprivacy"
 	test "$(plutil -extract CFBundleIdentifier raw "$1/PlugIns/SnakeWidgets.appex/Info.plist")" = com.ariuan.snake.widgets
 	test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$1/PlugIns/SnakeWidgets.appex/Info.plist")" = com.apple.widgetkit-extension
+	test "$(plutil -extract CFBundleIdentifier raw "$1/PlugIns/SnakeSafari.appex/Info.plist")" = com.ariuan.snake.safari
+	test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$1/PlugIns/SnakeSafari.appex/Info.plist")" = com.apple.Safari.web-extension
+	for page in manifest.json popup.html popup.css popup.js link.js words.js icons/48.png _locales/en/messages.json phrases/ja.json; do
+		test -f "$1/PlugIns/SnakeSafari.appex/$page"
+	done
 	test "$(plutil -extract CFBundleIdentifier raw "$1/Extensions/SnakeFocusFilter.appex/Info.plist")" = com.ariuan.snake.focus
 	test "$(plutil -extract EXAppExtensionAttributes.EXExtensionPointIdentifier raw "$1/Extensions/SnakeFocusFilter.appex/Info.plist")" = com.apple.appintents-extension
 	grep -q SnakeFocusFilter "$1/Extensions/SnakeFocusFilter.appex/Metadata.appintents/extract.actionsdata"

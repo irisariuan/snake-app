@@ -75,9 +75,9 @@ entitled() {
 	done
 	[ "$(/usr/libexec/PlistBuddy -c "Print :SnakeICloud" "$1/Info.plist" 2>/dev/null)" = iCloud.com.ariuan.snake ] \
 		|| { echo "$1 does not name its iCloud container" >&2; exit 1; }
-	# The widgets read the state's copy from the app group, and the Focus
-	# filter leaves its wish there.
-	for f in "$1/PlugIns/SnakeWidgets.appex" "$1/Extensions/SnakeFocusFilter.appex"; do
+	# The widgets read the state's copy from the app group, the Focus
+	# filter leaves its wish there, and Safari's extension asks through it.
+	for f in "$1/PlugIns/SnakeWidgets.appex" "$1/PlugIns/SnakeSafari.appex" "$1/Extensions/SnakeFocusFilter.appex"; do
 		ent=$(codesign -d --entitlements - --xml "$f" 2>/dev/null) || ent=
 		case "$ent" in *group.com.ariuan.snake*) ;; *) echo "$f lacks the app group" >&2; exit 1;; esac
 	done
@@ -107,6 +107,7 @@ if [ "$what" != upload ]; then
 		done
 		codesign --force --sign - --entitlements Support/Tunnel.entitlements "$app/PlugIns/SnakeTunnel.appex"
 		codesign --force --sign - --entitlements Support/Widgets.entitlements "$app/PlugIns/SnakeWidgets.appex"
+		codesign --force --sign - --entitlements Support/Safari.entitlements "$app/PlugIns/SnakeSafari.appex"
 		codesign --force --sign - --entitlements Support/Focus.entitlements "$app/Extensions/SnakeFocusFilter.appex"
 		codesign --force --sign - --entitlements Support/Snake.entitlements "$app"
 		codesign --verify --deep --strict "$app"

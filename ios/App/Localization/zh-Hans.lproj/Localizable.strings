@@ -113,6 +113,7 @@
 "Both Together" = "两者综合最好的隧道";
 "Bring Back" = "恢复";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "将保存在 iCloud 中的隧道连同其密钥、用户名和密码同步到此设备。它们在 iCloud 中用只有你的设备才拥有的密钥（保存在 iCloud 钥匙串中）锁定。大多数服务器只允许一个密钥同时由一台设备使用：两台设备同时使用同一隧道时，可能会互相断开。如果某台设备已有自己的同名隧道，则会保留自己的隧道。";
+"Browser Extension" = "浏览器扩展";
 "Browsers and other tools can open the file. Without logins, Snake leaves out cookies, login headers and what looks like a login in addresses. Bodies stay as they are, and can hold passwords." = "浏览器和其他工具可以打开此文件。不含登录信息时，Snake 会去掉 Cookie、登录标头以及地址中看似登录信息的内容。正文保持原样，可能含有密码。";
 "Camera Not Allowed" = "未允许使用相机";
 "Cancel" = "取消";
@@ -634,6 +635,7 @@
 "Snake makes a new key for %lld. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake 会为%1$lld生成新密钥。密钥保留在那里；图标正确后，%2$lld只会得到公钥部分。";
 "Snake makes a new key for %lld. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake 会为%1$lld生成新密钥。密钥保留在那里；服务器的所有者只会得到它的设备代码，下一步会显示。";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "在你做出选择之前，Snake 会继续使用现有版本。这些规则决定 Snake 能读取和更改哪些网站的加密流量。";
+"Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees your policies' names, but no keys, other settings or activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on." = "Snake 在 Safari 浏览器中的扩展会显示你所在网站走哪条路径，可将其添加到策略，也可暂停 Snake。它能看到你的策略名称，但看不到密钥、其他设置或活动。在“设置”App 的“App”>“Safari 浏览器”>“扩展”中打开它。Snake 开启时它才能工作。";
 "Snakey Invite" = "Snakey 邀请";
 "Snakey Protocols" = "Snakey 协议";
 "Snakey Server" = "Snakey 服务器";

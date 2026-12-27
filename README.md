@@ -18,6 +18,7 @@ apps look and work follows [UI-GUIDELINES.md](UI-GUIDELINES.md).
 | Android (12 or later) | `android/` | first version: policies with per-app routing, WireGuard, OpenVPN and Snakey tunnels, saved routers, activity |
 | Windows (10 version 2004 or later, 11) | `windows/` | first version: the same pages as the Mac app, helper service install |
 | Linux | | not started |
+| Browsers | `browser/` | an extension for Chrome, Firefox and Safari that shows how the open site goes, adds it to a policy, and pauses Snake ([browser/README.md](browser/README.md)) |
 
 ## Mac
 

@@ -98,6 +98,7 @@ struct SettingsView: View {
             if let notifier = ProblemNotifier.shared {
                 ProblemSettings(notifier: notifier)
             }
+            BrowserSettings()
             UpdateSettings()
         }
         .formStyle(.grouped)

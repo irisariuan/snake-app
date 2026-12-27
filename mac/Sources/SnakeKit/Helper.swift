@@ -544,6 +544,18 @@ public struct HelperClient: HelperAPI {
         try await reply(method, path, body: body)
     }
 
+    /// A question of Safari's extension, and the answer for it (BrowserLink).
+    public func browser(_ question: Data) async -> Data {
+        do {
+            return BrowserLink.answer(status: 200, body: try await reply("POST", BrowserLink.path, body: question))
+        } catch HelperError.refused(let why) {
+            if HelperError.notRouting(HelperError.refused(why)) { return BrowserLink.failure(.off) }
+            return HelperError.isOlder(why) ? BrowserLink.failure(.old) : BrowserLink.failure(.refused, why)
+        } catch {
+            return BrowserLink.failure(.helper)
+        }
+    }
+
     /// Where a call goes, and how long it may take: this helper gives a
     /// computer's helper its own time first.
     public static func route(_ target: String, timeout: Int, computer: String?) -> (target: String, timeout: Int) {

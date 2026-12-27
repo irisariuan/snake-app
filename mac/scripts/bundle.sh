@@ -15,7 +15,8 @@
 #
 # TEAM=ABCDE12345 (the id of a paid Apple developer team whose account is
 # in Xcode) signs the app with that team instead, for this Mac, and puts
-# the network extension (Extension/) and the widgets (Widgets/) inside.
+# the network extension (Extension/), the widgets (Widgets/) and Safari's
+# extension (../browser) inside.
 # macOS loads the extension only from an app signed so and kept in the
 # Applications folder. Xcode registers the app's ids and this Mac with the
 # team by itself. Without TEAM the app has neither and works as it did
@@ -52,7 +53,7 @@ identity=-
 # the person, their account, team and certificates, so none of it is
 # repeated: only errors in this project's own files, and what is known.
 explain_signing() {
-	grep -oE "/(mac/(Sources|Extension|Widgets)|ios/WidgetViews)/[A-Za-z/]+\.swift:[0-9]+:[0-9]+: error: [^\"]*" "$1" | sed "s|/Users/[^/]*|~|g" | sort -u | head -20
+	grep -oE "/(mac/(Sources|Extension|Widgets)|ios/WidgetViews|browser/safari)/[A-Za-z/]+\.swift:[0-9]+:[0-9]+: error: [^\"]*" "$1" | sed "s|/Users/[^/]*|~|g" | sort -u | head -20
 	while read -r line; do
 		! grep -qiE "${line%|*}" "$1" || echo "- ${line##*|}"
 	done <<-'EOF'
@@ -80,7 +81,7 @@ if [ -n "${DOWNLOAD:-}" ]; then
 	cp -R "$dd/Build/Products/Release/Snake.app" "$app"
 	mkdir -p "$app/Contents/Resources"
 	for part in Library/SystemExtensions/com.ariuan.snake.proxy.systemextension PlugIns/SnakeWidgets.appex \
-		Resources/Metadata.appintents; do
+		PlugIns/SnakeSafari.appex Resources/Metadata.appintents; do
 		[ -d "$app/Contents/$part" ] || { echo "the app lacks $part" >&2; exit 1; }
 	done
 	xcode_ok=1
@@ -104,6 +105,7 @@ elif [ -n "${TEAM:-}" ]; then
 	[ -d "$app/Contents/Library/SystemExtensions/com.ariuan.snake.proxy.systemextension" ] \
 		|| { echo "the network extension is not in the app" >&2; exit 1; }
 	[ -d "$app/Contents/PlugIns/SnakeWidgets.appex" ] || { echo "the widgets are not in the app" >&2; exit 1; }
+	[ -d "$app/Contents/PlugIns/SnakeSafari.appex" ] || { echo "Safari's extension is not in the app" >&2; exit 1; }
 	# Signed again below with the same certificate and entitlements, once
 	# the helper is inside. The certificate goes by its hash, not its name.
 	signing=$(mktemp -d)
