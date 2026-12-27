@@ -48,7 +48,7 @@ routers and the rule for the site it asks about, but no keys and no activity.
   `python3 i18n/phrases.py`.
 - `safari/`: the native half for Safari. The Xcode projects of `mac` and
   `ios` put it and `src/` into the target SnakeSafari.
-- `test/`: `node --test browser/test/*.js`
+- `test/`: `node --test browser/test/*.js` and `python3 browser/test/sign_test.py`
 
 ## Try it
 
@@ -63,6 +63,20 @@ Then allow the browser in the Snake App.
 
 ## Publishing
 
-`python3 browser/build.py --store` makes the files for the Chrome Web Store
-and addons.mozilla.org. The Chrome store gives the extension an id of its own:
-it must then be added to `BrowserHosts` on both platforms.
+The workflow `browser-extension`, run by hand on main, packs both and puts
+them in a `browser-` release. Their version is that of the apps and the
+number of the run (`0.4.0.7`).
+
+- **Firefox** keeps only what Mozilla signed. The workflow has that done when
+  the environment `testflight` holds `AMO_KEY` and `AMO_SECRET` (the two parts
+  of an API key from addons.mozilla.org), and sends nothing to Mozilla
+  otherwise. It is signed as "unlisted": not shown on addons.mozilla.org
+  (`sign.py`). An installed copy looks for a newer one in the file
+  `updates.json` of the release `firefox-updates`, so that release stays.
+- **Chrome** installs only from the Chrome Web Store, or unpacked in Developer
+  mode. `python3 browser/build.py --store` makes the store's file. The store
+  gives the extension an id of its own: it must then be added to
+  `BrowserHosts` on both platforms.
+
+The extension can be newer than the Snake App. What an older helper does not
+know must stay hidden or be harmless (`pages` in `BrowserView`).

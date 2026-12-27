@@ -42,7 +42,9 @@ jobs:
       - name: the apps have the same version number
         run: sh scripts/version.sh
       - name: the browser extension's own code
-        run: node --test browser/test/*.js
+        run: |
+          node --test browser/test/*.js
+          python3 browser/test/sign_test.py
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
