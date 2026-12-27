@@ -27,9 +27,9 @@ public struct WidgetProblem: LocalizedError, Equatable {
 import Darwin
 
 /// The way from the Mac's widgets to the app, and from Safari's extension
-/// (BrowserLink) to the app or, on the iPhone, to the tunnel extension. macOS runs a widget's
-/// button in the widget extension, which is sandboxed and cannot reach
-/// Snake's helper. A unix socket in the app group's folder is open to
+/// (BrowserLink) to the app or, on the iPhone, to the tunnel extension.
+/// macOS runs a widget's button in the widget extension, which is sandboxed
+/// and cannot reach Snake's helper. A unix socket in the app group's folder is open to
 /// both (Apple: apps within a group can use "UNIX domain sockets", also
 /// "between a sandboxed app and a nonsandboxed app").
 /// https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.application-groups
@@ -44,8 +44,10 @@ public enum WidgetWire {
 
     static let widgets = "widgets.sock"
 
-    /// Whether somebody listens.
-    public static func answers(in folder: URL, socket name: String = "widgets.sock") -> Bool {
+    /// Whether the app listens.
+    public static func answers(in folder: URL) -> Bool { listens(in: folder, socket: widgets) }
+
+    static func listens(in folder: URL, socket name: String) -> Bool {
         guard let fd = try? connect(folder.appendingPathComponent(name).path) else { return false }
         close(fd)
         return true
@@ -60,15 +62,15 @@ public enum WidgetWire {
     }
 
     /// Blocks until the other side has answered; empty: it did not.
-    static func exchange(_ question: Data, in folder: URL, socket name: String) throws -> Data {
-        let fd = try connect(folder.appendingPathComponent(name).path)
+    static func exchange(_ question: Data, in folder: URL, socket name: String, patience: Int = patience) throws -> Data {
+        let fd = try connect(folder.appendingPathComponent(name).path, patience: patience)
         defer { close(fd) }
         write(question, to: fd)
         shutdown(fd, SHUT_WR)
         return read(from: fd)
     }
 
-    static func connect(_ path: String) throws -> Int32 {
+    static func connect(_ path: String, patience: Int = patience) throws -> Int32 {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { throw POSIXError(.EMFILE) }
         prepare(fd, seconds: patience)

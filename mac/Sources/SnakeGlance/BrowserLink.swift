@@ -9,6 +9,9 @@ import Foundation
 /// the same messages.
 public enum BrowserLink {
     static let socket = "browser.sock"
+    /// An add waits until the tunnels are open, up to a save's time
+    /// (HelperClient.saveTimeout).
+    static let patience = 95
     public static let path = "/v1/browser"
 
     /// Why there is no view, as browser/src/popup.js tells them apart.
@@ -53,7 +56,10 @@ public enum BrowserLink {
     public static func reply(to message: Any?, in folder: URL?, app: String?, silent: Trouble) -> [String: Any] {
         var said = failure(silent)
         if let question = question(message, app: app) {
-            if let folder, let data = try? WidgetWire.exchange(question, in: folder, socket: socket), !data.isEmpty { said = data }
+            if let folder, let data = try? WidgetWire.exchange(question, in: folder, socket: socket, patience: patience) {
+                // Somebody took the question, and may have done it.
+                said = data.isEmpty ? failure(.refused) : data
+            }
         } else {
             said = failure(.refused)
         }
@@ -67,6 +73,6 @@ public enum BrowserLink {
         WireListener(folder: folder, socket: socket, answer: answer)
     }
 
-    public static func answers(in folder: URL) -> Bool { WidgetWire.answers(in: folder, socket: socket) }
+    public static func answers(in folder: URL) -> Bool { WidgetWire.listens(in: folder, socket: socket) }
     #endif
 }

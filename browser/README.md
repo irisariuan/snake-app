@@ -10,7 +10,8 @@ page's other servers only when asked to.
 ## How it reaches Snake
 
 Every message ends in one call of the helper, `POST /v1/browser`
-(snake-core, `daemon/browser.go`). It cannot read settings, keys or activity.
+(snake-core, `daemon/browser.go`). It gets the names of policies, tunnels and
+routers and the rule for the site it asks about, but no keys and no activity.
 
 | Browser | Way | Who allows it |
 |---|---|---|

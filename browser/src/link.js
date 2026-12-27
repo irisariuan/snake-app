@@ -71,13 +71,13 @@ export function siteOf(address) {
 }
 
 /// The other servers that the page has loaded something from. They are read
-/// from the page only when the person asks for them.
-export async function servers(tab, site) {
+/// from the page only when the person asks for them. own: the site, whose
+/// names are left out.
+export async function servers(tab, own) {
   const [found] = await browser.scripting.executeScript({
     target: { tabId: tab },
     func: () => performance.getEntriesByType("resource").map((e) => e.name),
   });
-  const own = site.replace(/^www\./, "");
   const all = new Set((found?.result ?? []).map(siteOf));
   return [...all].filter((s) => s && s !== own && !s.endsWith("." + own)).sort();
 }

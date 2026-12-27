@@ -1025,7 +1025,7 @@
 "Snake would answer in place of the site.": "사이트 대신 Snake가 응답합니다.",
 "Snake would not open this site: no rule here lists it.": "Snake는 이 사이트를 가로채지 않습니다. 여기에는 이 사이트를 지정하는 규칙이 없습니다.",
 "Snake {0}": "Snake {0}",
-"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees your policies' names, but no keys, other settings or activity.": "Snake의 확장 프로그램은 현재 사이트가 어떤 경로로 나가는지 보여 주고, 사이트를 정책에 추가하고, Snake를 일시 정지합니다. 정책 이름은 볼 수 있지만 키, 다른 설정, 활동은 볼 수 없습니다.",
+"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity.": "Snake의 확장 프로그램은 현재 사이트가 어떤 경로로 나가는지 보여 주고, 사이트를 정책에 추가하고, Snake를 일시 정지합니다. 정책, 터널, 라우터의 이름과 사이트에 해당하는 규칙은 볼 수 있지만 키와 활동은 볼 수 없습니다.",
 "Snake's helper on this computer is not running.": "이 컴퓨터의 Snake 도우미가 실행 중이 아닙니다.",
 "Snake, ": "Snake, ",
 "Snake: ": "Snake: ",

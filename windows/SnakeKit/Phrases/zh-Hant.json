@@ -1025,7 +1025,7 @@
 "Snake would answer in place of the site.": "Snake 會代替網站回應。",
 "Snake would not open this site: no rule here lists it.": "Snake 不會攔截此網站：這裡沒有規則列出它。",
 "Snake {0}": "Snake {0}",
-"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees your policies' names, but no keys, other settings or activity.": "Snake 的擴充功能會顯示你所在網站走哪條路徑，可將其加入策略，也可暫停 Snake。它能看到你的策略名稱，但看不到金鑰、其他設定或活動。",
+"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity.": "Snake 的擴充功能會顯示你所在網站走哪條路徑，可將其加入策略，也可暫停 Snake。它能看到你的策略、通道和路由器的名稱以及網站對應的規則，但看不到金鑰或活動。",
 "Snake's helper on this computer is not running.": "此電腦上的 Snake 輔助程式未執行。",
 "Snake, ": "Snake，",
 "Snake: ": "Snake：",

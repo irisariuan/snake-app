@@ -693,7 +693,7 @@
 "Snake routes traffic with a small helper that runs in the background. %@" = "Snake は、バックグラウンドで動く小さなヘルパーで通信をルーティングします。%1$@";
 "Snake routes traffic with a small helper that runs in the background. %lld" = "Snake は、バックグラウンドで動く小さなヘルパーで通信をルーティングします。%1$lld";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "選ぶまで、Snake は今のバージョンを使います。これらのルールで、どのサイトの暗号化された通信を Snake が読み取り、変更できるかが決まります。";
-"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees your policies' names, but no keys, other settings or activity. In Safari you turn it on in Safari's own settings." = "Snake の拡張機能は、開いているサイトの経路を表示し、サイトをポリシーに追加し、Snake を一時停止できます。ポリシーの名前は見えますが、鍵、その他の設定、アクティビティは見えません。Safari では、Safari の設定でオンにします。";
+"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. In Safari you turn it on in Safari's own settings." = "Snake の拡張機能は、開いているサイトの経路を表示し、サイトをポリシーに追加し、Snake を一時停止できます。ポリシー、トンネル、ルーターの名前とサイトのルールは見えますが、鍵とアクティビティは見えません。Safari では、Safari の設定でオンにします。";
 "Snake: %@" = "Snake：%1$@";
 "Snake: %lld" = "Snake：%1$lld";
 "Snakey Invite" = "Snakey の招待";

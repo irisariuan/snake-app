@@ -635,7 +635,7 @@
 "Snake makes a new key for %lld. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。アイコンが正しければ、%2$lldに渡るのは公開部分だけです。";
 "Snake makes a new key for %lld. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。サーバーの所有者に渡すのはデバイスコードだけで、次の手順で表示されます。";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "選ぶまで、Snake は今のバージョンを使います。これらのルールで、どのサイトの暗号化された通信を Snake が読み取り、変更できるかが決まります。";
-"Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees your policies' names, but no keys, other settings or activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on." = "Safari の Snake 拡張機能は、開いているサイトの経路を表示し、サイトをポリシーに追加し、Snake を一時停止できます。ポリシーの名前は見えますが、鍵、その他の設定、アクティビティは見えません。設定アプリの「アプリ」>「Safari」>「機能拡張」でオンにしてください。Snake がオンの間だけ動作します。";
+"Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on." = "Safari の Snake 拡張機能は、開いているサイトの経路を表示し、サイトをポリシーに追加し、Snake を一時停止できます。ポリシー、トンネル、ルーターの名前とサイトのルールは見えますが、鍵とアクティビティは見えません。設定アプリの「アプリ」>「Safari」>「機能拡張」でオンにしてください。Snake がオンの間だけ動作します。";
 "Snakey Invite" = "Snakey の招待";
 "Snakey Protocols" = "Snakey プロトコル";
 "Snakey Server" = "Snakey サーバー";

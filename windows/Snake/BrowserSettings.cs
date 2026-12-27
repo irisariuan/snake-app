@@ -34,7 +34,7 @@ public static class BrowserSettings
         var has = File.Exists(Tool);
         var problem = new TextBlock { Foreground = Ui.Brush("SystemFillColorCriticalBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
         var card = Ui.Stack(14, Ui.Heading(Tr.T("Browser Extension")),
-            Ui.Note(Tr.T("Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees your policies' names, but no keys, other settings or activity.")));
+            Ui.Note(Tr.T("Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity.")));
         foreach (var b in HostBrowser.All)
         {
             var allow = new ToggleSwitch { Header = Tr.F($"Allow {b.Name}"), IsOn = !demo && Hosts.Allowed(b), IsEnabled = has && !demo, OnContent = Tr.T("On"), OffContent = Tr.T("Off") };

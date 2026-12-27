@@ -120,7 +120,7 @@ function others() {
     now.open = box.open;
     if (!box.open || now.found) return;
     try {
-      now.found = await servers(now.tab, now.site);
+      now.found = await servers(now.tab, now.view.site.adds);
     } catch {
       list.replaceWith(el("p", { className: "soft", textContent: tr("The browser does not let extensions look at this page.") }));
       return;
@@ -136,8 +136,7 @@ const choice = (policy) => el("button", { type: "button", disabled: now.busy, on
 
 function adding(site) {
   if (!site.add.length) return undefined;
-  const name = site.name.replace(/^www\.(?=.*\.)/, "");
-  return el("section", {}, el("h2", { textContent: tr("Add {0} to", name) }),
+  return el("section", {}, el("h2", { textContent: tr("Add {0} to", site.adds) }),
     el("div", { className: "list" }, ...site.add.map(choice)), others());
 }
 
@@ -165,7 +164,13 @@ function draw() {
       el("div", { className: "row" }, button(tr("Try Again"), () => act({ do: "site" })))));
     return;
   }
-  if (!now.view) return;
+  if (!now.view) {
+    if (now.problem) {
+      root.replaceChildren(el("section", { className: "notice" }, el("p", { className: "block", role: "alert", textContent: now.problem }),
+        el("div", { className: "row" }, button(tr("Try Again"), () => act({ do: "site" })))));
+    }
+    return;
+  }
   const parts = [sitePart()];
   if (now.view.offline) parts.push(state("off", tr("This device has no network.")));
   if (now.problem) parts.push(el("p", { className: "block", role: "alert", textContent: now.problem }));

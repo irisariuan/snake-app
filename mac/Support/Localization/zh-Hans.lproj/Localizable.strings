@@ -693,7 +693,7 @@
 "Snake routes traffic with a small helper that runs in the background. %@" = "Snake 通过在后台运行的小型辅助程序来路由流量。%1$@";
 "Snake routes traffic with a small helper that runs in the background. %lld" = "Snake 通过在后台运行的小型辅助程序来路由流量。%1$lld";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "在你做出选择之前，Snake 会继续使用现有版本。这些规则决定 Snake 能读取和更改哪些网站的加密流量。";
-"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees your policies' names, but no keys, other settings or activity. In Safari you turn it on in Safari's own settings." = "Snake 的扩展会显示你所在网站走哪条路径，可将其添加到策略，也可暂停 Snake。它能看到你的策略名称，但看不到密钥、其他设置或活动。在 Safari 浏览器中，请在其自身的设置里打开此扩展。";
+"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. In Safari you turn it on in Safari's own settings." = "Snake 的扩展会显示你所在网站走哪条路径，可将其添加到策略，也可暂停 Snake。它能看到你的策略、隧道和路由器的名称以及网站对应的规则，但看不到密钥或活动。在 Safari 浏览器中，请在其自身的设置里打开此扩展。";
 "Snake: %@" = "Snake：%1$@";
 "Snake: %lld" = "Snake：%1$lld";
 "Snakey Invite" = "Snakey 邀请";

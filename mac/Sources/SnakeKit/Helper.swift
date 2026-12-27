@@ -547,7 +547,7 @@ public struct HelperClient: HelperAPI {
     /// A question of Safari's extension, and the answer for it (BrowserLink).
     public func browser(_ question: Data) async -> Data {
         do {
-            return BrowserLink.answer(status: 200, body: try await reply("POST", BrowserLink.path, body: question))
+            return BrowserLink.answer(status: 200, body: try await reply("POST", BrowserLink.path, body: question, timeout: Self.saveTimeout))
         } catch HelperError.refused(let why) {
             if HelperError.notRouting(HelperError.refused(why)) { return BrowserLink.failure(.off) }
             return HelperError.isOlder(why) ? BrowserLink.failure(.old) : BrowserLink.failure(.refused, why)

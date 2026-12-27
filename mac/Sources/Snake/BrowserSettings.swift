@@ -36,7 +36,7 @@ struct BrowserSettings: View {
         } header: {
             Text("Browser Extension")
         } footer: {
-            Text("Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees your policies' names, but no keys, other settings or activity. In Safari you turn it on in Safari's own settings.")
+            Text("Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. In Safari you turn it on in Safari's own settings.")
         }
         .onAppear { allowed = Set(HostBrowser.allCases.filter { $0.allowed(home: Self.home) }) }
     }

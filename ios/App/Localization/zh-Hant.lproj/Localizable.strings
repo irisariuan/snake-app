@@ -635,7 +635,7 @@
 "Snake makes a new key for %lld. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake 會為%1$lld生成新金鑰。金鑰保留在那裡；圖示正確後，%2$lld只會得到公鑰部分。";
 "Snake makes a new key for %lld. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake 會為%1$lld生成新金鑰。金鑰保留在那裡；伺服器的所有者只會得到它的裝置代碼，下一步會顯示。";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "在你做出選擇之前，Snake 會繼續使用現有版本。這些規則決定 Snake 能讀取和更改哪些網站的加密流量。";
-"Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees your policies' names, but no keys, other settings or activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on." = "Snake 在 Safari 中的擴充功能會顯示你所在網站走哪條路徑，可將其加入策略，也可暫停 Snake。它能看到你的策略名稱，但看不到金鑰、其他設定或活動。在「設定」App 的「App」>「Safari」>「延伸功能」中開啟它。Snake 開啟時它才能運作。";
+"Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on." = "Snake 在 Safari 中的擴充功能會顯示你所在網站走哪條路徑，可將其加入策略，也可暫停 Snake。它能看到你的策略、通道和路由器的名稱以及網站對應的規則，但看不到金鑰或活動。在「設定」App 的「App」>「Safari」>「延伸功能」中開啟它。Snake 開啟時它才能運作。";
 "Snakey Invite" = "Snakey 邀請";
 "Snakey Protocols" = "Snakey 通訊協定";
 "Snakey Server" = "Snakey 伺服器";
