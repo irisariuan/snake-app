@@ -700,7 +700,8 @@ private fun ExtensionTry(model: AppModel, code: String, functions: List<String>,
         outcomeOf {
             if (connections) model.readActivity()
             if (messages) {
-                // quiet: looking here does not have traffic looked at.
+                // quiet: only an older helper reads it.
+                // A newer one notes the requests while they are asked for.
                 requests = withContext(Dispatchers.Default) {
                     LiveTraffic.parse(model.mitm("GET", "/live?quiet=1&after=0")).events.filter { it.hasContent && !it.webSocket }.sortedByDescending { it.id }.take(50)
                 }

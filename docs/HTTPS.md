@@ -59,8 +59,10 @@ green with + is what was passed on.
 
 Snake notes the newest 200 requests in memory, also while Activity is closed. Their full
 address can hold private codes. Switch **Capture in Background** off in the settings to have
-them noted only while Activity is open. **Clear** in Activity removes them, and they are gone
-when Snake stops.
+them noted only while Activity is open, or another page that lists requests to pick from.
+Those noted before are then removed, except where a rule did something. Connections that were
+open before you opened Activity may show nothing until the app connects again. **Clear** in
+Activity removes them too, and they are gone when Snake stops.
 
 ## Where the contents stay
 
@@ -76,6 +78,9 @@ this one does not get to see them.
 - **Some apps accept only their own site's certificate.** Nobody can open those. Snake
   notices, leaves them alone for a while, and lists them. You can have it block them
   instead.
+- **Sites that only work untouched:** with **Capture in Background** on, Snake reads the
+  requests of every site you list all the time, also of those without a rule for contents. If
+  a site breaks from that, switch it off or take the site off the list.
 - **Android:** most apps accept only the authorities that came with Android, whatever you
   install.
 - **Revoked certificates:** Snake checks a site's certificate against those that the

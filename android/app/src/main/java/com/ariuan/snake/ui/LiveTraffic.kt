@@ -73,8 +73,8 @@ internal class LiveState(private val model: AppModel) {
     /** The requests are looked at, and kept with their contents. */
     val on: Boolean get() = wanted ?: live.content
 
-    // quiet: the requests are looked at only while they are kept with their
-    // contents, so that opening the Activity page alone starts nothing.
+    // While this is asked for, all requests are noted. quiet: only an older
+    // helper reads it, and notes them only while it keeps their contents.
     suspend fun read() {
         val mine = turn
         val after = live.seq

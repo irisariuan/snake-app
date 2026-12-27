@@ -803,8 +803,8 @@ extension HelperAPI {
     public func newAuthority() async throws -> Authority { try await askInterception("POST", "/ca") }
     /// Tries again the apps and sites that were left alone.
     public func askAgain() async throws -> InterceptionStatus { try await askInterception("DELETE", "/passed") }
-    // quiet: the requests are looked at only while they are kept with their
-    // contents, so that opening the Activity page alone starts nothing.
+    // While this is asked for, all requests are noted. quiet: only an older
+    // helper reads it, and notes them only while it keeps their contents.
     public func liveTraffic(after seq: UInt64) async throws -> LiveTraffic { try await askInterception("GET", "/live?quiet=1&after=\(seq)") }
     public func exchange(_ id: UInt64) async throws -> Exchange { try await askInterception("GET", "/live/\(id)?parsed=1") }
     /// All that is kept of a message.

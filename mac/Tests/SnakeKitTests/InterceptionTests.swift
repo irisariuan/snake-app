@@ -335,7 +335,7 @@ import Testing
         let demo = DemoHelper()
         let s = LiveTrafficState()
         await s.read(demo)
-        #expect(s.live.events.count == 2 && s.problem == nil && !s.isOn)
+        #expect(s.live.events.count == 5 && s.problem == nil && !s.isOn)
         #expect(await s.keepContent(true, demo) == nil)
         #expect(s.isOn && s.live.content)
         #expect(await s.clear(demo) == nil)

@@ -694,8 +694,8 @@ public partial interface IHelperApi
     Task<Authority> NewAuthorityAsync(CancellationToken ct = default);
     /// Tries again the programs and sites that were left alone.
     Task<InterceptionStatus> AskAgainAsync(CancellationToken ct = default);
-    /// The requests are looked at only while they are kept with their
-    /// contents (quiet), so that opening the Activity page alone starts nothing.
+    /// While this is asked for, all requests are noted. quiet: only an older
+    /// helper reads it, and notes them only while it keeps their contents.
     Task<LiveTraffic> LiveAsync(long after, CancellationToken ct = default);
     Task<Exchange> ExchangeAsync(long id, CancellationToken ct = default);
     /// All that is kept of a WebSocket's message.
