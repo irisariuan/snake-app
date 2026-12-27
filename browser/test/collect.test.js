@@ -52,6 +52,9 @@ test("a page cannot fill the memory, and a broken way is no choice of the browse
   assert.equal(c.pages.get("p0.example").size, 100);
   assert.ok(c.requests.every((r) => r.method.length === 100));
   c.clear();
+  c.add({ page: "a.example", url: `https://${"a".repeat(1e5)}.example/`, time: 1 }, true);
+  c.add({ page: "a".repeat(1e5), url: "https://a.example/", time: 1 }, true);
+  assert.ok(c.empty);
   c.add({ page: "a.example", url: "https://a.example/", error: "net::ERR_ABORTED", time: 1 }, false);
   assert.ok(c.empty);
   c.add({ page: "a.example", url: "https://a.example/", error: "net::ERR_CONNECTION_ABORTED", time: 1 }, false);

@@ -12,6 +12,7 @@ const SERVERS = 300;
 const KEPT = 100;
 const REQUESTS = 50;
 const ADDRESS = 2000;
+const NAME = 253; // no server has a longer one
 const WORD = 100; // a page can make up a method of any length
 
 /// The site of an address, "" for one that is of no server.
@@ -32,7 +33,7 @@ export class Collector {
   /// One answered or failed request of a page. full: with its address.
   add({ page, url, ip, error = "", kind = "", method = "", status = 0, time, took = 0 }, full) {
     const name = siteOf(url);
-    if (!page || !name || OWN.test(error)) return;
+    if (!page || !name || page.length > NAME || name.length > NAME || OWN.test(error)) return;
     error = error.slice(0, WORD);
     let servers = this.pages.get(page);
     if (!servers && this.pages.size >= KEPT) return;

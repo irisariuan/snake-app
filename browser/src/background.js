@@ -16,6 +16,7 @@ let on = shares();
 let timer;
 let closing;
 let restsUntil = 0;
+let refused = 0; // reports in a row
 
 // Tabs: { page, shut } by id, shut for private ones. The browser ends this
 // script when nothing happens, and then it starts without them.
@@ -58,6 +59,7 @@ async function report() {
       // Addresses leave the browser only while live traffic is open, and only
       // Snake knows that: it is asked each time, before they are sent.
       const { live = false } = await ask({ do: "report", full, pages: collected.takePages() });
+      refused = 0;
       const still = await on; // the switches can have gone off meanwhile
       const requests = collected.takeRequests();
       if (live && still.pages && still.full && requests.length) await ask({ do: "report", full: true, requests });
@@ -66,8 +68,9 @@ async function report() {
     } else collected.clear();
   } catch (e) {
     collected.clear();
-    // One report that Snake does not take is no reason to stop.
-    if (e.code !== "refused") restsUntil = Date.now() + rest;
+    // One report that Snake does not take is no reason to stop. An older
+    // Snake takes none.
+    if (e.code !== "refused" || ++refused > 2) restsUntil = Date.now() + rest;
   }
   timer = collected.empty ? undefined : setTimeout(report, every);
   clearTimeout(closing);
