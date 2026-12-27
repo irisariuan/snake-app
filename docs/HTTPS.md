@@ -60,9 +60,9 @@ green with + is what was passed on.
 Snake notes the newest 200 requests in memory, also while Activity is closed. Their full
 address can hold private codes. Switch **Capture in Background** off in the settings to have
 them noted only while Activity is open, or another page that lists requests to pick from.
-Those noted before are then removed, except where a rule did something. Connections that were
-open before you opened Activity may show nothing until the app connects again. **Clear** in
-Activity removes them too, and they are gone when Snake stops.
+Those noted before are then removed, except where a rule did something or while live traffic
+is on. Connections that were open before you opened Activity may show nothing until the app
+connects again. **Clear** in Activity removes them too, and they are gone when Snake stops.
 
 ## Where the contents stay
 
