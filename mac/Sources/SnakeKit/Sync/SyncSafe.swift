@@ -22,7 +22,7 @@ extension SafeError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .noKey: tr("The key for the tunnels in iCloud has not come to this device yet. Check on both devices that Passwords and Keychain is on in the iCloud settings. If it never comes, switch this off, remove the tunnels from iCloud and switch it on again.")
-        case .keychain(let code): tr("The keychain of this device refused the key for the tunnels (error \("\(code)")).")
+        case .keychain(let code): tr("The keychain of this device refused the key for what Snake keeps in iCloud (error \("\(code)")).")
         }
     }
 }

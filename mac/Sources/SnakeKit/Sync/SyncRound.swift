@@ -33,11 +33,13 @@ public struct SyncRound: Sendable {
     ///   - byExits: nil: exits are synced as such, unless what is there is
     ///     from before them. true: also then, so it is written anew; only when
     ///     there is nothing left to sync the old way.
+    ///   - anew: what is there cannot be opened and is replaced: what the
+    ///     others have since is not deleted by that.
     ///   - safe: opens the tunnels in iCloud; nil: this device does not share
     ///     them (as without `state.vault`), and leaves what is there.
     /// Throws when `cloud` cannot be used here (SyncError).
     init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], shares: [String: PolicyTunnels] = [:],
-                switches: Bool = true, byExits wanted: Bool? = nil,
+                switches: Bool = true, byExits wanted: Bool? = nil, anew: Bool = false,
                 safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
         var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
@@ -77,8 +79,9 @@ public struct SyncRound: Sendable {
             guard byExits, c.hasExits else { throw SyncError.exitsPending }
         }
         c.fillUIDs(newID)
-        if cloud?.byExits == false, state.base?.byExits == true {
-            // Emptied, and an older app was first to fill it: they never met.
+        if let cloud, let base = state.base, base.byExits, !cloud.byExits || cloud.id != base.id {
+            // Emptied and filled by an older app, or begun anew by a device
+            // that knew nothing of it: they never met.
             (state.base, state.local) = (nil, SyncLocal())
         }
         // Nothing there though something was: iCloud was emptied, which is
@@ -159,6 +162,7 @@ public struct SyncRound: Sendable {
             (mine, all) = try export()
         }
         var said: [SyncNotice]
+        var doc: SyncDoc
         if let theirs {
             var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, on: kept.uidsOn, runs: switches ? [:] : kept.runsInProfiles,
                               home: kept.profiles.first { $0.id == kept.defaultProfile }?.uid, newID: newID)
@@ -174,6 +178,7 @@ public struct SyncRound: Sendable {
             doc = mine
             said = vault?.notices ?? []
         }
+        if byExits { doc.id = (anew ? nil : theirs?.id) ?? newID() }
         uploads = cloud != doc
         var called = names(doc, since: mine)
         for (copy, of) in copies { called[.policy(copy)] = .policy(of) }
@@ -193,6 +198,7 @@ public struct SyncRound: Sendable {
         s.saved = state.saved
         s.device = device
         s.own = own.all(in: self.config, names: called)
+        self.doc = doc
         let there = theirs?.policies.byKey("uid") ?? [:]
         waiting = Set(doc.policies.filter { $0 != there[$0.text("uid") ?? ""] }.compactMap { $0.text("uid") })
         if !byExits {

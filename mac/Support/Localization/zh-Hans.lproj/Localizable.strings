@@ -352,7 +352,7 @@
 "Keep Only on This Device" = "仅保留在此设备上";
 "Keep in iCloud" = "保留在 iCloud 中";
 "Keep of Each Body" = "每个正文保留";
-"Keeps policies, exits, folders, rule lists, extensions, profiles and the settings for encrypted DNS the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs, and which one is the default, is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "让策略、出口、文件夹、规则列表、扩展、方案和加密 DNS 的设置在你的 Mac、iPhone 和 iPad 上保持一致。每台设备在运行扩展之前都会先询问。扩展存储在 iCloud 中的内容也会同步，仅限你已允许的设备。使用哪个方案、哪个是默认方案，由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。";
+"Keeps policies, exits, folders, rule lists, extensions, profiles and the settings for encrypted DNS the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs, and which one is the default, is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only. In iCloud all this is locked with a key that only your devices have, in iCloud Keychain, so that has to be on." = "让策略、出口、文件夹、规则列表、扩展、方案和加密 DNS 的设置在你的 Mac、iPhone 和 iPad 上保持一致。每台设备在运行扩展之前都会先询问。扩展存储在 iCloud 中的内容也会同步，仅限你已允许的设备。使用哪个方案、哪个是默认方案，由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。所有这些内容在 iCloud 中都用只有你的设备才拥有的密钥锁定，该密钥保存在 iCloud 钥匙串中，因此必须打开 iCloud 钥匙串。";
 "Key Fingerprint" = "密钥指纹";
 "Kill Switch" = "断网保护";
 "Kind" = "类型";
@@ -584,6 +584,7 @@
 "Remove…" = "移除…";
 "Replace With" = "替换为";
 "Replace the Router's Here" = "在此替换路由器的策略";
+"Replace what Snake keeps in iCloud?" = "要替换 Snake 保存在 iCloud 中的内容吗？";
 "Replace what extensions stored in iCloud?" = "要替换扩展存储在 iCloud 中的内容吗？";
 "Request" = "请求";
 "Requests" = "请求";

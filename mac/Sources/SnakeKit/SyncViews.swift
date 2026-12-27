@@ -10,6 +10,7 @@ public struct PolicySyncSections: View {
     private let apply: (ClientConfig) -> Void
     @State private var leaving = false
     @State private var startingOver = false
+    @State private var startingAnew = false
 
     /// - Parameter apply: shows new settings at once and saves them.
     public init(sync: PolicySync, config: ClientConfig, apply: @escaping (ClientConfig) -> Void) {
@@ -41,6 +42,15 @@ public struct PolicySyncSections: View {
             if let problem = sync.problem {
                 Label(problem, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.red)
+                if sync.isLocked {
+                    Button("Start Over in iCloud…") { startingAnew = true }
+                        .disabled(sync.busy)
+                        .confirmationDialog("Replace what Snake keeps in iCloud?", isPresented: $startingAnew, titleVisibility: .visible) {
+                            Button("Start Over", role: .destructive) { Task { await sync.startOver() } }
+                        } message: {
+                            Text("What this device has goes to iCloud in its place. Your other devices add what they have when they sync next.")
+                        }
+                }
             }
             if let problem = sync.storageProblem {
                 Label(problem, systemImage: "exclamationmark.triangle")
@@ -56,7 +66,7 @@ public struct PolicySyncSections: View {
                 }
             }
         } footer: {
-            Text("Keeps policies, exits, folders, rule lists, extensions, profiles and the settings for encrypted DNS the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs, and which one is the default, is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.")
+            Text("Keeps policies, exits, folders, rule lists, extensions, profiles and the settings for encrypted DNS the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs, and which one is the default, is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only. In iCloud all this is locked with a key that only your devices have, in iCloud Keychain, so that has to be on.")
         }
         if sync.isOn {
             SwitchesSection(sync: sync)
