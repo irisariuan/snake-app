@@ -9,6 +9,8 @@ and at the page's other servers only when asked to.
 
 ## What it can tell Snake about pages
 
+**Not released yet**: it came after version 0.4.0 of the apps.
+
 Two switches in the popup, both off at first. The first one has the browser
 ask for access to all sites, and gives it back when it goes off. They are
 shown only where the Snake App knows them, or while one is on.

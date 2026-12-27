@@ -7,7 +7,7 @@
 # (downloaded from wintun.net unless -Wintun gives one) and OpenVPN's
 # signed installer in helper\openvpn\OpenVPN.msi, for the helper's
 # OpenVPN server (scripts\get-openvpn.ps1; -NoOpenVPN leaves it out). With -Cli it
-# carries the snake command for terminals (build\Snake\snake.exe).
+# carries the snake command for terminals (build\Snake\cli\snake.exe).
 param(
     [ValidateSet('x64', 'arm64')] [string] $Arch = 'x64',
     [string] $Helper = '',

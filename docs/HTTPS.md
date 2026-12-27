@@ -1,0 +1,72 @@
+# HTTPS interception
+
+Normally nobody between an app and a site can read an HTTPS connection, and neither can
+Snake. When you switch interception on, Snake opens the connections to **the sites you
+list**. You can then watch them, block parts, and change what is inside.
+
+```
+ app ◀── secured with Snake's own certificate ──▶ Snake ◀── secured with the site's ──▶ site
+                                                   │
+                                            your MITM rules
+```
+
+It is off until you switch it on, and it can only be switched on at the device itself.
+
+## Set it up
+
+1. Switch on **Intercept HTTPS** in the [settings](FEATURES.md#where-the-settings-are).
+   Snake makes a certificate authority. Its key never leaves the device.
+2. Trust that certificate. The settings say how on your system.
+3. Open a policy, and list sites in its **MITM** tab, one on each line.
+4. Open **Activity** and switch live traffic on. The requests to these sites appear.
+
+**Trust the certificate only on a device of your own**, and stop trusting it when you no
+longer need it. Whoever has its key could pretend to be any site to this device.
+
+## What you can do
+
+| I want to | Rule in the MITM tab |
+|---|---|
+| See a site's traffic | `example.com` |
+| Never open a site | `!bank.example` |
+| Block requests | `drop:example.com/ads` |
+| Change a text in a page | `replace:example.com;text:old;to:new` |
+| Change a field in JSON | `replace:example.com/api;field:user.name;to:Bob` |
+| Change a header | `header:example.com;set:"User-Agent: Test"` |
+| Answer in the site's place | `fake:example.com/api;body:'{"ok":true}'` |
+| Ask for another path | `rewrite:example.com/v1;to:/v2` |
+| Make a site slow | `slow[delay=2s;speed=50KB]:example.com/video` |
+| Decide with a script | `extension:example.com;run:my-script` |
+
+Every command and option is in
+[RULES.md, MITM rules](https://github.com/irisariuan/snake-core/blob/main/RULES.md#mitm-rules).
+There are forms for the common ones, so you do not have to know the words.
+
+**A rule from what you see:** open a request in Activity and choose **New Rule…**. Snake
+writes the rule and shows what it would have done with that request. **Test on a
+Request…** in the MITM tab does the same with all rules of the tab. Nothing is sent for
+such a test.
+
+**What was changed** stands above the contents of a request: red with − is what came,
+green with + is what was passed on.
+
+`http://` pages of the same sites follow the same rules. They need no certificate.
+
+## Where the contents stay
+
+The contents of requests can hold passwords. Snake keeps them in memory, and large ones
+in files that other users and apps cannot read. It deletes them when you clear the list,
+switch live traffic off, or stop Snake. They are never in the log. A device that manages
+this one does not get to see them.
+
+## Limits
+
+- **Some apps accept only their own site's certificate.** Nobody can open those. Snake
+  notices, leaves them alone for a while, and lists them. You can have it block them
+  instead.
+- **Android:** most apps accept only the authorities that came with Android, whatever you
+  install.
+- **Revoked certificates:** Snake checks a site's certificate against those that the
+  system trusts. It does not look up whether it was revoked. A browser may do more.
+- **iCloud Private Relay** hides Safari's connections from Snake.
+- **iPhone:** a rule for one app (`app=`) does nothing there.
