@@ -10,7 +10,7 @@ and at the page's other servers only when asked to.
 ## Install
 
 Safari's comes with the Snake App. For the others, take the newest `browser-`
-[release](https://github.com/irisariuan/snake-app/releases), once there is one:
+[release](https://github.com/irisariuan/snake-app/releases) (not released yet):
 
 - **Firefox** 140 or later: open `Snake-for-Firefox.xpi`. If the release has only
   `Snake-for-Firefox-unsigned.zip`, unpack it and load `manifest.json` as under

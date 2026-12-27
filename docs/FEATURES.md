@@ -28,6 +28,9 @@ Both modes can be on at once. The words are explained in the
 | Quick access | menu bar, widgets, Control Center, Shortcuts, Focus | notification area | notification, Quick Settings tile, long press on the icon | widgets, Control Center, Shortcuts, Focus |
 | `snake` in a terminal | yes | yes | no | no |
 
+The `snake` command: on a Mac, install it under Diagnostics > Helper. On Windows it is
+`cli\snake.exe` in the app's folder.
+
 Which rules work on which device is in
 [RULES.md](https://github.com/irisariuan/snake-core/blob/main/RULES.md#where-each-rule-works).
 The apps speak English, Simplified and Traditional Chinese, Japanese and Korean, and
@@ -156,7 +159,5 @@ not leak past the tunnel.
 - **Windows:** most programs let the system look names up, so a policy for apps does not
   see whose lookup it is. If no other policy takes the name, "Other lookups go" on the
   Default page says which way it goes.
-- **The `snake` command:** on a Mac, install it under Diagnostics > Helper. On Windows it
-  is `cli\snake.exe` in the app's folder.
 - **An older Snake** does not load settings with a rule it does not know. Update all
   devices before you use a new kind of rule.
