@@ -17,9 +17,10 @@ extension SyncRound {
         var uses: [OwnTunnels.Item: (tunnels: [String], missing: [Missing])] = [:]
         for p in c.policies { if let u = p.uid { uses[.policy(u)] = (p.tunnels, p.missing ?? []) } }
         for f in c.folders { uses[.folder(f.name)] = (f.tunnels ?? [], f.missing ?? []) }
+        for e in c.exits { if let u = e.uid { uses[.exit(u)] = (e.tunnels, e.missing ?? []) } }
         if c.global != nil || !mine.first { uses[.global] = (c.global?.tunnels ?? [], c.global?.missing ?? []) }
 
-        /// A policy, folder or the global settings in this device's words.
+        /// An exit, policy, folder or the global settings in this device's words.
         func here(_ fields: SyncFields, _ item: OwnTunnels.Item) -> SyncFields {
             var f = fields, own: [String] = [], missing: [Missing] = []
             for ref in fields.texts("tunnels") {
@@ -59,11 +60,28 @@ extension SyncRound {
             do { return try f.decoded(type) } catch { throw SyncError.unreadable }
         }
 
-        let global = try read(here(doc.global, .global), PolicySettings.self)
-        c.global = global.isEmpty ? nil : global
+        let byExits = doc.byExits
+        if !byExits {
+            let global = try read(here(doc.global, .global), PolicySettings.self)
+            c.global = global.isEmpty ? nil : global
+        }
+        let exits = byExits ? try Self.exits(doc, in: c, here: here) : (c.exits, [:])
+        /// What the document says of a policy's exit, here. One it does not
+        /// explain lets nothing out.
+        func exit(_ ref: String?) -> String { ref.flatMap { exits.ids[$0] } ?? Exit.blockID }
 
         // Folders and lists: what a router brought stays.
-        var folders = try doc.folders.map { try read(here($0, .folder($0.text("name") ?? "")), Folder.self) }
+        var folders = try doc.folders.map { f in
+            let name = f.text("name") ?? ""
+            guard byExits else { return try read(here(f, .folder(name)), Folder.self) }
+            // What exits replace is this device's: older programs read it.
+            var new = try read(f, Folder.self), old = name
+            if case .folder(let was)? = names[.folder(name)] { old = was }
+            if let was = c.folders.first(where: { $0.name == old && $0.from == nil }) {
+                (new.tunnels, new.killSwitch, new.leak, new.missing) = (was.tunnels, was.killSwitch, was.leak, was.missing)
+            }
+            return new
+        }
         let names = Set(folders.map(\.name))
         folders += c.folders.filter { !names.contains($0.name) && brought.folders.contains($0.name) }
         c.ruleLists = try doc.lists.map { try read($0, RuleList.self) }.filter { !brought.lists.contains($0.name) }
@@ -107,7 +125,8 @@ extension SyncRound {
         let ids = Dictionary(c.policies.compactMap { p in p.uid.map { ($0, p.id) } }, uniquingKeysWith: { a, _ in a })
         var next = c.nextPolicyID
         var list = try doc.policies.map { f -> Policy in
-            var f = here(f, .policy(f.text("uid") ?? ""))
+            let said = f
+            var f = byExits ? f.without(SyncFields.older.union(["exits"])) : here(f, .policy(f.text("uid") ?? ""))
             let id = f.text("uid").flatMap { ids[$0] } ?? next
             f["id"] = .int(Int64(id))
             if f["enabled"] == nil { f["enabled"] = .bool(false) }
@@ -115,9 +134,10 @@ extension SyncRound {
             f["mitm_held"] = nil
             f["exit"] = nil
             var p = try read(f, Policy.self)
-            p.exit = f.text("uid").flatMap { before[$0]?.exit }
             // What it opens here now changes only when the person says so.
             let old = f.text("uid").flatMap { before[$0] }
+            p.exit = byExits ? exit(said.text("exit")) : old?.exit
+            if byExits, let old { p = p.withOlder(of: old) }
             let all = c.withListLines(p)
             if p.hasMITMRules, old.map({ $0.mitmHeld == true || all.opensMore(than: config.withListLines($0)) }) ?? true { p.mitmHeld = true }
             // Nor where a redirect: rule leads a site that it opens, or what
@@ -176,15 +196,33 @@ extension SyncRound {
         }
         let routersProfiles = had.filter { brought.profiles.contains($0.id) }
         let theirLinks = Set(profiles.flatMap(\.routers))
+        if byExits {
+            let there = doc.policies.byKey("uid")
+            c.exits = exits.exits
+            c.useExits = true
+            for i in profiles.indices {
+                profiles[i].exits = nil
+                for p in c.policies where !brought.policies.contains(p.id) {
+                    guard let ref = there[p.uid ?? ""]?["exits"]?.fields?.text(profiles[i].uid ?? "") else { continue }
+                    let id = exit(ref)
+                    if id != p.exit { profiles[i].setExit(id, policy: p.id) }
+                }
+            }
+        }
+        let alive = Set(c.exits.map(\.id) + [Exit.directID, Exit.blockID])
         c.profiles = profiles + routersProfiles.map { p in
             var p = p
             p.routers.removeAll(where: theirLinks.contains)
+            // A router's profile is this device's, but its exits are shared.
+            if byExits { p.exits = p.exits?.mapValues { alive.contains($0) ? $0 : Exit.blockID } }
             return p
         }
         if !routersProfiles.contains(where: { $0.id == c.defaultProfile }) {
             c.defaultProfile = c.profiles.first { $0.uid != nil && $0.uid == doc.defaultProfile }?.id
         }
         if !c.profiles.contains(where: { $0.id == c.profilePick }) { c.profilePick = nil }
+
+        if byExits { return c }
 
         // A policy that names no way this device can use, such as one that
         // only a router's policy carries, on a device that works alone.

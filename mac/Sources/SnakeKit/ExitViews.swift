@@ -135,7 +135,7 @@ public struct ExitEditor: View {
     @State private var base: ClientConfig?
     @State private var complaint: String?
     @State private var leaving = false
-    /// Tunnels that come to policies that share their whole list.
+    /// Tunnels that come to exits that share their whole list.
     @State private var asking: [Tunnel] = []
     @Environment(\.dismiss) private var dismiss
 
@@ -168,6 +168,9 @@ public struct ExitEditor: View {
                 }
                 if exit.kind == .router { router }
                 if exit.kind == .tunnels || exit.kind == .router && exit.fallback != "block" { tunnels }
+                if !first.isNew, let sync = host.sync, sync.sharesByExit, let saved = host.config.exits.first(where: { $0.id == exit.id }), let uid = saved.uid {
+                    SharedTunnelsSection(sync: sync, exit: uid, tunnels: host.config.tunnels.filter { saved.tunnels.contains($0.id) })
+                }
                 if exit.kind == .tunnels || exit.kind == .router { safety }
                 if exit.kind != .block { LeakSections(host: host, leak: leak, draft: $dns, chooses: true) }
                 if let complaint {
@@ -700,11 +703,6 @@ public struct ProfileTable: View {
             guard let (edit, what) = waiting else { return }
             host.change(what, edit)
             if let sync = host.sync { Task { await sync.saveInICloud(saving) } }
-        }
-        if host.sync?.isOn == true, c.profiles.contains(where: { $0.exits?.isEmpty == false && $0.from == nil && $0.id != c.defaultProfile && $0.routers.isEmpty }) {
-            Text("Exits of a profile that no router starts are not synced: they stay on \(host.here).")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 

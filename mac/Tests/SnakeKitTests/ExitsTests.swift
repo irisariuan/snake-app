@@ -201,10 +201,10 @@ struct ExitsTests {
         c.profiles.append(hand)
         c.defaultProfile = 2
         c.fillUIDs()
-        var cloud = try SyncRound(c, state: SyncState(), cloud: nil).doc
+        var cloud = try SyncRound(c, state: SyncState(), cloud: nil, byExits: false).doc
         let same = try SyncRound(c, state: SyncState(), cloud: cloud).config
         #expect(same.policies.map(\.exit) == ["e1", Exit.blockID] && same.profiles[0].exits == ["1": "e2"])
-        let state = try SyncRound(c, state: SyncState(), cloud: nil).done
+        let state = try SyncRound(c, state: SyncState(), cloud: nil, byExits: false).done
         let k = try #require(cloud.policies.firstIndex { $0.text("name") == "P" })
         cloud.policies[k]["kill_switch"] = .bool(false)
         let new = try SyncRound(c, state: state, cloud: cloud).config
@@ -242,7 +242,7 @@ struct ExitsTests {
             }
             c = written(c)
             c.fillUIDs()
-            let first = try SyncRound(c, state: SyncState(), cloud: nil)
+            let first = try SyncRound(c, state: SyncState(), cloud: nil, byExits: false)
             var gone = first.config
             gone.forgetRouter(key: "R")
             gone = written(gone)
@@ -281,7 +281,7 @@ struct ExitsTests {
         c.fillUIDs()
         c = helper(c)
         #expect(c.policies[0].tunnels == ["a"])
-        let first = try SyncRound(c, state: SyncState(), cloud: nil)
+        let first = try SyncRound(c, state: SyncState(), cloud: nil, byExits: false)
         // Saved here: its place is written, and the others get no word of it.
         var more = c
         more.routers.append(RouterLink(key: "N", name: "New"))
@@ -303,7 +303,7 @@ struct ExitsTests {
         // A kill switch of the exit is one, with the rest as it was.
         c.exits[1].killSwitch = false
         c = helper(c)
-        let open = try SyncRound(c, state: SyncState(), cloud: nil)
+        let open = try SyncRound(c, state: SyncState(), cloud: nil, byExits: false)
         c.exits[1].killSwitch = true
         c.exits[1].country = "JP"
         c.policies[0].country = "JP"
@@ -320,7 +320,7 @@ struct ExitsTests {
         (c.profiles, c.defaultProfile) = ([], nil)
         c = mirrored(c)
         c.fillUIDs()
-        let first = try SyncRound(c, state: SyncState(), cloud: nil)
+        let first = try SyncRound(c, state: SyncState(), cloud: nil, byExits: false)
         for to in [Exit.blockID, "e2"] {
             var d = c
             d.policies[0].exit = to
@@ -488,13 +488,13 @@ struct ExitsTests {
         #expect(c.newPolicy().exit == nil)
     }
 
-    /// iCloud has the older settings; which exits do that is each device's.
+    /// In the words from before exits, iCloud has the older settings; which exits do that is each device's.
     @Test func staysOutOfICloud() throws {
         var c = mirrored(config())
         c.fillUIDs()
         let local = SyncLocal(c)
         #expect(local.policies[0]["exit"] == nil && local.profiles[0]["exits"] == nil)
-        let round = try SyncRound(c, state: SyncState(), cloud: nil)
+        let round = try SyncRound(c, state: SyncState(), cloud: nil, byExits: false)
         #expect(round.config.policies.map(\.exit) == ["e1", Exit.blockID] && round.config.profiles[0].exits == ["1": "e2"])
     }
 }

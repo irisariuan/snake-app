@@ -1,0 +1,316 @@
+import Foundation
+import Testing
+@testable import SnakeKit
+
+/// Exits through iCloud: by name, and which one each profile uses.
+@Suite struct ExitSyncTests {
+    struct Device {
+        var config = ClientConfig()
+        var state = SyncState()
+        var shares: [String: PolicyTunnels] = [:]
+        private static let safe = MemorySafe()
+
+        init(_ tunnels: String..., routers: [String] = []) {
+            for t in tunnels { config.tunnels.append(Tunnel(id: "\(t)-here", name: t, type: TunnelType.wireGuard, conf: "secret \(t)")) }
+            for r in routers { config.routers.append(RouterLink(key: r, name: "R\(r)")) }
+            (config.profileSwitches, config.useExits) = (true, true)
+        }
+
+        mutating func share() {
+            state.vault = state.vault ?? VaultState()
+            state.saved = Set(config.tunnels.map(\.id))
+        }
+
+        func round(_ cloud: SyncDoc?, byExits: Bool? = nil) throws -> SyncRound {
+            try SyncRound(config, state: state, cloud: cloud, shares: shares, byExits: byExits, safe: Self.safe)
+        }
+
+        @discardableResult
+        mutating func sync(_ cloud: inout SyncDoc?, byExits: Bool? = nil) throws -> [SyncNotice] {
+            let r = try round(cloud, byExits: byExits)
+            (config, state, shares) = (r.config, r.done, [:])
+            if r.uploads { cloud = try SyncDoc.read(r.doc.data()) }
+            return r.notices
+        }
+
+        mutating func exit(_ name: String, _ tunnels: String..., edit: (inout Exit) -> Void = { _ in }) {
+            var e = config.newExit(named: name)
+            e.tunnels = tunnels.map { $0 + "-here" }
+            edit(&e)
+            config.exits.append(e)
+        }
+
+        mutating func add(_ name: String, _ exit: String, _ edit: (inout Policy) -> Void = { _ in }) {
+            var p = Policy(id: config.nextPolicyID, name: name)
+            p.domains = ["\(name.lowercased()).example"]
+            p.exit = config.exits.first { $0.name == exit }?.id ?? exit
+            edit(&p)
+            config.policies.append(p)
+        }
+
+        mutating func edit(_ exit: String, _ change: (inout Exit) -> Void) {
+            if let i = config.exits.firstIndex(where: { $0.name == exit }) { change(&config.exits[i]) }
+        }
+
+        func id(_ exit: String) -> String { config.exits.first { $0.name == exit }?.id ?? exit }
+        func policy(_ name: String) -> Policy { config.policies.first { $0.name == name } ?? Policy(id: -1, name: "none") }
+        func exit(_ name: String) -> Exit? { config.exits.first { $0.name == name } }
+        /// The name of the exit a policy has in a profile.
+        func goes(_ policy: String, _ profile: String? = nil) -> String? {
+            let id = config.exitID(of: self.policy(policy), in: profile.flatMap { n in config.profiles.first { $0.name == n }?.id })
+            return config.exits.first { $0.id == id }?.name ?? id
+        }
+    }
+
+    /// Two devices that have the same: one policy, two exits, a profile that
+    /// is only picked by hand.
+    private func pair() throws -> (Device, Device, SyncDoc?) {
+        var a = Device("Home", "Work"), b = Device("Home", "Work"), cloud: SyncDoc?
+        a.share()
+        b.share()
+        a.exit("Out", "Home", "Work")
+        a.exit("Office", "Work")
+        a.add("One", "Out")
+        a.config.addProfile(name: "Travel")
+        a.config.profiles[0].policies = [1]
+        a.config.setExit(a.id("Office"), policy: 1, in: 1)
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        return (a, b, cloud)
+    }
+
+    @Test func namesAndProfilesComeAlong() throws {
+        var (a, b, cloud) = try pair()
+        #expect(cloud?.format == 9)
+        #expect(b.config.useExits == true && b.config.hasExits)
+        #expect(b.exit("Out")?.tunnels == ["Home-here", "Work-here"] && b.exit("Out")?.killSwitch == true && b.exit("Out")?.leak == .usual)
+        #expect(b.goes("One") == "Out" && b.goes("One", "Travel") == "Office")
+        let doc = String(decoding: try #require(cloud).data(), as: UTF8.self)
+        #expect(!doc.contains("secret") && !doc.contains("at_routers"))
+        // Nothing changed: nothing goes there, also after the helper wrote the older settings.
+        #expect(try !b.round(cloud).uploads)
+        b.config.policies[0].tunnels = ["Home-here"]
+        b.config.policies[0].killSwitch = true
+        #expect(try !b.round(cloud).uploads)
+        #expect(try b.round(cloud).config == b.config)
+        // A name and a kill switch, changed on two devices, are both kept.
+        a.edit("Out") { $0.name = "Way Out" }
+        b.edit("Out") { $0.country = "JP" }
+        try a.sync(&cloud)
+        #expect(try b.sync(&cloud).isEmpty)
+        try a.sync(&cloud)
+        #expect(a.exit("Way Out")?.country == "JP" && b.exit("Way Out")?.country == "JP")
+        #expect(b.policy("One").tunnels == ["Home-here"])
+        // And another exit in the profile only.
+        b.config.setExit(Exit.blockID, policy: 1, in: b.config.profiles[0].id)
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.goes("One", "Travel") == Exit.blockID && a.goes("One") == "Way Out")
+    }
+
+    @Test func aTunnelNotHereBlocks() throws {
+        var a = Device("Home", "Work"), b = Device("Home"), cloud: SyncDoc?
+        a.share()
+        a.exit("Office", "Work")
+        a.exit("Mine", "Home")
+        a.add("One", "Office")
+        a.add("Two", "Mine")
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.exit("Office")?.tunnels == [] && b.exit("Office")?.missing?.map(\.name) == ["Work"] && b.exit("Office")?.holds == true)
+        #expect(b.exit("Mine")?.tunnels == ["Home-here"])
+        #expect(b.config.missingTunnels.map(\.name) == ["Work"])
+        #expect(try !b.round(cloud).uploads)
+        // Not in iCloud: only that another device has one there.
+        a.config.tunnels.append(Tunnel(id: "p", name: "Private", type: TunnelType.wireGuard, conf: ""))
+        a.exit("Own") { $0.tunnels = ["p"] }
+        a.add("Three", "Own")
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(!String(decoding: try #require(cloud).data(), as: UTF8.self).contains("Private"))
+        #expect(b.exit("Own")?.tunnels == [] && b.exit("Own")?.missing == [.elsewhere])
+        // Its own there is no word for the others.
+        b.edit("Own") { ($0.tunnels, $0.missing) = (["Home-here"], nil) }
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.exit("Own")?.tunnels == ["p"] && b.exit("Own")?.tunnels == ["Home-here"])
+    }
+
+    @Test func anExitSaysWhichTunnelsAreShared() throws {
+        var a = Device("Home"), b = Device("Home"), cloud: SyncDoc?
+        a.exit("Out", "Home")
+        a.add("One", "Out")
+        try a.sync(&cloud)
+        let uid = try #require(a.exit("Out")?.uid)
+        a.shares = [uid: .all]
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(cloud?.shares == [uid: .all] && b.exit("Out")?.tunnels == ["Home-here"])
+        b.config.tunnels.append(Tunnel(id: "w", name: "Work", type: TunnelType.wireGuard, conf: ""))
+        b.edit("Out") { $0.tunnels.append("w") }
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.exit("Out")?.missing?.map(\.name) == ["Work"])
+        b.shares = [uid: .own]
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(cloud?.tunnels.isEmpty == true && a.exit("Out")?.tunnels == ["Home-here"] && b.exit("Out")?.tunnels == ["Home-here", "w"])
+    }
+
+    @Test func deletedWhileTheOtherUsesIt() throws {
+        var (a, b, cloud) = try pair()
+        a.config.removeExit(id: a.id("Office"), for: Exit.blockID)
+        b.add("Two", "Office")
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.goes("Two") == "Office" && b.goes("Two") == "Office" && a.config.exits.count == b.config.exits.count)
+        #expect(a.goes("One", "Travel") == Exit.blockID && b.goes("One", "Travel") == Exit.blockID)
+        // Nobody uses it any more: it goes everywhere.
+        a.config.removeExit(id: a.id("Office"), for: a.id("Out"))
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.exit("Office") == nil && b.goes("Two") == "Out")
+    }
+
+    @Test func bothChangedIt() throws {
+        var (a, b, cloud) = try pair()
+        a.edit("Out") { $0.selection = "latency"; $0.killSwitch = false }
+        b.edit("Out") { $0.selection = "speed" }
+        try a.sync(&cloud)
+        #expect(try b.sync(&cloud) == [.exit(name: "Out")])
+        try a.sync(&cloud)
+        #expect(a.exit("Out")?.selection == "latency" && b.exit("Out")?.selection == "latency")
+        // Two new ones of the same name.
+        a.exit("New", "Home")
+        b.exit("New", "Work")
+        a.add("Two", "New")
+        b.add("Three", "New")
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(b.goes("Two") == "New" && b.goes("Three") == "New 2")
+        #expect(a.exit("New 2")?.tunnels == ["Work-here"] && Set(a.config.exits.map(\.id)).count == a.config.exits.count)
+        // Sent out directly here, with more sites there: not both.
+        a.config.setExit(Exit.directID, policy: 1, in: nil)
+        b.config.policies[0].domains.append("bank.example")
+        try a.sync(&cloud)
+        let notices = try b.sync(&cloud)
+        #expect(notices.count == 1 && b.goes("One") == Exit.directID && !b.policy("One").domains.contains("bank.example"))
+        #expect(b.goes("One (other version)") == "Out")
+    }
+
+    @Test func aRouterIsSavedOnOneDevice() throws {
+        var a = Device("Home", routers: ["r1"]), b = Device("Home"), cloud: SyncDoc?
+        a.share()
+        a.config.routers[0].tunnel = "Home-here"
+        a.exit("Flat") { ($0.kind, $0.router, $0.routerPolicy) = (.router, "r1", "Video") }
+        a.exit("Out", "Home")
+        a.add("One", "Flat")
+        a.add("Two", "Out")
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.exit("Flat")?.missing == [Missing(kind: Missing.router, id: "r1", name: "Rr1")] && b.exit("Flat")?.router == "r1")
+        #expect(try !b.round(cloud).uploads)
+        // Forgotten here: no word for the others.
+        a.config.forgetRouter(key: "r1")
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.exit("Flat") != nil && b.goes("One") == "Flat" && a.goes("One") == "Flat" && a.exit("Flat")?.holds == true)
+        // Saved there, without a tunnel to it: it would go out directly.
+        b.edit("Flat") { $0.killSwitch = false }
+        b.config.saveRouter(RouterLink(key: "r1", name: "Flat"))
+        try b.sync(&cloud)
+        #expect(b.exit("Flat")?.missing == [Missing(kind: Missing.choice)])
+        #expect(try !b.round(cloud).uploads)
+    }
+
+    /// Two devices that met before exits: each has made its own of the same
+    /// settings. The first one writes iCloud's copy anew.
+    @Test(arguments: [PolicyTunnels.saved, .all, .own]) func fromBeforeExits(shared: PolicyTunnels) throws {
+        var a = Device("Home", "Work"), b = Device("Home", "Work"), cloud: SyncDoc?
+        a.share()
+        if shared == .saved { b.share() }
+        (a.config.useExits, b.config.useExits) = (nil, nil)
+        var p = Policy(id: 1, name: "One")
+        (p.tunnels, p.killSwitch) = (["Work-here", "Home-here"], true)
+        a.config.policies = [p]
+        a.config.addProfile(name: "Travel")
+        a.config.profiles[0].policies = [1]
+        try a.sync(&cloud)
+        if shared != .saved { a.shares = [a.config.policies[0].uid!: shared] }
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(cloud?.byExits == false && b.policy("One").tunnels == (shared == .own ? [] : ["Work-here", "Home-here"]))
+        if shared == .own {
+            b.config.policies[0].tunnels = ["Home-here"]
+            b.config.policies[0].missing = nil
+            try b.sync(&cloud)
+            try a.sync(&cloud)
+        }
+        // The helpers make exits.
+        func make(_ d: inout Device, _ name: String) {
+            d.config.useExits = true
+            let tunnels = d.config.policies[0].tunnels
+            d.exit(name) { ($0.tunnels, $0.leak) = (tunnels, nil) }
+            d.config.policies[0].exit = "e1"
+        }
+        make(&a, "Way of A")
+        make(&b, "Way of B")
+        b.exit("By Hand", "Home")
+        b.config.setExit(b.id("By Hand"), policy: 1, in: b.config.profiles[0].id)
+        b.exit("Never Used", "Home")
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(cloud?.byExits == false && a.exit("Way of A") != nil)
+        #expect(try !a.round(cloud).uploads)
+        try a.sync(&cloud, byExits: true)
+        #expect(cloud?.byExits == true && cloud?.policies.first?["tunnels"] == nil && cloud?.global == [:])
+        #expect(a.goes("One") == "Way of A" && a.exit("Way of A")?.tunnels == ["Work-here", "Home-here"])
+        let notices = try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(notices.isEmpty)
+        for d in [a, b] {
+            #expect(d.config.exits.map(\.name) == ["Way of A", "By Hand", "Never Used"] && d.config.policies.map(\.name) == ["One"])
+            #expect(d.goes("One") == "Way of A" && d.goes("One", "Travel") == "By Hand")
+        }
+        #expect(b.exit("Way of A")?.tunnels == (shared == .own ? ["Home-here"] : ["Work-here", "Home-here"]) && b.exit("Way of A")?.missing == nil)
+        #expect(cloud?.shares == (shared == .saved ? [:] : [a.exit("Way of A")!.uid!: shared]))
+        #expect(try !a.round(cloud).uploads && !b.round(cloud).uploads)
+    }
+
+    /// What changed here since the last round is still a change after another
+    /// device wrote iCloud's copy anew.
+    @Test func changedBeforeTheUpgrade() throws {
+        var a = Device("Home", "Work"), b = Device("Home", "Work"), cloud: SyncDoc?
+        a.share()
+        b.share()
+        var both = [a, b]
+        for i in both.indices {
+            both[i].exit("Out", "Home")
+            both[i].add("One", "Out") { ($0.tunnels, $0.killSwitch) = (["Home-here"], true) }
+            both[i].config.policies[0].uid = "one"
+        }
+        (a, b) = (both[0], both[1])
+        try a.sync(&cloud, byExits: false)
+        try b.sync(&cloud, byExits: false)
+        b.edit("Out") { $0.country = "JP" }
+        b.config.policies[0].domains = ["new.example"]
+        try a.sync(&cloud, byExits: true)
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.exit("Out")?.country == "JP" && a.policy("One").domains == ["new.example"] && a.config.exits.count == 1 && b.config.exits.count == 1)
+    }
+
+    @Test func aHelperFromBeforeExits() throws {
+        let (_, b, cloud) = try pair()
+        var old = b
+        old.config.useExits = nil
+        #expect(throws: SyncError.noExits) { try old.round(cloud) }
+        var new = b
+        new.config.policies[0].exit = nil
+        #expect(throws: SyncError.exitsPending) { try new.round(cloud) }
+    }
+}

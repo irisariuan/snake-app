@@ -215,11 +215,13 @@ public final class PolicySync {
             repeat {
                 again = false
                 do {
-                    try await self.sync(tries: 5)
+                    try await self.sync(tries: 8)
                     if isOn { (problem, last) = (nil, Date()) }
                     kept.last = last
                     if isOn { await syncStorages() }
                 } catch is NotYet {
+                    changed()
+                } catch SyncError.exitsPending {
                     changed()
                 } catch {
                     failed(error)
@@ -339,7 +341,10 @@ public final class PolicySync {
         settled = nil
     }
 
-    /// Which tunnels of a policy (its uid) the devices share.
+    /// Exits say which tunnels are shared, not policies.
+    public var sharesByExit: Bool { kept.state.base?.byExits == true }
+
+    /// Which tunnels of an exit or policy (its uid) the devices share.
     public func tunnelsShared(of policy: String) -> PolicyTunnels { shares[policy] ?? .saved }
 
     /// What to ask about before `new` is saved in the place of `old`: tunnels
@@ -347,6 +352,14 @@ public final class PolicySync {
     /// - Parameter policy: only this one; nil: all.
     public func toAsk(_ new: ClientConfig, since old: ClientConfig, policy: Int? = nil) -> [Tunnel] {
         guard isOn else { return [] }
+        if sharesByExit {
+            var added: Set<String> = []
+            for e in new.exits {
+                guard let uid = e.uid, tunnelsShared(of: uid) == .all else { continue }
+                added.formUnion(Set(e.tunnels).subtracting(old.exits.first { $0.uid == uid }?.tunnels ?? []))
+            }
+            return new.tunnels.filter { added.contains($0.id) && !isInICloud($0.id) }
+        }
         func used(_ c: ClientConfig, _ p: Policy) -> Set<String> { Set(c.ways(p).flatMap(\.tunnels)) }
         var added: Set<String> = []
         for p in new.policies where p.from == nil && (policy ?? p.id) == p.id {
@@ -403,7 +416,7 @@ public final class PolicySync {
                     let (revision, newer) = (c.revision, c.newer)
                     c = there.new
                     (c.revision, c.newer) = (revision, newer)
-                    c.olderWords = true
+                    c.olderWords = !there.base.byExits
                 }) {
                     problem = why
                     return nil
@@ -501,6 +514,8 @@ public final class PolicySync {
         case .no(let why): throw Refused(errorDescription: why)
         }
         try await check(account: cloud.account())
+        // Set once iCloud, from before exits, and this device are the same.
+        var upgrades = false
         for _ in 0..<tries where isOn {
             var copy: CloudCopy?, erased = false
             do {
@@ -513,6 +528,8 @@ public final class PolicySync {
             let config = try await settings.read()
             if let settled, kept.removeTunnels != true, copy != nil, copy?.tag == kept.tag, config.same(as: settled) { return await watch() }
             let state = kept.state, data = copy?.data, picked = picks, wished = wishes, chosen = kept.shares, remove = kept.removeTunnels == true, switches = withSwitches
+            let byExits = upgrades && copy?.tag == kept.tag ? true : nil
+            upgrades = false
             let (round, new, removed) = try await Task.detached { [safe, erased] in
                 var theirs = try data.map(SyncDoc.read), state = state
                 let had = theirs?.vault.map { $0 != .removed } ?? false
@@ -521,7 +538,7 @@ public final class PolicySync {
                 if removed { state.vault = nil }
                 if remove, had { theirs?.vault = .removed }
                 let r = try SyncRound(config, state: state, cloud: theirs, wished: Set(wished.filter(\.value).keys), shares: chosen ?? [:],
-                                      switches: switches, safe: safe)
+                                      switches: switches, byExits: byExits, safe: safe)
                 var doc = r.doc
                 // For the devices that did not hear of it.
                 if erased { doc.vault = .removed }
@@ -541,7 +558,7 @@ public final class PolicySync {
                         let (revision, newer) = (c.revision, c.newer)
                         c = round.config
                         (c.revision, c.newer) = (revision, newer)
-                        c.olderWords = true
+                        c.olderWords = !round.doc.byExits
                         mark = settings.changes()
                     }
                     if let why {
@@ -589,6 +606,11 @@ public final class PolicySync {
             if remove { kept.removeTunnels = nil }
             for (ref, t) in picked where picks[ref] == t { picks[ref] = nil }
             if round.vaultProblem == nil { for (id, on) in wished where wishes[id] == on { wishes[id] = nil } }
+            if config.useExits == true, !round.doc.byExits {
+                // Then it is written anew, with the exits.
+                upgrades = new == nil && round.config.same(as: config)
+                continue
+            }
             // Its key may come at any time.
             let same = withTunnels == (state.vault != nil && !removed) && kept.removeTunnels != true && wishes.isEmpty && kept.shares == nil && switches == withSwitches
             settled = round.vaultProblem == nil && same ? round.config : nil
@@ -697,6 +719,12 @@ public final class PolicySync {
             f.tunnels = tunnels.isEmpty ? nil : tunnels
             return f
         }
+        c.exits = c.exits.map { e in
+            var e = e, tunnels = e.tunnels
+            fill(&tunnels, &e.missing, doc?.exits.first { $0.text("uid") == e.uid })
+            e.tunnels = tunnels
+            return e
+        }
         if var g = c.global {
             var tunnels = g.tunnels ?? []
             fill(&tunnels, &g.missing, doc?.global)
@@ -779,8 +807,12 @@ extension PolicySync {
         c.tunnels = [Tunnel(id: "office", name: "Office", type: TunnelType.wireGuard, conf: "")]
         var p = Policy(id: 1, name: "Office Files")
         p.domains = ["files.example.com"]
-        p.tunnels = ["office"]
+        p.exit = "e1"
         c.policies = [p]
+        var e = Exit(id: "e1", name: "Office")
+        e.tunnels = ["office"]
+        c.exits = [e]
+        c.useExits = true
         return try? SyncRound(c, state: SyncState(), cloud: nil).doc.data()
     }
 }

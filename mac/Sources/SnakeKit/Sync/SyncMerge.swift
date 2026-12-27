@@ -9,6 +9,7 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
     case extensionTwice(name: String, copy: String)
     /// The other device's settings are used.
     case folder(name: String)
+    case exit(name: String)
     case defaults
     /// The other device's order is used.
     case order
@@ -31,6 +32,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
             tr("The extension “\(name)” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “\(copy)”.")
         case .folder(let name):
             tr("The settings of the folder “\(name)” were changed on two devices at the same time. The ones from iCloud are used.")
+        case .exit(let name):
+            tr("The exit “\(name)” was changed on two devices at the same time. The settings from iCloud are used.")
         case .defaults:
             tr("The settings that all policies share were changed on two devices at the same time. The ones from iCloud are used.")
         case .order:
@@ -57,6 +60,9 @@ struct SyncMerge {
     /// Policies (uids) that are on here, though the document may not say so.
     private let on: Set<String>
     let newID: () -> String
+    private let byExits: Bool
+    /// Exits that let traffic out as it is.
+    private let direct: Set<String>
     private(set) var notices: [SyncNotice] = []
     /// The uids of policies that were made as another version, and of which.
     private(set) var copies: [String: String] = [:]
@@ -67,6 +73,8 @@ struct SyncMerge {
         self.theirs = theirs
         self.on = on
         self.newID = newID
+        byExits = mine.byExits
+        direct = mine.directExits.union(theirs.directExits)
         for list in [\SyncDoc.folders, \SyncDoc.lists, \SyncDoc.mitmLists] {
             let here = self.mine.renamed(list, since: self.base), there = self.theirs.renamed(list, since: self.base)
             for (old, new) in here where there[old] == nil && self.theirs.rename(list, old, new) { _ = self.base.rename(list, old, new) }
@@ -110,14 +118,31 @@ struct SyncMerge {
                 out[u] = free.remove(at: i).text("uid")
             }
         }
+        // Policies name profiles and exits, so these are paired first.
+        pair(mine.profiles, theirs.profiles, base?.profiles ?? []) { nameKey($0) == nameKey($1) }
+        pair(mine.exits, theirs.exits, base?.exits ?? []) { m, t in
+            let shares = [m.tunnelsShared, t.tunnelsShared], usual = shares == [.saved, .saved]
+            let but = Set(["uid", "name", OwnTunnels.field] + (usual ? [] : [OwnTunnels.apart, "tunnels"]))
+            guard nameKey(m) == nameKey(t), m.without(but) == t.without(but) else { return false }
+            return usual || shares.contains(.own) || sameList(m.text("uid") ?? "", t.texts("tunnels"))
+        }
+        let known = out
+        func named(_ f: SyncFields) -> SyncFields {
+            var f = f
+            f["exit"] = f.text("exit").map { .string(known[$0] ?? $0) }
+            if let other = f["exits"]?.fields {
+                f["exits"] = .object(Dictionary(other.map { (known[$0] ?? $0, $1.string.map { .string(known[$0] ?? $0) } ?? $1) }, uniquingKeysWith: { a, _ in a }))
+            }
+            return f
+        }
         pair(mine.policies, theirs.policies, base?.policies ?? []) { m, t in
+            let m = named(m)
             let shares = [m.tunnelsShared, t.tunnelsShared], usual = shares == [.saved, .saved]
             let but = Set(["uid", OwnTunnels.field] + (switches ? [] : ["enabled"]) + (usual ? [] : [OwnTunnels.apart, "tunnels"]))
             guard m.without(but) == t.without(but) else { return false }
             // Where each device chooses, the tunnels are no difference.
             return usual || shares.contains(.own) || sameList(m.text("uid") ?? "", t.texts("tunnels"))
         }
-        pair(mine.profiles, theirs.profiles, base?.profiles ?? []) { nameKey($0) == nameKey($1) }
         return out
     }
 
@@ -129,7 +154,9 @@ struct SyncMerge {
         var d = SyncDoc()
         d.tunnels = mine.tunnels.merging(theirs.tunnels) { _, t in t }
         d.routers = mine.routers.merging(theirs.routers) { _, t in t }
+        if byExits { d.format = SyncDoc.exitsFormat }
         d.policies = policies()
+        d.exits = exits()
         d.lists = lists(\.lists)
         d.mitmLists = lists(\.mitmLists)
         d.extensions = extensions()
@@ -142,6 +169,7 @@ struct SyncMerge {
             : theirs.defaultProfile == base.defaultProfile ? mine.defaultProfile : theirs.defaultProfile ?? mine.defaultProfile
         if !d.profiles.contains(where: { $0.text("uid") == d.defaultProfile }) { d.defaultProfile = nil }
         revive(&d)
+        settleExits(&d)
         arrange(&d)
         d.tunnels = d.tunnels.filter { d.usedTunnels.contains($0.key) }
         d.routers = d.routers.filter { d.usedRouters.contains($0.key) }
@@ -198,7 +226,7 @@ struct SyncMerge {
         // device sent out directly must not take what the other added to it.
         let about = Set(b.parts.keys).union(m.parts.keys).union(t.parts.keys).filter { SyncUnits.isPlace($0) || SyncUnits.takes.contains($0) }
         if about.contains(where: { m[$0] != b[$0] && m[$0] != t[$0] }), about.contains(where: { t[$0] != b[$0] && m[$0] != t[$0] }),
-           out.goesDirect || out.usesTags {
+           out.goesDirect(direct) || out.usesTags {
             for k in about { (out[k], own[k]) = (t[k], m[k]) }
             clash = true
         }
@@ -292,6 +320,34 @@ struct SyncMerge {
         let out = items(\.folders, "name") { used, _ in found.append(.folder(name: used.text("name") ?? "")) }
         notices += found
         return out
+    }
+
+    private mutating func exits() -> [SyncFields] {
+        var found: [SyncNotice] = []
+        let out = items(\.exits, "uid") { used, _ in found.append(.exit(name: used.text("name") ?? "")) }
+        notices += found
+        return out
+    }
+
+    /// Every exit that a policy names is there, also one that was deleted while
+    /// the other device began to use it, and no two have one name: the helper
+    /// refuses that. A profile that is gone has none.
+    private func settleExits(_ d: inout SyncDoc) {
+        guard byExits else { return }
+        let profiles = Set(d.profiles.keys("uid"))
+        for i in d.policies.indices {
+            if let other = d.policies[i]["exits"]?.fields?.filter({ profiles.contains($0.key) }) {
+                d.policies[i]["exits"] = other.isEmpty ? nil : .object(other)
+            }
+            for ref in d.policies[i].exitsNamed where ref != Exit.directID && ref != Exit.blockID && !d.exits.contains(where: { $0.text("uid") == ref }) {
+                if let had = [theirs, mine, base].lazy.compactMap({ $0.exits.byKey("uid")[ref] }).first { d.exits.append(had) }
+            }
+        }
+        var names = Set<String>()
+        let there = Set(theirs.exits.keys("uid"))
+        for i in d.exits.indices.sorted(by: { (there.contains(d.exits[$0].text("uid") ?? "") ? 0 : 1, $0) < (there.contains(d.exits[$1].text("uid") ?? "") ? 0 : 1, $1) }) {
+            d.exits[i]["name"] = .string(Self.free(d.exits[i].text("name") ?? "", in: &names, folding: true))
+        }
     }
 
     private func profiles(_ policies: [SyncFields]) -> [SyncFields] {
@@ -451,7 +507,7 @@ struct SyncMerge {
                 // below on purpose. Worth it only when they all went direct.
                 let along = lifted.prefix { $0 != a }.contains { below.contains($0) && !sunk.contains($0) }
                 if along {
-                    guard SyncUnits(fields[a] ?? [:]).goesDirect else { continue }
+                    guard SyncUnits(fields[a] ?? [:]).goesDirect(direct) else { continue }
                     if !notices.contains(.order) { notices.append(.order) }
                 }
                 order = lifted

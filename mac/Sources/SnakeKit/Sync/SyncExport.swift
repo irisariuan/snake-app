@@ -15,13 +15,15 @@ struct SyncExport {
     private let newID: () -> String
     /// Routers that were saved here at the last round and were forgotten since.
     private let forgotten: Set<String>
-    /// Policies (uids) for which the person chose since what is shared.
+    private let byExits: Bool
+    /// Policies or exits (uids) for which the person chose since what is shared.
     private let shares: [String: PolicyTunnels]
     private(set) var own: OwnTunnels
     private let mine: Set<String>
 
     init(_ config: ClientConfig, state: SyncState, links: [String: String], theirs: SyncDoc, there: SyncLocal,
-         own: OwnTunnels, shares: [String: PolicyTunnels], newID: @escaping () -> String) {
+         own: OwnTunnels, shares: [String: PolicyTunnels], byExits: Bool, newID: @escaping () -> String) {
+        self.byExits = byExits
         self.config = config
         self.state = state
         self.links = links
@@ -33,7 +35,7 @@ struct SyncExport {
         mine = Set(config.tunnels.map(\.id))
         tunnels = theirs.tunnels.merging(state.base?.tunnels ?? [:]) { a, _ in a }
         brought = FromRouters(config)
-        now = SyncLocal(config, but: brought)
+        now = SyncLocal(config, but: brought, byExits: byExits)
         forgotten = state.local.routers.subtracting(now.routers)
     }
 
@@ -42,25 +44,16 @@ struct SyncExport {
     mutating func doc() -> SyncDoc {
         var base = state.base ?? SyncDoc()
         var d = SyncDoc()
+        if byExits { d.format = SyncDoc.exitsFormat }
         var before = state.base == nil ? SyncLocal() : state.local.forgetting(forgotten)
-        if state.base != nil, config.useExits == true { before.policies = byExits() }
+        if state.base != nil, config.useExits == true, !byExits { before.policies = wereByExits() }
         renameFolders(&before, &base)
         d.policies = items(now.policies, before.policies, base.policies, theirs.policies, there.policies, key: "uid")
         d.policies = ordered(d.policies, now: now.policies, before: before.policies, base: base.policies, key: "uid")
-        let old = base.policies.byKey("uid")
-        for i in d.policies.indices {
-            guard let uid = d.policies[i].text("uid"), let chosen = shares[uid] else { continue }
-            d.policies[i].tunnelsShared = chosen
-            // More is shared: this device's choice is everyone's, and the
-            // others say anew what they have besides. While this one waits
-            // for a tunnel, so do they.
-            if d.policies[i].sharesMore(than: old[uid] ?? [:]) {
-                let waits = now.policies.contains { $0.text("uid") == uid && $0.waits }
-                var left = d.policies[i].texts(OwnTunnels.field).filter { $0 == own.device }
-                if left.isEmpty, waits, d.policies[i].texts("tunnels").isEmpty { left = [OwnTunnels.someone] }
-                d.policies[i].set(OwnTunnels.field, left)
-            }
-        }
+        // One that led to a router forgotten here is no word about it.
+        let led = Set(state.local.exits.keys("uid")).subtracting(before.exits.keys("uid"))
+        d.exits = items(now.exits, before.exits, base.exits, theirs.exits, there.exits, key: "uid", hidden: led, exits: true)
+        if byExits { share(&d.exits, base.exits, now.exits) } else { share(&d.policies, base.policies, now.policies) }
         d.profiles = items(now.profiles, before.profiles, base.profiles, theirs.profiles, there.profiles, key: "uid")
         d.profiles = ordered(d.profiles, now: now.profiles, before: before.profiles, base: base.profiles, key: "uid")
         d.folders = items(now.folders, before.folders, base.folders, theirs.folders, there.folders, key: "name", hidden: brought.folders)
@@ -76,10 +69,28 @@ struct SyncExport {
         return d
     }
 
+    /// Writes down what the person chose since to share of these.
+    private func share(_ list: inout [SyncFields], _ base: [SyncFields], _ now: [SyncFields]) {
+        let old = base.byKey("uid")
+        for i in list.indices {
+            guard let uid = list[i].text("uid"), let chosen = shares[uid] else { continue }
+            list[i].tunnelsShared = chosen
+            // More is shared: this device's choice is everyone's, and the
+            // others say anew what they have besides. While this one waits
+            // for a tunnel, so do they.
+            if list[i].sharesMore(than: old[uid] ?? [:]) {
+                let waits = now.contains { $0.text("uid") == uid && $0.waits }
+                var left = list[i].texts(OwnTunnels.field).filter { $0 == own.device }
+                if left.isEmpty, waits, list[i].texts("tunnels").isEmpty { left = [OwnTunnels.someone] }
+                list[i].set(OwnTunnels.field, left)
+            }
+        }
+    }
+
     /// The policies as they were, by their exits: the helper writes the older
     /// settings by those, anew also when a router is saved or forgotten. That
     /// is about this device; a word is only what an exit does or which one it is.
-    private func byExits() -> [SyncFields] {
+    private func wereByExits() -> [SyncFields] {
         var left = state.exits
         for key in forgotten.sorted() { left?.forgetRouter(key: key) }
         let here = now.policies.byKey("uid"), doc = state.base?.policies.byKey("uid") ?? [:]
@@ -123,14 +134,14 @@ struct SyncExport {
     /// Items here now, and those of the document that this device has
     /// from a router under the same name (`hidden`).
     private mutating func items(_ now: [SyncFields], _ before: [SyncFields], _ base: [SyncFields],
-                                _ theirs: [SyncFields], _ there: [SyncFields], key: String, hidden: Set<String> = []) -> [SyncFields] {
+                                _ theirs: [SyncFields], _ there: [SyncFields], key: String, hidden: Set<String> = [], exits: Bool = false) -> [SyncFields] {
         let was = before.byKey(key), doc = base.byKey(key), here = now.byKey(key)
         let cloud = theirs.byKey(key), seen = there.byKey(key)
         /// Just as iCloud has it, also after a round that this device could
         /// not write down.
         func same(_ k: String) -> SyncFields? { here[k] == seen[k] ? cloud[k] : nil }
-        func at(_ k: String) -> OwnTunnels.Item { key == "uid" ? .policy(k) : .folder(k) }
-        // Only policies and folders have tunnels.
+        func at(_ k: String) -> OwnTunnels.Item { exits ? .exit(k) : key == "uid" ? .policy(k) : .folder(k) }
+        // Only exits, or policies and folders, have tunnels.
         let uses = [now, base, theirs].joined().contains { $0["tunnels"] != nil || $0[OwnTunnels.field] != nil }
         func marked(_ f: SyncFields, _ n: SyncFields, _ k: String) -> SyncFields { uses ? self.marked(f, n, at(k)) : f }
         var out: [SyncFields] = []
@@ -275,9 +286,23 @@ extension SyncLocal {
         c.routers = self.routers.sorted().map { RouterLink(key: $0) }
         let old = policies.enumerated().map { i, f in try? f.merging(["id": .int(Int64(i))]) { a, _ in a }.decoded(Policy.self) }
         c.policies = old.compactMap { $0 }
+        // By their uids here: only what forgetting does counts.
+        c.useExits = exits.isEmpty ? nil : true
+        c.exits = exits.compactMap { f in try? f.merging(["id": .string(f.text("uid") ?? "")]) { _, id in id }.decoded(Exit.self) }
+        c.profiles = profiles.enumerated().map { i, f in
+            var p = Profile(id: i, name: "")
+            p.uid = f.text("uid")
+            for (k, policy) in policies.enumerated() { p.setExit(policy["exits"]?.fields?.text(p.uid ?? ""), policy: k) }
+            return p
+        }
+        for i in c.policies.indices { c.policies[i].exit = policies[c.policies[i].id].text("exit") }
         for key in routers.sorted() { c.forgetRouter(key: key) }
+        if !exits.isEmpty {
+            for p in c.policies { out.policies[p.id] = out.policies[p.id].naming(p, in: c, profiles: c.profiles) }
+            out.exits = c.exits.map(SyncFields.init(exit:))
+        }
         let now = Dictionary(c.policies.map { ($0.id, SyncFields(of: $0).without(["id"])) }, uniquingKeysWith: { a, _ in a })
-        for i in out.policies.indices { out.policies[i] = now[i] ?? out.policies[i] }
+        if exits.isEmpty { for i in out.policies.indices { out.policies[i] = now[i] ?? out.policies[i] } }
         for i in out.profiles.indices {
             out.profiles[i].set("routers", out.profiles[i].texts("routers").filter { !routers.contains($0) })
         }

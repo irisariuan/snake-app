@@ -1,6 +1,7 @@
 import Foundation
 
-/// Which tunnels of a policy the person's devices share.
+/// Which tunnels of an exit the person's devices share (of a policy, in a
+/// document from before exits).
 public enum PolicyTunnels: String, Codable, CaseIterable, Sendable {
     /// None: each device chooses for itself.
     case own
@@ -24,7 +25,7 @@ struct OwnTunnels {
 
     /// The one name of a policy, folder or the global settings here.
     enum Item: Hashable, Codable, Sendable {
-        case policy(String), folder(String), global
+        case policy(String), exit(String), folder(String), global
     }
 
     /// This device, as the document names it.
@@ -45,6 +46,7 @@ struct OwnTunnels {
     let whole: Set<Item>
     /// Where another device began to share more: its list is everyone's now.
     let joined: Set<Item>
+    private let byExits: Bool
     /// The document's tunnels that are saved in iCloud; nil: nobody could look.
     private let saved: Set<String>?
 
@@ -53,9 +55,10 @@ struct OwnTunnels {
     ///   - before: what each used for itself after the last round.
     ///   - saved: the document's tunnels in iCloud; nil: nobody could look.
     init(device: String, shared: Set<String>, links: [String: String], before: [Item: Set<String>], theirs: SyncDoc, base: SyncDoc?, saved: Set<String>?,
-         apart: Set<Item> = [], whole: Set<Item> = [], joined: Set<Item> = []) {
+         apart: Set<Item> = [], whole: Set<Item> = [], joined: Set<Item> = [], byExits isByExits: Bool = false) {
         self.before = before
         self.saved = saved
+        byExits = theirs.byExits || base?.byExits == true || isByExits
         known = saved != nil
         self.apart = apart
         self.whole = whole
@@ -98,9 +101,14 @@ struct OwnTunnels {
     func all(in c: ClientConfig, names: [Item: Item]) -> [Item: Set<String>] {
         var out: [Item: Set<String>] = [:]
         let mine = Set(c.tunnels.map(\.id))
+        // The policies' are written by their exits then.
         func add(_ item: Item, _ tunnels: [String]) {
             let own = tunnels.filter { mine.contains($0) && has($0, in: item, was: names[item]) }
             if !own.isEmpty { out[item] = Set(own) }
+        }
+        if byExits {
+            for e in c.exits { if let u = e.uid { add(.exit(u), e.tunnels) } }
+            return out
         }
         for p in c.policies { if let u = p.uid { add(.policy(u), p.tunnels) } }
         for f in c.folders { add(.folder(f.name), f.tunnels ?? []) }
@@ -155,16 +163,18 @@ extension SyncDoc {
     var items: [OwnTunnels.Item: SyncFields] {
         var out: [OwnTunnels.Item: SyncFields] = [.global: global]
         for p in policies { if let u = p.text("uid") { out[.policy(u)] = p } }
+        for e in exits { if let u = e.text("uid") { out[.exit(u)] = e } }
         for f in folders { if let n = f.text("name") { out[.folder(n)] = f } }
         return out
     }
 
     /// Without tunnels that are not saved in iCloud: an older app put their
     /// names here, or they were taken out since.
-    /// - Parameter whole: policies (uids) that share the whole list.
+    /// - Parameter whole: policies or exits (uids) that share the whole list.
     func only(_ saved: Set<String>, but whole: Set<String>) -> SyncDoc {
         var d = self
         d.policies = policies.map { whole.contains($0.text("uid") ?? "") ? $0 : $0.only(saved) }
+        d.exits = exits.map { whole.contains($0.text("uid") ?? "") ? $0 : $0.only(saved) }
         d.folders = folders.map { $0.only(saved) }
         d.global = global.only(saved)
         let used = d.usedTunnels
@@ -172,18 +182,19 @@ extension SyncDoc {
         return d
     }
 
-    /// What the policies (their uids) share, where it is not the usual.
+    /// What the policies or exits (their uids) share, where it is not the usual.
     var shares: [String: PolicyTunnels] {
-        policies.reduce(into: [:]) { all, p in
+        choosers.reduce(into: [:]) { all, p in
             if let u = p.text("uid"), p.tunnelsShared != .saved { all[u] = p.tunnelsShared }
         }
     }
 
-    /// Without the tunnels of these policies.
+    /// Without the tunnels of these policies or exits.
     func without(tunnelsOf apart: Set<String>) -> SyncDoc {
         guard !apart.isEmpty else { return self }
         var d = self
         d.policies = policies.map { apart.contains($0.text("uid") ?? "") ? $0.only([]) : $0 }
+        d.exits = exits.map { apart.contains($0.text("uid") ?? "") ? $0.only([]) : $0 }
         return d
     }
 }

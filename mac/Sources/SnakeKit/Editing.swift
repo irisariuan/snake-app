@@ -35,7 +35,7 @@ extension ClientConfig {
             for i in folders.indices { folders[i].missing = left(folders[i].tunnels, folders[i].missing, .folder(folders[i].name)) }
             if let g = global { global?.missing = left(g.tunnels, g.missing, .global) }
         }
-        takeFromExits(tunnel: id, leaving: missing?(.global))
+        takeFromExits(tunnel: id, leaving: missing)
         tunnels.removeAll { $0.id == id }
         for i in routers.indices where routers[i].tunnel == id {
             routers[i].tunnel = nil

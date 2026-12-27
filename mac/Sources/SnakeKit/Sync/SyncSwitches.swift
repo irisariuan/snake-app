@@ -25,7 +25,7 @@ extension ClientConfig {
     ///   - keeping: what the document does not know stays as it is here.
     func withSwitches(of theirs: SyncDoc?, base: SyncDoc?, local: SyncLocal, keeping: Bool) -> ClientConfig {
         var c = self
-        let brought = FromRouters(self), now = SyncLocal(self, but: brought)
+        let brought = FromRouters(self), now = SyncLocal(self, but: brought, byExits: (base ?? theirs)?.byExits == true)
         /// Its fields there, or at the last round when it was deleted since.
         func find(_ list: KeyPath<SyncDoc, [SyncFields]>, _ key: String) -> (String) -> SyncFields? {
             let there = theirs?[keyPath: list].byKey(key) ?? [:], was = base?[keyPath: list].byKey(key) ?? [:]

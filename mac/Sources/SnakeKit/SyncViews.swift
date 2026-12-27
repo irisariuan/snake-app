@@ -56,7 +56,7 @@ public struct PolicySyncSections: View {
                 }
             }
         } footer: {
-            Text("Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.")
+            Text("Keeps policies, exits, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad. Each device asks before it runs an extension. What extensions store in iCloud goes along too, on devices where you allowed that. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.")
         }
         if sync.isOn {
             SwitchesSection(sync: sync)
@@ -86,7 +86,7 @@ public struct PolicySyncSections: View {
                 } header: {
                     Text("Save in iCloud")
                 } footer: {
-                    Text("A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in policies that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has.")
+                    Text("A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in exits that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has.")
                 }
             }
         }
@@ -234,10 +234,12 @@ public struct TunnelSyncSection: View {
     }
 }
 
-/// In a policy's editor: which of its tunnels the devices share.
-public struct PolicyTunnelsSection: View {
+/// In the editor of an exit (or, with a helper from before exits, a policy):
+/// which of its tunnels the devices share.
+public struct SharedTunnelsSection: View {
     private let sync: PolicySync
-    private let policy: String
+    private let uid: String
+    private let isExit: Bool
     private let tunnels: [Tunnel]
     @State private var asking: [Tunnel] = []
 
@@ -246,13 +248,22 @@ public struct PolicyTunnelsSection: View {
     ///   - tunnels: this device's tunnels that the saved policy uses.
     public init(sync: PolicySync, policy: String, tunnels: [Tunnel]) {
         self.sync = sync
-        self.policy = policy
+        (uid, isExit) = (policy, false)
+        self.tunnels = tunnels
+    }
+
+    /// - Parameters:
+    ///   - exit: its uid.
+    ///   - tunnels: this device's tunnels that the saved exit uses.
+    public init(sync: PolicySync, exit: String, tunnels: [Tunnel]) {
+        self.sync = sync
+        (uid, isExit) = (exit, true)
         self.tunnels = tunnels
     }
 
     public var body: some View {
         if sync.isOn {
-            let shared = sync.tunnelsShared(of: policy), local = tunnels.filter { !sync.isInICloud($0.id) }
+            let shared = sync.tunnelsShared(of: uid), local = tunnels.filter { !sync.isInICloud($0.id) }
             Section {
                 Picker("Tunnels to Sync", selection: Binding(
                     get: { shared },
@@ -272,10 +283,14 @@ public struct PolicyTunnelsSection: View {
                 }
             } footer: {
                 switch shared {
+                case .own where isExit:
+                    Text("Applies at once. Each device chooses its own tunnels here, and the rest of the exit is synced. When you choose another option, your other devices take over the tunnels of this device that it covers.")
                 case .own:
                     Text("Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device that it covers.")
                 case .saved:
                     Text("Applies at once. Your devices use the same tunnels here, of those saved in iCloud. A tunnel that is only on one device stays there, and the others do not see it. When you choose All Tunnels, your other devices take over the list of this device.")
+                case .all where isExit:
+                    Text("Applies at once. Your devices have the same list of tunnels here. One that you remove from this exit is removed on every device. A device that lacks a tunnel shows it under “Tunnels Not on This Device”.")
                 case .all:
                     Text("Applies at once. Your devices have the same list of tunnels here. One that you remove from this policy is removed on every device. A device that lacks a tunnel shows it under “Tunnels Not on This Device”.")
                 }
@@ -284,7 +299,7 @@ public struct PolicyTunnelsSection: View {
     }
 
     private func choose(_ new: PolicyTunnels, saving: Set<String> = []) {
-        Task { await sync.setTunnelsShared(of: policy, new, saving: saving) }
+        Task { await sync.setTunnelsShared(of: uid, new, saving: saving) }
     }
 }
 

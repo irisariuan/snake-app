@@ -224,9 +224,9 @@ struct PolicyEditor: View {
             }
         }
         GoesTo(host: model, policy: $policy, way: $way)
-        if !isNew, policy.from == nil, let sync = model.sync, let uid = policy.uid, let saved = model.config.policies.first(where: { $0.uid == uid }) {
+        if !isNew, policy.from == nil, let sync = model.sync, !sync.sharesByExit, let uid = policy.uid, let saved = model.config.policies.first(where: { $0.uid == uid }) {
             let used = model.config.effective(saved, in: nil).tunnels
-            PolicyTunnelsSection(sync: sync, policy: uid, tunnels: model.config.tunnels.filter { used.contains($0.id) })
+            SharedTunnelsSection(sync: sync, policy: uid, tunnels: model.config.tunnels.filter { used.contains($0.id) })
         }
         Section {
             Toggle(isOn: Binding(get: { policy.allTraffic ?? false }, set: {

@@ -375,7 +375,7 @@ extension ClientConfig {
         e.kind == .tunnels && e.tunnels == [tunnel] && policies(usingExit: e.id).isEmpty
     }
 
-    mutating func takeFromExits(tunnel id: String, leaving missing: Missing?) {
+    mutating func takeFromExits(tunnel id: String, leaving missing: ((OwnTunnels.Item) -> Missing)?) {
         exits = exits.filter { !goesWith($0, id) }
         for i in exits.indices {
             let named = exits[i].tunnels.contains(id)
@@ -384,7 +384,7 @@ extension ClientConfig {
             guard let missing else { continue }
             // One that reached its router through it has no other way, and
             // would go out directly.
-            let left = named ? missing : Missing(kind: Missing.choice)
+            let left = named ? missing(.exit(exits[i].uid ?? "")) : Missing(kind: Missing.choice)
             let stranded = exits[i].fallback != "block" && !way(of: exits[i]).contains { $0 != id }
             if (named || stranded), exits[i].missing?.contains(left) != true { exits[i].missing = (exits[i].missing ?? []) + [left] }
         }
