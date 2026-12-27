@@ -41,6 +41,8 @@ jobs:
           fetch-depth: 2
       - name: the apps have the same version number
         run: sh scripts/version.sh
+      - name: the browser extension's own code
+        run: node --test browser/test/*.js
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
@@ -56,6 +58,9 @@ jobs:
                 README.md) apps= ;;
                 # The translations: each app has its own copy in its own folder.
                 i18n/*) apps= ;;
+                # Tested above, except Safari's part.
+                browser/safari/*) apps=ios ;;
+                browser/*) apps= ;;
                 android/*) apps=android ;;
                 # The app itself: only pages, not tested here.
                 windows/Snake/*) apps= ;;

@@ -23,12 +23,13 @@ public struct WidgetProblem: LocalizedError, Equatable {
     public var errorDescription: String? { reason }
 }
 
-#if os(macOS)
+#if canImport(Darwin)
 import Darwin
 
-/// The way from the Mac's widgets to the app. macOS runs a widget's
-/// button in the widget extension, which is sandboxed and cannot reach
-/// Snake's helper. A unix socket in the app group's folder is open to
+/// The way from the Mac's widgets to the app, and from Safari's extension
+/// (BrowserLink) to the app or, on the iPhone, to the tunnel extension.
+/// macOS runs a widget's button in the widget extension, which is sandboxed
+/// and cannot reach Snake's helper. A unix socket in the app group's folder is open to
 /// both (Apple: apps within a group can use "UNIX domain sockets", also
 /// "between a sandboxed app and a nonsandboxed app").
 /// https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.application-groups
@@ -36,16 +37,18 @@ import Darwin
 /// One question and one answer in JSON per connection; each side ends
 /// what it says by closing its half.
 public enum WidgetWire {
-    static let limit = 64 << 10
+    static let limit = 256 << 10
     /// The app's actions take up to 22 s (SnakeKit's Actions), and it
     /// asks the helper before and after.
     static let patience = 28
 
-    static func path(in folder: URL) -> String { folder.appendingPathComponent("widgets.sock").path }
+    static let widgets = "widgets.sock"
 
     /// Whether the app listens.
-    public static func answers(in folder: URL) -> Bool {
-        guard let fd = try? connect(path(in: folder)) else { return false }
+    public static func answers(in folder: URL) -> Bool { listens(in: folder, socket: widgets) }
+
+    static func listens(in folder: URL, socket name: String) -> Bool {
+        guard let fd = try? connect(folder.appendingPathComponent(name).path) else { return false }
         close(fd)
         return true
     }
@@ -53,17 +56,21 @@ public enum WidgetWire {
     /// Blocks until the app has done it; throws a WidgetProblem with the
     /// app's reason.
     public static func send(_ command: WidgetCommand, in folder: URL) throws {
-        let fd = try connect(path(in: folder))
-        defer { close(fd) }
-        write(try JSONEncoder().encode(command), to: fd)
-        shutdown(fd, SHUT_WR)
-        guard let answer = try? JSONDecoder().decode(WidgetAnswer.self, from: read(from: fd)) else {
-            throw POSIXError(.ETIMEDOUT)
-        }
+        let said = try exchange(try JSONEncoder().encode(command), in: folder, socket: widgets)
+        guard let answer = try? JSONDecoder().decode(WidgetAnswer.self, from: said) else { throw POSIXError(.ETIMEDOUT) }
         if let problem = answer.problem { throw WidgetProblem(problem) }
     }
 
-    static func connect(_ path: String) throws -> Int32 {
+    /// Blocks until the other side has answered; empty: it did not.
+    static func exchange(_ question: Data, in folder: URL, socket name: String, patience: Int = patience) throws -> Data {
+        let fd = try connect(folder.appendingPathComponent(name).path, patience: patience)
+        defer { close(fd) }
+        write(question, to: fd)
+        shutdown(fd, SHUT_WR)
+        return read(from: fd)
+    }
+
+    static func connect(_ path: String, patience: Int = patience) throws -> Int32 {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { throw POSIXError(.EMFILE) }
         prepare(fd, seconds: patience)
@@ -120,18 +127,39 @@ public enum WidgetWire {
 }
 
 /// The app's side: answers the widgets' buttons while it runs.
-public final class WidgetListener: @unchecked Sendable {
-    private let source: DispatchSourceRead
-    private let path: String
-    /// Tells this run's socket from one that a later run put there.
-    private let inode: ino_t?
+public final class WidgetListener: Sendable {
+    private let wire: WireListener
 
     /// nil when the socket cannot be made; the widgets then show no
     /// buttons that need it.
     /// - act: does it; what it throws is told to the widget. It also
     ///   gets the moment of the press.
     public init?(folder: URL, act: @escaping @Sendable (WidgetCommand, Date) async throws -> Void) {
-        let path = WidgetWire.path(in: folder)
+        guard let wire = WireListener(folder: folder, socket: WidgetWire.widgets, answer: { said in
+            guard let command = try? JSONDecoder().decode(WidgetCommand.self, from: said) else { return nil }
+            let pressed = Date.now
+            var answer = WidgetAnswer()
+            do { try await act(command, pressed) } catch { answer.problem = error.localizedDescription }
+            return try? JSONEncoder().encode(answer)
+        }) else { return nil }
+        self.wire = wire
+    }
+
+    /// Nobody can connect once this returns.
+    public func stop() { wire.stop() }
+}
+
+/// Listens on a socket in an app group's folder, and answers each question.
+public final class WireListener: @unchecked Sendable {
+    private let source: DispatchSourceRead
+    private let path: String
+    /// Tells this run's socket from one that a later run put there.
+    private let inode: ino_t?
+
+    /// nil when the socket cannot be made.
+    /// - answer: nil says nothing back.
+    public init?(folder: URL, socket name: String, answer: @escaping @Sendable (Data) async -> Data?) {
+        let path = folder.appendingPathComponent(name).path
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { return nil }
         // One left by an earlier run would be in the way.
@@ -148,7 +176,7 @@ public final class WidgetListener: @unchecked Sendable {
             let one = accept(fd, nil, nil)
             guard one >= 0 else { return }
             // Its own thread's work: a slow asker holds up nobody.
-            DispatchQueue.global(qos: .userInitiated).async { Self.serve(one, act) }
+            DispatchQueue.global(qos: .userInitiated).async { Self.serve(one, answer) }
         }
         source.setCancelHandler { close(fd) }
         source.resume()
@@ -167,23 +195,24 @@ public final class WidgetListener: @unchecked Sendable {
         return stat(path, &about) == 0 ? about.st_ino : nil
     }
 
-    private static func serve(_ fd: Int32, _ act: @escaping @Sendable (WidgetCommand, Date) async throws -> Void) {
+    private static func serve(_ fd: Int32, _ answer: @escaping @Sendable (Data) async -> Data?) {
         // An accepted socket takes O_NONBLOCK over from the listener.
         _ = fcntl(fd, F_SETFL, 0)
         WidgetWire.prepare(fd, seconds: 5)
         var user = uid_t(), group = gid_t()
-        // Only this person's own programs. A look whether the app
+        // Only this person's own programs. A look whether somebody
         // listens (`answers`) says nothing and gets nothing.
-        guard getpeereid(fd, &user, &group) == 0, user == getuid(),
-              let command = try? JSONDecoder().decode(WidgetCommand.self, from: WidgetWire.read(from: fd)) else {
+        guard getpeereid(fd, &user, &group) == 0, user == getuid() else {
             close(fd)
             return
         }
-        let pressed = Date.now
+        let said = WidgetWire.read(from: fd)
+        guard !said.isEmpty else {
+            close(fd)
+            return
+        }
         Task {
-            var answer = WidgetAnswer()
-            do { try await act(command, pressed) } catch { answer.problem = error.localizedDescription }
-            if let data = try? JSONEncoder().encode(answer) { WidgetWire.write(data, to: fd) }
+            if let data = await answer(said) { WidgetWire.write(data, to: fd) }
             close(fd)
         }
     }

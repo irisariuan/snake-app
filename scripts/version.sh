@@ -20,6 +20,7 @@ xcode = r"(MARKETING_VERSION = )([0-9.]+)(;)"
 places = {
     "mac/Support/Info.plist": (plist, 1),
     "mac/Support/Widgets-Info.plist": (plist, 1),
+    "mac/Support/Safari-Info.plist": (plist, 1),
     "mac/Xcode/Snake.xcodeproj/project.pbxproj": (xcode, 2),
     "ios/Snake.xcodeproj/project.pbxproj": (xcode, 2),
     "android/app/build.gradle.kts": (r'(versionName = ")([0-9.]+)(")', 1),

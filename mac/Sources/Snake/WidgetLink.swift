@@ -1,7 +1,7 @@
 import AppKit
 import SnakeKit
 
-// The app's side of the widgets (Widgets/): it leaves a copy of the
+// The app's side of the widgets (Widgets/) and Safari's extension: it leaves a copy of the
 // state for them and does what their buttons ask.
 
 /// Set only in a build signed by a team, which is the only one with
@@ -12,6 +12,8 @@ final class WidgetLink {
     private let feed: GlanceFeed
     /// nil: the widgets show the state, but their buttons do nothing.
     private let listener: WidgetListener?
+    /// Answers Safari's extension.
+    private let safari: WireListener?
 
     init?(_ model: AppModel) {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "SnakeAppGroup") as? String,
@@ -25,6 +27,13 @@ final class WidgetLink {
             guard let model else { throw ActionError(tr("Snake did not answer.")) }
             try await model.act(command, pressed: pressed)
         }
+        safari = BrowserLink.listen(in: folder) { [weak model] question in
+            guard let helper = await model?.helper as? HelperClient else { return BrowserLink.failure(.helper) }
+            let answer = await helper.browser(question)
+            // It may have paused Snake or changed a policy.
+            Task { await model?.refresh() }
+            return answer
+        }
         feed = GlanceFeed(group: group)
     }
 
@@ -37,6 +46,7 @@ final class WidgetLink {
     /// that the widgets are not drawn with them again.
     func end() {
         listener?.stop()
+        safari?.stop()
         feed.off()
         // Off already, the widgets still show "Turn On".
         feed.redraw()

@@ -17,6 +17,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private var glance: TunnelGlance?
     /// Runs the profile of a Focus filter once the core routes.
     @MainActor private var focus: FocusFollower?
+    /// Answers Safari's extension while the core routes. Used on `queue`.
+    private var safari: WireListener?
+    /// Safari's extension may ask: from the start of the routing to the stop.
+    private var takesSafari = false
     /// Notifies about problems.
     private let problems = ProblemReporter()
     private var monitor: NWPathMonitor?
@@ -184,8 +188,31 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                 self.problems.start(core)
                 done(nil)
                 self.glance?.start()
+                self.listenToSafari(core)
             }
         }
+    }
+
+    /// Makes the socket that Safari's extension asks through (browser/safari),
+    /// unless it still works. On `queue`.
+    private func listenToSafari(_ core: TunnelCore) {
+        takesSafari = true
+        guard let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SnakeShared.appGroup),
+              safari == nil || !BrowserLink.answers(in: folder) else { return }
+        safari?.stop()
+        let glance = glance
+        safari = BrowserLink.listen(in: folder) { question in
+            await withCheckedContinuation { done in
+                // It can wait for the tunnels, as in handleAppMessage.
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let reply = core.call(CoreRequest(method: "POST", path: BrowserLink.path, body: question))
+                    done.resume(returning: BrowserLink.answer(status: reply.status, body: reply.body))
+                    // It may have paused Snake.
+                    glance?.changed()
+                }
+            }
+        }
+        if safari == nil { log.error("Safari's extension cannot reach the tunnel: no socket") }
     }
 
     /// Runs the profile the Focus asks for before anything is routed: the
@@ -283,6 +310,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             // stays referenced: the app's messages may still look at it
             // from other threads, and a stopped core ignores them.
             halted.withLock { $0 = true }
+            takesSafari = false
+            safari?.stop()
+            safari = nil
             // The widgets first: the system may end the extension once
             // the core is stopped.
             glance?.stop()
@@ -319,7 +349,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         // Waking has the core try the tunnels again; without a network
         // they go back to waiting for one.
         queue.async { [weak self] in
-            guard let self, self.online == false else { return }
+            guard let self else { return }
+            // The system may have taken the socket back while it slept.
+            if let core = self.core, self.takesSafari { self.listenToSafari(core) }
+            guard self.online == false else { return }
             self.core?.setOnline(false)
         }
     }

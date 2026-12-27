@@ -31,7 +31,9 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        window = new MainWindow(AppModel.Make());
+        var model = AppModel.Make();
+        if (!model.Demo) BrowserSettings.Renew();
+        window = new MainWindow(model);
         window.Activate();
     }
 }

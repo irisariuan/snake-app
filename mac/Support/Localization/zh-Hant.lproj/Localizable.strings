@@ -67,6 +67,8 @@
 "Address, Protocols and Ports" = "位址、通訊協定和連接埠";
 "All Tunnels" = "所有通道";
 "Allow" = "允許";
+"Allow %@" = "允許 %1$@";
+"Allow %lld" = "允許 %1$lld";
 "Allow for All Apps" = "對所有 App 允許";
 "Allow…" = "允許…";
 "Also for the addresses below it, and whatever stands after the ? in it." = "也適用於其下的位址，且不論位址中 ? 之後是什麼。";
@@ -125,6 +127,7 @@
 "Both Together" = "兩者綜合最好的通道";
 "Bring Back" = "恢復";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "將儲存在 iCloud 中的通道連同其金鑰、使用者名稱和密碼同步到此裝置。它們在 iCloud 中用只有你的裝置才擁有的金鑰（儲存在 iCloud 鑰匙圈中）鎖定。大多數伺服器只允許一個金鑰同時由一部裝置使用：兩部裝置同時使用同一通道時，可能會互相斷線。如果某部裝置已有自己的同名通道，則會保留自己的通道。";
+"Browser Extension" = "瀏覽器擴充功能";
 "Browsers and other tools can open the file. Without logins, Snake leaves out cookies, login headers and what looks like a login in addresses. Bodies stay as they are, and can hold passwords." = "瀏覽器和其他工具可以打開此檔案。不含登入資訊時，Snake 會去掉 Cookie、登入標頭以及位址中看似登入資訊的內容。本文保持原樣，可能含有密碼。";
 "Build Snake again from the newest code to get them." = "用最新的程式碼重新建置 Snake 即可取得這些更改。";
 "Built from %@" = "建置自 %1$@";
@@ -489,6 +492,7 @@
 "Only the first %lld are shown." = "僅顯示前 %1$lld 個。";
 "Only the start of the body is known, so more of it may have changed." = "只知道內文的開頭，因此可能還有其他更改。";
 "Open All Listed Sites" = "開啟所有列出的網站";
+"Open Safari's Settings" = "打開 Safari 設定";
 "Open Settings…" = "開啟設定…";
 "Open Sites That Apps Hide (Experimental)" = "開啟 App 隱藏的網站（實驗性）";
 "Open Snake" = "打開 Snake";
@@ -617,6 +621,7 @@
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "在所有網路執行某一個方案，或選擇「自動」：執行與當前路由器關聯的方案，否則執行預設方案。";
 "Runs this profile while the Focus is on. Afterwards Snake goes back to the profile from before, unless you picked another one meanwhile." = "專注模式開啟期間執行此方案。之後 Snake 會回到先前的方案，除非你在此期間選擇了其他方案。";
 "STUN Servers" = "STUN 伺服器";
+"Safari" = "Safari";
 "Same as This App's" = "與此 App 的相同";
 "Sample data is shown. No helper is in use." = "當前顯示的是範例資料。未使用輔助程式。";
 "Save" = "儲存";
@@ -688,6 +693,7 @@
 "Snake routes traffic with a small helper that runs in the background. %@" = "Snake 透過在後台執行的小型輔助程式來路由流量。%1$@";
 "Snake routes traffic with a small helper that runs in the background. %lld" = "Snake 透過在後台執行的小型輔助程式來路由流量。%1$lld";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "在你做出選擇之前，Snake 會繼續使用現有版本。這些規則決定 Snake 能讀取和更改哪些網站的加密流量。";
+"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. In Safari you turn it on in Safari's own settings." = "Snake 的擴充功能會顯示你所在網站走哪條路徑，可將其加入策略，也可暫停 Snake。它能看到你的策略、通道和路由器的名稱以及網站對應的規則，但看不到金鑰或活動。請在 Safari 自己的設定中開啟它。";
 "Snake: %@" = "Snake：%1$@";
 "Snake: %lld" = "Snake：%1$lld";
 "Snakey Invite" = "Snakey 邀請";

@@ -196,6 +196,7 @@ final class AppModel {
         // The menu bar item shows the state without the window, so the
         // reading starts with the app, not with the window.
         model.widgets = WidgetLink(model)
+        if !demo, let tool = model.bundledTool { HostBrowser.renew(tool, home: FileManager.default.homeDirectoryForCurrentUser) }
         model.start()
         model.startSync()
         if !demo { model.systemProxy?.appOpened() }

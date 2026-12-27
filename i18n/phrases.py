@@ -51,6 +51,7 @@ CALL = {
     "swift": re.compile(r"(?<!\w)tr\(\s*$"),
     "kt": re.compile(r"(?<!\w)(?:tr|mark)\(\s*$"),
     "cs": re.compile(r"(?<!\w)Tr\.[TF]\(\s*$"),
+    "js": re.compile(r"(?<![\w.])tr\(\s*$"),
 }
 # Names, and examples of what to type: the same in every language.
 SAME = re.compile(
@@ -68,7 +69,7 @@ NOT_SHOWN = re.compile(
 NOT_TEXTS = {
     "dns lookup", "dns lookup ", "exa mple.com", "\nbad site.com\napp:(name:curl):example.com\na", "app:C:\\Program Files\\App\\app.exe", "C:\\Program Files\\App\\app.exe",
     "\n**.video.example # streaming\n=example.org\nexa mple.com", "Cascadia Mono, Consolas", "ddd HH:mm",
-    "%.1f s", "%.1f GB", "%.1f MB", "%.0f KB", "folder arrow", "Library/Application Support/Snake",
+    "%.1f s", "%.1f GB", "%.1f MB", "%.0f KB", "folder arrow", "Library/Application Support/Snake", "Library/Application Support/",
     'do shell script "{0}" with administrator privileges', "Snake on this Mac", "Change Snake on another computer", "Make a tunnel to another computer",
     "Add a device", "Pair with a computer", "Save Default settings", "Sync policies", "Office Files", "Hand the certificate to Safari", "Snake tunnels in iCloud", ", such as ", "routing is stopped",
     "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC",
@@ -95,7 +96,7 @@ class App:
         self.unmarked = []
         for folder in sources:
             for path in sorted((ROOT / folder).rglob("*")):
-                if path.suffix in (".swift", ".kt", ".cs") and "obj" not in path.parts and "bin" not in path.parts:
+                if path.suffix in (".swift", ".kt", ".cs", ".js") and "obj" not in path.parts and "bin" not in path.parts:
                     self.read(path, path.name in skip)
 
     def read(self, path, skipped):
@@ -137,6 +138,8 @@ class App:
             named.update((t, "Info.plist") for t in self.plist.values())
         if self.name == "android":
             named[TILE] = "res/values/strings.xml"
+        if self.name == "browser":
+            named[EXTENSION] = "browser/src/manifest.json"
         return {**named, **self.called}
 
 
@@ -153,6 +156,8 @@ def apps():
     yield App("android", ["android/app/src/main/java"], skip={"PairingIconData.kt"})
     yield App("windows", ["windows/Snake", "windows/SnakeKit"],
               skip={"Demo.cs", "DemoServer.cs", "DemoFollow.cs", "DemoExtensions.cs", "DemoInterception.cs", "DemoMitmLists.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
+    # The extension for Chrome, Firefox and Safari.
+    yield App("browser", ["browser/src"])
 
 
 def core_keys():
@@ -229,8 +234,16 @@ def outputs(app, language, words, core):
             '<?xml version="1.0" encoding="utf-8"?>\n<!-- Written by i18n/phrases.py. -->\n<resources>\n'
             f'    <string name="pause_tile">{words.get(TILE, TILE)}</string>\n</resources>\n'
         )
+    elif app.name == "browser":
+        yield f"browser/src/phrases/{language}.json", phrases_json(called, {k: v for k, v in core.items() if BROWSER_CORE.match(k)})
+        yield f"browser/src/_locales/{BROWSER_LOCALES[language]}/messages.json", messages(words.get(EXTENSION, EXTENSION))
     else:
         yield f"windows/SnakeKit/Phrases/{language}.json", phrases_json(called, core)
+
+
+def messages(description):
+    """The browser's own file of texts, for the manifest."""
+    return json.dumps({"description": {"message": description}}, ensure_ascii=False, indent=2) + "\n"
 
 
 def spoken_text(key, args):
@@ -242,6 +255,12 @@ def spoken_text(key, args):
 
 # The Quick Settings tile on Android.
 TILE = "Pause Snake"
+# What the browsers' stores and settings say about the extension.
+EXTENSION = "Shows how the site you are on goes through Snake, and adds it to a policy."
+BROWSER_LOCALES = {"en": "en", "zh-Hans": "zh_CN", "zh-Hant": "zh_TW", "ja": "ja", "ko": "ko"}
+# Of the helper's texts it shows the ways (daemon/way.go) and the answers of
+# daemon/browser.go: a popup should not read the thousand others.
+BROWSER_CORE = re.compile(r"(?:Off|Paused|Blocked|Not tunnelled|Connect(?:ed|ing) \w+)\b|\{0\}(?:;| and) .*straight|router “|tunnel “|no tunnel |this |these |a pause ")
 # Apple refuses an iPhone app whose Shortcuts texts name one of its
 # products (see ios/scripts/check-intents.sh).
 APPLE = re.compile(
@@ -298,6 +317,7 @@ def main():
             for path, content in outputs(app, "en", {}, {}):
                 if path.endswith(("Localizable.strings", "phrases.json")):
                     files[path] = content
+    files["browser/src/_locales/en/messages.json"] = messages(EXTENSION)
     for language in LANGUAGES:
         path = HERE / f"{language}.json"
         file = json.loads(path.read_text(encoding="utf-8"))
