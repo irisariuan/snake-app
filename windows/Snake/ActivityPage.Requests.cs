@@ -12,6 +12,9 @@ public sealed partial class ActivityPage
 {
     private readonly LiveTraffic live = new();
     private readonly InterceptionState interception;
+    private readonly BrowserPagesState pages = new();
+    /// What the browser told of its pages is only this computer's own too.
+    private bool KnowsPages => Model.Computer is null && Model.Status?.Knows("browser_pages") == true;
     private string? trafficProblem;
     /// What the person chose and the helper has not answered yet.
     private bool? wanted;
@@ -29,7 +32,7 @@ public sealed partial class ActivityPage
 
     /// Only this computer's own: another one does not hand them out.
     private List<Exchange> Requests => Model.Computer is null ? live.Events : [];
-    private bool ShowsTraffic => Model.Computer is null && (Model.Config.Mitm?.On == true || live.Events.Count > 0);
+    private bool ShowsTraffic => Model.Computer is null && (Model.Config.Mitm?.On == true || live.Events.Count > 0 || KnowsPages && pages.List.Full);
     /// Why nothing can be seen now (null: it can).
     private string? Unable => Model.Status?.Knows("mitm_activity") == false ? Tr.T("The Snake that runs the policies is older and cannot show requests here. Update it first.")
         : Model.Status?.Stopped == true ? Tr.T("Requests can be seen while Snake is on.") : null;
@@ -60,7 +63,7 @@ public sealed partial class ActivityPage
         clear.Visibility = live.Events.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         export.Visibility = live.Events.Count > 0 && CanSendAgain ? Visibility.Visible : Visibility.Collapsed;
         ShowPause();
-        barNote.Text = Unable ?? trafficProblem ?? "";
+        barNote.Text = Unable ?? trafficProblem ?? (KnowsPages && pages.List.Full ? Tr.T("Your browser's extension adds its own requests, without contents.") : "");
         barNote.Visibility = barNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -202,12 +205,12 @@ public sealed partial class ActivityPage
         // This one stays, and so does the focus on it.
         if (line is not null) panel.Children.Add(Ui.Button(Tr.T("Show the connection"), null, () => GoTo(KeyOf(line))));
         var actions = new RequestActions(this, e, line?.Verdict.Policy);
-        panel.Children.Add(actions);
+        if (e.Browser is null) panel.Children.Add(actions); // they are for what Snake saw
         panel.Children.Add(notes);
         InfoBar? problem = null;
         ExchangeContents? shown = null;
         if (messages is not null) panel.Children.Add(messages);
-        panel.Children.Add(contents);
+        if (e.Browser is null) panel.Children.Add(contents);
         var (read, had) = (false, "\n"); // e is more than the list's; the contents shown
         void Fill()
         {
@@ -220,10 +223,18 @@ public sealed partial class ActivityPage
             Line(Tr.T("Time"), e.Time.ToLocalTime().ToString("T"));
             Line(Tr.T("Answer"), e.Progress);
             Line(Tr.T("Problem"), string.IsNullOrEmpty(e.Error) ? null : Format.Sentence(e.Error).ControlsShown());
-            Line(Tr.T("Sent"), Exchange.Size(e.Sent));
-            Line(Tr.T("Received"), Exchange.Size(e.Received));
+            if (e.Browser is { } told)
+            {
+                Line(Tr.T("Page"), told.Page?.ControlsShown());
+                Line(Tr.T("Kind"), told.Kind?.ControlsShown());
+            }
+            else
+            {
+                Line(Tr.T("Sent"), Exchange.Size(e.Sent));
+                Line(Tr.T("Received"), Exchange.Size(e.Received));
+            }
             Line(Tr.T("Content rules"), string.Join("\n", e.Matches.Select(x => $"{x.Rule} \u00b7 {(x.Count == 1 ? Tr.T("1 match") : Tr.F($"{x.Count} matches"))}")));
-            Line(Tr.T("Connection"), line is null ? Tr.T("It is no longer in the list.") : Went(line));
+            if (e.Browser is null) Line(Tr.T("Connection"), line is null ? Tr.T("It is no longer in the list.") : Went(line));
             if (line is not null) Line(Tr.T("Policy"), line.Verdict.Matched ? line.Verdict.PolicyName : Tr.T("None matched"));
             about.Children.Add(grid);
             notes.Children.Clear();

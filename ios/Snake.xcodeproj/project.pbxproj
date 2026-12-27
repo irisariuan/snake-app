@@ -22,6 +22,10 @@
 		5AB000000000000000000402 /* popup.css in Resources */ = {isa = PBXBuildFile; fileRef = 5AB000000000000000000302 /* popup.css */; };
 		5AB000000000000000000403 /* popup.js in Resources */ = {isa = PBXBuildFile; fileRef = 5AB000000000000000000303 /* popup.js */; };
 		5AB000000000000000000404 /* link.js in Resources */ = {isa = PBXBuildFile; fileRef = 5AB000000000000000000304 /* link.js */; };
+		5AB000000000000000000423 /* share.js in Resources */ = {isa = PBXBuildFile; fileRef = 5AB000000000000000000323 /* share.js */; };
+		5AB000000000000000000422 /* seen.js in Resources */ = {isa = PBXBuildFile; fileRef = 5AB000000000000000000322 /* seen.js */; };
+		5AB000000000000000000421 /* collect.js in Resources */ = {isa = PBXBuildFile; fileRef = 5AB000000000000000000321 /* collect.js */; };
+		5AB000000000000000000420 /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = 5AB000000000000000000320 /* background.js */; };
 		5AB000000000000000000405 /* words.js in Resources */ = {isa = PBXBuildFile; fileRef = 5AB000000000000000000305 /* words.js */; };
 		5AB000000000000000000406 /* icons in Resources */ = {isa = PBXBuildFile; fileRef = 5AB000000000000000000306 /* icons */; };
 		5AB000000000000000000407 /* phrases in Resources */ = {isa = PBXBuildFile; fileRef = 5AB000000000000000000307 /* phrases */; };
@@ -99,6 +103,10 @@
 		5AB000000000000000000302 /* popup.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; name = popup.css; path = ../browser/src/popup.css; sourceTree = "<group>"; };
 		5AB000000000000000000303 /* popup.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = popup.js; path = ../browser/src/popup.js; sourceTree = "<group>"; };
 		5AB000000000000000000304 /* link.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = link.js; path = ../browser/src/link.js; sourceTree = "<group>"; };
+		5AB000000000000000000323 /* share.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = share.js; path = ../browser/src/share.js; sourceTree = "<group>"; };
+		5AB000000000000000000322 /* seen.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = seen.js; path = ../browser/src/seen.js; sourceTree = "<group>"; };
+		5AB000000000000000000321 /* collect.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = collect.js; path = ../browser/src/collect.js; sourceTree = "<group>"; };
+		5AB000000000000000000320 /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = background.js; path = ../browser/src/background.js; sourceTree = "<group>"; };
 		5AB000000000000000000305 /* words.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = words.js; path = ../browser/src/words.js; sourceTree = "<group>"; };
 		5AB000000000000000000306 /* icons */ = {isa = PBXFileReference; lastKnownFileType = folder; name = icons; path = ../browser/src/icons; sourceTree = "<group>"; };
 		5AB000000000000000000307 /* phrases */ = {isa = PBXFileReference; lastKnownFileType = folder; name = phrases; path = ../browser/src/phrases; sourceTree = "<group>"; };
@@ -225,6 +233,10 @@
 				5AB000000000000000000302 /* popup.css */,
 				5AB000000000000000000303 /* popup.js */,
 				5AB000000000000000000304 /* link.js */,
+				5AB000000000000000000323 /* share.js */,
+				5AB000000000000000000322 /* seen.js */,
+				5AB000000000000000000321 /* collect.js */,
+				5AB000000000000000000320 /* background.js */,
 				5AB000000000000000000305 /* words.js */,
 				5AB000000000000000000306 /* icons */,
 				5AB000000000000000000307 /* phrases */,
@@ -450,6 +462,10 @@
 				5AB000000000000000000402 /* popup.css in Resources */,
 				5AB000000000000000000403 /* popup.js in Resources */,
 				5AB000000000000000000404 /* link.js in Resources */,
+				5AB000000000000000000423 /* share.js in Resources */,
+				5AB000000000000000000422 /* seen.js in Resources */,
+				5AB000000000000000000421 /* collect.js in Resources */,
+				5AB000000000000000000420 /* background.js in Resources */,
 				5AB000000000000000000405 /* words.js in Resources */,
 				5AB000000000000000000406 /* icons in Resources */,
 				5AB000000000000000000407 /* phrases in Resources */,

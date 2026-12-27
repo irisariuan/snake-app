@@ -30,6 +30,8 @@ struct ActivityPage: View {
     @State private var using: RuleUse?
     @State private var traffic = LiveTrafficState()
     @State private var interception = InterceptionState()
+    @State private var pages = BrowserPagesState()
+    @State private var showingPages = false
     /// False from the moment the details open until they have closed.
     @State private var detailsAway = true
 
@@ -48,13 +50,19 @@ struct ActivityPage: View {
 
     /// Requests are only this Mac's own.
     private var requests: [Exchange] { model.computer == nil ? traffic.live.events : [] }
-    private var showsTraffic: Bool { model.computer == nil && (model.config.intercepts.isOn || !requests.isEmpty) }
+    private var showsTraffic: Bool { model.computer == nil && (model.config.intercepts.isOn || !requests.isEmpty || followsPages && pages.full) }
     private var unable: String? {
         LiveTrafficBar.unable(known: model.status?.knows("mitm_activity") ?? true, running: model.status?.stopped != true)
     }
 
     /// The sites that are left alone are only this Mac's own too.
     private var followsInterception: Bool { model.computer == nil && model.config.intercepts.isOn && model.status?.knows("mitm") == true }
+
+    /// What the browser told of its pages is only this Mac's own too.
+    private var followsPages: Bool { model.computer == nil && model.status?.knows("browser_pages") == true && model.status?.stopped != true }
+    private var showsPages: Bool { followsPages && !pages.list.pages.isEmpty }
+    /// Something stands above the list.
+    private var hasTop: Bool { showsTraffic || followsInterception || showsPages }
 
     private var again: Bool { model.status?.canSendAgain ?? true }
 
@@ -98,7 +106,11 @@ struct ActivityPage: View {
                 // detail line), while a list row grows to fit.
                 List(selection: $selected) {
                     if showsTraffic {
-                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable, again: again, answers: model.status?.canPauseAnswers ?? true) { model.tell($0) }
+                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable, again: again, answers: model.status?.canPauseAnswers ?? true, browser: followsPages && pages.full) { model.tell($0) }
+                            .selectionDisabled()
+                    }
+                    if showsPages {
+                        BrowserPagesRow(state: pages) { showingPages = true }
                             .selectionDisabled()
                     }
                     if followsInterception {
@@ -108,7 +120,7 @@ struct ActivityPage: View {
                         .selectionDisabled()
                     }
                     // Below what stands above the list: over it, the words covered it.
-                    if items.isEmpty, showsTraffic || followsInterception {
+                    if items.isEmpty, hasTop {
                         nothing
                             .frame(maxWidth: .infinity)
                             .listRowSeparator(.hidden)
@@ -128,7 +140,7 @@ struct ActivityPage: View {
                 // window, below the last row and behind the empty message.
                 .listStyle(.inset)
                 .overlay {
-                    if items.isEmpty, !showsTraffic, !followsInterception { nothing }
+                    if items.isEmpty, !hasTop { nothing }
                 }
                 .listMinimum(listMinimum)
                 // For the automatic pictures: SNAKE_TEST_DETAIL=1 opens the newest row.
@@ -174,6 +186,7 @@ struct ActivityPage: View {
         }
         .navigationTitle(model.title(.activity))
         .sheet(item: $using) { PolicyEditor(policy: $0.policy, isNew: $0.isNew, before: $0.before, refused: true) }
+        .sheet(isPresented: $showingPages) { PagesSheet(pages: pages) }
         .task {
             // Another computer's page reads all it shows itself.
             while model.computer == nil, !Task.isCancelled {
@@ -181,6 +194,7 @@ struct ActivityPage: View {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
+        .followsBrowserPages(pages, model.helper, when: followsPages)
         .followsInterception(interception, model.helper, here: false, when: followsInterception)
         .followsLiveTraffic(traffic, model.helper, when: showsTraffic && unable == nil && model.status != nil)
         .task {
@@ -394,6 +408,18 @@ private struct RuleButtons: View {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
         } open: { using = $0 }
+    }
+}
+
+/// What pages in the browser load. A policy opens over it.
+private struct PagesSheet: View {
+    @Environment(AppModel.self) private var model
+    let pages: BrowserPagesState
+    @State private var using: RuleUse?
+
+    var body: some View {
+        BrowserPagesView(state: pages, helper: model.helper) { RuleButtons(record: $0, using: $using) }
+            .sheet(item: $using) { PolicyEditor(policy: $0.policy, isNew: $0.isNew, before: $0.before, refused: true) }
     }
 }
 

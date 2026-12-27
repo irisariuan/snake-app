@@ -215,6 +215,7 @@
 "Each device is here once. Open it to choose what it does for this %@: exits through it, a tunnel to it, managing it." = "每台设备在这里只出现一次。打开它即可选择它为这台%1$@做什么：让出口经过它、建立通往它的隧道、管理它。";
 "Each device is here once. Open it to choose what it does for this %lld: exits through it, a tunnel to it, managing it." = "每台设备在这里只出现一次。打开它即可选择它为这台%1$lld做什么：让出口经过它、建立通往它的隧道、管理它。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "每个方案都单独记录各策略的开关：切换方案也会切换下面的策略。所有方案的编号顺序相同。";
+"Each server with how your browser's connections to it go now, and how many requests the page made." = "每个服务器都显示浏览器到它的连接现在走哪条路径，以及页面发出了多少个请求。";
 "Edit" = "编辑";
 "Edit Again" = "再次编辑";
 "Edit Blocked DNS Servers…" = "编辑被拦截的 DNS 服务器…";
@@ -398,6 +399,7 @@
 "No %lld is waiting on this network." = "此网络中没有等待配对的%1$lld。";
 "No Connections Yet" = "暂无连接";
 "No Folder" = "无文件夹";
+"No Pages" = "没有页面";
 "No Tunnels" = "没有隧道";
 "No connections yet. Open a site, then come back." = "尚无连接。请打开一个网站，然后返回。";
 "No device yet." = "还没有设备。";
@@ -468,6 +470,8 @@
 "Overview" = "概览";
 "Pace Uploads with BBR" = "上传使用 BBR 控速";
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
+"Page" = "页面";
+"Pages in Your Browser" = "你浏览器中的页面";
 "Pair a Device" = "配对设备";
 "Pair to Manage…" = "配对以管理…";
 "Pair with a Snakey Server" = "与 Snakey 服务器配对";
@@ -582,6 +586,7 @@
 "Sent" = "已发送";
 "Sent Directly" = "直连发出";
 "Server Settings" = "服务器设置";
+"Servers" = "服务器";
 "Set" = "设置";
 "Set ${policy} to ${state}" = "将${policy}设为${state}";
 "Set by Each Exit" = "由各出口决定";
@@ -635,7 +640,8 @@
 "Snake makes a new key for %lld. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake 会为%1$lld生成新密钥。密钥保留在那里；图标正确后，%2$lld只会得到公钥部分。";
 "Snake makes a new key for %lld. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake 会为%1$lld生成新密钥。密钥保留在那里；服务器的所有者只会得到它的设备代码，下一步会显示。";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "在你做出选择之前，Snake 会继续使用现有版本。这些规则决定 Snake 能读取和更改哪些网站的加密流量。";
-"Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on." = "Snake 在 Safari 浏览器中的扩展会显示你所在网站走哪条路径，可将其添加到策略，也可暂停 Snake。它能看到你的策略、隧道和路由器的名称以及网站对应的规则，但看不到密钥或活动。在“设置”App 的“App”>“Safari 浏览器”>“扩展”中打开它。Snake 开启时它才能工作。";
+"Snake's browser extension tells what pages load. Snake keeps it in memory, on this device only. You switch it off in the extension." = "Snake 的浏览器扩展会告知页面加载了什么。Snake 只将其保存在此设备的内存中。你可以在扩展中关闭此功能。";
+"Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Two switches in the extension, off at first, let it tell Snake what pages load, for Activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on." = "Snake 在 Safari 浏览器中的扩展会显示你所在网站走哪条路径，可将其添加到策略，也可暂停 Snake。它能看到你的策略、隧道和路由器的名称以及网站对应的规则，但看不到密钥或活动。扩展中有两个开关，起初都关闭；打开后，它会把页面加载了什么告诉 Snake，供“活动”显示。在“设置”App 的“App”>“Safari 浏览器”>“扩展”中打开它。Snake 开启时它才能工作。";
 "Snakey Invite" = "Snakey 邀请";
 "Snakey Protocols" = "Snakey 协议";
 "Snakey Server" = "Snakey 服务器";
@@ -855,6 +861,7 @@
 "Without one, exits go through it only on its own network" = "没有隧道时，出口仅在它自己的网络中经过它";
 "You can do that on the Exits page." = "可在“出口”页面进行。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "你可以编辑和移动自己的策略，它不再随路由器变化。如果用它替换路由器的策略，之后可以在路由器文件夹的设置中恢复那一个。如果两个都保留，路由器的那一个会在此关闭。在路由器自己的网络上，仍由路由器决定，直到你为它选择另一个出口。";
+"Your browser's extension adds its own requests, without contents." = "浏览器扩展会加入它自己看到的请求，但不含内容。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "这些策略分别由你自己的策略代替。恢复后，它会重新跟随路由器，与你自己的策略并存。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请在拥有该隧道的设备上将其保存到 iCloud，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请打开“同步保存在 iCloud 中的隧道”以获取其中已保存到 iCloud 的隧道，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";

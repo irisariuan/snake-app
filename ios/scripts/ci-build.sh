@@ -43,7 +43,7 @@ uploadable() {
 	test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$1/PlugIns/SnakeWidgets.appex/Info.plist")" = com.apple.widgetkit-extension
 	test "$(plutil -extract CFBundleIdentifier raw "$1/PlugIns/SnakeSafari.appex/Info.plist")" = com.ariuan.snake.safari
 	test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$1/PlugIns/SnakeSafari.appex/Info.plist")" = com.apple.Safari.web-extension
-	for page in manifest.json popup.html popup.css popup.js link.js words.js icons/48.png _locales/en/messages.json phrases/ja.json; do
+	for page in manifest.json popup.html popup.css popup.js background.js collect.js seen.js share.js link.js words.js icons/48.png _locales/en/messages.json phrases/ja.json; do
 		test -f "$1/PlugIns/SnakeSafari.appex/$page"
 	done
 	test "$(plutil -extract CFBundleIdentifier raw "$1/Extensions/SnakeFocusFilter.appex/Info.plist")" = com.ariuan.snake.focus

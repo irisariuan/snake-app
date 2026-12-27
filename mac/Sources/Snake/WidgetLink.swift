@@ -31,7 +31,7 @@ final class WidgetLink {
             guard let helper = await model?.helper as? HelperClient else { return BrowserLink.failure(.helper) }
             let answer = await helper.browser(question)
             // It may have paused Snake or changed a policy.
-            Task { await model?.refresh() }
+            if !BrowserLink.isReport(question) { Task { await model?.refresh() } }
             return answer
         }
         feed = GlanceFeed(group: group)

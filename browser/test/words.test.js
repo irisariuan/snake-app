@@ -2,18 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-globalThis.location = { protocol: "chrome-extension:" };
-const { siteOf } = await import("../src/link.js");
 const { fileOf, said, tr, use } = await import("../src/words.js");
-
-test("the site of an address", () => {
-  for (const [address, site] of [
-    ["https://www.example.com:8443/a?b", "www.example.com"],
-    ["http://[2001:db8::1]/", "[2001:db8::1]"],
-    ["https://b\u00fccher.example/", "xn--bcher-kva.example"],
-    ["chrome://settings/", ""], ["about:blank", ""], ["file:///home/a", ""], ["data:text/html,x", ""], [undefined, ""], ["x", ""],
-  ]) assert.equal(siteOf(address), site);
-});
 
 test("the language's file", () => {
   for (const [l, f] of [["en-US", ""], ["ja", "ja"], ["ja-JP", "ja"], ["ko", "ko"], ["kok", ""], ["zh-CN", "zh-Hans"], ["zh", "zh-Hans"], ["zh-TW", "zh-Hant"], ["zh-Hant-HK", "zh-Hant"], ["zh_TW", "zh-Hant"]]) {

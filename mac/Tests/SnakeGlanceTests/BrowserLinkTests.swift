@@ -19,6 +19,11 @@ struct BrowserLinkTests {
         }
     }
 
+    @Test func aReportIsTold() {
+        #expect(BrowserLink.isReport(Data(#"{"do":"report","pages":[]}"#.utf8)))
+        #expect(!BrowserLink.isReport(Data(#"{"do":"pause"}"#.utf8)) && !BrowserLink.isReport(Data()))
+    }
+
     @Test func answersOfTheHelper() throws {
         let view = try object(BrowserLink.answer(status: 200, body: Data(#"{"offline":true}"#.utf8)))
         #expect((view["view"] as? [String: Any])?["offline"] as? Bool == true)

@@ -208,7 +208,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                     let reply = core.call(CoreRequest(method: "POST", path: BrowserLink.path, body: question))
                     done.resume(returning: BrowserLink.answer(status: reply.status, body: reply.body))
                     // It may have paused Snake.
-                    glance?.changed()
+                    if !BrowserLink.isReport(question) { glance?.changed() }
                 }
             }
         }

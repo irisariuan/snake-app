@@ -37,7 +37,7 @@ struct SettingsView: View {
             } header: {
                 Text("Browser Extension")
             } footer: {
-                Text("Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on.")
+                Text("Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Two switches in the extension, off at first, let it tell Snake what pages load, for Activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on.")
             }
 
             Section {

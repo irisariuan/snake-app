@@ -4,8 +4,29 @@ One extension for Chrome, Firefox (both on computers) and Safari (Mac,
 iPhone, iPad). Its button shows how the site you are on goes through Snake,
 adds the site to a policy, and pauses Snake.
 
-It looks at a tab only when its button is pressed (`activeTab`), and at the
-page's other servers only when asked to.
+Without more it looks at a tab only when its button is pressed (`activeTab`),
+and at the page's other servers only when asked to.
+
+## What it can tell Snake about pages
+
+Two switches in the popup, both off at first. The first one has the browser
+ask for access to all sites, and gives it back when it goes off.
+
+| Switch | Tells | Chrome, Firefox | Safari |
+|---|---|---|---|
+| Sites and their servers | per page: the servers' names, how often each was asked | yes | yes, for the sites Safari was allowed on |
+| | the address the browser found a server at, and what failed | yes | no |
+| Full requests | address, method, kind, result and time of each request, only while live traffic is on in the Snake App | yes | no method and no failures |
+
+- Private windows are always left out. Cached answers and requests that the
+  browser or an ad blocker stopped are too.
+- `background.js` sends a report about once a second (`do: "report"` of the
+  same call). Snake's answer says whether live traffic is on. While it is off,
+  no full address leaves the browser.
+- Snake keeps it in memory, shows it in Activity, and decides nothing by it:
+  tabs share connections, and a report can come after the connection.
+- Safari has no `webRequest` for extensions like this one: `seen.js` in the
+  page reads what the page loaded (Resource Timing).
 
 ## How it reaches Snake
 

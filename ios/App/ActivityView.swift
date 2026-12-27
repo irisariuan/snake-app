@@ -7,6 +7,8 @@ struct ActivityView: View {
     @State private var detail: ActivityItem?
     @State private var traffic = LiveTrafficState()
     @State private var interception = InterceptionState()
+    @State private var pages = BrowserPagesState()
+    @State private var showingPages = false
     @AppStorage("activityShowsLookups") private var showsLookups = true
 
     /// Newest first. A row keeps its name as new records come in, so the
@@ -24,13 +26,19 @@ struct ActivityView: View {
 
     /// Requests are only this device's own.
     private var requests: [Exchange] { model.computer == nil ? traffic.live.events : [] }
-    private var showsTraffic: Bool { model.computer == nil && (model.config.intercepts.isOn || !requests.isEmpty) }
+    private var showsTraffic: Bool { model.computer == nil && (model.config.intercepts.isOn || !requests.isEmpty || followsPages && pages.full) }
     private var unable: String? {
         LiveTrafficBar.unable(known: model.status?.knows("mitm_activity") ?? true, running: model.routing)
     }
 
     /// The sites that are left alone are only this device's own too.
     private var followsInterception: Bool { model.computer == nil && model.config.intercepts.isOn && model.status?.knows("mitm") == true }
+
+    /// What the browser told of its pages is only this device's own too.
+    private var followsPages: Bool { model.computer == nil && model.status?.knows("browser_pages") == true && model.routing }
+    private var showsPages: Bool { followsPages && !pages.list.pages.isEmpty }
+    /// Something stands above the list.
+    private var hasTop: Bool { showsTraffic || followsInterception || showsPages }
 
     private var again: Bool { model.status?.canSendAgain ?? true }
 
@@ -48,7 +56,10 @@ struct ActivityView: View {
                 let items = items
                 List {
                     if showsTraffic {
-                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable, again: again, answers: model.status?.canPauseAnswers ?? true) { model.alert = $0.sentence }
+                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable, again: again, answers: model.status?.canPauseAnswers ?? true, browser: followsPages && pages.full) { model.alert = $0.sentence }
+                    }
+                    if showsPages {
+                        BrowserPagesRow(state: pages) { showingPages = true }
                     }
                     if followsInterception {
                         LeftAloneGroup(state: interception) {
@@ -56,7 +67,7 @@ struct ActivityView: View {
                         }
                     }
                     // Below what stands above the list: over it, the words covered it.
-                    if items.isEmpty, showsTraffic || followsInterception {
+                    if items.isEmpty, hasTop {
                         nothing
                             .frame(maxWidth: .infinity)
                             .listRowBackground(Color.clear)
@@ -76,7 +87,7 @@ struct ActivityView: View {
                     }
                 }
                 .overlay {
-                    if items.isEmpty, !showsTraffic, !followsInterception { nothing }
+                    if items.isEmpty, !hasTop { nothing }
                 }
                 // Switching live traffic on adds lines above the list.
                 .animation(.default, value: traffic.isOn)
@@ -90,6 +101,8 @@ struct ActivityView: View {
                 DetailSheet(large: e.webSocket == true) { using in form(e) { connection(of: e, using: using) } }
             }
         }
+        .sheet(isPresented: $showingPages) { PagesSheet(pages: pages) }
+        .followsBrowserPages(pages, model.helper, when: followsPages)
         .followsInterception(interception, model.helper, here: false, when: followsInterception)
         .followsLiveTraffic(traffic, model.helper, when: showsTraffic && unable == nil && model.status != nil)
         .onDisappear { traffic.forget() }
@@ -298,6 +311,24 @@ private struct DetailSheet<Content: View>: View {
         }
         .sheet(item: $using) { PolicyEditor(policy: $0.policy, isNew: $0.isNew, before: $0.before, refused: true) }
         .presentationDetents([.medium, .large], selection: $size)
+        .holdsNotices()
+    }
+}
+
+/// What pages in Safari load. A policy opens over it.
+private struct PagesSheet: View {
+    @Environment(AppModel.self) private var model
+    let pages: BrowserPagesState
+    @State private var using: RuleUse?
+
+    var body: some View {
+        BrowserPagesView(state: pages, helper: model.helper) { record in
+            UseInPolicy(record: record, config: model.config, profile: model.shownProfile,
+                        intercepts: model.status?.knows("mitm_auto") == true, ready: model.ready) {
+                UIPasteboard.general.string = $0
+            } open: { using = $0 }
+        }
+        .sheet(item: $using) { PolicyEditor(policy: $0.policy, isNew: $0.isNew, before: $0.before, refused: true) }
         .holdsNotices()
     }
 }

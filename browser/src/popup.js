@@ -1,10 +1,11 @@
-import { ask, language, page, read, reload, servers } from "./link.js";
+import { ask, language, page, read, reload, safari, servers } from "./link.js";
+import { share, shares } from "./share.js";
 import { load, said, tr } from "./words.js";
 
 const root = document.getElementById("page");
 
 /// What is shown: the page, Snake's view of it, and what the person just did.
-const now = { tab: undefined, site: "", view: undefined, refusal: undefined, done: undefined, problem: "", busy: false, found: undefined, picked: new Set(), open: false };
+const now = { tab: undefined, site: "", view: undefined, refusal: undefined, done: undefined, problem: "", busy: false, found: undefined, picked: new Set(), open: false, shares: { pages: false, full: false } };
 
 function el(name, props = {}, ...inside) {
   const e = Object.assign(document.createElement(name), props);
@@ -140,6 +141,34 @@ function adding(site) {
     el("div", { className: "list" }, ...site.add.map(choice)), others());
 }
 
+/// Switches what Snake is told. It shows at once, and goes back when the
+/// browser or the person refuses.
+async function choose(what) {
+  const before = now.shares;
+  now.shares = { ...before, ...what };
+  if (!now.shares.pages) now.shares.full = false;
+  const asked = share(what.pages === false ? { pages: false, full: false } : what); // before anything else (share.js)
+  draw();
+  if (!(await asked.catch(() => false))) now.shares = before;
+  draw();
+}
+
+function toggle(name, title, text, disabled) {
+  const box = el("input", { type: "checkbox", id: name, checked: now.shares[name], disabled, onchange: () => choose({ [name]: box.checked }) });
+  box.setAttribute("role", "switch");
+  box.setAttribute("aria-describedby", name + "-about");
+  return el("div", { className: "switch" }, box, el("label", { htmlFor: name, textContent: title }), el("p", { className: "soft", id: name + "-about", textContent: text }));
+}
+
+function sharing() {
+  return el("section", {}, el("h2", { textContent: tr("Tell Snake about pages") }),
+    el("div", { className: "list" },
+      toggle("pages", tr("Sites and their servers"), safari ? tr("Names of the sites you open and of the servers they use. Activity shows them by page.")
+        : tr("Names of the sites you open, the servers they use, and what fails. Activity shows them by page.")),
+      toggle("full", tr("Full requests"), tr("Full addresses too, but only while live traffic is on in the Snake App. They can hold private things."), !now.shares.pages)),
+    el("p", { className: "soft", textContent: tr("Never from private windows. Snake keeps it in memory, on this device only.") }));
+}
+
 function sitePart() {
   const { site, paused } = now.view;
   if (!site) return el("section", {}, el("p", { className: "soft", textContent: tr("Open a website to see how it goes through Snake.") }));
@@ -161,7 +190,9 @@ function draw() {
   if (now.refusal) {
     const [title, text] = trouble();
     root.replaceChildren(el("section", { className: "notice" }, state("off", title), el("p", { className: "soft", textContent: text }),
-      el("div", { className: "row" }, button(tr("Try Again"), () => act({ do: "site" })))));
+      el("div", { className: "row" }, button(tr("Try Again"), () => act({ do: "site" })))),
+      // What is on can always be switched off.
+      ...(now.shares.pages ? [sharing()] : []));
     return;
   }
   if (!now.view) {
@@ -176,14 +207,17 @@ function draw() {
   if (now.problem) parts.push(el("p", { className: "block", role: "alert", textContent: now.problem }));
   if (now.done) parts.push(added());
   else if (now.view.site) parts.push(adding(now.view.site));
-  parts.push(pausing());
+  parts.push(pausing(), sharing());
+  // The switch that has the keyboard keeps it.
+  const focus = document.activeElement?.id;
   root.replaceChildren(...parts.filter(Boolean));
+  if (focus) document.getElementById(focus)?.focus();
 }
 
 async function start() {
   await load(language(), read).catch(() => {});
   document.documentElement.lang = language();
-  Object.assign(now, await page());
+  Object.assign(now, await page(), { shares: await shares() });
   await act({ do: "site" });
 }
 

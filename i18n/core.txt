@@ -1209,6 +1209,7 @@ there is no iCloud on this device
 
 # snake-core daemon/browser, internal/browserlink
 this has changed in the meantime
+this page is no longer kept
 this is not a site
 these are too many servers at once
 a pause lasts up to a day
