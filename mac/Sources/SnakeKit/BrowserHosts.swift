@@ -9,9 +9,10 @@ public enum HostBrowser: String, CaseIterable, Identifiable, Sendable {
 
     public var id: String { rawValue }
     public static let host = "com.ariuan.snake"
-    /// The extension's ids: browser/chrome-key.txt gives Chrome's, and
+    /// The extension's ids: browser/chrome-key.txt gives Chrome's first one,
+    /// for the unpacked extension, the Chrome Web Store gave the second, and
     /// browser/src/manifest.json has Firefox's.
-    static let chromeID = "bmhhbcfmckkhlgfnnobenpkljklacjec"
+    static let chromeIDs = ["bmhhbcfmckkhlgfnnobenpkljklacjec", "bkbgmdopoafplhgkdnkjbgpejbajccko"]
     static let firefoxID = "snake@ariuan.com"
 
     /// Where each looks for the file: Chrome's and Mozilla's pages on native messaging.
@@ -37,7 +38,7 @@ public enum HostBrowser: String, CaseIterable, Identifiable, Sendable {
     func manifest(_ tool: URL) -> Manifest {
         let path = tool.path(percentEncoded: false)
         return switch self {
-        case .chrome: Manifest(path: path, allowed_origins: ["chrome-extension://\(Self.chromeID)/"])
+        case .chrome: Manifest(path: path, allowed_origins: Self.chromeIDs.map { "chrome-extension://\($0)/" })
         case .firefox: Manifest(path: path, allowed_extensions: [Self.firefoxID])
         }
     }
