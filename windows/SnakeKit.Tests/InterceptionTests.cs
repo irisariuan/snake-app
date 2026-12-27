@@ -310,6 +310,8 @@ public class InterceptionTests
         Assert.Empty(Json.Read<InterceptionStatus>("""{"on":false,"list":null}""").List);
         var e = Json.Read<Exchange>("""{"id":3,"time":"2026-12-24T10:00:00.5+01:00","app":{"path":"C:\\a\\b.exe"},"host":"a.example","method":"GET","path":"/","status":200,"received":2048,"done":true,"edited":true,"matches":[{"rule":"r","action":"replace","count":2}]}""");
         Assert.Equal("200 \u00b7 2 KB \u00b7 changed by a rule", e.Detail);
+        Assert.Equal("https://a.example/", e.Address);
+        Assert.Equal("http://a.example/", Json.Read<Exchange>("""{"id":3,"scheme":"http","host":"a.example","path":"/"}""").Address);
         e.Blocked = "upload";
         Assert.Equal("Blocked", e.Outcome);
     }

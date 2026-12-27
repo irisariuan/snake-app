@@ -156,7 +156,7 @@ internal sealed class NewRuleDialog
         into.SelectedIndex = took is { } id ? policies.FindIndex(p => p.Id == id) : policies.Count == 1 ? 0 : -1;
         body.MaxHeight = headers.MaxHeight = 240;
         line.MaxLines = 6;
-        var address = RuleViews.Code($"{e.ShownMethod} https://{e.Place}");
+        var address = RuleViews.Code($"{e.ShownMethod} {e.Address}");
         address.MaxLines = 3;
         change = Ui.Stack(12, direction, what, find, fieldNote, remove, to);
         answer = Ui.Stack(12, Ui.Heading(Tr.T("Answer")), status, type, headers, Ui.Note(Tr.T("One per line, as in X-Test: 1.")), body);

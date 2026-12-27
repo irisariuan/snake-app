@@ -230,6 +230,8 @@ class InterceptionTest {
         assertTrue(InterceptionStatus.parse("""{"on":false,"list":null}""").list.isEmpty())
         val e = Exchange.parse("""{"id":3,"time":"2026-12-24T10:00:00.5+01:00","app":{"id":"x"},"host":"a.example","method":"GET","path":"/","status":200,"received":2048,"done":true,"edited":true,"matches":[{"rule":"r","action":"replace","count":2}]}""")
         assertEquals("200 \u00b7 X \u00b7 2 KB \u00b7 changed by a rule", e.detail("X"))
+        assertEquals("https://a.example/", e.address)
+        assertEquals("http://a.example/", Exchange.parse("""{"id":3,"scheme":"http","host":"a.example","path":"/"}""").address)
         assertEquals("Blocked", e.copy(blocked = "upload").outcome)
         assertEquals("abc", String(Authority.parse("""{"info":{"subject":"s"},"der":"YWJj"}""").der))
         assertTrue(Record.parseList("""[{"intercepted":true}]""")[0].intercepted)

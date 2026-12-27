@@ -383,6 +383,8 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     /// The connection it came on (FlowRecord.conn).
     public var conn: UInt64?
     public var app: AppInfo
+    /// "http" for a page without HTTPS; an older helper does not say.
+    public var scheme: String?
     public var host: String
     public var method: String
     public var path: String
@@ -430,7 +432,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, time, conn, app, host, method, path, status, sent, received, ms, done, blocked, edited, faked, matches, error, again, held, parsed, messages
+        case id, time, conn, app, scheme, host, method, path, status, sent, received, ms, done, blocked, edited, faked, matches, error, again, held, parsed, messages
         case stream
         case webSocket = "websocket"
         case messagesSent = "msgs_sent"
@@ -498,7 +500,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var shownHost: String { host.escapingControls }
     public var shownMethod: String { method.escapingControls }
     public var place: String { (host + path).escapingControls }
-    public var address: String { ("https://" + host + path).escapingControls }
+    public var address: String { ((scheme == "http" ? "http://" : "https://") + host + path).escapingControls }
 
     static func size(_ n: Int64) -> String { n == 0 ? "0 B" : ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
 

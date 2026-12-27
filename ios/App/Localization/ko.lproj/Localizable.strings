@@ -278,7 +278,6 @@
 "Goes Through" = "통과";
 "Goes To" = "목적지";
 "Group" = "그룹";
-"HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS 가로채기";
 "HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS 가로채기가 꺼져 있어 이 규칙은 아직 사용되지 않습니다. ‘설정’에서 켜세요.";
 "Headers" = "헤더";

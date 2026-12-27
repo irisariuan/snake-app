@@ -278,7 +278,6 @@
 "Goes Through" = "经过";
 "Goes To" = "去向";
 "Group" = "分组";
-"HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS 拦截";
 "HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS 拦截已关闭，因此这些规则尚未生效。请在“设置”中打开它。";
 "Headers" = "标头";
