@@ -52,9 +52,6 @@ logged() {
 			echo "failed; Xcode's messages, without names:" >&2
 			known=$(grep -oE "$phrases" "$log" | sort -u)
 			echo "${known:-none of the known ones}" >&2
-			# What Apple says about the app's own contents. A sentence that
-			# could name an account, a person or a certificate is left out.
-			grep -oE "$refusals" "$log" | grep -viE "$private" | cut -c1-400 | sort -u | head -20 >&2 || true
 			exit 1
 		fi
 		grep -E "error|ERROR|FAILED" "$log" | sort -u | head -60 >&2 || true
@@ -85,9 +82,7 @@ entitled() {
 		case "$ent" in *group.com.ariuan.snake*) ;; *) echo "$f lacks the app group" >&2; exit 1;; esac
 	done
 }
-refusals='(Validation failed|Invalid|Missing|Unsupported|Unable to parse|Upload limit|This bundle|The bundle|The app|The extension|The Safari|The manifest|Your app|Your extension)[^{}=;]*[^{}=; ]'
-private='@|team|account|certificate|identity|identities|profile|developer|distribution|apple id|issuer|user|key|token|sign|/Users'
-phrases='ITMS-[0-9]+|Cloud signing permission error|No Accounts|Failed to Use Accounts|No Team Found in Archive|No profiles for .com\.ariuan\.snake(\.[a-z]+)?. were found|No signing certificate|maximum number of certificates|requires a provisioning profile|doesn.t (include|support|match) the [A-Za-z .-]*(capability|entitlement)|doesn.t (include|support) the iCloud\.com\.ariuan\.snake iCloud Container|Unable to authenticate|[Aa]uthentication (failed|credentials are missing or invalid)|NOT_AUTHORIZED|FORBIDDEN[A-Z._]*|agreement[a-z ]* (missing|expired|updated)|[Rr]equired agreement|bundle version must be higher|already been used|status code:? [0-9]+|HTTP [0-9]{3}|timed out|network connection was lost|EXPORT FAILED|EXPORT SUCCEEDED'
+phrases='ITMS-[0-9]+|\(9[0-9]{4}\)|Validation failed|[Uu]pload limit|manifest\.json|service_worker|persistent|optional_(host_)?permissions|webRequest|Info\.plist|Snake[A-Za-z]*\.appex|Cloud signing permission error|No Accounts|Failed to Use Accounts|No Team Found in Archive|No profiles for .com\.ariuan\.snake(\.[a-z]+)?. were found|No signing certificate|maximum number of certificates|requires a provisioning profile|doesn.t (include|support|match) the [A-Za-z .-]*(capability|entitlement)|doesn.t (include|support) the iCloud\.com\.ariuan\.snake iCloud Container|Unable to authenticate|[Aa]uthentication (failed|credentials are missing or invalid)|NOT_AUTHORIZED|FORBIDDEN[A-Z._]*|agreement[a-z ]* (missing|expired|updated)|[Rr]equired agreement|bundle version must be higher|already been used|status code:? [0-9]+|HTTP [0-9]{3}|timed out|network connection was lost|EXPORT FAILED|EXPORT SUCCEEDED'
 if [ "$what" != upload ]; then
 	sh scripts/check-intents.sh
 	# Without the core the app builds but routes nothing.
