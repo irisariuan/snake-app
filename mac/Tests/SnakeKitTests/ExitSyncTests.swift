@@ -754,8 +754,9 @@ import Testing
         (c.config.blockDoT, c.config.blockDoH) = ("always", "always")
         a.config.blockDoT = "never"
         try a.sync(&cloud)
-        #expect(try c.sync(&cloud).contains(.defaults))
-        #expect(c.config.blockDoT == "never" && c.config.blockDoH == "always" && cloud?.dns?.text("block_doh") == "always")
+        // The one that protects more holds.
+        #expect(try !c.sync(&cloud).contains(.defaults))
+        #expect(c.config.blockDoT == "always" && cloud?.dns?.text("block_dot") == "always" && c.config.blockDoH == "always" && cloud?.dns?.text("block_doh") == "always")
         // What a newer app says there is not guessed at.
         cloud?.dns?["sniff_sni"] = .string("maybe")
         #expect(throws: SyncError.unreadable) { try a.round(cloud) }

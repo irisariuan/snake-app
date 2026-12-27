@@ -20,6 +20,14 @@ extension SyncFields {
         return f.isEmpty ? nil : f
     }
 
+    /// Where both devices changed what is blocked, "always" holds.
+    static func saferDNS(_ a: inout SyncFields, _ b: inout SyncFields, since base: SyncFields) {
+        let always = SyncValue.string("always")
+        for k in [dotKey, dohKey] where a[k] != base[k] && b[k] != base[k] && (a[k] == always || b[k] == always) {
+            (a[k], b[k]) = (always, always)
+        }
+    }
+
     /// Puts these settings in the place of `c`'s.
     func putDNS(in c: inout ClientConfig) throws {
         func read<T>(_ key: String, _ get: (SyncValue) -> T?) throws -> T? {
