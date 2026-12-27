@@ -33,13 +33,13 @@ public struct SyncRound: Sendable {
     ///   - byExits: nil: exits are synced as such, unless what is there is
     ///     from before them. true: also then, so it is written anew; only when
     ///     there is nothing left to sync the old way.
-    ///   - anew: what is there cannot be opened and is replaced: what the
-    ///     others have since is not deleted by that.
+    ///   - key: the key that `cloud` was sealed with, for its tunnels too: the
+    ///     other devices have it.
     ///   - safe: opens the tunnels in iCloud; nil: this device does not share
     ///     them (as without `state.vault`), and leaves what is there.
     /// Throws when `cloud` cannot be used here (SyncError).
     init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], shares: [String: PolicyTunnels] = [:],
-                switches: Bool = true, byExits wanted: Bool? = nil, anew: Bool = false,
+                switches: Bool = true, byExits wanted: Bool? = nil, key: String? = nil,
                 safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
         var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
@@ -52,7 +52,7 @@ public struct SyncRound: Sendable {
                 let last = kept.last.flatMap { try? SyncVault.read(safe.open($0)) }
                 var v = try VaultRound(c.tunnels, links: state.links, picked: state.picked, saved: state.saved ?? [], wished: wished, state: kept, last: last, theirs: there,
                                        renewed: cloud?.vault == .removed, newID: newID)
-                if v.vault != there, there != nil || !v.vault.tunnels.isEmpty { sealed = try safe.seal(v.vault.data(), with: old?.key) }
+                if v.vault != there, there != nil || !v.vault.tunnels.isEmpty { sealed = try safe.seal(v.vault.data(), with: old?.key ?? key) }
                 (v.pulled.last, v.done.last) = (old, sealed == .removed ? nil : sealed)
                 // Removed before it was switched on here: not again.
                 v.pulled.seen = kept.seen && !kept.fresh || old != nil
@@ -70,6 +70,17 @@ public struct SyncRound: Sendable {
                 problem = error.localizedDescription
             }
         }
+        var cloud = cloud
+        // Taken out of iCloud, and put back by a device that did not hear of it:
+        // it began the document anew. Saved there again they are `renewed`.
+        let removed = state.vault == nil && state.base?.vault == .removed && cloud?.vault.map { v in
+            v != .removed && (safe.flatMap { s in try? SyncVault.read(s.open(v)) }.map { $0.renewed != true } ?? false)
+        } == true
+        let found = cloud
+        if removed {
+            cloud?.vault = .removed
+            sealed = .removed
+        }
         vaultProblem = problem
         c.adoptProfileSwitches()
         let before = state, wereNamed = Set([state.base, cloud].compactMap { $0?.tunnels.values.map(\.name) }.joined())
@@ -79,9 +90,11 @@ public struct SyncRound: Sendable {
             guard byExits, c.hasExits else { throw SyncError.exitsPending }
         }
         c.fillUIDs(newID)
-        if let cloud, let base = state.base, base.byExits, !cloud.byExits || cloud.id != base.id {
-            // Emptied and filled by an older app, or begun anew by a device
-            // that knew nothing of it: they never met.
+        var replaced = false
+        if let cloud, let base = state.base, base.byExits, !cloud.byExits || cloud.id != base.id || cloud.count ?? 0 < base.count ?? 0 {
+            // Emptied and filled again, begun anew by a device that could not
+            // open it, or an old copy put back: they never met.
+            replaced = cloud.id == base.id
             (state.base, state.local) = (nil, SyncLocal())
         }
         // Nothing there though something was: iCloud was emptied, which is
@@ -178,8 +191,14 @@ public struct SyncRound: Sendable {
             doc = mine
             said = vault?.notices ?? []
         }
-        if byExits { doc.id = (anew ? nil : theirs?.id) ?? newID() }
-        uploads = cloud != doc
+        if byExits {
+            // A new one where nothing or an old copy is: the others may know of
+            // more than this device, and what is not in it was not deleted.
+            doc.id = (replaced ? nil : cloud?.id) ?? newID()
+            doc.count = cloud?.count
+        }
+        uploads = found != doc
+        if byExits, uploads { doc.count = max(cloud?.count ?? 0, before.base?.count ?? 0) + 1 }
         var called = names(doc, since: mine)
         for (copy, of) in copies { called[.policy(copy)] = .policy(of) }
         let result = try Self.applied(doc, to: c, links: all, own: own, names: called)

@@ -776,6 +776,7 @@
 "WebSocket over TLS, works through a CDN": "基於 TLS 的 WebSocket，可透過 CDN 使用",
 "What It Was Told": "它得知的內容",
 "What Snake did since the VPN was turned on, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses.": "VPN 開啟以來 Snake 做了什麼，最新的在最前。日誌只保存在記憶體中。分享前請先看一遍：其中可能有你的通道、伺服器、策略和裝置的名稱以及位址。",
+"What is in iCloud now is not locked with the key of your devices, so it is not used here. An older version of Snake may have put it there. Update Snake on all your devices, then start over in iCloud.": "iCloud 中現在的內容沒有用你裝置的金鑰鎖定，因此此裝置不使用它。它可能是由舊版 Snake 放入的。請在你所有裝置上更新 Snake，然後在 iCloud 中重新開始。",
 "What the App Sends": "App 傳送的內容",
 "What the Site Answers": "網站回應的內容",
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses.": "輔助程式最近做了什麼，最新的在最前。日誌只保存在記憶體中。分享前請先看一遍：其中可能有你的通道、伺服器、策略和裝置的名稱以及位址。",

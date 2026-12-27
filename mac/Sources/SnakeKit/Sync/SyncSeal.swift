@@ -24,15 +24,22 @@ extension SyncDoc {
         var sealed: SealedVault?
     }
 
+    private static let purpose = "document "
+
     /// A document from iCloud, and the key (its id) that it is sealed with.
-    static func open(_ data: Data, with safe: any SyncSafe) throws -> (doc: SyncDoc, key: String?) {
+    /// - Parameter known: this device has seen a sealed one there: one in the
+    ///   open did not come from a device that knew it.
+    static func open(_ data: Data, with safe: any SyncSafe, known: Bool = false) throws -> (doc: SyncDoc, key: String?) {
         let outside = try JSONDecoder().decode(Sealed.self, from: data)
         guard outside.format <= format else { throw SyncError.newerApp }
-        guard outside.format >= exitsFormat else { return (try read(data), nil) }
+        guard outside.format >= exitsFormat else {
+            guard !known else { throw SyncError.inTheOpen }
+            return (try read(data), nil)
+        }
         guard let sealed = outside.sealed else { throw SyncError.unreadable }
         let inside: Data
         do {
-            inside = try Packed.open(safe.open(sealed))
+            inside = try Packed.open(safe.open(sealed, about: purpose))
         } catch SafeError.noKey {
             throw SyncError.locked
         }
@@ -41,12 +48,14 @@ extension SyncDoc {
         return (doc, sealed.key)
     }
 
-    /// For iCloud. key: the one it was sealed with there; nil: any that this
-    /// device has, or a new one.
+    /// For iCloud. key: the one it was sealed with there; nil: the one of the
+    /// tunnels in it, any that this device has, or a new one.
     func sealed(with safe: any SyncSafe, key: String?) throws -> Data {
         guard byExits else { return try data() }
+        var key = key
+        if key == nil, let vault, vault != .removed, (try? safe.open(vault)) != nil { key = vault.key }
         let e = JSONEncoder()
         e.outputFormatting = .sortedKeys
-        return try e.encode(Sealed(format: format, sealed: safe.seal(Packed.make(data()), with: key)))
+        return try e.encode(Sealed(format: format, sealed: safe.seal(Packed.make(data()), with: key, about: Self.purpose)))
     }
 }

@@ -73,6 +73,7 @@ extension SyncError: LocalizedError {
         case .newerApp: tr("Another device has a newer version of Snake. Update Snake on this device to sync again.")
         case .unreadable: tr("Snake cannot read what is in iCloud, so nothing was changed on this device.")
         case .locked: tr("The key for what Snake keeps in iCloud has not come to this device yet. Check on all your devices that Passwords and Keychain is on in the iCloud settings. If it never comes, start over in iCloud.")
+        case .inTheOpen: tr("What is in iCloud now is not locked with the key of your devices, so it is not used here. An older version of Snake may have put it there. Update Snake on all your devices, then start over in iCloud.")
         case .noExits: tr("The helper is older than this app. Update it to sync again.")
         case .exitsPending: tr("Snake is still making the exits of your policies.")
         case .extensionsTooLarge: tr("The extensions of your devices together are too many or too large (64 extensions and 1 MB are the most). Remove some to sync again.")

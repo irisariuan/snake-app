@@ -36,8 +36,8 @@ import Testing
 
     private func document(_ cloud: MemoryCloud) async throws -> SyncDoc {
         struct Opener: SyncSafe {
-            func open(_ sealed: SealedVault) -> Data { sealed.data }
-            func seal(_ data: Data, with key: String?) -> SealedVault { SealedVault(key: key ?? "", data: data) }
+            func open(_ sealed: SealedVault, about: String) -> Data { sealed.data }
+            func seal(_ data: Data, with key: String?, about: String) -> SealedVault { SealedVault(key: key ?? "", data: data) }
         }
         return try SyncDoc.open(#require(await cloud.read()).data, with: Opener()).doc
     }

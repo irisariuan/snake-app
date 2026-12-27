@@ -971,6 +971,7 @@
   "The router’s own rules": "路由器自己的规则",
   "The Snake that runs the policies is older and cannot follow a router. Update it first.": "运行这些策略的 Snake 版本较旧，无法跟随路由器。请先更新它。",
   "The key for the tunnels in iCloud has not come to this device yet. Check on both devices that Passwords and Keychain is on in the iCloud settings. If it never comes, switch this off, remove the tunnels from iCloud and switch it on again.": "用于打开 iCloud 中隧道的密钥尚未到达此设备。请在两台设备的 iCloud 设置中确认“密码和钥匙串”已打开。如果密钥一直没有到达，请关闭此选项，从 iCloud 中移除隧道，然后重新打开。",
+  "What is in iCloud now is not locked with the key of your devices, so it is not used here. An older version of Snake may have put it there. Update Snake on all your devices, then start over in iCloud.": "iCloud 中现在的内容没有用你设备的密钥锁定，因此此设备不使用它。它可能是由旧版 Snake 放入的。请在你所有设备上更新 Snake，然后在 iCloud 中重新开始。",
   "The key for what Snake keeps in iCloud has not come to this device yet. Check on all your devices that Passwords and Keychain is on in the iCloud settings. If it never comes, start over in iCloud.": "用于打开 Snake 保存在 iCloud 中的内容的密钥尚未到达此设备。请在你所有设备的 iCloud 设置中确认“密码和钥匙串”已打开。如果密钥一直没有到达，请在 iCloud 中重新开始。",
   "The keychain of this device refused the key for what Snake keeps in iCloud (error {0}).": "此设备的钥匙串拒绝了 Snake 在 iCloud 中的内容的密钥（错误 {0}）。",
   "The order of the policies was changed on two devices at the same time. The one from iCloud is used.": "策略的顺序在两台设备上同时被更改。现在使用 iCloud 中的顺序。",

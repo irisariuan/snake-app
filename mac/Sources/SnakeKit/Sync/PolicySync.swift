@@ -65,7 +65,8 @@ public final class PolicySync {
     public private(set) var last: Date?
     /// Why the last one did not.
     public private(set) var problem: String?
-    /// This device lacks the key of what is in iCloud (`startOver`).
+    /// This device cannot use what is in iCloud: it lacks its key, or that is
+    /// not sealed any more (`startOver`).
     public private(set) var isLocked = false
     public private(set) var notes: [Note]
 
@@ -218,12 +219,16 @@ public final class PolicySync {
             }
             repeat {
                 again = false
+                let over = startsAnew
                 do {
                     try await self.sync(tries: 8)
                     unmade = 0
                     if isOn { (problem, last, isLocked) = (nil, Date(), false) }
                     kept.last = last
+                    if over { startsAnew = false }
                     if isOn { await syncStorages() }
+                } catch let e as SafeError where e.passes {
+                    // The next round finds it open.
                 } catch is NotYet {
                     changed()
                 } catch SyncError.exitsPending where unmade < 10 {
@@ -231,6 +236,7 @@ public final class PolicySync {
                     unmade += 1
                     changed()
                 } catch {
+                    if over { startsAnew = false }
                     failed(error)
                 }
                 save()
@@ -272,6 +278,7 @@ public final class PolicySync {
         startsOver = false
     }
 
+    /// The next round that can do it does.
     @ObservationIgnored private var startsAnew = false
 
     /// Puts what this device has in the place of what it cannot open in
@@ -279,8 +286,9 @@ public final class PolicySync {
     public func startOver() async {
         guard isOn else { return }
         startsAnew = true
+        // Were that not to work, it is still locked.
+        settled = nil
         await sync()
-        startsAnew = false
     }
 
     /// A storage was emptied, or an extension may use one from now on.
@@ -311,6 +319,7 @@ public final class PolicySync {
     /// The policies stay, here and in iCloud.
     public func turnOff() {
         isOn = false
+        startsAnew = false
         (storageProblem, storagesLocked) = (nil, false)
         (problem, isLocked) = (nil, false)
         soon?.cancel()
@@ -512,7 +521,7 @@ public final class PolicySync {
         guard isOn else { return }
         problem = error.localizedDescription
         // Its key may come at any time.
-        isLocked = error as? SyncError == .locked
+        isLocked = [.locked, .inTheOpen].contains(error as? SyncError)
         let why = error as? CloudError
         if why == .erased || first && why?.passes != true && !isLocked {
             let text = problem
@@ -552,7 +561,14 @@ public final class PolicySync {
             upgrades = false
             let (round, new, removed) = try await Task.detached { [safe, erased] in
                 let there = try data.flatMap { d -> (doc: SyncDoc, key: String?)? in
-                    do { return try SyncDoc.open(d, with: safe) } catch SyncError.locked where over { return nil }
+                    do {
+                        return try SyncDoc.open(d, with: safe, known: state.base?.byExits == true)
+                    } catch let e as SyncError where e == .locked || e == .inTheOpen {
+                        // What this device has could not be locked.
+                        guard config.useExits == true else { throw SyncError.noExits }
+                        guard over else { throw e }
+                        return nil
+                    }
                 }
                 var theirs = there?.doc, state = state
                 let had = theirs?.vault.map { $0 != .removed } ?? false
@@ -561,10 +577,12 @@ public final class PolicySync {
                 if removed { state.vault = nil }
                 if remove, had { theirs?.vault = .removed }
                 let r = try SyncRound(config, state: state, cloud: theirs, wished: Set(wished.filter(\.value).keys), shares: chosen ?? [:],
-                                      switches: switches, byExits: byExits, anew: data != nil && there == nil, safe: safe)
+                                      switches: switches, byExits: byExits, key: there?.key, safe: safe)
                 var doc = r.doc
                 // For the devices that did not hear of it.
-                if erased { doc.vault = .removed }
+                if erased || remove && data != nil && there == nil { doc.vault = .removed }
+                // More than the round knows of.
+                if remove, had, !r.uploads, doc.byExits { doc.count = (doc.count ?? 0) + 1 }
                 return (r, r.uploads || erased || remove && had ? try doc.sealed(with: safe, key: there?.key) : nil, removed)
             }.value
             // Switched off meanwhile.
@@ -607,6 +625,8 @@ public final class PolicySync {
             }
             keep(pulled)
             kept.tag = copy?.tag
+            // Until all of it is in iCloud.
+            settled = nil
             note(round.notices)
             save()
             // On disk before iCloud has it.

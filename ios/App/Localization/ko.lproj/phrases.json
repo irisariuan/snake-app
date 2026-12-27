@@ -776,6 +776,7 @@
 "WebSocket over TLS, works through a CDN": "TLS 기반 WebSocket, CDN을 통해 작동",
 "What It Was Told": "전달받은 내용",
 "What Snake did since the VPN was turned on, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses.": "VPN을 켠 이후 Snake가 한 일이며 최신 항목이 먼저 나옵니다. 로그는 메모리에만 보관됩니다. 공유하기 전에 읽어 보십시오. 터널, 서버, 정책, 기기의 이름과 주소가 들어 있을 수 있습니다.",
+"What is in iCloud now is not locked with the key of your devices, so it is not used here. An older version of Snake may have put it there. Update Snake on all your devices, then start over in iCloud.": "현재 iCloud에 있는 내용은 사용자 기기의 키로 잠겨 있지 않으므로 이 기기에서 사용하지 않습니다. 이전 버전의 Snake가 넣었을 수 있습니다. 모든 기기에서 Snake를 업데이트한 다음 iCloud에서 새로 시작하세요.",
 "What the App Sends": "앱이 보내는 내용",
 "What the Site Answers": "사이트의 응답",
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses.": "도우미가 최근에 한 일이며 최신 항목이 먼저 나옵니다. 로그는 메모리에만 보관됩니다. 공유하기 전에 읽어 보십시오. 터널, 서버, 정책, 기기의 이름과 주소가 들어 있을 수 있습니다.",

@@ -814,6 +814,7 @@
 "WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.": "WebRTC。在策略的網站上發起的通話和視訊聊天也走該策略的路徑，不會繞過它。",
 "WebSocket over TLS, works through a CDN": "基於 TLS 的 WebSocket，可透過 CDN 使用",
 "What It Was Told": "它得知的內容",
+"What is in iCloud now is not locked with the key of your devices, so it is not used here. An older version of Snake may have put it there. Update Snake on all your devices, then start over in iCloud.": "iCloud 中現在的內容沒有用你裝置的金鑰鎖定，因此此裝置不使用它。它可能是由舊版 Snake 放入的。請在你所有裝置上更新 Snake，然後在 iCloud 中重新開始。",
 "What the App Sends": "App 傳送的內容",
 "What the Site Answers": "網站回應的內容",
 "What these sites answer waits until you pass it on, change it or stop it.": "這些網站的回應會等待，直到您轉交、更改或停止它。",

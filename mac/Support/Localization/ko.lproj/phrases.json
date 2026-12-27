@@ -814,6 +814,7 @@
 "WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.": "WebRTC. 정책의 사이트에서 시작한 통화와 화상 채팅도 같은 경로로 보내며, 이를 우회하지 않습니다.",
 "WebSocket over TLS, works through a CDN": "TLS 기반 WebSocket, CDN을 통해 작동",
 "What It Was Told": "전달받은 내용",
+"What is in iCloud now is not locked with the key of your devices, so it is not used here. An older version of Snake may have put it there. Update Snake on all your devices, then start over in iCloud.": "현재 iCloud에 있는 내용은 사용자 기기의 키로 잠겨 있지 않으므로 이 기기에서 사용하지 않습니다. 이전 버전의 Snake가 넣었을 수 있습니다. 모든 기기에서 Snake를 업데이트한 다음 iCloud에서 새로 시작하세요.",
 "What the App Sends": "앱이 보내는 내용",
 "What the Site Answers": "사이트의 응답",
 "What these sites answer waits until you pass it on, change it or stop it.": "이 사이트의 응답은 전달하거나 변경하거나 중지할 때까지 기다립니다.",

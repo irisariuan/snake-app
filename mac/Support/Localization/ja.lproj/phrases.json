@@ -814,6 +814,7 @@
 "WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.": "WebRTC。ポリシーのサイトで始めた通話やビデオチャットも同じ経路を通り、迂回しません。",
 "WebSocket over TLS, works through a CDN": "TLS 上の WebSocket、CDN 経由でも使用可",
 "What It Was Told": "伝えられた内容",
+"What is in iCloud now is not locked with the key of your devices, so it is not used here. An older version of Snake may have put it there. Update Snake on all your devices, then start over in iCloud.": "現在 iCloud にある内容は、あなたのデバイスの鍵でロックされていないため、このデバイスでは使用しません。古いバージョンの Snake が保存した可能性があります。すべてのデバイスで Snake をアップデートしてから、iCloud でやり直してください。",
 "What the App Sends": "アプリが送る内容",
 "What the Site Answers": "サイトの応答",
 "What these sites answer waits until you pass it on, change it or stop it.": "これらのサイトからの応答は、渡す、変更する、または停止するまで待機します。",

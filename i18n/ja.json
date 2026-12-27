@@ -971,6 +971,7 @@
   "The router’s own rules": "ルーター自身のルール",
   "The Snake that runs the policies is older and cannot follow a router. Update it first.": "ポリシーを動かしている Snake が古いため、ルーターをフォローできません。先に更新してください。",
   "The key for the tunnels in iCloud has not come to this device yet. Check on both devices that Passwords and Keychain is on in the iCloud settings. If it never comes, switch this off, remove the tunnels from iCloud and switch it on again.": "iCloud にあるトンネルを開く鍵が、このデバイスにまだ届いていません。両方のデバイスの iCloud 設定で「パスワードとキーチェーン」がオンになっているか確認してください。いつまでも届かない場合は、これをオフにしてトンネルを iCloud から削除し、もう一度オンにしてください。",
+  "What is in iCloud now is not locked with the key of your devices, so it is not used here. An older version of Snake may have put it there. Update Snake on all your devices, then start over in iCloud.": "現在 iCloud にある内容は、あなたのデバイスの鍵でロックされていないため、このデバイスでは使用しません。古いバージョンの Snake が保存した可能性があります。すべてのデバイスで Snake をアップデートしてから、iCloud でやり直してください。",
   "The key for what Snake keeps in iCloud has not come to this device yet. Check on all your devices that Passwords and Keychain is on in the iCloud settings. If it never comes, start over in iCloud.": "Snake が iCloud に保存している内容を開く鍵が、このデバイスにまだ届いていません。すべてのデバイスの iCloud 設定で「パスワードとキーチェーン」がオンになっているか確認してください。いつまでも届かない場合は、iCloud でやり直してください。",
   "The keychain of this device refused the key for what Snake keeps in iCloud (error {0}).": "このデバイスのキーチェーンが、Snake が iCloud に保存している内容の鍵を拒否しました（エラー {0}）。",
   "The order of the policies was changed on two devices at the same time. The one from iCloud is used.": "ポリシーの順序が 2 台のデバイスで同時に変更されました。iCloud の順序を使用します。",
