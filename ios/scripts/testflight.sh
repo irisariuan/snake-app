@@ -169,4 +169,3 @@ logged build/upload.log xcodebuild -exportArchive -archivePath "$archive" -expor
 	-exportOptionsPlist build/ExportOptions.plist -allowProvisioningUpdates "$@"
 [ -n "${ASC_KEY_PATH:-}" ] || tail -3 build/upload.log
 echo "uploaded; App Store Connect > Snake > TestFlight shows it once Apple has processed it"
-# (tries the app's build; taken out before the merge)

@@ -106,7 +106,7 @@ public struct BrowserPagesView<Rules: View>: View {
                 Section {
                     ForEach(state.list.pages) { page in
                         NavigationLink {
-                            BrowserPageForm(page: page, helper: helper, rules: rules)
+                            BrowserPageForm(page: page, helper: helper, rules: rules) { dismiss() }
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: page.page)
@@ -145,6 +145,8 @@ private struct BrowserPageForm<Rules: View>: View {
     @State var page: BrowserPage
     let helper: any HelperAPI
     let rules: (FlowRecord) -> Rules
+    /// Closes the whole sheet: this page's own dismiss only goes back.
+    let done: () -> Void
     @State private var problem: String?
 
     var body: some View {
@@ -176,6 +178,9 @@ private struct BrowserPageForm<Rules: View>: View {
         }
         .formStyle(.grouped)
         .navigationTitle(page.page)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) { Button("Done", action: done) }
+        }
         .task {
             while !Task.isCancelled {
                 do {
