@@ -207,7 +207,8 @@ function draw() {
   if (now.problem) parts.push(el("p", { className: "block", role: "alert", textContent: now.problem }));
   if (now.done) parts.push(added());
   else if (now.view.site) parts.push(adding(now.view.site));
-  parts.push(pausing(), sharing());
+  // The extension updates on its own: this Snake can be older.
+  parts.push(pausing(), now.view.pages || now.shares.pages ? sharing() : undefined);
   // The switch that has the keyboard keeps it.
   const focus = document.activeElement?.id;
   root.replaceChildren(...parts.filter(Boolean));
