@@ -2489,6 +2489,7 @@
 "this network has no resolver": "此网络没有解析器",
 "this network has no router": "此网络没有路由器",
 "this opens very many sites, also those of banks and mail: leave some out with ! in front, such as !bank.example": "这会打开非常多的网站，包括银行和邮箱网站：请在前面加 ! 来排除一些，例如 !bank.example",
+"this page is no longer kept": "此页面已不再保留",
 "this pairing is over: start again": "此次配对已结束：请重新开始",
 "this policy takes all traffic of its devices, so it can only have drop: rules": "该策略接管其设备的全部流量，因此只能有 drop: 规则",
 "this private address is not on the network the device is on, and no tunnel of the policy leads to it ({0})": "该专用地址不在设备当前所在的网络上，且策略的隧道都无法通往该地址（{0}）",

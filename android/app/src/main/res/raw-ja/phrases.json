@@ -2489,6 +2489,7 @@
 "this network has no resolver": "このネットワークにリゾルバがありません",
 "this network has no router": "このネットワークにルーターがありません",
 "this opens very many sites, also those of banks and mail: leave some out with ! in front, such as !bank.example": "これは銀行やメールのサイトも含め、とても多くのサイトを開きます。!bank.example のように先頭に ! を付けて除外してください",
+"this page is no longer kept": "このページはもう保持されていません",
 "this pairing is over: start again": "このペアリングは終了しました。もう一度始めてください",
 "this policy takes all traffic of its devices, so it can only have drop: rules": "このポリシーは対象デバイスのすべての通信を扱うため、drop: ルールしか持てません",
 "this private address is not on the network the device is on, and no tunnel of the policy leads to it ({0})": "このプライベートアドレスはデバイスが今つながっているネットワークになく、ポリシーのどのトンネルも通じていません（{0}）",

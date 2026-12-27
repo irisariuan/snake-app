@@ -215,6 +215,7 @@
 "Each device is here once. Open it to choose what it does for this %@: exits through it, a tunnel to it, managing it." = "どのデバイスもここに 1 回だけ表示されます。開くと、この %1$@ のために何をするかを選べます：経由する出口、そこへのトンネル、管理。";
 "Each device is here once. Open it to choose what it does for this %lld: exits through it, a tunnel to it, managing it." = "どのデバイスもここに 1 回だけ表示されます。開くと、この %1$lld のために何をするかを選べます：経由する出口、そこへのトンネル、管理。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "各ポリシーのオン／オフはプロファイルごとに保存されます。プロファイルを切り替えると、下のポリシーも切り替わります。番号の順序はすべてのプロファイルで共通です。";
+"Each server with how your browser's connections to it go now, and how many requests the page made." = "各サーバーについて、ブラウザからの接続が現在どの経路を通るかと、ページが行ったリクエストの数を表示します。";
 "Edit" = "編集";
 "Edit Again" = "もう一度編集";
 "Edit Blocked DNS Servers…" = "ブロックする DNS サーバーを編集…";
@@ -398,6 +399,7 @@
 "No %lld is waiting on this network." = "このネットワークで待機中の%1$lldはありません。";
 "No Connections Yet" = "接続はまだありません";
 "No Folder" = "フォルダなし";
+"No Pages" = "ページなし";
 "No Tunnels" = "トンネルなし";
 "No connections yet. Open a site, then come back." = "まだ接続がありません。サイトを開いてから戻ってください。";
 "No device yet." = "デバイスはまだありません。";
@@ -468,6 +470,8 @@
 "Overview" = "概要";
 "Pace Uploads with BBR" = "アップロードの速度を BBR で調整";
 "Pace Viper with BBR" = "Viper の速度を BBR で調整";
+"Page" = "ページ";
+"Pages in Your Browser" = "ブラウザのページ";
 "Pair a Device" = "デバイスをペアリング";
 "Pair to Manage…" = "管理するためにペアリング…";
 "Pair with a Snakey Server" = "Snakey サーバーとペアリング";
@@ -582,6 +586,7 @@
 "Sent" = "送信";
 "Sent Directly" = "直接送信";
 "Server Settings" = "サーバー設定";
+"Servers" = "サーバー";
 "Set" = "設定";
 "Set ${policy} to ${state}" = "${policy}を${state}にする";
 "Set by Each Exit" = "各出口で設定";
@@ -635,7 +640,8 @@
 "Snake makes a new key for %lld. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。アイコンが正しければ、%2$lldに渡るのは公開部分だけです。";
 "Snake makes a new key for %lld. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。サーバーの所有者に渡すのはデバイスコードだけで、次の手順で表示されます。";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "選ぶまで、Snake は今のバージョンを使います。これらのルールで、どのサイトの暗号化された通信を Snake が読み取り、変更できるかが決まります。";
-"Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on." = "Safari の Snake 拡張機能は、開いているサイトの経路を表示し、サイトをポリシーに追加し、Snake を一時停止できます。ポリシー、トンネル、ルーターの名前とサイトのルールは見えますが、鍵とアクティビティは見えません。設定アプリの「アプリ」>「Safari」>「機能拡張」でオンにしてください。Snake がオンの間だけ動作します。";
+"Snake's browser extension tells what pages load. Snake keeps it in memory, on this device only. You switch it off in the extension." = "Snake のブラウザ拡張機能が、ページの読み込むものを伝えます。Snake はそれをこのデバイスのメモリにのみ保持します。オフにするには拡張機能を使います。";
+"Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Two switches in the extension, off at first, let it tell Snake what pages load, for Activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on." = "Safari の Snake 拡張機能は、開いているサイトの経路を表示し、サイトをポリシーに追加し、Snake を一時停止できます。ポリシー、トンネル、ルーターの名前とサイトのルールは見えますが、鍵とアクティビティは見えません。拡張機能には、最初はオフの 2 つのスイッチがあります。オンにすると、ページが何を読み込むかが Snake に伝わり、アクティビティに表示されます。設定アプリの「アプリ」>「Safari」>「機能拡張」でオンにしてください。Snake がオンの間だけ動作します。";
 "Snakey Invite" = "Snakey の招待";
 "Snakey Protocols" = "Snakey プロトコル";
 "Snakey Server" = "Snakey サーバー";
@@ -855,6 +861,7 @@
 "Without one, exits go through it only on its own network" = "ない場合、出口がこれを経由するのはこのルーター自身のネットワークだけです";
 "You can do that on the Exits page." = "「出口」ページで作成できます。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "自分のポリシーは編集や移動ができ、ルーターの変更は反映されなくなります。ルーターのものを置き換えた場合は、ルーターのフォルダの設定で元に戻せます。両方を残した場合、ルーターのものはここではオフになります。ルーター自身のネットワークでは、別の出口を選ぶまで引き続きルーターが決めます。";
+"Your browser's extension adds its own requests, without contents." = "ブラウザの拡張機能も、内容を除いたリクエストをここに加えます。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "これらの代わりに自分のポリシーが使われます。元に戻すと、自分のポリシーとは別に、再びルーターをフォローします。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。そのトンネルがあるデバイスで iCloud に保存するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにして iCloud に保存されているものを取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";

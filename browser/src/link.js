@@ -2,6 +2,8 @@
 // of the Snake App for it, once the person has allowed the browser there.
 // Safari hands messages to the extension inside the app.
 
+import { siteOf } from "./collect.js";
+
 const NAME = "com.ariuan.snake";
 export const safari = location.protocol === "safari-web-extension:";
 const browser = globalThis.browser ?? globalThis.chrome;
@@ -39,6 +41,13 @@ function open() {
   });
 }
 
+/// Closes the way to Snake, until something is asked again.
+export function hangUp() {
+  if (waiting.size) return;
+  port?.disconnect();
+  port = undefined;
+}
+
 /// Asks Snake (BrowserAsk in snake-core's daemon/browser.go).
 export function ask(what) {
   const id = ++last;
@@ -62,12 +71,6 @@ export function ask(what) {
 export async function page() {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   return { tab: tab?.id, site: siteOf(tab?.url) };
-}
-
-export function siteOf(address) {
-  if (!address || !URL.canParse(address)) return "";
-  const url = new URL(address);
-  return url.protocol === "http:" || url.protocol === "https:" ? url.hostname : "";
 }
 
 /// The other servers that the page has loaded something from. They are read

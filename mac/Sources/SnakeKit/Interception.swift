@@ -416,6 +416,8 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var webSocket: Bool?
     /// Its answer comes, or came, bit by bit; an older helper does not say.
     public var stream: Bool?
+    /// The browser's extension told of it, and Snake saw nothing of it on the way.
+    public var browser: Told?
     public var messagesSent: Int?
     public var messagesReceived: Int?
     /// The beginnings of the newest ones, the oldest first. A list has none.
@@ -425,6 +427,13 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var wholeRequest: Whole?
     public var wholeAnswer: Whole?
 
+    public struct Told: Codable, Equatable, Sendable {
+        /// The site of the page that asked.
+        public var page: String?
+        /// "script", "image"…, in the browser's words.
+        public var kind: String?
+    }
+
     public struct Whole: Codable, Equatable, Sendable {
         public var size: Int64
         /// It was longer.
@@ -433,7 +442,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case id, time, conn, app, scheme, host, method, path, status, sent, received, ms, done, blocked, edited, faked, matches, error, again, held, parsed, messages
-        case stream
+        case stream, browser
         case webSocket = "websocket"
         case messagesSent = "msgs_sent"
         case messagesReceived = "msgs_received"
@@ -507,6 +516,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     /// Why there is less to see than one may expect. Not for one of the list,
     /// which has no contents.
     var missing: [String] {
+        if browser != nil { return [tr("Your browser told Snake of this request. Snake did not see it itself, so there are no headers and bodies.")] }
         var why: [String] = []
         if held == "stopped" {
             why.append(tr("You stopped this request, so there is no answer from the site."))
@@ -531,7 +541,9 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         if !app.shownName.isEmpty { parts.append(app.shownName) }
         if webSocket == true { parts.append(messageCount == 1 ? tr("1 message") : tr("\(messageCount) messages")) }
         if stream == true, !isWaiting, held != "stopped", heldAnswer != "stopped" { parts.append(done ? tr("Streamed") : tr("Streaming")) }
-        if done || webSocket != true && received > 0 { parts.append(Self.size(received)) }
+        if let browser {
+            if let page = browser.page, !page.isEmpty { parts.append(tr("for \(page)")) }
+        } else if done || webSocket != true && received > 0 { parts.append(Self.size(received)) }
         if again == true { parts.append(tr("sent by you")) }
         if held == "changed" || heldAnswer == "changed" { parts.append(tr("changed by you")) } else if edited == true { parts.append(tr("changed by a rule")) }
         if faked == true { parts.append(tr("a fake response")) }

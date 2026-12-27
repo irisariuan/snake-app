@@ -234,6 +234,7 @@
 "Double-click a profile to rename it, to choose its routers, or to delete it." = "プロファイルをダブルクリックすると、名前の変更、ルーターの選択、削除ができます。";
 "Download" = "ダウンロード";
 "Each device is here once. Open it to choose what it does for this Mac: exits through it, a tunnel to it, managing it." = "どのデバイスもここに 1 回だけ表示されます。開くと、この Mac のために何をするかを選べます：経由する出口、そこへのトンネル、管理。";
+"Each server with how your browser's connections to it go now, and how many requests the page made." = "各サーバーについて、ブラウザからの接続が現在どの経路を通るかと、ページが行ったリクエストの数を表示します。";
 "Edit" = "編集";
 "Edit Again" = "もう一度編集";
 "Edit Blocked DNS Servers…" = "ブロックする DNS サーバーを編集…";
@@ -438,6 +439,7 @@
 "No Longer Let It Connect…" = "接続の許可を取り消す…";
 "No Longer Let It Manage This Mac…" = "この Mac の管理の許可を取り消す…";
 "No Longer on the List" = "リストにもうありません";
+"No Pages" = "ページなし";
 "No Policies" = "ポリシーなし";
 "No Tunnels" = "トンネルなし";
 "No connections yet. Open a site, then come back." = "まだ接続がありません。サイトを開いてから戻ってください。";
@@ -516,6 +518,7 @@
 "Pace Viper with BBR" = "Viper の速度を BBR で調整";
 "Packet Size (MTU)" = "パケットサイズ（MTU）";
 "Page" = "ページ";
+"Pages in Your Browser" = "ブラウザのページ";
 "Pair a Device" = "デバイスをペアリング";
 "Pair a Device…" = "デバイスをペアリング…";
 "Pair to Manage…" = "管理するためにペアリング…";
@@ -648,6 +651,7 @@
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "非公開で送ってください。これを持つ人にはここにサーバーがあることがわかりますが、接続できるのは下で追加したデバイスだけです。";
 "Sent" = "送信";
 "Server Settings" = "サーバー設定";
+"Servers" = "サーバー";
 "Set ${policy} to ${state}" = "${policy}を${state}にする";
 "Set Snake Profile" = "Snake のプロファイルを設定";
 "Set Up Helper" = "ヘルパーを設定";
@@ -693,7 +697,8 @@
 "Snake routes traffic with a small helper that runs in the background. %@" = "Snake は、バックグラウンドで動く小さなヘルパーで通信をルーティングします。%1$@";
 "Snake routes traffic with a small helper that runs in the background. %lld" = "Snake は、バックグラウンドで動く小さなヘルパーで通信をルーティングします。%1$lld";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "選ぶまで、Snake は今のバージョンを使います。これらのルールで、どのサイトの暗号化された通信を Snake が読み取り、変更できるかが決まります。";
-"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. In Safari you turn it on in Safari's own settings." = "Snake の拡張機能は、開いているサイトの経路を表示し、サイトをポリシーに追加し、Snake を一時停止できます。ポリシー、トンネル、ルーターの名前とサイトのルールは見えますが、鍵とアクティビティは見えません。Safari では、Safari の設定でオンにします。";
+"Snake's browser extension tells what pages load. Snake keeps it in memory, on this device only. You switch it off in the extension." = "Snake のブラウザ拡張機能が、ページの読み込むものを伝えます。Snake はそれをこのデバイスのメモリにのみ保持します。オフにするには拡張機能を使います。";
+"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Two switches in the extension, off at first, let it tell Snake what pages load, for Activity. In Safari you turn it on in Safari's own settings." = "Snake の拡張機能は、開いているサイトの経路を表示し、サイトをポリシーに追加し、Snake を一時停止できます。ポリシー、トンネル、ルーターの名前とサイトのルールは見えますが、鍵とアクティビティは見えません。拡張機能には、最初はオフの 2 つのスイッチがあります。オンにすると、ページが何を読み込むかが Snake に伝わり、アクティビティに表示されます。Safari では、Safari の設定でオンにします。";
 "Snake: %@" = "Snake：%1$@";
 "Snake: %lld" = "Snake：%1$lld";
 "Snakey Invite" = "Snakey の招待";
@@ -937,6 +942,7 @@
 "Works For" = "代理元";
 "You can do that on the Exits page." = "「出口」ページで作成できます。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "自分のポリシーは編集や移動ができ、ルーターの変更は反映されなくなります。ルーターのものを置き換えた場合は、ルーターのフォルダの設定で元に戻せます。両方を残した場合、ルーターのものはここではオフになります。ルーター自身のネットワークでは、別の出口を選ぶまで引き続きルーターが決めます。";
+"Your browser's extension adds its own requests, without contents." = "ブラウザの拡張機能も、内容を除いたリクエストをここに加えます。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "これらの代わりに自分のポリシーが使われます。元に戻すと、自分のポリシーとは別に、再びルーターをフォローします。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。そのトンネルがあるデバイスで iCloud に保存するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにして iCloud に保存されているものを取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";

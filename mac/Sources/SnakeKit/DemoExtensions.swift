@@ -51,6 +51,7 @@ extension DemoHelper {
     ]
 
     public func extensionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
+        if path.hasPrefix("/v1/browser/pages") { return try samplePages(method, path) }
         let e = JSONEncoder()
         e.dateEncodingStrategy = .iso8601
         let asked = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]

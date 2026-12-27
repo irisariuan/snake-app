@@ -234,6 +234,7 @@
 "Double-click a profile to rename it, to choose its routers, or to delete it." = "按兩下方案可重新命名、選擇其路由器或刪除它。";
 "Download" = "下載";
 "Each device is here once. Open it to choose what it does for this Mac: exits through it, a tunnel to it, managing it." = "每台裝置在這裡只出現一次。打開它即可選擇它為這台 Mac 做什麼：讓出口經過它、建立通往它的通道、管理它。";
+"Each server with how your browser's connections to it go now, and how many requests the page made." = "每個伺服器都顯示瀏覽器到它的連線現在走哪條路徑，以及頁面發出了多少個請求。";
 "Edit" = "編輯";
 "Edit Again" = "再次編輯";
 "Edit Blocked DNS Servers…" = "編輯被阻擋的 DNS 伺服器…";
@@ -438,6 +439,7 @@
 "No Longer Let It Connect…" = "不再允許它連線…";
 "No Longer Let It Manage This Mac…" = "不再允許它管理這台 Mac…";
 "No Longer on the List" = "已不在列表中";
+"No Pages" = "沒有頁面";
 "No Policies" = "沒有策略";
 "No Tunnels" = "沒有通道";
 "No connections yet. Open a site, then come back." = "尚無連線。請打開一個網站，然後返回。";
@@ -516,6 +518,7 @@
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
 "Packet Size (MTU)" = "封包大小（MTU）";
 "Page" = "頁面";
+"Pages in Your Browser" = "你瀏覽器中的頁面";
 "Pair a Device" = "配對裝置";
 "Pair a Device…" = "配對裝置…";
 "Pair to Manage…" = "配對以管理…";
@@ -648,6 +651,7 @@
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "請私下發送：拿到它的人能看出這裡有伺服器回應，但只有你在下面新增的裝置才能連線。";
 "Sent" = "已傳送";
 "Server Settings" = "伺服器設定";
+"Servers" = "伺服器";
 "Set ${policy} to ${state}" = "將${policy}設為${state}";
 "Set Snake Profile" = "設定 Snake 方案";
 "Set Up Helper" = "設定輔助程式";
@@ -693,7 +697,8 @@
 "Snake routes traffic with a small helper that runs in the background. %@" = "Snake 透過在後台執行的小型輔助程式來路由流量。%1$@";
 "Snake routes traffic with a small helper that runs in the background. %lld" = "Snake 透過在後台執行的小型輔助程式來路由流量。%1$lld";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "在你做出選擇之前，Snake 會繼續使用現有版本。這些規則決定 Snake 能讀取和更改哪些網站的加密流量。";
-"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. In Safari you turn it on in Safari's own settings." = "Snake 的擴充功能會顯示你所在網站走哪條路徑，可將其加入策略，也可暫停 Snake。它能看到你的策略、通道和路由器的名稱以及網站對應的規則，但看不到金鑰或活動。請在 Safari 自己的設定中開啟它。";
+"Snake's browser extension tells what pages load. Snake keeps it in memory, on this device only. You switch it off in the extension." = "Snake 的瀏覽器擴充功能會告知頁面載入了什麼。Snake 只將其保存在此裝置的記憶體中。你可以在擴充功能中關閉此功能。";
+"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Two switches in the extension, off at first, let it tell Snake what pages load, for Activity. In Safari you turn it on in Safari's own settings." = "Snake 的擴充功能會顯示你所在網站走哪條路徑，可將其加入策略，也可暫停 Snake。它能看到你的策略、通道和路由器的名稱以及網站對應的規則，但看不到金鑰或活動。擴充功能中有兩個開關，起初都關閉；開啟後，它會把頁面載入了什麼告訴 Snake，供「活動」顯示。請在 Safari 自己的設定中開啟它。";
 "Snake: %@" = "Snake：%1$@";
 "Snake: %lld" = "Snake：%1$lld";
 "Snakey Invite" = "Snakey 邀請";
@@ -937,6 +942,7 @@
 "Works For" = "代表";
 "You can do that on the Exits page." = "可在「出口」頁面進行。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "你可以編輯和移動自己的策略，它不再隨路由器變更。如果用它取代路由器的策略，之後可以在路由器資料夾的設定中恢復那一個。如果兩個都保留，路由器的那一個會在此關閉。在路由器自己的網路上，仍由路由器決定，直到你為它選擇另一個出口。";
+"Your browser's extension adds its own requests, without contents." = "瀏覽器擴充功能會加入它自己看到的請求，但不含內容。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "這些策略分別由你自己的策略代替。恢復後，它會重新跟隨路由器，與你自己的策略並存。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了這些位於你其他裝置上的通道。請在擁有該通道的裝置上將其儲存到 iCloud，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了這些位於你其他裝置上的通道。請開啟「同步儲存在 iCloud 中的通道」以取得其中已儲存到 iCloud 的通道，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";

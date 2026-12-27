@@ -234,6 +234,7 @@
 "Double-click a profile to rename it, to choose its routers, or to delete it." = "프로필을 이중 클릭하여 이름을 변경하거나, 라우터를 선택하거나, 삭제하십시오.";
 "Download" = "다운로드";
 "Each device is here once. Open it to choose what it does for this Mac: exits through it, a tunnel to it, managing it." = "각 기기는 여기에 한 번만 표시됩니다. 열어서 이 Mac을 위해 무엇을 할지 선택하십시오: 이를 통과하는 출구, 이로 연결되는 터널, 관리.";
+"Each server with how your browser's connections to it go now, and how many requests the page made." = "각 서버마다 브라우저의 연결이 지금 어떤 경로로 나가는지와 페이지가 보낸 요청 수를 표시합니다.";
 "Edit" = "편집";
 "Edit Again" = "다시 편집";
 "Edit Blocked DNS Servers…" = "차단할 DNS 서버 편집…";
@@ -438,6 +439,7 @@
 "No Longer Let It Connect…" = "더 이상 연결 허용 안 함…";
 "No Longer Let It Manage This Mac…" = "더 이상 이 Mac 관리 허용 안 함…";
 "No Longer on the List" = "더 이상 목록에 없음";
+"No Pages" = "페이지 없음";
 "No Policies" = "정책 없음";
 "No Tunnels" = "터널 없음";
 "No connections yet. Open a site, then come back." = "아직 연결이 없습니다. 사이트를 연 다음 돌아오십시오.";
@@ -516,6 +518,7 @@
 "Pace Viper with BBR" = "BBR로 Viper 속도 조절";
 "Packet Size (MTU)" = "패킷 크기(MTU)";
 "Page" = "페이지";
+"Pages in Your Browser" = "브라우저의 페이지";
 "Pair a Device" = "기기 페어링";
 "Pair a Device…" = "기기 페어링…";
 "Pair to Manage…" = "관리하려면 페어링…";
@@ -648,6 +651,7 @@
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "비공개로 보내십시오. 초대를 가진 사람은 여기에 응답하는 서버가 있음을 알 수 있지만, 아래에서 추가한 기기만 연결할 수 있습니다.";
 "Sent" = "보냄";
 "Server Settings" = "서버 설정";
+"Servers" = "서버";
 "Set ${policy} to ${state}" = "${policy}을(를) ${state}(으)로 설정";
 "Set Snake Profile" = "Snake 프로필 설정";
 "Set Up Helper" = "도우미 설정";
@@ -693,7 +697,8 @@
 "Snake routes traffic with a small helper that runs in the background. %@" = "Snake는 백그라운드에서 실행되는 작은 도우미로 트래픽을 라우팅합니다. %1$@";
 "Snake routes traffic with a small helper that runs in the background. %lld" = "Snake는 백그라운드에서 실행되는 작은 도우미로 트래픽을 라우팅합니다. %1$lld";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "선택하기 전까지 Snake는 지금 있는 버전을 사용합니다. 이 규칙은 Snake가 어느 사이트의 암호화된 트래픽을 읽고 바꿀 수 있는지를 정합니다.";
-"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. In Safari you turn it on in Safari's own settings." = "Snake의 확장 프로그램은 현재 사이트가 어떤 경로로 나가는지 보여 주고, 사이트를 정책에 추가하고, Snake를 일시 정지합니다. 정책, 터널, 라우터의 이름과 사이트에 해당하는 규칙은 볼 수 있지만 키와 활동은 볼 수 없습니다. Safari에서는 Safari 설정에서 켭니다.";
+"Snake's browser extension tells what pages load. Snake keeps it in memory, on this device only. You switch it off in the extension." = "Snake의 브라우저 확장 프로그램이 페이지가 불러오는 것을 알려 줍니다. Snake는 이를 이 기기의 메모리에만 보관합니다. 확장 프로그램에서 끌 수 있습니다.";
+"Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Two switches in the extension, off at first, let it tell Snake what pages load, for Activity. In Safari you turn it on in Safari's own settings." = "Snake의 확장 프로그램은 현재 사이트가 어떤 경로로 나가는지 보여 주고, 사이트를 정책에 추가하고, Snake를 일시 정지합니다. 정책, 터널, 라우터의 이름과 사이트에 해당하는 규칙은 볼 수 있지만 키와 활동은 볼 수 없습니다. 확장 프로그램에는 처음에 꺼져 있는 스위치 두 개가 있습니다. 켜면 페이지가 무엇을 불러오는지 Snake에 알려 활동에 표시합니다. Safari에서는 Safari 설정에서 켭니다.";
 "Snake: %@" = "Snake: %1$@";
 "Snake: %lld" = "Snake: %1$lld";
 "Snakey Invite" = "Snakey 초대";
@@ -937,6 +942,7 @@
 "Works For" = "대신하는 앱";
 "You can do that on the Exits page." = "“출구” 페이지에서 할 수 있습니다.";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "내 정책은 편집하고 옮길 수 있으며, 더 이상 라우터를 따라 바뀌지 않습니다. 라우터의 정책을 대체한 경우 라우터 폴더의 설정에서 되돌릴 수 있습니다. 둘 다 유지하면 라우터의 정책은 여기에서 꺼집니다. 라우터 자체 네트워크에서는 다른 출구를 선택하기 전까지 계속 라우터가 결정합니다.";
+"Your browser's extension adds its own requests, without contents." = "브라우저의 확장 프로그램도 내용 없이 요청을 여기에 추가합니다.";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "이 정책들 대신 내 정책이 사용됩니다. 되돌리면 내 정책과 별도로 다시 라우터를 따릅니다.";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. 터널이 있는 기기에서 iCloud에 저장하거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. ‘iCloud에 저장된 터널 동기화’를 켜서 그중 iCloud에 저장된 터널을 가져오거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";

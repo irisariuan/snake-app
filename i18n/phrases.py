@@ -144,7 +144,7 @@ class App:
 
 
 def apps():
-    demo = {"Demo.swift", "DemoServer.swift", "DemoInterception.swift", "DemoComputers.swift", "DemoFollow.swift", "DemoExtensions.swift", "PairingIconData.swift", "UnixHTTP.swift"}
+    demo = {"Demo.swift", "DemoServer.swift", "DemoInterception.swift", "DemoComputers.swift", "DemoFollow.swift", "DemoExtensions.swift", "DemoBrowserPages.swift", "PairingIconData.swift", "UnixHTTP.swift"}
     yield App("mac", ["mac/Sources/Snake", "mac/Sources/SnakeKit"], skip=demo)
     yield App("ios", ["ios/App", "ios/Shared", "ios/Kit/Sources/SnakeMobile", "mac/Sources/SnakeKit"],
               skip=demo | {"SelfTest.swift", "FileCore.swift"}, plist="ios/Snake.xcodeproj/project.pbxproj")
@@ -155,7 +155,7 @@ def apps():
     yield App("ios-focus", ["ios/Focus", "ios/Kit/Sources/SnakeFocus"])
     yield App("android", ["android/app/src/main/java"], skip={"PairingIconData.kt"})
     yield App("windows", ["windows/Snake", "windows/SnakeKit"],
-              skip={"Demo.cs", "DemoServer.cs", "DemoFollow.cs", "DemoExtensions.cs", "DemoInterception.cs", "DemoMitmLists.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
+              skip={"Demo.cs", "DemoServer.cs", "DemoFollow.cs", "DemoExtensions.cs", "DemoBrowserPages.cs", "DemoInterception.cs", "DemoMitmLists.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
     # The extension for Chrome, Firefox and Safari.
     yield App("browser", ["browser/src"])
 

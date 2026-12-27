@@ -15,15 +15,18 @@ public struct LiveTrafficBar: View {
     private let again: Bool
     /// It can pause answers too.
     private let answers: Bool
+    /// The browser's extension adds its requests.
+    private let browser: Bool
     private let tell: (String) -> Void
     @State private var saving = false
 
-    public init(state: LiveTrafficState, helper: any HelperAPI, unable: String?, again: Bool, answers: Bool, tell: @escaping (String) -> Void) {
+    public init(state: LiveTrafficState, helper: any HelperAPI, unable: String?, again: Bool, answers: Bool, browser: Bool, tell: @escaping (String) -> Void) {
         self.state = state
         self.helper = helper
         self.unable = unable
         self.again = again
         self.answers = answers
+        self.browser = browser
         self.tell = tell
     }
 
@@ -69,6 +72,9 @@ public struct LiveTrafficBar: View {
                 Text(unable ?? tr("Shows the requests in connections that Snake opens from now on, with their contents, while this page is open. They stay on this device until you switch this off, and can hold passwords."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if unable == nil, browser {
+                    Text("Your browser's extension adds its own requests, without contents.").font(.caption).foregroundStyle(.secondary)
+                }
                 if unable == nil, let problem = state.problem {
                     Label(said(problem), systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.red)
                 }
@@ -178,15 +184,22 @@ public struct ExchangeForm<Connection: View>: View {
                 LabeledContent("Method", value: exchange.shownMethod)
                 if !exchange.app.shownName.isEmpty { LabeledContent("App", value: exchange.app.shownName) }
                 LabeledContent("Time") { Text(exchange.time, format: .dateTime.hour().minute().second()) }
-                LabeledContent("Sent", value: Exchange.size(exchange.sent))
+                if let browser = exchange.browser {
+                    if let page = browser.page { LabeledContent("Page", value: page.escapingControls) }
+                    if let kind = browser.kind { LabeledContent("Kind", value: kind.escapingControls) }
+                } else {
+                    LabeledContent("Sent", value: Exchange.size(exchange.sent))
+                }
             }
             Section("Answer") {
                 LabeledContent("Status", value: exchange.progress)
-                LabeledContent("Received", value: Exchange.size(exchange.received))
+                if exchange.browser == nil { LabeledContent("Received", value: Exchange.size(exchange.received)) }
                 if let error = exchange.error { LabeledContent("Problem", value: said(error).escapingControls) }
             }
-            if !waited { actions }
-            newRule
+            if exchange.browser == nil {
+                if !waited { actions }
+                newRule
+            }
             if !exchange.matches.isEmpty {
                 Section("Content Rules") {
                     ForEach(Array(exchange.matches.enumerated()), id: \.offset) { _, m in
@@ -198,9 +211,9 @@ public struct ExchangeForm<Connection: View>: View {
                 Section { ForEach(exchange.missing, id: \.self) { Text($0).foregroundStyle(.secondary) } }
             }
             if let changes = exchange.parsed?.changes { ChangesSections(changes: changes) }
-            ExchangeContents(helper: helper, exchange: exchange, read: read)
+            if exchange.browser == nil { ExchangeContents(helper: helper, exchange: exchange, read: read) }
             Complaint(problem.map { said($0) })
-            connection
+            if exchange.browser == nil { connection }
         }
         .formStyle(.grouped)
         .task(id: Reading(kept: kept, turn: turn)) {

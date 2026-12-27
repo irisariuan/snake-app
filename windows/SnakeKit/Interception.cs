@@ -307,6 +307,8 @@ public sealed class Exchange
     [JsonPropertyName("websocket")] public bool WebSocket { get; set; }
     /// Its answer comes, or came, bit by bit; an older helper does not say.
     [JsonPropertyName("stream")] public bool Stream { get; set; }
+    /// The browser's extension told of it, and Snake saw nothing of it on the way.
+    [JsonPropertyName("browser")] public ToldByBrowser? Browser { get; set; }
     [JsonPropertyName("msgs_sent")] public int MessagesSent { get; set; }
     [JsonPropertyName("msgs_received")] public int MessagesReceived { get; set; }
     /// The beginnings of the newest ones, the oldest first. A list has none.
@@ -365,6 +367,7 @@ public sealed class Exchange
     {
         get
         {
+            if (Browser is not null) return [Tr.T("Your browser told Snake of this request. Snake did not see it itself, so there are no headers and bodies.")];
             List<string> why = [];
             if (Held == "stopped") why.Add(Tr.T("You stopped this request, so there is no answer from the site."));
             else if (Blocked == "upload") why.Add(Tr.T("Snake blocked this request, so there is no answer from the site."));
@@ -400,7 +403,11 @@ public sealed class Exchange
             var parts = new List<string> { Outcome };
             if (WebSocket) parts.Add(MessageCount == 1 ? Tr.T("1 message") : Tr.F($"{MessageCount} messages"));
             if (Stream && !IsWaiting && Held != "stopped" && HeldAnswer != "stopped") parts.Add(Done ? Tr.T("Streamed") : Tr.T("Streaming"));
-            if (Done || !WebSocket && Received > 0) parts.Add(Size(Received));
+            if (Browser is not null)
+            {
+                if (!string.IsNullOrEmpty(Browser.Page)) parts.Add(Tr.F($"for {Browser.Page.ControlsShown()}"));
+            }
+            else if (Done || !WebSocket && Received > 0) parts.Add(Size(Received));
             if (Again == true) parts.Add(Tr.T("sent by you"));
             if (Held == "changed" || HeldAnswer == "changed") parts.Add(Tr.T("changed by you"));
             else if (Edited == true) parts.Add(Tr.T("changed by a rule"));

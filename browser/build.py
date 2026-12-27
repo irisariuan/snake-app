@@ -6,7 +6,7 @@
 
 browser/src is the extension as Firefox and Safari take it (the Mac and
 iPhone apps carry it, see the Xcode projects). Chrome gets another manifest:
-without Firefox's part, and with the key that gives it the same id on every
+without Firefox's part, with its own kind of background, and with the key that gives it the same id on every
 computer: the Snake App allows that id. The store refuses a key in what is
 uploaded and has one of its own (README.md here).
 """
@@ -31,6 +31,7 @@ def main():
         manifest = json.loads((HERE / "src/manifest.json").read_text())
         if browser == "chrome":
             del manifest["browser_specific_settings"]
+            manifest["background"] = {"service_worker": manifest["background"]["scripts"][0], "type": "module"}
             if not store:
                 manifest["key"] = KEY
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
