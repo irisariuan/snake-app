@@ -59,7 +59,7 @@ extension ClientConfig {
             }
         }
 
-        let there = Set(theirs?.policies.keys("uid") ?? []), running = (theirs ?? base)?.running ?? []
+        let there = Set(theirs?.policies.keys("uid") ?? []), running = (theirs ?? base).map { $0.running(in: $0.defaultProfile) } ?? []
         let profile = theirs?.profiles.byKey("uid") ?? [:], was = base?.profiles.byKey("uid") ?? [:]
         for i in c.profiles.indices where !brought.profiles.contains(c.profiles[i].id) {
             let had = Set(c.profiles[i].policies), u = c.profiles[i].uid ?? ""

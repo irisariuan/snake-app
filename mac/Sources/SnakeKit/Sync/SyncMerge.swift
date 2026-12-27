@@ -13,6 +13,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
     case defaults
     /// The other device's order is used.
     case order
+    /// Another device deleted the one that this device uses.
+    case defaultProfileDeleted(name: String)
     /// The other device's way to connect is used.
     case tunnel(name: String)
     /// The devices have different ones under this name.
@@ -38,6 +40,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
             tr("The settings that all policies share were changed on two devices at the same time. The ones from iCloud are used.")
         case .order:
             tr("The order of the policies was changed on two devices at the same time. The one from iCloud is used.")
+        case .defaultProfileDeleted(let name):
+            tr("The profile “\(name)” was deleted on another device. It was the default profile here, so this device has none now. Check which policies are on.")
         case .tunnel(let name):
             tr("The tunnel “\(name)” was changed on two devices at the same time. The version from iCloud is used.")
         case .tunnelApart(let name):
@@ -62,6 +66,8 @@ struct SyncMerge {
     /// Policies (uids) that are on here in each profile (its uid), where this
     /// device does not sync that.
     private let runs: [String: Set<String>]
+    /// This device's default profile (its uid).
+    private let home: String?
     let newID: () -> String
     private let byExits: Bool
     /// Exits that let traffic out as it is.
@@ -72,11 +78,11 @@ struct SyncMerge {
     /// The uids of policies that were made as another version, and of which.
     private(set) var copies: [String: String] = [:]
 
-    init(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc, on: Set<String> = [], runs: [String: Set<String>] = [:], newID: @escaping () -> String) {
+    init(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc, on: Set<String> = [], runs: [String: Set<String>] = [:], home: String? = nil, newID: @escaping () -> String) {
         self.base = base ?? SyncDoc()
         self.mine = mine
         self.theirs = theirs
-        (self.on, self.runs) = (on, runs)
+        (self.on, self.runs, self.home) = (on, runs, mine.byExits ? home : mine.defaultProfile)
         self.newID = newID
         byExits = mine.byExits
         direct = mine.directExits.union(theirs.directExits)
@@ -435,9 +441,10 @@ struct SyncMerge {
                 guard var one = m[u] ?? t[u], one != b[u] else { return nil }
                 if b[u] == nil {
                     // A profile and a policy that never met: the policy goes
-                    // on doing what it did where it was made.
-                    let (has, other) = m[u] != nil ? (mineHas, theirs) : (theirsHas, mine)
-                    let new = other.running.subtracting(has).subtracting(baseHas)
+                    // on doing what it did where it was made, as far as this
+                    // device knows: `theirs` has only the last default chosen.
+                    let (has, other) = m[u] != nil ? (mineHas, theirs.running(in: theirs.defaultProfile)) : (theirsHas, mine.running(in: home))
+                    let new = other.subtracting(has).subtracting(baseHas)
                     let on = Set(one.texts("policies")).union(new)
                     one.set("policies", all.filter(on.contains))
                 }
@@ -550,7 +557,7 @@ struct SyncMerge {
         }
         /// On somewhere: one that is off everywhere hid nothing.
         let on = [mine, theirs].reduce(into: self.on) { s, d in
-            s.formUnion(d.running)
+            s.formUnion(d.running(in: d.defaultProfile))
             for p in d.profiles { s.formUnion(p.texts("policies")) }
         }
         var order = grouped(uids)
@@ -596,8 +603,8 @@ struct SyncMerge {
 
 extension SyncDoc {
     /// The policies that are on where no router has its own profile.
-    var running: Set<String> {
-        if let p = profiles.first(where: { $0.text("uid") == defaultProfile && defaultProfile != nil }) { return Set(p.texts("policies")) }
+    func running(in home: String?) -> Set<String> {
+        if let home, let p = profiles.first(where: { $0.text("uid") == home }) { return Set(p.texts("policies")) }
         return Set(policies.filter { $0["enabled"] == .bool(true) }.keys("uid"))
     }
 

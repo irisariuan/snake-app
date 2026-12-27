@@ -659,6 +659,7 @@
 "The policy “{0}” uses this list, so it needs a rule. Without one the policy could take everything of its apps.": "ポリシー「{0}」がこのリストを使っているため、ルールが 1 つ以上必要です。ルールがないと、ポリシーがアプリの通信をすべて対象にすることがあります。",
 "The profile cannot be shown again. You would have to remove the device and add it again.": "プロファイルはもう一度表示できません。その場合、デバイスを削除して追加し直す必要があります。",
 "The profile “{0}” no longer exists.": "プロファイル「{0}」はもうありません。",
+"The profile “{0}” was deleted on another device. It was the default profile here, so this device has none now. Check which policies are on.": "プロファイル「{0}」が別のデバイスで削除されました。このデバイスのデフォルトのプロファイルだったため、現在このデバイスにはデフォルトのプロファイルがありません。どのポリシーがオンになっているか確認してください。",
 "The request would be blocked.": "リクエストはブロックされます。",
 "The router answers, but neither way of handing over connections works on this network.": "ルーターは応答しますが、接続を引き渡す方法がこのネットワークではどちらも使えません。",
 "The router does not offer this tunnel any more. Its policy chooses the tunnel.": "ルーターはこのトンネルをもう公開していません。ルーターのポリシーがトンネルを選びます。",

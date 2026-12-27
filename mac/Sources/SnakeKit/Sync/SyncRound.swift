@@ -160,7 +160,8 @@ public struct SyncRound: Sendable {
         }
         var said: [SyncNotice]
         if let theirs {
-            var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, on: kept.uidsOn, runs: switches ? [:] : kept.runsInProfiles, newID: newID)
+            var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, on: kept.uidsOn, runs: switches ? [:] : kept.runsInProfiles,
+                              home: kept.profiles.first { $0.id == kept.defaultProfile }?.uid, newID: newID)
             var d = m.doc()
             d.vault = sealed
             d.format = d.formatNeeded
@@ -182,6 +183,9 @@ public struct SyncRound: Sendable {
             let had = Set(kept.policies.map(\.id)), on = result.uidsOn
             let new = result.policies.filter { p in !had.contains(p.id) && p.uid.map { on.contains($0) && copies[$0] == nil } ?? false }
             if !new.isEmpty { said.append(.arrivedOff(names: new.map(\.name))) }
+        }
+        if byExits, let old = kept.defaultProfile, self.config.defaultProfile == nil, let p = kept.profiles.first(where: { $0.id == old }) {
+            said.append(.defaultProfileDeleted(name: p.name))
         }
         notices = said
 
@@ -208,6 +212,8 @@ public struct SyncRound: Sendable {
                 if let uid = s.local.exits[i].text("uid"), named[uid] == false, let old = was[uid]?["name"] ?? now[uid].map(SyncValue.string) { s.local.exits[i]["name"] = old }
             }
         }
+        // The default profile chosen here is still to be said, too.
+        if byExits, doc.defaultProfile != theirs?.defaultProfile { s.local.defaultProfile = state.local.defaultProfile }
         if byExits, let cloud, !cloud.byExits {
             // While iCloud is from before exits, so is what this device knows of
             // it: another one can be faster to write it anew.
