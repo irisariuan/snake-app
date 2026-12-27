@@ -4,7 +4,7 @@
 #
 #   sh scripts/build-core.sh [path to snake-core]
 #
-# The core is the private snake-core repository; by default it is
+# The core is the snake-core repository; by default it is
 # expected next to snake-app. Needs Xcode and Go. Without the core the
 # app still builds and its screens work, but it cannot route.
 set -eu

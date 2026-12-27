@@ -29,7 +29,8 @@ sh scripts/bundle.sh                                # makes build/Snake.app
 SNAKE_DEMO=1 build/Snake.app/Contents/MacOS/Snake   # sample data
 ```
 
-To route, the app needs the helper inside:
+To route, the app needs the helper inside. That needs Go, and
+`brew install asio fmt lz4 openssl@3 autoconf automake libtool pkg-config`:
 
 ```sh
 sh ../../snake-core/scripts/build-mac-helper.sh /tmp/snake/snaked
@@ -41,8 +42,9 @@ too. Such an app runs on the Mac that built it. It does not update itself, and s
 there is newer code.
 
 `TEAM=<team id>` also signs it with your team in Xcode, which must be in the paid Apple
-Developer Program. Only then does the app have the network extension, the widgets and
-the Safari extension. Move it to `/Applications` for that.
+Developer Program. Only then does the app have the network extension, the widgets,
+the Safari extension and the sync with iCloud. Move it to `/Applications` for that. The
+network extension is switched on under **Diagnostics > Helper**.
 
 | Folder | What it is |
 |---|---|
@@ -62,10 +64,10 @@ dotnet test SnakeKit.Tests                    # the code behind the pages; on an
 $env:SNAKE_DEMO = 1; build\Snake\Snake.exe    # sample data
 ```
 
-With the helper inside:
+With the helper inside. That needs Go, and MSYS2 in `C:\msys64`:
 
 ```powershell
-..\..\snake-core\scripts\build-windows-helper.ps1 -Out C:\snake\snaked.exe
+powershell -File ..\..\snake-core\scripts\build-windows-helper.ps1 -Out C:\snake\snaked.exe
 .\scripts\build.ps1 -Helper C:\snake\snaked.exe
 ```
 
@@ -91,14 +93,16 @@ cd android
 ./gradlew assembleDemoDebug         # sample data: never opens a VPN
 ```
 
-The real app needs the core as a library. That also needs Go and the Android NDK:
+The real app needs the core as a library. That also needs Go and the Android NDK.
+Set `ANDROID_HOME` and `ANDROID_NDK_HOME` first:
 
 ```sh
+mkdir -p app/libs
 sh ../../snake-core/scripts/build-android.sh "$PWD/app/libs/snakecore.aar"
 ./gradlew assembleFullDebug
 ```
 
-`sh scripts/pictures.sh <the APK> shots` takes a picture of every page on an emulator.
+`sh scripts/pictures.sh <the demo APK> shots` takes a picture of every page on an emulator.
 
 ## What CI checks
 
@@ -107,5 +111,5 @@ code behind the pages: settings, rules, sync, talking to the core. The pages the
 are not tested. The [release workflows](RELEASE.md) build the whole apps.
 
 `python3 i18n/phrases.py --check` is not in CI. Run it before a pull request that adds or
-changes a text. The browser extension's tests are quick and run every time. The `docs` workflow checks the links between documents, and copies them to
-the wiki on `main`.
+changes a text. The browser extension's tests are quick and run every time. The `docs` workflow checks the links between
+documents, and copies them to the wiki on `main`.

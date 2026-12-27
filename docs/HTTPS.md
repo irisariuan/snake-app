@@ -17,7 +17,9 @@ It is off until you switch it on, and it can only be switched on at the device i
 1. Switch on **Intercept HTTPS** in the [settings](FEATURES.md#where-the-settings-are).
    Snake makes a certificate authority. Its key never leaves the device.
 2. Trust that certificate. The settings say how on your system.
-3. Open a policy, and list sites in its **MITM** tab, one on each line.
+3. Open the policy that takes the site, and list the site in its **MITM** tab, one on each
+   line. A policy counts only for its own connections. For sites that no policy takes, use a
+   policy without any rules.
 4. Open **Activity** and switch live traffic on. The requests to these sites appear.
 
 **Trust the certificate only on a device of your own**, and stop trusting it when you no
@@ -54,9 +56,10 @@ green with + is what was passed on.
 
 ## Where the contents stay
 
-The contents of requests can hold passwords. Snake keeps them in memory, and large ones
-in files that other users and apps cannot read. It deletes them when you clear the list,
-switch live traffic off, or stop Snake. They are never in the log. A device that manages
+The contents of requests can hold passwords. Snake keeps the first 64 KB of each in memory.
+If you choose more under **Keep of Each Body**, large ones go to files that other users and
+apps cannot read. All of it is deleted when you clear the list, switch live traffic off, stop
+Snake, or do not look at it for 10 minutes. They are never in the log. A device that manages
 this one does not get to see them.
 
 ## Limits
@@ -68,5 +71,5 @@ this one does not get to see them.
   install.
 - **Revoked certificates:** Snake checks a site's certificate against those that the
   system trusts. It does not look up whether it was revoked. A browser may do more.
-- **iCloud Private Relay** hides Safari's connections from Snake.
+- **iCloud Private Relay**, where it stays on, hides Safari's connections from Snake.
 - **iPhone:** a rule for one app (`app=`) does nothing there.

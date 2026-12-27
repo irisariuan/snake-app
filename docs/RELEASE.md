@@ -20,7 +20,9 @@ They can run side by side.
    - Only fixes: keep the number. Each build gets a new build number by itself.
 2. **The Mac and iPhone go together** when the format of the iCloud sync changed. An older
    app stops syncing then.
-3. **The core.** The workflows take the newest `main` of snake-core. The field `core`
+3. **The documents.** Something new is released now: take its "not released yet" marks out.
+   `grep -rni 'not released yet' --include='*.md' .` finds them.
+4. **The core.** The workflows take the newest `main` of snake-core. The field `core`
    takes another branch, tag or commit.
 
 The Safari extension is inside the Mac and iPhone apps.

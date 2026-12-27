@@ -5,7 +5,7 @@
 ### Mac
 
 1. Open `Snake.dmg` and drag Snake into Applications.
-2. Open Snake, then **Diagnostics > Helper > Install**. macOS asks for an
+2. Open Snake, then **Diagnostics > Helper > Install Helper…**. macOS asks for an
    administrator password. The helper is the part that routes. It starts with the
    Mac, and only your account can control it.
 
@@ -70,7 +70,8 @@ to go on. All rules are in
 
 - **Activity** shows each connection, and which policy it followed. You can make a
   rule out of what you see there.
-- **Diagnostics** tests where a site would go, and looks names up.
+- **Test a Connection**, on Policies, shows where a connection would go.
+- **Diagnostics** looks names up and shows the log.
 
 ## If something is wrong
 
@@ -80,4 +81,4 @@ to go on. All rules are in
 | Nothing works while the tunnel is down | The exit's kill switch does that on purpose |
 | You need the normal internet for a moment | **Pause**, on the Overview. Everything goes out directly then, kill switches too |
 | Android: another VPN stops Snake | Android runs one VPN app at a time |
-| A rule for an app does nothing on an iPhone | iOS does not tell which app asks. See [What works where](FEATURES.md#what-works-where) |
+| A rule for an app does nothing on an iPhone | iOS does not tell which app asks, so a policy with such a rule does nothing there. See [What works where](FEATURES.md#what-works-where) |

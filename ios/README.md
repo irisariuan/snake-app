@@ -9,7 +9,7 @@ content).
 | --- | --- |
 | `App/` | The app (SwiftUI): Overview (with Settings and Diagnostics in its bar), Policies, Exits, Devices (routers and computers, each once), Activity |
 | `Tunnel/` | The packet tunnel extension the system starts when Snake is on |
-| `Widgets/` | The widget extension: the countdown on the Lock Screen and in the Dynamic Island while Snake is paused |
+| `Widgets/` | The widget extension: widgets, controls for Control Center, and the countdown on the Lock Screen and in the Dynamic Island while Snake is paused |
 | `Focus/` | The Focus filter's extension: leaves the profile a Focus asks for in the app group, where `Tunnel/` picks it up |
 | `../browser/` | The Safari extension: the target `SnakeSafari` takes it from there |
 | `Shared/` | What the app and the widget extension both compile |

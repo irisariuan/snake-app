@@ -25,7 +25,7 @@ Both modes can be on at once. The words are explained in the
 | Be managed by another device | yes | yes | no | no |
 | Sync with iCloud | yes | no | no | yes |
 | Browser extension | Chrome, Firefox, Safari | Chrome, Firefox | no | Safari |
-| Quick access | menu bar, widgets, Shortcuts, Focus | notification area | notification, Quick Settings tile, long press on the icon | widgets, Control Center, Shortcuts, Focus |
+| Quick access | menu bar, widgets, Control Center, Shortcuts, Focus | notification area | notification, Quick Settings tile, long press on the icon | widgets, Control Center, Shortcuts, Focus |
 | `snake` in a terminal | yes | yes | no | no |
 
 Which rules work on which device is in
@@ -59,6 +59,7 @@ When you save a Snake router in **Devices**, an exit can go through it:
 - The router never gives its tunnel keys to the device.
 - Before you save it, the page shows the fingerprint of the router's key. From then
   on Snake knows it by that key.
+- The router must first **offer** a policy, on its own page. Then an exit can use it.
 - You can **copy** policies of the router, or **follow** them: then changes on the
   router arrive on the device.
 
@@ -76,7 +77,8 @@ Their traffic follows the policies of this computer. A policy can be for one of 
 
 ## Manage another computer
 
-Pair with a computer on the same network, by icons. You then see and change its
+First let other devices manage it, on that computer's **Devices** page. Then pair with it
+from a device on the same network, by icons. You see and change its
 policies, profiles, tunnels, routers, activity and Snake Server from here.
 
 A paired device can do almost everything there. **It can also read that computer's
@@ -89,17 +91,25 @@ On Mac, iPhone and iPad, Snake can keep policies, exits, folders, rule lists,
 extensions, profiles and the encrypted DNS settings the same. It is off until you
 switch it on.
 
-- **Tunnels stay on their device** unless you save one in iCloud. Then its key, user
-  name and password are locked before they leave the device. The key for that is in
-  your iCloud Keychain.
+- Everything is locked before it leaves the device. The key for that is in your iCloud
+  Keychain, which must be on.
+- **Tunnels stay on their device** unless you save one in iCloud.
 - Each device asks before it runs an extension that came from another one.
+
+## Pause
+
+**Pause** sends everything out directly, for 5 or 30 minutes, an hour, or until you go on.
+Kill switches do not block then. The tunnels stay connected.
 
 ## Browser extension
 
 Its button shows how the open site goes, adds it to a policy, and pauses Snake. It
-gets no tunnel keys and no activity. Allow it under **Browser Extension**: in the Mac app's Settings, on Windows on the page
-Policies > Default. In Safari you switch it on in Safari's own
-settings.
+gets no tunnel keys and no activity.
+
+| Browser | Switch it on |
+|---|---|
+| Chrome, Firefox | [Install it](../browser/README.md#install), then allow the browser under **Browser Extension**: on the Mac in Settings, on Windows on the page Policies > Default |
+| Safari | It comes with the app. Switch it on in Safari's settings |
 
 **Not released yet** (after 0.4.0): it can tell Activity what a page loads. That is off
 until you switch it on in the extension. [More about it](../browser/README.md).
@@ -114,8 +124,8 @@ not leak past the tunnel.
   the device answers "no such name" itself, and nobody is asked.
 - **An app with its own encrypted DNS** hides its lookups. Snake can block that, or
   read the site's name at the start of the connection (port 443).
-- **An address nobody looked up** has no name. `route[matchReverseDNS=true]:…` asks for
-  its reverse name, only through the policy's tunnel, and holds the first connection for
+- **An address nobody looked up** has no name. `route[matchReverseDNS=true]:**.example.com`
+  asks for its reverse name, only through the policy's tunnel, and holds the first connection for
   2 seconds at most. Many addresses have no such name, so do not rely on it alone.
 
 ## Where the settings are
@@ -131,18 +141,22 @@ not leak past the tunnel.
 | | You close the window or app | You quit Snake |
 |---|---|---|
 | Mac | goes on, with the icon in the menu bar. Without that icon, closing quits | stops, until you open Snake again |
-| Windows | goes on | Snake asks whether routing should stop |
+| Windows | goes on | Snake asks whether routing should stop. If so, it stays off until you press **Start routing** |
 | Android, iPhone | goes on | switch it off on the Overview |
 
 ## Limits of each system
 
 - **Android:** the whole-phone kill switch belongs to Android: Settings > Network > VPN
-  > snake > "Always-on VPN" and "Block connections without VPN". A kill switch of an
+  > Snake > "Always-on VPN" and "Block connections without VPN". A kill switch of an
   exit works inside Snake. Android names only the app behind a connection, so rules by
   process or parent program do not exist there.
-- **iPhone:** no rules for apps. A policy that has only app rules does nothing there.
-- **iPhone, Mac:** with iCloud Private Relay, Safari's connections are hidden from Snake.
-- **Windows and Mac:** many programs let the system look names up for them, so such a
-  lookup counts as the system's. "Other lookups go" says which way those take.
+- **iPhone:** no rules for apps. A policy with a rule for an app does nothing there,
+  not even for its sites.
+- **iPhone, Mac:** Snake asks iCloud Private Relay to stay off. Where it stays on, Safari's connections are hidden from Snake.
+- **Windows:** most programs let the system look names up, so a policy for apps does not
+  see whose lookup it is. If no other policy takes the name, "Other lookups go" on the
+  Default page says which way it goes.
+- **The `snake` command:** on a Mac, install it under Diagnostics > Helper. On Windows it
+  is `cli\snake.exe` in the app's folder.
 - **An older Snake** does not load settings with a rule it does not know. Update all
   devices before you use a new kind of rule.

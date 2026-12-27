@@ -23,7 +23,7 @@ together with [Snake on a router](https://github.com/irisariuan/snake).
 | **Windows** | Windows 10 version 2004 or 11, 64-bit x86 | `Snake-windows-x64.zip` of the newest `windows-` [release](https://github.com/irisariuan/snake-app/releases) |
 | **Android** | Android 12 | `Snake.apk` of the newest `android-` [release](https://github.com/irisariuan/snake-app/releases) |
 | **iPhone, iPad** | iOS 26 | TestFlight, for the project's own testers |
-| **Chrome, Firefox** | The app for Mac or Windows | The newest `browser-` [release](https://github.com/irisariuan/snake-app/releases), once there is one. [How to install it](browser/README.md#publishing) |
+| **Chrome, Firefox** | The app for Mac or Windows | The newest `browser-` [release](https://github.com/irisariuan/snake-app/releases), once there is one. [How to install it](browser/README.md#install) |
 | **Linux** | | [The `snake` command](https://github.com/irisariuan/snake-core/blob/main/docs/COMMAND.md); there is no app |
 
 Then follow [Get started](docs/GET-STARTED.md).
