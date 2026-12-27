@@ -21,7 +21,7 @@ android {
         // .github/workflows/android-apk.yml: Android refuses one with a lower
         // number than the installed app. The name comes from scripts/version.sh.
         versionCode = providers.gradleProperty("snakeVersionCode").orNull?.toInt() ?: 1
-        versionName = "0.4.0"
+        versionName = "0.5.0"
     }
 
     // full: with the routing core (app/libs/snakecore.aar, built from

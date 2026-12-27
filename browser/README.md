@@ -23,9 +23,9 @@ Then allow the browser in the Snake App, under Browser Extension.
 
 ## What it can tell Snake about pages
 
-**Not released yet** in the apps: it came after their version 0.4.0. What the extension
-reads, in words for the people who use it: [PRIVACY.md](PRIVACY.md), which is also the
-privacy policy in the Chrome Web Store.
+It needs version 0.5.0 of the Snake App or later. What the extension reads, in words for
+the people who use it: [PRIVACY.md](PRIVACY.md), which is also the privacy policy in the
+Chrome Web Store.
 
 Two switches in the popup, both off at first. The first one has the browser
 ask for access to all sites, and gives it back when it goes off. They are
@@ -94,8 +94,8 @@ number of the run (`0.4.0.7`).
 - **Chrome** installs only from the Chrome Web Store, or unpacked in Developer
   mode. `python3 browser/build.py --store --version 0.5.0.7` makes the store's
   file, uploaded by hand with a higher version each time. The store gave the
-  extension an id of its own; `BrowserHosts` allows both, in the apps after
-  version 0.4.0.
+  extension an id of its own; `BrowserHosts` allows both, in the apps from
+  version 0.5.0 on.
 
 The extension can be newer than the Snake App. What an older helper does not
 know must stay hidden or be harmless (`pages` in `BrowserView`).
