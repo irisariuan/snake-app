@@ -17,20 +17,31 @@ and no advertising.
 
 Both switches are in the extension's window and are off at first. The first one makes the
 browser ask you for access to all sites. Switch it off, and the extension gives that access
-back.
+back. Safari asks site by site, and tells the extension neither the servers' addresses nor
+what fails; you can take the access back in Safari's settings.
+
+To find the names, the extension is handed full addresses by the browser and keeps only the
+name. With "Full requests" on it also holds the addresses, normally for about a second, until
+Snake says whether live traffic is on. If it is off, they are thrown away and never leave the
+browser.
 
 It never reads what is on a page, what you type, passwords, cookies, or what a site sends
-back. It leaves out private windows. A full address can hold private things, such as what
+back. The two switches never cover private windows. If you allow the extension in private
+windows yourself, its button works there too, and a site you add there is saved as a rule. A full address can hold private things, such as what
 you searched for.
 
 ## Where it goes
 
-- To the Snake App on the same device, and only if you allowed the browser there. The app keeps
-  what the two switches tell it in memory. It does not write it to the disk and sends it
-  to nobody.
+- To the Snake App on the same device, and only if you allowed it: in the Snake App for
+  Chrome and Firefox, in Safari's settings for Safari. The app keeps what the two switches
+  tell it in memory. It does not write it to the disk or send it to anyone by itself. It is
+  in a file only if you save live traffic as one (**Save as HAR**).
+- If you use scripts of your own in Snake's rules (`extension:`), they are asked about site
+  names too, and can do with them what you allowed them.
 - The browser itself keeps only how the two switches are set.
 - A site that you add to a policy becomes a rule in Snake's settings. If you sync Snake's
-  settings between your devices, the rule goes along.
+  settings between your devices, the rule goes along. A computer that you let manage this
+  one sees it too.
 
 Nothing is sold, shared, or used for anything else. The use of what the extension reads
 complies with the
@@ -39,8 +50,9 @@ including the Limited Use requirements.
 
 ## How to stop it
 
-Switch both switches off, or remove the extension. **Clear** in Activity, or
-restarting Snake, deletes what the app was told.
+Switch both switches off, or remove the extension. In Activity, **Clear** in the list of pages
+deletes the pages, and **Clear** under Live Traffic deletes the requests. Switching Snake off
+or restarting it deletes both. Rules you added stay until you delete them.
 
 ## Questions and changes
 
