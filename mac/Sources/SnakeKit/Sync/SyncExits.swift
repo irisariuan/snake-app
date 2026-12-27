@@ -59,14 +59,27 @@ extension SyncFields {
 extension Exit {
     /// The name is made of a tunnel's: by the helper (all of them, with commas)
     /// or the app, with a number when it was taken.
-    static func isNamed(_ name: String, after tunnels: [String]) -> Bool {
-        let keys = Set(tunnels.map(Tunnel.nameKey))
-        func has(_ s: some StringProtocol) -> Bool { keys.contains(Tunnel.nameKey(String(s))) }
-        func numbered(_ s: String) -> Bool {
-            guard let i = s.lastIndex(of: " "), Int(s[s.index(after: i)...]) != nil else { return false }
-            return has(s[..<i])
+    static func isNamed(_ name: String, after tunnels: [String]) -> Bool { rest(of: name, without: tunnels, all: false) }
+
+    /// Made of these alone.
+    static func isNamed(_ name: String, onlyAfter tunnels: [String]) -> Bool { rest(of: name, without: tunnels, all: true) }
+
+    private static func rest(of name: String, without tunnels: [String], all: Bool) -> Bool {
+        // A tunnel's own name can have commas: the longest ones first.
+        let keys = Set(tunnels.map(Tunnel.nameKey)).filter { !$0.isEmpty }.map { ", \($0), " }.sorted { ($1.count, $0) < ($0.count, $1) }
+        func test(_ name: String) -> Bool {
+            var left = ", \(Tunnel.nameKey(name)), "
+            for k in keys {
+                while let r = left.range(of: k) {
+                    if !all { return true }
+                    left.replaceSubrange(r, with: ", ")
+                }
+            }
+            return all && left == ", "
         }
-        return has(name) || numbered(name) || name.components(separatedBy: ",").contains { has($0) || numbered($0) }
+        if test(name) { return true }
+        guard let i = name.lastIndex(of: " "), Int(name[name.index(after: i)...]) != nil else { return false }
+        return test(String(name[..<i]))
     }
 }
 

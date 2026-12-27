@@ -599,8 +599,13 @@ public final class PolicySync {
             if new != nil && (copy != nil || !round.doc.isEmpty) || erased {
                 do {
                     kept.tag = try await cloud.write(new ?? round.doc.data(), over: copy?.tag)
-                } catch CloudError.changed {
-                    continue
+                } catch {
+                    if kept.shares == chosen, let chosen, round.shares != chosen {
+                        kept.shares = round.shares
+                        save()
+                    }
+                    if case CloudError.changed = error { continue }
+                    throw error
                 }
                 // A new copy may be in a new zone, which nobody watches yet.
                 if copy == nil { watching = false }

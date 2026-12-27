@@ -559,4 +559,85 @@ import Testing
         try a.sync(&cloud)
         for d in [a, b] { #expect(d.config.policies.count == 2 && d.config.exits.count == 2 && d.goes("For Home") == "Home" && d.exit("Home")?.tunnels == ["Home-here"]) }
     }
+
+    /// Another exit for one profile here, and the policy sent out directly there.
+    @Test(arguments: [true, false]) func anotherExitInAProfileStays(new: Bool) throws {
+        var (a, b, cloud) = try pair()
+        a.config.profiles[0].policies = []
+        a.config.setExit(a.id("Out"), policy: 1, in: 1)
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        if new { b.config.addProfile(name: "New") }
+        let i = b.config.profiles.count - 1, name = b.config.profiles[i].name
+        b.config.profiles[i].policies = [1]
+        b.config.setExit(b.id("Office"), policy: 1, in: b.config.profiles[i].id)
+        a.config.policies[0].exit = Exit.directID
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.goes("One", name) == "Office" && b.goes("One", name) == "Office")
+    }
+
+    /// A tunnel's name goes out of iCloud with it, also from its exit.
+    @Test func aNameThatIsNotSharedAnyMore() throws {
+        var a = Device("Home", "Clinic, Bern"), b = Device("Home"), cloud: SyncDoc?
+        a.share()
+        a.exit("Clinic, Bern", "Clinic, Bern")
+        a.exit("Clinic, Bern, Home", "Clinic, Bern", "Home")
+        a.add("One", "Clinic, Bern")
+        a.add("Two", "Clinic, Bern, Home")
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.exit("Clinic, Bern") != nil)
+        a.state.saved = ["Home-here"]
+        try a.sync(&cloud)
+        func names() throws -> Bool { try String(decoding: #require(cloud).data(), as: UTF8.self).contains("Bern") }
+        #expect(try !names())
+        a.config.tunnels[1].name = "Doctor"
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(try !names() && a.exit("Clinic, Bern, Home") != nil && !a.round(cloud).uploads)
+    }
+
+    /// Both write iCloud's copy anew at once: the second finds the first's.
+    @Test func bothUpgradeAtOnce() throws {
+        var both = [Device("Home", "Work"), Device("Home", "Work")], cloud: SyncDoc?
+        for i in both.indices {
+            both[i].share()
+            both[i].state.saved = []
+            both[i].exit(["Out", "Way"][i], ["Home", "Work"][i])
+            let tunnels = both[i].config.exits[0].tunnels
+            both[i].add("One", ["Out", "Way"][i]) { ($0.tunnels, $0.killSwitch) = (tunnels, true) }
+            both[i].config.policies[0].uid = "one"
+        }
+        for i in [0, 1, 0, 1] { try both[i].sync(&cloud, byExits: false) }
+        let r = try both[1].round(cloud, byExits: true)
+        try both[0].sync(&cloud, byExits: true)
+        (both[1].config, both[1].state) = (r.config, r.pulled)
+        both[1].edit("Way") { $0.country = "JP" }
+        #expect(try both[1].sync(&cloud).isEmpty)
+        try both[0].sync(&cloud)
+        for d in both { #expect(d.config.exits.map(\.country) == ["JP"] && d.config.policies.count == 1) }
+        #expect(both[0].config.exits[0].tunnels == ["Home-here"] && both[1].config.exits[0].tunnels == ["Work-here"])
+    }
+
+    /// On in a profile only here, on a device that does not sync that.
+    @Test func onOnlyHere() throws {
+        var (a, b, cloud) = try pair()
+        a.config.profiles[0].policies = []
+        a.config.setExit(a.id("Out"), policy: 1, in: 1)
+        try a.sync(&cloud)
+        func apart() throws {
+            let r = try SyncRound(b.config, state: b.state, cloud: cloud, switches: false, safe: MemorySafe())
+            (b.config, b.state) = (r.config, r.done)
+            if r.uploads { cloud = r.doc }
+        }
+        try apart()
+        b.config.profiles[0].policies = [1]
+        try apart()
+        a.config.policies[0].exit = Exit.directID
+        try a.sync(&cloud)
+        try apart()
+        #expect(b.goes("One", "Travel") == "Out" && b.goes("One") == Exit.directID)
+    }
 }

@@ -15,6 +15,9 @@ public struct SyncRound: Sendable {
     /// Policies (uids) whose change is only in `doc`: with `pulled` it is still
     /// to be said.
     let waiting: Set<String>
+    /// The person's choices of what to share, by exits when the round went over
+    /// to those: with `pulled` they are still to be said.
+    let shares: [String: PolicyTunnels]
     /// Why the tunnels were left out.
     public let vaultProblem: String?
 
@@ -67,6 +70,7 @@ public struct SyncRound: Sendable {
         }
         vaultProblem = problem
         c.adoptProfileSwitches()
+        let before = state, wereNamed = Set([state.base, cloud].compactMap { $0?.tunnels.values.map(\.name) }.joined())
         let byExits = wanted ?? (c.useExits == true && cloud?.byExits != false)
         if cloud?.byExits ?? state.base?.byExits == true || byExits {
             guard c.useExits == true else { throw SyncError.noExits }
@@ -81,6 +85,7 @@ public struct SyncRound: Sendable {
         // no word about the policies. This device's go there again.
         var theirs = cloud ?? state.base
         var stands: [OwnTunnels.Item: OwnTunnels.Item] = [:], shares = shares
+        let chosen = shares
         if byExits, state.base.map({ !$0.byExits }) ?? (theirs?.byExits == false) {
             let up = ExitsUpgrade(c, state: state, theirs: theirs, newID: newID)
             shares = up.moved(shares)
@@ -133,7 +138,7 @@ public struct SyncRound: Sendable {
 
         func export() throws -> (SyncDoc, [String: String]) {
             let there = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: links, own: own, names: names($0, since: state.base)), byExits: byExits) } ?? SyncLocal()
-            var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, own: own, shares: shares, byExits: byExits, newID: newID)
+            var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, own: own, wereNamed: wereNamed, shares: shares, byExits: byExits, newID: newID)
             let d = e.doc()
             own = e.own
             return (d, e.links)
@@ -155,7 +160,7 @@ public struct SyncRound: Sendable {
         }
         var said: [SyncNotice]
         if let theirs {
-            var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, on: kept.uidsOn, newID: newID)
+            var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, on: kept.uidsOn, runs: switches ? [:] : kept.runsInProfiles, newID: newID)
             var d = m.doc()
             d.vault = sealed
             d.format = d.formatNeeded
@@ -169,10 +174,10 @@ public struct SyncRound: Sendable {
             said = vault?.notices ?? []
         }
         uploads = cloud != doc
-        var before = names(doc, since: mine)
-        for (copy, of) in copies { before[.policy(copy)] = .policy(of) }
-        let result = try Self.applied(doc, to: c, links: all, own: own, names: before)
-        self.config = switches ? result : result.keepingSwitches(of: kept, names: before)
+        var called = names(doc, since: mine)
+        for (copy, of) in copies { called[.policy(copy)] = .policy(of) }
+        let result = try Self.applied(doc, to: c, links: all, own: own, names: called)
+        self.config = switches ? result : result.keepingSwitches(of: kept, names: called)
         if !switches {
             let had = Set(kept.policies.map(\.id)), on = result.uidsOn
             let new = result.policies.filter { p in !had.contains(p.id) && p.uid.map { on.contains($0) && copies[$0] == nil } ?? false }
@@ -186,7 +191,7 @@ public struct SyncRound: Sendable {
         s.vault = vault?.pulled ?? state.vault
         s.saved = state.saved
         s.device = device
-        s.own = own.all(in: self.config, names: before)
+        s.own = own.all(in: self.config, names: called)
         let there = theirs?.policies.byKey("uid") ?? [:]
         waiting = Set(doc.policies.filter { $0 != there[$0.text("uid") ?? ""] }.compactMap { $0.text("uid") })
         if !byExits {
@@ -198,11 +203,22 @@ public struct SyncRound: Sendable {
         if let theirs {
             // A name given here to an exit that has none there is still to be said.
             let named = theirs.exits.byKey("uid").mapValues { $0["name"] != nil }, was = state.local.exits.byKey("uid")
+            let now = Dictionary(self.config.exits.map { ($0.uid ?? "", $0.name) }, uniquingKeysWith: { a, _ in a })
             for i in s.local.exits.indices {
-                if let uid = s.local.exits[i].text("uid"), named[uid] == false, let old = was[uid]?["name"] { s.local.exits[i]["name"] = old }
+                if let uid = s.local.exits[i].text("uid"), named[uid] == false, let old = was[uid]?["name"] ?? now[uid].map(SyncValue.string) { s.local.exits[i]["name"] = old }
             }
         }
+        if byExits, let cloud, !cloud.byExits {
+            // While iCloud is from before exits, so is what this device knows of
+            // it: another one can be faster to write it anew.
+            (s.base, s.local, s.own, s.exits, s.exitsBefore) = (before.base, before.local, before.own, before.exits, before.exitsBefore)
+            self.shares = chosen
+        } else {
+            self.shares = shares
+        }
         pulled = s
+        (s.exits, s.exitsBefore) = (nil, nil)
+        s.own = own.all(in: self.config, names: called)
         if !byExits { s.exits = self.config.exitsOnly() }
         s.base = doc
         s.local = SyncLocal(result, byExits: byExits)

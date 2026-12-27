@@ -19,10 +19,12 @@ struct SyncExport {
     /// Policies or exits (uids) for which the person chose since what is shared.
     private let shares: [String: PolicyTunnels]
     private(set) var own: OwnTunnels
+    /// Names of tunnels in the document before the round.
+    private let wereNamed: Set<String>
     private let mine: Set<String>
 
     init(_ config: ClientConfig, state: SyncState, links: [String: String], theirs: SyncDoc, there: SyncLocal,
-         own: OwnTunnels, shares: [String: PolicyTunnels], byExits: Bool, newID: @escaping () -> String) {
+         own: OwnTunnels, wereNamed: Set<String>, shares: [String: PolicyTunnels], byExits: Bool, newID: @escaping () -> String) {
         self.byExits = byExits
         self.config = config
         self.state = state
@@ -31,6 +33,7 @@ struct SyncExport {
         self.there = there
         self.newID = newID
         self.own = own
+        self.wereNamed = wereNamed
         self.shares = shares
         mine = Set(config.tunnels.map(\.id))
         tunnels = theirs.tunnels.merging(state.base?.tunnels ?? [:]) { a, _ in a }
@@ -75,12 +78,15 @@ struct SyncExport {
     /// device has its own name for it then.
     private func nameExits(_ list: inout [SyncFields], _ base: [SyncFields], _ named: [String]) {
         let here = now.exits.byKey("uid"), was = base.byKey("uid"), cloud = theirs.exits.byKey("uid")
-        let all = config.tunnels.map(\.name), secret = all.filter { !Set(named.map(Tunnel.nameKey)).contains(Tunnel.nameKey($0)) }
+        let known = Set(named.map(Tunnel.nameKey))
+        func hidden(_ names: some Sequence<String>) -> [String] { names.filter { !known.contains(Tunnel.nameKey($0)) } }
+        let secret = hidden(config.tunnels.map(\.name)), gone = hidden(wereNamed)
         for i in list.indices {
             guard let uid = list[i].text("uid"), let name = here[uid]?.text("name") else { continue }
             if list[i].text("name") == name {
-                if name != was[uid]?.text("name"), name != cloud[uid]?.text("name"), Exit.isNamed(name, after: secret) { list[i]["name"] = nil }
-            } else if list[i].text("name") == nil, Exit.isNamed(name, after: all), !Exit.isNamed(name, after: secret) {
+                let new = name != was[uid]?.text("name") && name != cloud[uid]?.text("name")
+                if new && Exit.isNamed(name, after: secret) || Exit.isNamed(name, after: gone) { list[i]["name"] = nil }
+            } else if list[i].text("name") == nil, Exit.isNamed(name, onlyAfter: named) {
                 list[i]["name"] = .string(name)
             }
         }

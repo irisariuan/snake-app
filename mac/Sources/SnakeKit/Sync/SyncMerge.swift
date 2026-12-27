@@ -59,6 +59,9 @@ struct SyncMerge {
     private(set) var theirs: SyncDoc
     /// Policies (uids) that are on here, though the document may not say so.
     private let on: Set<String>
+    /// Policies (uids) that are on here in each profile (its uid), where this
+    /// device does not sync that.
+    private let runs: [String: Set<String>]
     let newID: () -> String
     private let byExits: Bool
     /// Exits that let traffic out as it is.
@@ -69,11 +72,11 @@ struct SyncMerge {
     /// The uids of policies that were made as another version, and of which.
     private(set) var copies: [String: String] = [:]
 
-    init(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc, on: Set<String> = [], newID: @escaping () -> String) {
+    init(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc, on: Set<String> = [], runs: [String: Set<String>] = [:], newID: @escaping () -> String) {
         self.base = base ?? SyncDoc()
         self.mine = mine
         self.theirs = theirs
-        self.on = on
+        (self.on, self.runs) = (on, runs)
         self.newID = newID
         byExits = mine.byExits
         direct = mine.directExits.union(theirs.directExits)
@@ -110,7 +113,8 @@ struct SyncMerge {
         }
         let was = on(base), old = base.policies.byKey("uid")
         for d in [\SyncMerge.mine, \SyncMerge.theirs] {
-            let profiles = on(self[keyPath: d]), there = Set(profiles.map(\.uid))
+            let profiles = on(self[keyPath: d]).map { p in (uid: p.uid, policies: d == \SyncMerge.mine ? p.policies.union(runs[p.uid] ?? []) : p.policies) }
+            let there = Set(profiles.map(\.uid))
             write(&self[keyPath: d]) { uid, f in
                 own(f, uid, profiles).merging(old[uid].map { b in
                     // Switched off or deleted there is no word about its exit.
@@ -274,7 +278,8 @@ struct SyncMerge {
         }
         if about.contains(where: { m[$0] != b[$0] && m[$0] != t[$0] }), about.contains(where: { t[$0] != b[$0] && m[$0] != t[$0] }),
            out.goesDirect(direct) || out.usesTags {
-            for k in about { (out[k], own[k]) = (t[k], m[k]) }
+            // An exit given to it here in a profile that says nothing of one there stays.
+            for k in about where !(k.hasPrefix("exits/") && t[k] == nil && b[k] == nil) { (out[k], own[k]) = (t[k], m[k]) }
             clash = true
         }
         return Merged(fields: out.fields, mine: own.fields, clash: clash)
@@ -387,7 +392,7 @@ struct SyncMerge {
             // Where it is off, only what a device had written down (placeExits).
             func says(_ profile: String, _ ref: SyncValue) -> Bool {
                 guard let on = profiles[profile], ref != own else { return false }
-                return on.contains(policy) || wrote[policy]?.contains(profile) == true
+                return on.contains(policy) || runs[profile]?.contains(policy) == true || wrote[policy]?.contains(profile) == true
             }
             if let other = d.policies[i]["exits"]?.fields?.filter({ says($0.key, $0.value) }) {
                 d.policies[i]["exits"] = other.isEmpty ? nil : .object(other)
