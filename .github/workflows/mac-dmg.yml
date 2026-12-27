@@ -24,6 +24,9 @@ on:
       core:
         description: "snake-core branch, tag or commit"
         default: main
+      app:
+        description: "snake-app commit to build, full id, already on main (empty: the newest)"
+        default: ""
       publish:
         description: "Publish it (off: only sign it and have Apple check it)"
         type: boolean
@@ -84,12 +87,23 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     outputs:
+      app: ${{ steps.number.outputs.app }}
       number: ${{ steps.number.outputs.number }}
       version: ${{ steps.number.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
+          # The history, to look the chosen commit up in it.
+          fetch-depth: ${{ inputs.app && '0' || '1' }}
           persist-credentials: false
+      # So that the Mac app can match an iPhone app that is already sent.
+      - if: inputs.app
+        env:
+          APP: ${{ inputs.app }}
+        run: |
+          echo "$APP" | grep -qxE '[0-9a-f]{40}' || { echo "app must be a full commit id"; exit 1; }
+          git merge-base --is-ancestor "$APP" "$GITHUB_SHA" || { echo "$APP is not on main"; exit 1; }
+          git checkout -q --detach "$APP"
       - uses: actions/download-artifact@v4
         with:
           name: helper
@@ -97,6 +111,7 @@ jobs:
       - id: number
         run: |
           git log --oneline -1
+          echo "app=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "number=$(date -u +%Y%m%d.%H%M)" >> "$GITHUB_OUTPUT"
           sh scripts/version.sh
           echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
@@ -185,8 +200,9 @@ jobs:
           NUMBER: ${{ needs.build.outputs.number }}
           VERSION: ${{ needs.build.outputs.version }}
           CORE: ${{ needs.helper.outputs.core }}
+          APP: ${{ needs.build.outputs.app }}
         run: |
-          gh release create "mac-$NUMBER" Snake.dmg --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "mac-$NUMBER" Snake.dmg --repo "$GITHUB_REPOSITORY" --target "$APP" \
             --title "Snake for Mac $VERSION ($NUMBER)" --notes "Open Snake.dmg and drag Snake into Applications. Needs a Mac with Apple silicon and macOS 26 or later.
 
-          Built from snake-app $GITHUB_SHA and [snake-core $CORE](https://github.com/irisariuan/snake-core/tree/$CORE)."
+          Built from snake-app $APP and [snake-core $CORE](https://github.com/irisariuan/snake-core/tree/$CORE)."
