@@ -277,3 +277,4 @@ else
 	echo "move it to /Applications, open it, and turn the extension on on the Helper page"
 fi
 echo "$app"
+# (tries the app's build; taken out before the merge)
