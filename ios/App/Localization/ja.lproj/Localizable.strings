@@ -121,6 +121,7 @@
 "Cancel" = "キャンセル";
 "Cannot Reach %@" = "%1$@に接続できません";
 "Cannot Reach %lld" = "%1$lldに接続できません";
+"Capture in Background" = "バックグラウンドで記録";
 "Certificate" = "証明書";
 "Certificate for HTTPS Interception" = "HTTPS の傍受の証明書";
 "Change" = "変更";
@@ -639,6 +640,7 @@
 "Snake makes a new key for %lld. The key stays there; the %@ gets only its public part, once the icons are right." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。アイコンが正しければ、%2$@に渡るのは公開部分だけです。";
 "Snake makes a new key for %lld. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。アイコンが正しければ、%2$lldに渡るのは公開部分だけです。";
 "Snake makes a new key for %lld. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。サーバーの所有者に渡すのはデバイスコードだけで、次の手順で表示されます。";
+"Snake notes the newest requests to these sites also while Activity is closed. It keeps their full address, which can hold private codes, the app and the result in memory only. Off: requests are noted only while Activity is open." = "「アクティビティ」を閉じている間も、Snake はこれらのサイトへの最新のリクエストを記録します。完全なアドレス（秘密のコードを含むことがあります）、アプリ、結果をメモリにのみ保持します。オフ：「アクティビティ」を開いている間だけリクエストを記録します。";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "選ぶまで、Snake は今のバージョンを使います。これらのルールで、どのサイトの暗号化された通信を Snake が読み取り、変更できるかが決まります。";
 "Snake's browser extension tells what pages load. Snake keeps it in memory, on this device only. You switch it off in the extension." = "Snake のブラウザ拡張機能が、ページの読み込むものを伝えます。Snake はそれをこのデバイスのメモリにのみ保持します。オフにするには拡張機能を使います。";
 "Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Two switches in the extension, off at first, let it tell Snake what pages load, for Activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on." = "Safari の Snake 拡張機能は、開いているサイトの経路を表示し、サイトをポリシーに追加し、Snake を一時停止できます。ポリシー、トンネル、ルーターの名前とサイトのルールは見えますが、鍵とアクティビティは見えません。拡張機能には、最初はオフの 2 つのスイッチがあります。オンにすると、ページが何を読み込むかが Snake に伝わり、アクティビティに表示されます。設定アプリの「アプリ」>「Safari」>「機能拡張」でオンにしてください。Snake がオンの間だけ動作します。";
@@ -737,7 +739,7 @@
 "The port is written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "ポートは各デバイスのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのデバイスを削除して追加し直してください。ネットワークを変更できるのは、デバイスがないときだけです。";
 "The request is marked in the live traffic. Nothing is changed." = "リクエストはライブトラフィックで印が付きます。何も変更されません。";
 "The request is stopped, and the app gets an answer that says so." = "リクエストは止められ、アプリにはそのことを伝える応答が返ります。";
-"The requests to these sites are in Activity, with Live Traffic switched on there." = "これらのサイトへのリクエストは「アクティビティ」にあります。そこで「ライブトラフィック」をオンにしてください。";
+"The requests to these sites are in Activity. Switch on Live Traffic there to see their headers and bodies too." = "これらのサイトへのリクエストは「アクティビティ」にあります。そこで「ライブトラフィック」をオンにすると、ヘッダと本文も表示されます。";
 "The router has no policy for this device." = "このデバイス向けのポリシーはルーターにありません。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\"." = "ルーターが公開しているポリシーはまだありません。ルーターの Snake ページでポリシーを編集し、「Offer to the Snake App on devices」をオンにしてください。";
 "The router “%@” is then not followed any more, and its policies go with the profile." = "ルーター「%1$@」のフォローは終了し、そのポリシーもプロファイルと一緒に削除されます。";

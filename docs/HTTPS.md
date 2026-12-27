@@ -20,7 +20,8 @@ It is off until you switch it on, and it can only be switched on at the device i
 3. Open the policy that takes the site, and list the site in its **MITM** tab, one on each
    line. A policy counts only for its own connections. For sites that no policy takes, use a
    policy without any rules.
-4. Open **Activity** and switch live traffic on. The requests to these sites appear.
+4. Open **Activity**. The requests to these sites appear, with their address, app and result.
+   Switch live traffic on there to see the headers and bodies too.
 
 **Trust the certificate only on a device of your own**, and stop trusting it when you no
 longer need it. Whoever has its key could pretend to be any site to this device.
@@ -54,9 +55,17 @@ green with + is what was passed on.
 
 `http://` pages of the same sites follow the same rules. They need no certificate.
 
+## Where the requests stay
+
+Snake notes the newest 200 requests in memory, also while Activity is closed. Their full
+address can hold private codes. Switch **Capture in Background** off in the settings to have
+them noted only while Activity is open. **Clear** in Activity removes them, and they are gone
+when Snake stops.
+
 ## Where the contents stay
 
-The contents of requests can hold passwords. Snake keeps the first 64 KB of each in memory.
+The contents of requests can hold passwords, so they are kept only while live traffic is on.
+Snake keeps the first 64 KB of each in memory.
 If you choose more under **Keep of Each Body**, large ones go to files that other users and
 apps cannot read. All of it is deleted when you clear the list, switch live traffic off, stop
 Snake, or do not look at it for 10 minutes. They are never in the log. A device that manages

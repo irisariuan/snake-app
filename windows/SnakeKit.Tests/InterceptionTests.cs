@@ -32,6 +32,8 @@ public class InterceptionTests
         Assert.Equal(5 << 20, m.KeptChoices[^1].Value);
         // Back to the start only: the helper has to be told, and answers without it.
         m.KeepBodies = 0;
+        m.OnlyWatched = false;
+        Assert.Contains("\"only_watched\":false", Json.Write(m));
         Assert.Contains("\"keep_bodies\":0", Json.Write(m));
         Assert.True(new ClientConfig { Mitm = new Interception { On = true } }.Holds(new ClientConfig { Mitm = m }));
     }
@@ -190,10 +192,13 @@ public class InterceptionTests
         Assert.Empty(new Exchange { Done = true, RequestHeaders = ["a: b"] }.Missing);
         Assert.Single(new Exchange { Done = true, RequestHeaders = ["a: b"], Blocked = "upload" }.Missing);
         Assert.Equal(2, new Exchange { Done = true, Blocked = "upload" }.Missing.Count);
-        // Switched off: only what a rule was for stays.
+        // Switched off they stay, but not what the browser told. An older helper keeps only what a rule was for.
+        l.Events[0].Browser = new();
+        l.Switched(false, true);
+        Assert.Equal((LiveTraffic.Most - 1, 102L), (l.Events.Count, l.Events[0].Id));
         l.Events[5].Matches = [new() { Rule = "r", Count = 1 }];
-        l.Switched(false);
-        Assert.Equal(106, Assert.Single(l.Events).Id);
+        l.Switched(false, false);
+        Assert.Equal(107, Assert.Single(l.Events).Id);
     }
 
     [Fact]
@@ -209,7 +214,7 @@ public class InterceptionTests
         // Only what waits changed.
         Assert.True(on.Add(new() { Seq = 2, Content = true, Hold = ["a.example"], HoldWhat = LiveTraffic.Answers }, 2));
         Assert.Equal("Answers of a.example are paused.", on.WaitingText);
-        on.Switched(false);
+        on.Switched(false, true);
         Assert.Equal(LiveTraffic.Requests, on.HoldWhat);
         Assert.Equal("Stopped", new Exchange { HeldAnswer = "stopped", Blocked = "download", Done = true }.Outcome);
 
@@ -251,7 +256,7 @@ public class InterceptionTests
         Assert.True(on.Add(new() { Seq = 2, Content = true }, 2));
         Assert.Empty(on.Hold);
         on.Hold = ["b.example"];
-        on.Switched(false);
+        on.Switched(false, true);
         Assert.Empty(on.Hold);
         Assert.Equal("Stopped", new Exchange { Held = "stopped", Blocked = "upload", Done = true }.Outcome);
         Assert.Equal("200 \u00b7 sent by you \u00b7 changed by you", new Exchange { Status = 200, Again = true, Held = "changed", Edited = true }.Detail);
@@ -278,7 +283,7 @@ public class InterceptionTests
     public async Task RequestsInActivity()
     {
         var demo = new DemoHelper();
-        Assert.Equal([1, 3], (await demo.LiveAsync(0)).Events.Select(e => e.Id));
+        Assert.Equal([1, 2, 3, 4, 8], (await demo.LiveAsync(0)).Events.Select(e => e.Id));
         await demo.KeepContentAsync(true);
         var requests = (await demo.LiveAsync(0)).Events;
         var records = await demo.RecordsAsync();

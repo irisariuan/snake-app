@@ -3,7 +3,7 @@ namespace SnakeKit;
 /// Sample answers about HTTPS interception.
 public sealed partial class DemoHelper
 {
-    private bool askedAgain, keepsContent, cleared, seen;
+    private bool askedAgain, keepsContent, cleared;
     private int authorities;
     private List<string> pausedSites = [];
     private string pausedWhat = LiveTraffic.Requests;
@@ -127,13 +127,13 @@ public sealed partial class DemoHelper
         return InterceptionAsync(ct);
     }
 
-    // Without the switch only what a rule recorded is there.
-    private long LiveSeq => (seen ? 5 : 3) + changes;
+    // The requests are there without the switch too.
+    private long LiveSeq => 5 + changes;
 
     public Task<LiveTraffic> LiveAsync(long after, CancellationToken ct = default) => Task.FromResult(new LiveTraffic
     {
-        Seq = LiveSeq, Content = keepsContent, Hold = pausedSites, HoldWhat = pausedWhat,
-        Events = cleared || after == LiveSeq ? [] : [.. (seen ? held is null ? [1L, 2, 3, 4, 8] : [1L, 2, 3, 4, 5, 8] : new[] { 1L, 3 }).Concat(seen && sentAgain ? [6L] : []).Concat(seen && heldAnswer is not null ? [7L] : []).Select(id => Sample(id, false))],
+        Seq = LiveSeq, Content = keepsContent, Stay = true, Hold = pausedSites, HoldWhat = pausedWhat,
+        Events = cleared || after == LiveSeq ? [] : [.. (held is null ? new[] { 1L, 2, 3, 4, 8 } : [1L, 2, 3, 4, 5, 8]).Concat(sentAgain ? [6L] : []).Concat(heldAnswer is not null ? [7L] : []).Select(id => Sample(id, false))],
     });
 
     public Task<Exchange> ExchangeAsync(long id, CancellationToken ct = default) => Task.FromResult(Sample(id, keepsContent));
@@ -146,7 +146,6 @@ public sealed partial class DemoHelper
     {
         keepsContent = on;
         if (!on) pausedSites = [];
-        seen |= on;
         return LiveAsync(LiveSeq, ct);
     }
 

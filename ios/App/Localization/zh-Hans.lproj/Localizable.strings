@@ -121,6 +121,7 @@
 "Cancel" = "取消";
 "Cannot Reach %@" = "无法连接到%1$@";
 "Cannot Reach %lld" = "无法连接到%1$lld";
+"Capture in Background" = "后台捕获";
 "Certificate" = "证书";
 "Certificate for HTTPS Interception" = "HTTPS 拦截证书";
 "Change" = "更改";
@@ -639,6 +640,7 @@
 "Snake makes a new key for %lld. The key stays there; the %@ gets only its public part, once the icons are right." = "Snake 会为%1$lld生成新密钥。密钥保留在那里；图标正确后，%2$@只会得到公钥部分。";
 "Snake makes a new key for %lld. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake 会为%1$lld生成新密钥。密钥保留在那里；图标正确后，%2$lld只会得到公钥部分。";
 "Snake makes a new key for %lld. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake 会为%1$lld生成新密钥。密钥保留在那里；服务器的所有者只会得到它的设备代码，下一步会显示。";
+"Snake notes the newest requests to these sites also while Activity is closed. It keeps their full address, which can hold private codes, the app and the result in memory only. Off: requests are noted only while Activity is open." = "“活动”关闭时，Snake 也会记录发往这些网站的最新请求。它只在内存中保留完整地址（可能包含私密代码）、App 和结果。关闭后：仅在“活动”打开时记录请求。";
 "Snake uses the version you have until you choose. The rules decide whose secure traffic Snake can read and change." = "在你做出选择之前，Snake 会继续使用现有版本。这些规则决定 Snake 能读取和更改哪些网站的加密流量。";
 "Snake's browser extension tells what pages load. Snake keeps it in memory, on this device only. You switch it off in the extension." = "Snake 的浏览器扩展会告知页面加载了什么。Snake 只将其保存在此设备的内存中。你可以在扩展中关闭此功能。";
 "Snake's extension in Safari shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Two switches in the extension, off at first, let it tell Snake what pages load, for Activity. Turn it on in the Settings app under Apps > Safari > Extensions. It works while Snake is on." = "Snake 在 Safari 浏览器中的扩展会显示你所在网站走哪条路径，可将其添加到策略，也可暂停 Snake。它能看到你的策略、隧道和路由器的名称以及网站对应的规则，但看不到密钥或活动。扩展中有两个开关，起初都关闭；打开后，它会把页面加载了什么告诉 Snake，供“活动”显示。在“设置”App 的“App”>“Safari 浏览器”>“扩展”中打开它。Snake 开启时它才能工作。";
@@ -737,7 +739,7 @@
 "The port is written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "端口会写入每个设备的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些设备并重新添加。只有在没有设备时才能更改网络。";
 "The request is marked in the live traffic. Nothing is changed." = "该请求会在实时流量中标出。不会更改任何内容。";
 "The request is stopped, and the app gets an answer that says so." = "该请求会被阻止，App 会收到说明此事的应答。";
-"The requests to these sites are in Activity, with Live Traffic switched on there." = "发往这些网站的请求显示在“活动”中，请在那里打开“实时流量”。";
+"The requests to these sites are in Activity. Switch on Live Traffic there to see their headers and bodies too." = "发往这些网站的请求显示在“活动”中。在那里打开“实时流量”，还能看到它们的标头和正文。";
 "The router has no policy for this device." = "路由器没有适用于此设备的策略。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\"." = "路由器尚未提供策略。在路由器的 Snake 页面编辑策略，并开启“Offer to the Snake App on devices”。";
 "The router “%@” is then not followed any more, and its policies go with the profile." = "之后将不再跟随路由器“%1$@”，它的策略会随此方案一起删除。";

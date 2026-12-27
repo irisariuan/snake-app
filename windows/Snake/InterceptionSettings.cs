@@ -179,9 +179,10 @@ internal sealed class InterceptionSettings : InterceptionPart
     private bool KnowsEch => Model.Status?.Knows("mitm_ech") ?? true;
     private bool KnowsOpenEch => Model.Status?.Knows("open_ech") ?? true;
     private bool KnowsKept => Model.Status?.Knows("keep_bodies") ?? true;
+    private bool KnowsUnseen => Model.Status?.Knows("mitm_requests") ?? true;
     protected override bool ReadsTrust => true;
 
-    protected override string Key() => Json.Write(new { Known, KnowsEch, KnowsOpenEch, KnowsKept, Model.Config.Mitm, State.Status?.Problem, f = State.Authority?.Info.Fingerprint, State.Trusted, why = State.Problem, State.Busy });
+    protected override string Key() => Json.Write(new { Known, KnowsEch, KnowsOpenEch, KnowsKept, KnowsUnseen, Model.Config.Mitm, State.Status?.Problem, f = State.Authority?.Info.Fingerprint, State.Trusted, why = State.Problem, State.Busy });
 
     protected override void Build(StackPanel page)
     {
@@ -201,6 +202,8 @@ internal sealed class InterceptionSettings : InterceptionPart
             all.Children.Add(Upgrade(m));
             all.Children.Add(OpenHidden(m));
             all.Children.Add(Switch(Tr.T("Block apps that refuse the certificate"), Tr.T("Off: their connections to the site go on unopened."), m.BlockRefused == true, on => Change(x => x.BlockRefused = on ? true : null)));
+            all.Children.Add(Switch(Tr.T("Capture in background"), Tr.T("Snake notes the newest requests to these sites also while Activity is closed. It keeps their full address, which can hold private codes, the app and the result in memory only. Off: requests are noted only while Activity is open."), m.OnlyWatched != true, on => Change(x => x.OnlyWatched = !on), KnowsUnseen));
+            if (!KnowsUnseen) all.Children.Add(Editors.Older(false));
             Kept(all, m);
         }
         // Off, there is only something to do while Windows still trusts it.
@@ -220,7 +223,7 @@ internal sealed class InterceptionSettings : InterceptionPart
         };
         all.Children.Add(Ui.Row(Ui.Label(Tr.T("Keep of each body"), Tr.T("How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.")), kept));
         if (!KnowsKept) all.Children.Add(Editors.Older(false));
-        all.Children.Add(Ui.Note(Tr.T("The requests to these sites are in Activity, with Live traffic switched on there.")));
+        all.Children.Add(Ui.Note(Tr.T("The requests to these sites are in Activity. Switch on Live traffic there to see their headers and bodies too.")));
         if (m.KeepBodies is not (null or 0)) all.Children.Add(Ui.Note(Tr.T("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free.")));
     }
 

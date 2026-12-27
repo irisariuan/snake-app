@@ -10,7 +10,6 @@ class DemoInterception {
     @Volatile private var made = 0
     @Volatile private var content = false
     @Volatile private var cleared = false
-    @Volatile private var seen = false
     @Volatile private var hold = JSONArray()
     @Volatile private var holdWhat = LiveTraffic.REQUESTS
     @Volatile private var held = "" // the sample request that waits
@@ -55,7 +54,6 @@ class DemoInterception {
             what == "/live" -> {
                 if (method == "PUT") content = body.optBoolean("content")
                 if (method == "DELETE") cleared = true
-                if (content) seen = true
                 if (!content) hold = JSONArray()
                 live(path)
             }
@@ -103,12 +101,12 @@ class DemoInterception {
         return ApiResult(200, out.toString())
     }
 
-    /** Without the switch only what a rule recorded is there. */
+    /** The requests are there without the switch too. */
     private fun live(path: String): JSONObject {
-        val seq = (if (seen) 5 else 3) + changes
-        val ids = if (!seen) listOf(1, 3) else listOfNotNull(1, 2, 3, 4, 5.takeIf { held.isNotEmpty() }, 6.takeIf { again }, 7.takeIf { heldAnswer.isNotEmpty() }, 8)
+        val seq = 5 + changes
+        val ids = listOfNotNull(1, 2, 3, 4, 5.takeIf { held.isNotEmpty() }, 6.takeIf { again }, 7.takeIf { heldAnswer.isNotEmpty() }, 8)
         val events = if (cleared || path.endsWith("after=$seq")) emptyList() else ids.map { exchange(it, false) }
-        return JSONObject().put("events", JSONArray(events)).put("seq", seq).put("content", content).put("hold", hold).put("hold_what", holdWhat)
+        return JSONObject().put("events", JSONArray(events)).put("seq", seq).put("content", content).put("stay", true).put("hold", hold).put("hold_what", holdWhat)
     }
 
     // Only the site, status and body. The marks of JSON are among those that values of lines have.

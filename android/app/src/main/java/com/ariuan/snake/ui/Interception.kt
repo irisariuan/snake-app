@@ -198,6 +198,8 @@ internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifi
         SwitchRow(tr("Upgrade connections to ECH"), tr("Snake hides the site\u2019s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened."), !m.echAsSent, enabled = !m.echOnly) { on -> change { it.copy(echAsSent = !on) } }
         SwitchRow(tr("Open sites that apps hide (experimental)"), tr("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes.") + " " + tr("A browser that uses its own encrypted DNS must first have accepted Snake\u2019s certificate at another of these sites, each time Snake starts."), m.openEch) { on -> change { it.copy(openEch = on) } }
         SwitchRow(tr("Block apps that refuse the certificate"), tr("Off: their connections to the site go on unopened."), m.blockRefused) { on -> change { it.copy(blockRefused = on) } }
+        val knowsUnseen = knows(model, "mitm_requests")
+        SwitchRow(tr("Capture in background"), if (knowsUnseen) tr("Snake notes the newest requests to these sites also while Activity is closed. It keeps their full address, which can hold private codes, the app and the result in memory only. Off: requests are noted only while Activity is open.") else olderText(), m.onlyWatched != true, enabled = knowsUnseen) { on -> change { it.copy(onlyWatched = !on) } }
         val knowsKept = knows(model, "keep_bodies")
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(tr("Keep of each body"), style = MaterialTheme.typography.titleMedium)
@@ -207,7 +209,7 @@ internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifi
             )
             Choice(m.keptChoices, m.keepBodies ?: 0L, enabled = knowsKept) { most -> change { it.copy(keepBodies = most) } }
         }
-        Note(tr("The requests to these sites are in Activity, with Live traffic switched on there."))
+        Note(tr("The requests to these sites are in Activity. Switch on Live traffic there to see their headers and bodies too."))
         if ((m.keepBodies ?: 0L) != 0L) Note(tr("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free."))
     }
     // Off, there is only something to do while it is still installed.

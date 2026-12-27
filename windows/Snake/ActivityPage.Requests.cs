@@ -6,8 +6,8 @@ using SnakeKit;
 namespace Snake;
 
 /// The requests in intercepted connections, rows among the others. They are
-/// read while the page is open; without the switch only what a content rule
-/// recorded is there.
+/// read while the page is open; without the switch they are there without
+/// their headers and bodies.
 public sealed partial class ActivityPage
 {
     private readonly LiveTraffic live = new();
@@ -48,7 +48,7 @@ public sealed partial class ActivityPage
         export = Ui.Button(Tr.T("Save as HAR\u2026"), Ui.Glyph.Save, () => _ = SaveHar(null));
         ToolTipService.SetToolTip(export, Tr.T("Save the requests as a HAR file"));
         barNote = Ui.Note("");
-        bar = Ui.Card(Ui.Row(Ui.Label(Tr.T("Live traffic"), Tr.T("Shows the requests in connections that Snake opens from now on, with their contents, while this page is open. They stay on this device until you switch this off, and can hold passwords.")),
+        bar = Ui.Card(Ui.Row(Ui.Label(Tr.T("Live traffic"), Tr.T("Shows requests with their headers and bodies from now on. These stay on this device until you switch this off or have not looked for 10 minutes, and can hold passwords.")),
             Ui.Across(8, export, clear, keep)), PauseControl(), barNote);
         ShowTraffic();
         return bar;
@@ -124,7 +124,7 @@ public sealed partial class ActivityPage
             {
                 var got = await Model.Helper.KeepContentAsync(w);
                 turn++;
-                live.Switched(got.Content);
+                live.Switched(got.Content, got.Stay);
                 if (wanted == w) break;
             }
             catch (Exception e)
