@@ -54,8 +54,12 @@ class Fake(BaseHTTPRequestHandler):
             s.waits += 1
             if s.waits == 2:
                 code = 502
+            elif s.waits == 3:
+                return  # hangs up without an answer
+            elif s.waits == 4:
+                code, out = 200, b"<html>"
             else:
-                code, out = 200, {"file": {"status": s.status if s.waits > 2 else "unreviewed", "url": s.file or f"{s.url}/file.xpi"}}
+                code, out = 200, {"file": {"status": s.status if s.waits > 4 else "unreviewed", "url": s.file or f"{s.url}/file.xpi"}}
         elif self.path == "/file.xpi":
             self.send_response(302)
             self.send_header("Location", s.other + "/elsewhere")

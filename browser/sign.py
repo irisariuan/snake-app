@@ -15,6 +15,7 @@ https://mozilla.github.io/addons-server/topics/api/addons.html
 import base64
 import hashlib
 import hmac
+import http.client
 import json
 import os
 import sys
@@ -89,7 +90,7 @@ class Mozilla:
             except urllib.error.HTTPError as e:
                 if e.code < 500 and e.code != 429:
                     raise
-            except (urllib.error.URLError, TimeoutError):
+            except (OSError, http.client.HTTPException, json.JSONDecodeError):
                 pass
             if time.monotonic() > end:
                 raise Problem(f"Mozilla is not done with {what} yet. Run this job again later: it goes on from there.")

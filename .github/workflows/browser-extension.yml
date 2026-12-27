@@ -9,7 +9,8 @@
 #   sign     only by hand and only from main: has Mozilla sign Firefox's.
 #            Without the key it sends nothing, and the release gets a file
 #            that Firefox keeps only until it is closed. Took Mozilla's check
-#            too long, run the failed jobs again: it goes on from there.
+#            too long, run the failed jobs again within 30 days: it goes on
+#            from there.
 #   release  puts them on the releases page, and names a signed one in the
 #            update file, so that Firefox updates it by itself.
 #
@@ -63,7 +64,7 @@ jobs:
         with:
           name: extension
           path: out
-          retention-days: 7
+          retention-days: 30
       # After the upload, so that what npm brings cannot change the files.
       - name: Mozilla's check of the code
         run: npx --yes web-ext@10.10.0 lint --self-hosted --source-dir browser/build/firefox
@@ -72,7 +73,7 @@ jobs:
     needs: build
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50 # sign.py waits up to 20 minutes, twice
     environment: testflight
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -100,7 +101,7 @@ jobs:
         with:
           name: extension-signed
           path: out
-          retention-days: 7
+          retention-days: 30
 
   release:
     needs: [build, sign]
@@ -129,7 +130,8 @@ jobs:
           else
             firefox="unpack Snake-for-Firefox-unsigned.zip. In about:debugging, This Firefox, press Load Temporary Add-on and choose manifest.json (Firefox 140 or later). It is gone when Firefox closes, as Mozilla has not signed it."
           fi
-          gh release create "$TAG" out/* --target "$GITHUB_SHA" --latest=false \
+          # Each step may be there already, when this job is run again.
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" out/* --target "$GITHUB_SHA" --latest=false \
             --title "Snake's browser extension $VERSION" --notes "It needs the Snake App on the same Mac or Windows computer.
 
           - **Firefox**: $firefox
@@ -143,4 +145,13 @@ jobs:
             "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/Snake-for-Firefox.xpi" > updates.json
           gh release view firefox-updates > /dev/null 2>&1 || gh release create firefox-updates --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Update file of the Firefox extension" --notes "Firefox reads updates.json to find a newer version of Snake's extension. Do not delete this: installed copies know no other address."
+          # An older run that ends late does not take the newer one's place.
+          if gh release view firefox-updates --json assets --jq '.assets[].name' | grep -qx updates.json; then
+            gh release download firefox-updates --pattern updates.json --output there.json
+            there="$(jq -er '.addons[].updates[0].version' there.json)"
+            if [ "$there" != "$VERSION" ] && [ "$(printf '%s\n' "$there" "$VERSION" | sort -V | tail -n 1)" = "$there" ]; then
+              echo "::notice::Firefox is offered $there already, which is newer."
+              exit 0
+            fi
+          fi
           gh release upload firefox-updates updates.json --clobber
