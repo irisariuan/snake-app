@@ -62,6 +62,8 @@ def main():
                 manifest["key"] = KEY
         else:
             manifest["browser_specific_settings"]["gecko"]["update_url"] = UPDATES
+            # Apple's check of iPhone apps wants it, Firefox does not know it.
+            del manifest["background"]["persistent"]
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
         with zipfile.ZipFile(build / f"snake-{browser}-{manifest['version']}.zip", "w", zipfile.ZIP_DEFLATED) as z:
             for f in sorted(out.rglob("*")):

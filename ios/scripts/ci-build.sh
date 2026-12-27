@@ -46,6 +46,8 @@ uploadable() {
 	for page in manifest.json popup.html popup.css popup.js background.js collect.js seen.js share.js link.js words.js icons/48.png _locales/en/messages.json phrases/ja.json; do
 		test -f "$1/PlugIns/SnakeSafari.appex/$page"
 	done
+	# Without it App Store Connect refuses the app (90849).
+	test "$(plutil -extract background.persistent raw "$1/PlugIns/SnakeSafari.appex/manifest.json")" = false
 	test "$(plutil -extract CFBundleIdentifier raw "$1/Extensions/SnakeFocusFilter.appex/Info.plist")" = com.ariuan.snake.focus
 	test "$(plutil -extract EXAppExtensionAttributes.EXExtensionPointIdentifier raw "$1/Extensions/SnakeFocusFilter.appex/Info.plist")" = com.apple.appintents-extension
 	grep -q SnakeFocusFilter "$1/Extensions/SnakeFocusFilter.appex/Metadata.appintents/extract.actionsdata"
