@@ -114,7 +114,7 @@ gets no tunnel keys and no activity.
 | Chrome, Firefox | [Install it](../browser/README.md#install), then allow the browser under **Browser Extension**: on the Mac in Settings, on Windows on the page Policies > Default |
 | Safari | It comes with the app. Switch it on in Safari's settings |
 
-**Not released yet** (after 0.4.0): it can tell Activity what a page loads. That is off
+It can also tell Activity what a page loads. That is off
 until you switch it on in the extension. [More about it](../browser/README.md).
 
 ## Lookups of names (DNS)
