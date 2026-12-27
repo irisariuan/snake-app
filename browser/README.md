@@ -10,7 +10,7 @@ and at the page's other servers only when asked to.
 ## Install
 
 Safari's comes with the Snake App. For the others, take the newest `browser-`
-[release](https://github.com/irisariuan/snake-app/releases) (not released yet):
+[release](https://github.com/irisariuan/snake-app/releases):
 
 - **Firefox** 140 or later: open `Snake-for-Firefox.xpi`. If the release has only
   `Snake-for-Firefox-unsigned.zip`, unpack it and load `manifest.json` as under
@@ -23,7 +23,9 @@ Then allow the browser in the Snake App, under Browser Extension.
 
 ## What it can tell Snake about pages
 
-**Not released yet**: it came after version 0.4.0 of the apps.
+**Not released yet** in the apps: it came after their version 0.4.0. What the extension
+reads, in words for the people who use it: [PRIVACY.md](PRIVACY.md), which is also the
+privacy policy in the Chrome Web Store.
 
 Two switches in the popup, both off at first. The first one has the browser
 ask for access to all sites, and gives it back when it goes off. They are
