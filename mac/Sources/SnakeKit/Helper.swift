@@ -551,6 +551,8 @@ public struct HelperClient: HelperAPI {
         } catch HelperError.refused(let why) {
             if HelperError.notRouting(HelperError.refused(why)) { return BrowserLink.failure(.off) }
             return HelperError.isOlder(why) ? BrowserLink.failure(.old) : BrowserLink.failure(.refused, why)
+        } catch HelperError.badReply {
+            return BrowserLink.failure(.refused) // it runs, and may have done it
         } catch {
             return BrowserLink.failure(.helper)
         }

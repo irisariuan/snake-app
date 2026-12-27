@@ -78,7 +78,7 @@ export async function servers(tab, own) {
     target: { tabId: tab },
     func: () => performance.getEntriesByType("resource").map((e) => e.name),
   });
-  const all = new Set((found?.result ?? []).map(siteOf));
+  const all = new Set((found?.result ?? []).map((address) => siteOf(address).replace(/^\[|\]$/g, "")));
   return [...all].filter((s) => s && s !== own && !s.endsWith("." + own)).sort();
 }
 
