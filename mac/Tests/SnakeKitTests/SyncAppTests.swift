@@ -122,10 +122,11 @@ import Testing
         _ = await phone.sync.turnOn()
         phone.sync.setAcceptsMITM(true)
         (mac.saved.policies[0].name, phone.saved.policies[0].name) = ("Mac", "Phone")
+        (mac.saved.policies[0].viaFallback, phone.saved.policies[0].viaFallback) = ("block", "x")
         await mac.sync.sync()
         await phone.sync.sync()
         let ones = phone.saved.policies.filter { !$0.mitm.isEmpty }
-        #expect(!ones.isEmpty && ones.allSatisfy { $0.mitmHeld == true })
+        #expect(ones.count == 2 && ones.allSatisfy { $0.mitmHeld == true })
         let two = try #require(mac.saved.policies.firstIndex { $0.name == "Two" })
         mac.saved.policies[two].mitm = ["*"]
         await mac.sync.sync()
