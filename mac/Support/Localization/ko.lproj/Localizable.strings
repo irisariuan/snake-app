@@ -473,7 +473,7 @@
 "Now linked to %lld" = "현재 %1$lld에 연결됨";
 "Off" = "끔";
 "Off, or the exit it goes through. A change applies at once." = "꺼짐 또는 통과하는 출구입니다. 변경 사항은 즉시 적용됩니다.";
-"Off: new MITM rules from another device wait for your yes in the MITM tab of the policy, and the ones you agreed to before go on. On: they are used here at once, also those that let Snake read and change more of your traffic. So whoever can change policies on one of your devices can do that here too. Rules that wait already still need your yes. This switch counts for this device only." = "끄면: 다른 기기에서 온 새 MITM 규칙은 정책의 MITM 탭에서 허용해야 사용되며, 그때까지는 이전에 동의한 규칙이 계속 사용됩니다. 켜면: Snake가 더 많은 트래픽을 읽고 변경할 수 있게 하는 규칙까지 포함하여 여기서 바로 사용됩니다. 따라서 내 기기 중 하나에서 정책을 변경할 수 있는 사람은 이 기기에서도 그렇게 할 수 있습니다. 이미 기다리고 있는 규칙은 여전히 허용해야 합니다. 이 스위치는 이 기기에만 적용됩니다.";
+"Off: new MITM rules from another device wait for your yes in the MITM tab of the policy, and the ones you agreed to before go on. On: they are used here at once, also those that let Snake read and change more of your traffic. So whoever can change policies on one of your devices can do that here too. A policy whose rules wait already still needs your yes first. This switch counts for this device only." = "끄면: 다른 기기에서 온 새 MITM 규칙은 정책의 MITM 탭에서 허용해야 사용되며, 그때까지는 이전에 동의한 규칙이 계속 사용됩니다. 켜면: Snake가 더 많은 트래픽을 읽고 변경할 수 있게 하는 규칙까지 포함하여 여기서 바로 사용됩니다. 따라서 내 기기 중 하나에서 정책을 변경할 수 있는 사람은 이 기기에서도 그렇게 할 수 있습니다. 이미 규칙이 기다리고 있는 정책은 여전히 먼저 허용해야 합니다. 이 스위치는 이 기기에만 적용됩니다.";
 "Off: their connections to the site go on unopened." = "끔: 해당 앱의 사이트 연결은 열리지 않은 채 그대로 진행됩니다.";
 "Offered by the Router" = "라우터가 제공";
 "On" = "켬";

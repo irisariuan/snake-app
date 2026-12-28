@@ -473,7 +473,7 @@
 "Now linked to %lld" = "当前关联到%1$lld";
 "Off" = "关闭";
 "Off, or the exit it goes through. A change applies at once." = "关闭，或它经过的出口。更改立即生效。";
-"Off: new MITM rules from another device wait for your yes in the MITM tab of the policy, and the ones you agreed to before go on. On: they are used here at once, also those that let Snake read and change more of your traffic. So whoever can change policies on one of your devices can do that here too. Rules that wait already still need your yes. This switch counts for this device only." = "关闭时：来自另一台设备的新 MITM 规则需要你在该策略的 MITM 标签页中同意后才会使用，在此之前，你之前同意的规则继续生效。打开时：它们会立即在此使用，包括让 Snake 读取和更改你更多流量的规则。因此，任何能在你的某台设备上更改策略的人，也能在此设备上这样做。已在等待的规则仍需要你同意。此开关仅对此设备有效。";
+"Off: new MITM rules from another device wait for your yes in the MITM tab of the policy, and the ones you agreed to before go on. On: they are used here at once, also those that let Snake read and change more of your traffic. So whoever can change policies on one of your devices can do that here too. A policy whose rules wait already still needs your yes first. This switch counts for this device only." = "关闭时：来自另一台设备的新 MITM 规则需要你在该策略的 MITM 标签页中同意后才会使用，在此之前，你之前同意的规则继续生效。打开时：它们会立即在此使用，包括让 Snake 读取和更改你更多流量的规则。因此，任何能在你的某台设备上更改策略的人，也能在此设备上这样做。规则已在等待的策略仍需要你先同意。此开关仅对此设备有效。";
 "Off: their connections to the site go on unopened." = "关闭时：它们与该网站的连接照常进行，不会被打开。";
 "Offered by the Router" = "由路由器提供";
 "On" = "开启";

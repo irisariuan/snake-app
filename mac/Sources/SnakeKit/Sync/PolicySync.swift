@@ -609,7 +609,7 @@ public final class PolicySync {
                 do {
                     let why = try await settings.change { [settings] c in
                         // Another change was faster: with that one, again.
-                        guard c.same(as: config) else { throw Moved() }
+                        guard c.same(as: config), accepts == acceptsMITM else { throw Moved() }
                         let (revision, newer) = (c.revision, c.newer)
                         c = round.config
                         (c.revision, c.newer) = (revision, newer)
@@ -720,6 +720,7 @@ public final class PolicySync {
         kept.state = SyncState()
         kept.state.saved = []
         (kept.shares, shares) = (nil, [:])
+        (kept.acceptsMITM, acceptsMITM) = (nil, false)
         picks = [:]
         kept.tag = nil
         settled = nil
