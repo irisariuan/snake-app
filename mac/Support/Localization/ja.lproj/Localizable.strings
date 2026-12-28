@@ -46,6 +46,7 @@
 "A tunnel of %@ that ends at this router, such as its Snakey server. Away from the router's network, exits that go through the router reach it this way." = "%1$@のトンネルのうち、このルーターにつながるもの（ルーターの Snakey サーバーなど）。ルーターのネットワークの外では、このルーターを通る出口はこのトンネルで到達します。";
 "A tunnel of %lld that ends at this router, such as its Snakey server. Away from the router's network, exits that go through the router reach it this way." = "%1$lldのトンネルのうち、このルーターにつながるもの（ルーターの Snakey サーバーなど）。ルーターのネットワークの外では、このルーターを通る出口はこのトンネルで到達します。";
 "A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in exits that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has." = "iCloud に保存していないトンネルはこのデバイスにとどまります。ほかのデバイスに表示されるのは名前だけで、すべてのトンネルを同期する出口に限られます。オフにしたトンネルは iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。";
+"Accept MITM Rules from My Other Devices" = "自分のほかのデバイスからの MITM ルールを受け入れる";
 "Action" = "動作";
 "Add" = "追加";
 "Add App…" = "アプリを追加…";
@@ -472,6 +473,7 @@
 "Now linked to %lld" = "現在の関連付け：%1$lld";
 "Off" = "オフ";
 "Off, or the exit it goes through. A change applies at once." = "オフ、または通る出口。変更はすぐに反映されます。";
+"Off: new MITM rules from another device wait for your yes in the MITM tab of the policy, and the ones you agreed to before go on. On: they are used here at once, also those that let Snake read and change more of your traffic. So whoever can change policies on one of your devices can do that here too. A policy whose rules wait already still needs your yes first. This switch counts for this device only." = "オフ: 別のデバイスから届いた新しい MITM ルールは、ポリシーの「MITM」タブで許可するまで使われず、それまでは以前に同意したルールが引き続き使われます。オン: Snake がより多くの通信を読み取り、変更できるようになるルールも含めて、ここですぐに使われます。そのため、あなたのデバイスのどれかでポリシーを変更できる人は、このデバイスでも同じことができます。すでにルールが許可を待っているポリシーでは、まずその許可が必要です。このスイッチはこのデバイスだけに適用されます。";
 "Off: their connections to the site go on unopened." = "オフの場合：そのアプリとサイトの接続は、開かれずにそのまま続きます。";
 "Offered by the Router" = "ルーターが公開中";
 "On" = "オン";

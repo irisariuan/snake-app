@@ -76,6 +76,70 @@ import Testing
         #expect(mac.saved.policies[0].tunnels == ["Home-here"])
     }
 
+    /// The switch that takes MITM rules at once: off at first, for this device
+    /// alone, kept over a restart, and no yes to what waited before.
+    @Test func acceptsMITMRules() async throws {
+        let cloud = MemoryCloud(), file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let mac = Device(cloud), phone = Device(cloud, file: file)
+        for name in ["One", "Two", "Three"] { mac.add(name) }
+        mac.saved.policies[0].mitm = ["one.example"]
+        _ = await mac.sync.turnOn()
+        _ = await phone.sync.turnOn()
+        #expect(!phone.sync.acceptsMITM && phone.saved.policies[0].mitmHeld == true)
+        phone.sync.setAcceptsMITM(true)
+        await phone.sync.sync()
+        #expect(phone.saved.policies[0].mitmHeld == true)
+        mac.saved.policies[0].mitm = ["*"]
+        mac.saved.policies[1].mitm = ["*"]
+        (mac.saved.policies[2].mitmAuto, mac.saved.policies[2].domains) = (true, ["redirect:a.example;to:b.example"])
+        await mac.sync.sync()
+        await phone.sync.sync()
+        #expect(phone.saved.policies.map(\.mitmHeld) == [true, nil, nil] && phone.saved.policies[1].mitm == ["*"] && phone.saved.policies[2].mitmAuto)
+        // The others hear nothing of it.
+        phone.saved.policies[1].mitm = ["phone.example"]
+        await phone.sync.sync()
+        await mac.sync.sync()
+        #expect(!mac.sync.acceptsMITM && mac.saved.policies[1].mitmHeld == true && mac.saved.policies[1].mitmAgreed?.lines == ["*"])
+        await phone.sync.onDisk()
+        let again = Device(cloud, file: file)
+        again.saved = phone.saved
+        #expect(again.sync.acceptsMITM)
+        again.sync.setAcceptsMITM(false)
+        mac.saved.policies[2].mitm = ["new.example"]
+        await mac.sync.sync()
+        await again.sync.sync()
+        #expect(again.saved.policies[2].mitmHeld == true && again.saved.policies[2].mitmAgreed?.auto == true)
+    }
+
+    /// A copy made of a clash waits as the policy did, the switch can be turned
+    /// off until the rules are saved, and another account does not have the yes.
+    @Test func acceptedMITMRulesEnd() async throws {
+        let cloud = MemoryCloud(), mac = Device(cloud), phone = Device(cloud)
+        for name in ["One", "Two"] { mac.add(name) }
+        mac.saved.policies[0].mitm = ["waits.example"]
+        _ = await mac.sync.turnOn()
+        _ = await phone.sync.turnOn()
+        phone.sync.setAcceptsMITM(true)
+        (mac.saved.policies[0].name, phone.saved.policies[0].name) = ("Mac", "Phone")
+        (mac.saved.policies[0].viaFallback, phone.saved.policies[0].viaFallback) = ("block", "x")
+        await mac.sync.sync()
+        await phone.sync.sync()
+        let ones = phone.saved.policies.filter { !$0.mitm.isEmpty }
+        #expect(ones.count == 2 && ones.allSatisfy { $0.mitmHeld == true })
+        let two = try #require(mac.saved.policies.firstIndex { $0.name == "Two" })
+        mac.saved.policies[two].mitm = ["*"]
+        await mac.sync.sync()
+        phone.meanwhile = { phone.sync.setAcceptsMITM(false) }
+        await phone.sync.sync()
+        #expect(phone.saved.policies.first { $0.name == "Two" }?.mitm == ["*"] && phone.saved.policies.first { $0.name == "Two" }?.mitmHeld == true)
+        phone.sync.setAcceptsMITM(true)
+        await cloud.empty()
+        await cloud.set(owner: "another")
+        await phone.sync.sync()
+        #expect(!phone.sync.isOn && !phone.sync.acceptsMITM)
+    }
+
     @Test func whichPoliciesAreOnStaysHere() async throws {
         let cloud = MemoryCloud(), file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: file) }

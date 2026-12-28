@@ -39,6 +39,7 @@
 "A tunnel not on %lld" = "%1$lld上没有的隧道";
 "A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in exits that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has." = "未保存到 iCloud 的隧道只留在此设备上。你的其他设备只能看到它的名称，而且只在同步所有隧道的出口中看到。关闭某条隧道的开关后，它会从 iCloud 中移除，各设备保留已有的隧道。";
 "About" = "关于";
+"Accept MITM Rules from My Other Devices" = "接受来自我其他设备的 MITM 规则";
 "Activity" = "活动";
 "Add" = "添加";
 "Add Content Rule…" = "添加内容规则…";
@@ -429,6 +430,7 @@
 "Now linked to %lld" = "当前关联到%1$lld";
 "Off" = "关闭";
 "Off, or the exit it goes through. A change applies at once." = "关闭，或它经过的出口。更改立即生效。";
+"Off: new MITM rules from another device wait for your yes in the MITM tab of the policy, and the ones you agreed to before go on. On: they are used here at once, also those that let Snake read and change more of your traffic. So whoever can change policies on one of your devices can do that here too. A policy whose rules wait already still needs your yes first. This switch counts for this device only." = "关闭时：来自另一台设备的新 MITM 规则需要你在该策略的 MITM 标签页中同意后才会使用，在此之前，你之前同意的规则继续生效。打开时：它们会立即在此使用，包括让 Snake 读取和更改你更多流量的规则。因此，任何能在你的某台设备上更改策略的人，也能在此设备上这样做。规则已在等待的策略仍需要你先同意。此开关仅对此设备有效。";
 "Off: their connections to the site go on unopened." = "关闭时：它们与该网站的连接照常进行，不会被打开。";
 "Offered by the Router" = "由路由器提供";
 "On" = "开启";

@@ -6,8 +6,9 @@ extension SyncRound {
     /// said in `missing`.
     /// - Parameter names: what an item is called in `config`, when that is
     ///   something else.
+    /// - Parameter accepts: MITM rules that would wait for the person are used.
     static func applied(_ doc: SyncDoc, to config: ClientConfig, links: [String: String], own mine: OwnTunnels,
-                        names: [OwnTunnels.Item: OwnTunnels.Item] = [:]) throws -> ClientConfig {
+                        names: [OwnTunnels.Item: OwnTunnels.Item] = [:], accepts: Bool = false) throws -> ClientConfig {
         var c = config
         c.renameRoutersFolders(but: Set(doc.folders.compactMap { $0.text("name") }))
         let brought = FromRouters(c)
@@ -83,6 +84,13 @@ extension SyncRound {
             }
             return new
         }
+        // The copies of policies that waited, made of a clash, wait too.
+        let waited = Set(config.policies.filter { $0.mitmHeld == true }.compactMap(\.uid))
+        func hasWaited(_ uid: String?) -> Bool {
+            guard let uid else { return false }
+            if case .policy(let of)? = names[.policy(uid)], waited.contains(of) { return true }
+            return waited.contains(uid)
+        }
         let names = Set(folders.map(\.name))
         folders += c.folders.filter { !names.contains($0.name) && brought.folders.contains($0.name) }
         c.ruleLists = try doc.lists.map { try read($0, RuleList.self) }.filter { !brought.lists.contains($0.name) }
@@ -111,6 +119,7 @@ extension SyncRound {
                 }
             }
             if c.withListLines(c.policies[i]).opensMore(than: config.withListLines(old)) { c.policies[i].mitmHeld = true }
+            if accepts, old.mitmHeld != true { c.policies[i].useMITM() }
             if c.policies[i].mitmHeld == true { c.policies[i] = c.goingOn(c.policies[i], from: old, in: config) }
         }
         c.extensions = try doc.extensions.map { f in
@@ -148,6 +157,9 @@ extension SyncRound {
             let leads = Set(c.redirects(of: p)), led = Set(old.map { config.redirects(of: $0) } ?? [])
             if !all.mitm.isEmpty || p.mitmAuto, !leads.isSubset(of: led) { p.mitmHeld = true }
             if p.mitmAuto, !leads.isEmpty, old?.mitmAuto != true || old?.mitmHeld == true { p.mitmHeld = true }
+            // The person said yes to all that comes in. What waited before that
+            // goes on waiting.
+            if accepts, !hasWaited(p.uid) { p.useMITM() }
             // What was agreed to before is used until then.
             if p.mitmHeld == true { p = c.goingOn(p, from: old, in: config) }
             if id == next { next += 1 }

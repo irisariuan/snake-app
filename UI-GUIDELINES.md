@@ -139,7 +139,8 @@ one of them; settings and help stand apart.
 39. **Give the smallest right that does the job**, one switch for each, and
     show who has it. *(Snake)*
 40. **What came from elsewhere waits for a yes** when it could read or
-    redirect traffic. *(Snake)*
+    redirect traffic. A switch that gives that yes from now on is off at first, says what it
+    allows and stays on its device. *(Snake)*
 
 ## Where the platforms differ
 
