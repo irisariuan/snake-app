@@ -17,10 +17,12 @@ public struct MITMAgreed: Codable, Equatable, Sendable {
     /// Nothing is used meanwhile.
     public var isEmpty: Bool { lines.isEmpty && content.isEmpty && !auto }
 
-    /// Its lines and what its content rules are called, as they are shown:
-    /// another device may have written them.
-    var shown: [String] {
-        (lines + content.filter(\.isOn).map(\.title)).map { String($0.prefix(200)).escapingControls }
+    /// The first of its lines and of the names of its content rules, as they are
+    /// shown (another device may have written them), and how many more there are.
+    func shown(_ most: Int) -> (texts: [String], more: Int) {
+        let rules = content.filter(\.isOn), first = lines.prefix(most)
+        let texts = first + rules.prefix(most - first.count).map(\.title)
+        return (texts.map { String($0.prefix(200)).escapingControls }, lines.count + rules.count - texts.count)
     }
 
     /// For a policy that takes other traffic now. Only rules that are names of
@@ -52,7 +54,11 @@ extension ClientConfig {
         var p = p
         guard let old else { return p }
         var a = old.mitmHeld == true ? old.mitmAgreed ?? MITMAgreed() : was.agreed(old)
-        if !p.takesSame(as: old) { a.takesOthers(p) }
+        // What is in its rule lists is traffic too.
+        func lists(_ c: ClientConfig) -> [[String]] {
+            p.lists.map { name in c.ruleLists.first { $0.name == name }.map { $0.domains + $0.cidrs + $0.asns.map(String.init) } ?? [] }
+        }
+        if !p.takesSame(as: old) || lists(self) != lists(was) { a.takesOthers(p) }
         let new = agreed(p)
         if !a.isEmpty, new.lines == a.lines, new.content == a.content, a.auto || !new.auto, Set(new.redirects).isSubset(of: a.redirects) {
             p.useMITM()

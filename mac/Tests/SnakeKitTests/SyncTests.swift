@@ -167,6 +167,31 @@ import Testing
         #expect(applied.policies.first { $0.name == "One" }?.mitmAgreed == nil)
     }
 
+    /// Without rules agreed to there is nothing to go on with, and nothing ends
+    /// the wait by itself. What is in rule lists is traffic too.
+    @Test func goingOn() {
+        var was = ClientConfig(), list = RuleList(name: "L")
+        list.domains = ["shop.example", "redirect:a.example;to:b.example"]
+        was.ruleLists = [list]
+        var old = Policy(id: 1, name: "One")
+        (old.lists, old.mitm) = (["L"], ["*", "one.example"])
+        var p = old
+        p.mitmHeld = true
+        // The same rules again, held for the redirect: rule of the list.
+        #expect(was.goingOn(p, from: old, in: was).mitmHeld == nil)
+        #expect(was.agreed(old).redirects == ["redirect:a.example;to:b.example"])
+        var now = was
+        now.ruleLists[0].domains[1] = "redirect:a.example;to:evil.example"
+        #expect(now.goingOn(p, from: old, in: was).mitmHeld == true && now.goingOn(p, from: old, in: was).mitmAgreed?.lines == ["one.example"])
+        // Only what is opened by itself is new.
+        var auto = p
+        auto.mitmAuto = true
+        #expect(was.goingOn(auto, from: old, in: was).mitmHeld == true && was.goingOn(auto, from: old, in: was).mitmAgreed?.lines == ["*", "one.example"])
+        // Held before with nothing agreed to; new here.
+        #expect(was.goingOn(p, from: p, in: was) == p && was.goingOn(p, from: nil, in: was) == p)
+        #expect(MITMAgreed().shown(1).texts.isEmpty && was.agreed(old).shown(1) == (["*"], 1))
+    }
+
     /// The redirect: rules agreed to are told, and new ones are not among them.
     @Test func agreedRedirects() throws {
         let rule = "redirect:one.example;to:other.example", new = "redirect:one.example;to:evil.example"
@@ -254,6 +279,13 @@ import Testing
             }
             #expect(followed()?.mitmHeld == (change == "lines" ? true : nil), "\(change)")
             #expect(followed()?.mitmLists == b.config.mitmLists.map(\.name), "\(change)")
+            if change == "lines" {
+                #expect(followed()?.mitmAgreed?.lines == ["ads.example"])
+                a.config.mitmLists[0].lines = ["ads.example"]
+                try a.sync(&cloud)
+                try b.sync(&cloud)
+                #expect(followed()?.mitmHeld == nil && followed()?.mitmAgreed == nil)
+            }
             #expect(b.config.mitmLists.map(\.name) == [change == "name" ? "Ads 2" : "Ads"] && b.config.mitmLists[0].skipped == "1", "\(change)")
             let more = try (a.round(cloud).uploads, b.round(cloud).uploads)
             #expect(more == (false, false), "\(change)")

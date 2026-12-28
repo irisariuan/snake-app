@@ -71,9 +71,9 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     @ViewBuilder private func inUse(_ a: MITMAgreed) -> some View {
         DisclosureGroup("Rules in Use Now") {
             VStack(alignment: .leading, spacing: 6) {
-                let shown = a.shown
-                if !shown.isEmpty { Text(verbatim: shown.prefix(50).joined(separator: "\n")).monospaced() }
-                if shown.count > 50 { Text(tr("and \(shown.count - 50) more")) }
+                let (texts, more) = a.shown(50)
+                if !texts.isEmpty { Text(verbatim: texts.joined(separator: "\n")).monospaced() }
+                if more > 0 { Text(tr("and \(more) more")) }
                 if a.auto { Text(tr("Snake also intercepts the sites that need it by itself.")) }
                 Text(tr("Sites that a new redirect: rule leads elsewhere are left alone for now. If the policy takes other traffic than before, only rules that are names of sites go on."))
                     .font(.footnote).foregroundStyle(.secondary)
