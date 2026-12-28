@@ -618,6 +618,7 @@
 "Rules" = "ルール";
 "Rules Not Applied" = "適用されていないルール";
 "Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so." = "複数のポリシーで使える、「MITM」タブ用のルールです。使うリストはそのタブで選びます。ウェブアドレスのあるリストは、このアプリを開いている間、1 日に 1 回ほど確認されます。新しいバージョンは、許可するまで使われません。";
+"Rules in Use Now" = "現在使用中のルール";
 "Running" = "実行中";
 "Running Apps" = "実行中のアプリ";
 "Running Now" = "実行中";

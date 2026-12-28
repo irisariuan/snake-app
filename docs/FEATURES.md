@@ -98,6 +98,8 @@ switch it on.
   Keychain, which must be on.
 - **Tunnels stay on their device** unless you save one in iCloud.
 - Each device asks before it runs an extension that came from another one.
+- New MITM rules from another device wait for your yes in the **MITM** tab. Until then this
+  device goes on with the rules you agreed to before.
 
 ## Pause
 

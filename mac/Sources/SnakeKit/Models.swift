@@ -169,6 +169,9 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     @MissingAsOff public var mitmAuto: Bool = false
     /// All of these came from another device: not used until the person says so.
     public var mitmHeld: Bool?
+    /// What is used meanwhile (MITMAgreed.swift). When it is missing while they
+    /// wait, the helper keeps what it has; an empty one takes that away.
+    public var mitmAgreed: MITMAgreed?
     /// The exit it has where a profile says no other (Exits.swift).
     public var exit: String?
 
@@ -207,6 +210,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case mitmLists = "mitm_lists"
         case mitmAuto = "mitm_auto"
         case mitmHeld = "mitm_held"
+        case mitmAgreed = "mitm_agreed"
     }
 
     public init(id: Int, name: String, enabled: Bool = true) {

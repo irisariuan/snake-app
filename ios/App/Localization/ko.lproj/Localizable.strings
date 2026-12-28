@@ -558,6 +558,7 @@
 "Rules" = "규칙";
 "Rules Not Applied" = "적용되지 않은 규칙";
 "Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so." = "여러 정책이 함께 쓸 수 있는 MITM 탭용 규칙입니다. 사용할 목록은 해당 탭에서 고르십시오. 웹 주소가 있는 목록은 이 앱이 열려 있는 동안 하루에 한 번쯤 확인합니다. 새 버전은 허용하기 전까지 사용되지 않습니다.";
+"Rules in Use Now" = "지금 사용 중인 규칙";
 "Running" = "실행 중";
 "Running Now" = "지금 실행 중";
 "Runs on These Routers' Networks" = "이 라우터의 네트워크에서 실행";

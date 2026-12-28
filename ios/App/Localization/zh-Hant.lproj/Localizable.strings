@@ -558,6 +558,7 @@
 "Rules" = "規則";
 "Rules Not Applied" = "未應用的規則";
 "Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so." = "供多個策略共用的 MITM 分頁規則。請在該分頁中選用。有網址的列表會在本應用程式開啟期間大約每天檢查一次。在你同意之前，新版本不會被使用。";
+"Rules in Use Now" = "目前使用的規則";
 "Running" = "正在執行";
 "Running Now" = "正在執行";
 "Runs on These Routers' Networks" = "在這些路由器的網路中執行";
