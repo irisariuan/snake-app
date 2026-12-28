@@ -111,6 +111,7 @@ extension SyncRound {
                 }
             }
             if c.withListLines(c.policies[i]).opensMore(than: config.withListLines(old)) { c.policies[i].mitmHeld = true }
+            if c.policies[i].mitmHeld == true { c.policies[i] = c.goingOn(c.policies[i], from: old, in: config) }
         }
         c.extensions = try doc.extensions.map { f in
             var f = f
@@ -133,6 +134,7 @@ extension SyncRound {
             if f["enabled"] == nil { f["enabled"] = .bool(false) }
             if f["name"] == nil { f["name"] = .string("") }
             f["mitm_held"] = nil
+            f["mitm_agreed"] = nil
             f["exit"] = nil
             var p = try read(f, Policy.self)
             // What it opens here now changes only when the person says so.
@@ -146,6 +148,8 @@ extension SyncRound {
             let leads = Set(c.redirects(of: p)), led = Set(old.map { config.redirects(of: $0) } ?? [])
             if !all.mitm.isEmpty || p.mitmAuto, !leads.isSubset(of: led) { p.mitmHeld = true }
             if p.mitmAuto, !leads.isEmpty, old?.mitmAuto != true || old?.mitmHeld == true { p.mitmHeld = true }
+            // What was agreed to before is used until then.
+            if p.mitmHeld == true { p = c.goingOn(p, from: old, in: config) }
             if id == next { next += 1 }
             return p
         }[...]

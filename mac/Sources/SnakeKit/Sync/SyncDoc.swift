@@ -212,7 +212,7 @@ struct SyncLocal: Codable, Equatable, Sendable {
         let own = c.policies.filter { !brought.policies.contains($0.id) }
         let named = c.profiles.filter { !brought.profiles.contains($0.id) }
         policies = own.map { p in
-            var f = SyncFields(of: p).without(["id", "mitm_held", "exit"])
+            var f = SyncFields(of: p).without(["id", "mitm_held", "mitm_agreed", "exit"])
             if byExits { return f.naming(p, in: c, profiles: named) }
             if c.killsOnlyHere(p) { f["kill_switch"] = .bool(false) }
             return f

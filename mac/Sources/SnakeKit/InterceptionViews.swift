@@ -65,6 +65,23 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
 
     private func look() { led = host.config.redirects(of: draft()) }
 
+    /// The rules used meanwhile, if any.
+    private var agreed: MITMAgreed? { policy.mitmAgreed.flatMap { $0.isEmpty ? nil : $0 } }
+
+    @ViewBuilder private func inUse(_ a: MITMAgreed) -> some View {
+        DisclosureGroup("Rules in Use Now") {
+            VStack(alignment: .leading, spacing: 6) {
+                let shown = a.shown
+                if !shown.isEmpty { Text(verbatim: shown.prefix(50).joined(separator: "\n")).monospaced() }
+                if shown.count > 50 { Text(tr("and \(shown.count - 50) more")) }
+                if a.auto { Text(tr("Snake also intercepts the sites that need it by itself.")) }
+                Text(tr("Sites that a new redirect: rule leads elsewhere are left alone for now. If the policy takes other traffic than before, only rules that are names of sites go on."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     @ViewBuilder private var leads: some View {
         if !led.isEmpty {
             Text(tr("This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate."))
@@ -77,11 +94,13 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     public var body: some View {
         if asks {
             Section {
-                Label(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."), systemImage: "hand.raised")
+                Label(agreed == nil ? tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so.")
+                    : tr("New rules came from elsewhere, such as another of your devices. Until you use them here, the rules you agreed to before go on."), systemImage: "hand.raised")
                     .onAppear(perform: look) // the row below may not be on the screen yet
+                if let agreed { inUse(agreed) }
                 leads
                 if !policy.mitmLists.isEmpty { Text("The rule lists chosen below count too. Read them on the Rule Lists page.") }
-                Button("Use These Rules Here") { policy.mitmHeld = nil }
+                Button("Use These Rules Here") { policy.useMITM() }
                     .disabled(elsewhere)
             }
         }

@@ -119,6 +119,71 @@ import Testing
         #expect(b["Uno"].mitm == ["* # all"] && b["Uno"].mitmHeld == true)
     }
 
+    /// While new rules wait, those agreed to before go on.
+    @Test func agreedRulesGoOn() throws {
+        var (a, b, cloud) = try pair {
+            $0.config.mitmLists = [MITMList(name: "L", lines: ["list.example"])]
+            $0["One"].mitm = ["*", "one.example"]
+            $0["One"].mitmLists = ["L"]
+        }
+        func step() throws { try a.sync(&cloud); try b.sync(&cloud) }
+        // It never used any.
+        #expect(b["One"].mitmHeld == true && b["One"].mitmAgreed == nil)
+        a["One"].mitm.append("two.example")
+        try step()
+        #expect(b["One"].mitmHeld == true && b["One"].mitmAgreed == nil)
+        b["One"].useMITM()
+        let lines = ["*", "one.example", "two.example", "list.example"]
+        a["One"].mitm = ["evil.example"]
+        a["One"].content = [ContentRule(pattern: "x")]
+        try step()
+        #expect(b["One"].mitm == ["evil.example"] && b["One"].mitmHeld == true && b["One"].mitmAgreed?.lines == lines && b["One"].mitmAgreed?.content == [])
+        #expect(!String(decoding: try #require(cloud).data(), as: UTF8.self).contains("mitm_agreed"))
+        // Not what came in between.
+        a["One"].mitm = ["worse.example"]
+        a.config.mitmLists[0].lines = ["*.example"]
+        try step()
+        #expect(b["One"].mitmAgreed?.lines == lines && b["One"].mitmHeld == true)
+        let uploads = try b.round(cloud).uploads
+        #expect(!uploads && a["One"].mitmHeld == nil && a["One"].mitmAgreed == nil)
+        // Taken back there: nothing waits here.
+        (a["One"].mitm, a["One"].content) = (["*", "one.example", "two.example"], [])
+        a.config.mitmLists[0].lines = ["list.example"]
+        try step()
+        #expect(b["One"].mitmHeld == nil && b["One"].mitmAgreed == nil)
+        // For other traffic only names of sites go on, also once it is taken
+        // back; a policy that takes nothing counts for all the rest.
+        a["One"].domains = ["bank.example"]
+        try step()
+        #expect(b["One"].mitmHeld == true && b["One"].mitmAgreed?.lines == ["one.example", "two.example", "list.example"])
+        a["One"].domains = ["one.example"]
+        try step()
+        #expect(b["One"].mitmHeld == true && b["One"].mitmAgreed?.lines == ["one.example", "two.example", "list.example"])
+        a["One"].domains = []
+        try step()
+        #expect(b["One"].mitmHeld == true && b["One"].mitmAgreed == MITMAgreed())
+        b["One"].mitmAgreed = nil // as the helper tells it
+        let applied = try b.round(cloud).config
+        #expect(applied.policies.first { $0.name == "One" }?.mitmAgreed == nil)
+    }
+
+    /// The redirect: rules agreed to are told, and new ones are not among them.
+    @Test func agreedRedirects() throws {
+        let rule = "redirect:one.example;to:other.example", new = "redirect:one.example;to:evil.example"
+        var (a, b, cloud) = try pair {
+            ($0["One"].domains, $0["One"].mitmAuto) = ([rule], true)
+        }
+        b["One"].useMITM()
+        a["One"].domains = [new]
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b["One"].mitmHeld == true && b["One"].mitmAgreed?.redirects == [rule] && b["One"].mitmAgreed?.auto == true && b["One"].mitmAgreed?.lines == [])
+        a["One"].domains = [rule]
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b["One"].mitmHeld == nil && b["One"].mitmAgreed == nil)
+    }
+
     /// The lists of MITM rules come along too. What waits, or was turned
     /// down, stays here, and other lines of a list hold back its policies.
     @Test func mitmListsWait() throws {

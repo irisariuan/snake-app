@@ -618,6 +618,7 @@
 "Rules" = "规则";
 "Rules Not Applied" = "未应用的规则";
 "Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so." = "供多个策略共用的 MITM 标签页规则。请在该标签页中选用。有网址的列表会在本应用打开期间大约每天检查一次。在你同意之前，新版本不会被使用。";
+"Rules in Use Now" = "现在使用的规则";
 "Running" = "正在运行";
 "Running Apps" = "正在运行的 App";
 "Running Now" = "正在运行";

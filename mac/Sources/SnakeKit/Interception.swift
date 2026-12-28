@@ -90,7 +90,7 @@ extension Policy {
     /// button in the tab is a yes.
     public mutating func setSites(_ text: String) {
         mitm = Lines.split(text)
-        if !hasMITM { mitmHeld = nil }
+        if !hasMITM { useMITM() }
     }
 
     /// Something of its MITM tab is set.
@@ -107,7 +107,7 @@ extension Policy {
 
     public mutating func delete(_ rule: ContentRule) {
         if let i = content.firstIndex(of: rule) { content.remove(at: i) }
-        if !hasMITM { mitmHeld = nil }
+        if !hasMITM { useMITM() }
     }
 
     /// It may open or change something that `old`, the same policy, did not: it
@@ -116,13 +116,24 @@ extension Policy {
     /// lines of their lists (withListLines).
     func opensMore(than old: Policy) -> Bool {
         if mitm != old.mitm || content != old.content { return true }
-        let same = allTraffic == old.allTraffic && apps == old.apps && excludeApps == old.excludeApps
+        return !takesSame(as: old) && (takesNothing || !content.isEmpty || !mitm.allSatisfy(Self.isPlain))
+    }
+
+    /// It is for the same traffic.
+    func takesSame(as old: Policy) -> Bool {
+        allTraffic == old.allTraffic && apps == old.apps && excludeApps == old.excludeApps
             && domains == old.domains && asns == old.asns && cidrs == old.cidrs && lists == old.lists
-        let nothing = allTraffic != true && apps.isEmpty && excludeApps.isEmpty && domains.isEmpty && asns.isEmpty && cidrs.isEmpty && lists.isEmpty
-        return !same && (nothing || !content.isEmpty || !mitm.allSatisfy { l in
-            // A name, or what opens nothing.
-            l.hasPrefix("!") || l.hasPrefix("#") || l.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-.".contains($0)) }
-        })
+    }
+
+    /// It names no traffic: its MITM tab counts for what no policy takes.
+    var takesNothing: Bool {
+        allTraffic != true && apps.isEmpty && excludeApps.isEmpty && domains.isEmpty && asns.isEmpty && cidrs.isEmpty && lists.isEmpty
+    }
+
+    /// A line that is a name, or opens nothing: it says the same for any
+    /// traffic.
+    static func isPlain(_ line: String) -> Bool {
+        line.hasPrefix("!") || line.hasPrefix("#") || line.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-.".contains($0)) }
     }
 
     public var hasSites: Bool { mitm.contains { !$0.hasPrefix("#") } }
