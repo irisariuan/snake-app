@@ -32,6 +32,13 @@ data class Interception(
      * without the field the core keeps the one it has.
      */
     val onlyWatched: Boolean? = null,
+    /**
+     * Rules that come from elsewhere, a followed router or the web address of
+     * a list, are used without the person's yes. What waits already goes on
+     * waiting. Sent also as false: without the field the core keeps the one
+     * it has.
+     */
+    val acceptIncoming: Boolean? = null,
     val rest: Map<String, String> = emptyMap(),
 ) {
     /** The choices for keepBodies, and one that is none of them. */
@@ -51,10 +58,11 @@ data class Interception(
         if (blockRefused) put("block_refused", true)
         keepBodies?.let { put("keep_bodies", it) }
         onlyWatched?.let { put("only_watched", it) }
+        acceptIncoming?.let { put("accept_incoming", it) }
     }
 
     companion object {
-        private val known = setOf("on", "ech_only", "ech_as_sent", "open_ech", "block_refused", "keep_bodies", "only_watched")
+        private val known = setOf("on", "ech_only", "ech_as_sent", "open_ech", "block_refused", "keep_bodies", "only_watched", "accept_incoming")
 
         fun from(o: JSONObject) = Interception(
             on = o.optBoolean("on"),
@@ -64,6 +72,7 @@ data class Interception(
             blockRefused = o.optBoolean("block_refused"),
             keepBodies = if (o.has("keep_bodies")) o.optLong("keep_bodies") else null,
             onlyWatched = if (o.has("only_watched")) o.optBoolean("only_watched") else null,
+            acceptIncoming = if (o.has("accept_incoming")) o.optBoolean("accept_incoming") else null,
             rest = o.rest(known),
         )
     }

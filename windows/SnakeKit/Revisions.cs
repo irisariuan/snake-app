@@ -89,6 +89,7 @@ public static class SavedSettings
         c.ProfileSwitches = true;
         if (c.Mitm is { KeepBodies: 0 } m) m.KeepBodies = null;
         if (c.Mitm is { OnlyWatched: false } noted) noted.OnlyWatched = null;
+        if (c.Mitm is { AcceptIncoming: false } asks) asks.AcceptIncoming = null;
         return Filled(JsonNode.Parse(Json.Write(c)));
     }
 

@@ -29,6 +29,11 @@ public sealed class Interception
     /// Requests are noted only while an app shows them. Sent also as false:
     /// without the field the helper keeps the one it has.
     [JsonPropertyName("only_watched")] public bool? OnlyWatched { get; set; }
+    /// Rules that come from elsewhere, a followed router or the web address of
+    /// a list, are used without the person's yes. What waits already goes on
+    /// waiting. Sent also as false: without the field the helper keeps the one
+    /// it has.
+    [JsonPropertyName("accept_incoming")] public bool? AcceptIncoming { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     /// The choices for KeepBodies, and one that is none of them.
@@ -44,7 +49,7 @@ public sealed class Interception
         }
     }
 
-    [JsonIgnore] public bool IsEmpty => KeepBodies is null && OnlyWatched is null && On != true && EchOnly != true && EchAsSent != true && OpenEch != true && BlockRefused != true && Extra is not { Count: > 0 };
+    [JsonIgnore] public bool IsEmpty => KeepBodies is null && OnlyWatched is null && AcceptIncoming is null && On != true && EchOnly != true && EchAsSent != true && OpenEch != true && BlockRefused != true && Extra is not { Count: > 0 };
 
     /// The lines of a text box (WinUI ends them with \r, Shift+Enter with \v) that hold something.
     public static List<string> Lines(string text) =>

@@ -33,7 +33,9 @@ public class InterceptionTests
         // Back to the start only: the helper has to be told, and answers without it.
         m.KeepBodies = 0;
         m.OnlyWatched = false;
+        m.AcceptIncoming = false;
         Assert.Contains("\"only_watched\":false", Json.Write(m));
+        Assert.Contains("\"accept_incoming\":false", Json.Write(m));
         Assert.Contains("\"keep_bodies\":0", Json.Write(m));
         Assert.True(new ClientConfig { Mitm = new Interception { On = true } }.Holds(new ClientConfig { Mitm = m }));
     }

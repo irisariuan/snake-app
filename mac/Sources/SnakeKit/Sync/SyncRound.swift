@@ -30,7 +30,6 @@ public struct SyncRound: Sendable {
     ///   - shares: policies (uids) for which the person chose since then
     ///     which tunnels are shared.
     ///   - switches: whether it syncs which policies are on.
-    ///   - accepts: MITM rules from other devices are used at once.
     ///   - byExits: nil: exits are synced as such, unless what is there is
     ///     from before them. true: also then, so it is written anew; only when
     ///     there is nothing left to sync the old way.
@@ -40,7 +39,7 @@ public struct SyncRound: Sendable {
     ///     them (as without `state.vault`), and leaves what is there.
     /// Throws when `cloud` cannot be used here (SyncError).
     init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], shares: [String: PolicyTunnels] = [:],
-                switches: Bool = true, accepts: Bool = false, byExits wanted: Bool? = nil, key: String? = nil,
+                switches: Bool = true, byExits wanted: Bool? = nil, key: String? = nil,
                 safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
         var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
@@ -208,7 +207,7 @@ public struct SyncRound: Sendable {
         if byExits, uploads { doc.count = max(cloud?.count ?? 0, before.base?.count ?? 0) + 1 }
         var called = names(doc, since: mine)
         for (copy, of) in copies { called[.policy(copy)] = .policy(of) }
-        let result = try Self.applied(doc, to: c, links: all, own: own, names: called, accepts: accepts)
+        let result = try Self.applied(doc, to: c, links: all, own: own, names: called, accepts: config.intercepts.acceptsIncoming)
         self.config = switches ? result : result.keepingSwitches(of: kept, names: called)
         if !switches {
             let had = Set(kept.policies.map(\.id)), on = result.uidsOn

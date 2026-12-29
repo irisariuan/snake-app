@@ -46,7 +46,7 @@
 "A tunnel of %@ that ends at this router, such as its Snakey server. Away from the router's network, exits that go through the router reach it this way." = "%1$@のトンネルのうち、このルーターにつながるもの（ルーターの Snakey サーバーなど）。ルーターのネットワークの外では、このルーターを通る出口はこのトンネルで到達します。";
 "A tunnel of %lld that ends at this router, such as its Snakey server. Away from the router's network, exits that go through the router reach it this way." = "%1$lldのトンネルのうち、このルーターにつながるもの（ルーターの Snakey サーバーなど）。ルーターのネットワークの外では、このルーターを通る出口はこのトンネルで到達します。";
 "A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in exits that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has." = "iCloud に保存していないトンネルはこのデバイスにとどまります。ほかのデバイスに表示されるのは名前だけで、すべてのトンネルを同期する出口に限られます。オフにしたトンネルは iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。";
-"Accept MITM Rules from My Other Devices" = "自分のほかのデバイスからの MITM ルールを受け入れる";
+"Accept Incoming MITM Rules" = "届いた MITM ルールを自動で受け入れる";
 "Action" = "動作";
 "Add" = "追加";
 "Add App…" = "アプリを追加…";
@@ -473,7 +473,6 @@
 "Now linked to %lld" = "現在の関連付け：%1$lld";
 "Off" = "オフ";
 "Off, or the exit it goes through. A change applies at once." = "オフ、または通る出口。変更はすぐに反映されます。";
-"Off: new MITM rules from another device wait for your yes in the MITM tab of the policy, and the ones you agreed to before go on. On: they are used here at once, also those that let Snake read and change more of your traffic. So whoever can change policies on one of your devices can do that here too. A policy whose rules wait already still needs your yes first. This switch counts for this device only." = "オフ: 別のデバイスから届いた新しい MITM ルールは、ポリシーの「MITM」タブで許可するまで使われず、それまでは以前に同意したルールが引き続き使われます。オン: Snake がより多くの通信を読み取り、変更できるようになるルールも含めて、ここですぐに使われます。そのため、あなたのデバイスのどれかでポリシーを変更できる人は、このデバイスでも同じことができます。すでにルールが許可を待っているポリシーでは、まずその許可が必要です。このスイッチはこのデバイスだけに適用されます。";
 "Off: their connections to the site go on unopened." = "オフの場合：そのアプリとサイトの接続は、開かれずにそのまま続きます。";
 "Offered by the Router" = "ルーターが公開中";
 "On" = "オン";
@@ -483,6 +482,7 @@
 "On this device, iCloud changes these:" = "iCloud の状態に合わせると、このデバイスでは次のように変わります：";
 "On this network it finds %@ by itself. A phone can scan the code too." = "このネットワークでは、%1$@が自動的に見つかります。スマートフォンならコードを読み取ることもできます。";
 "On this network it finds %lld by itself. A phone can scan the code too." = "このネットワークでは、%1$lldが自動的に見つかります。スマートフォンならコードを読み取ることもできます。";
+"On: new MITM rules from your other devices in iCloud, new versions of MITM rule lists from their web address, and new redirect: rules from a router that this device follows are used at once. So whoever can change those can have Snake read and change more of your traffic without asking you. Off: they wait for your yes. What waits already needs your yes in any case. This switch counts for this device only." = "オン: iCloud にあるほかのデバイスからの新しい MITM ルール、ウェブアドレスにある MITM ルールリストの新しいバージョン、このデバイスがフォローしているルーターからの新しい redirect: ルールが、すぐに使われます。そのため、これらを変更できる人は、あなたに確認することなく、Snake により多くの通信を読み取らせ、変更させることができます。オフ: 許可するまで使われません。すでに許可を待っているものには、いずれの場合も許可が必要です。このスイッチはこのデバイスだけに適用されます。";
 "Once a day Snake asks GitHub for a newer version, downloads it and checks that it comes from the same developer. GitHub sees your address. It is installed when Snake restarts or quits. When the helper changed too, the Helper page offers the new one." = "Snake は 1 日に 1 回、新しいバージョンがあるか GitHub に問い合わせ、ダウンロードして、同じ開発者のものか確認します。GitHub にはあなたのアドレスが見えます。新しいバージョンは Snake の再起動時または終了時にインストールされます。ヘルパーも変わったときは、「ヘルパー」ページで新しいヘルパーをインストールできます。";
 "One app per line, as in a policy. Empty: every app." = "ポリシーと同じ書き方で、1 行に 1 つのアプリ。空の場合：すべてのアプリ。";
 "One per line, also with a path: example.com/shop. Empty: every site that the policy opens. A rule does not add a site to those." = "1 行に 1 つ。example.com/shop のようにパスも付けられます。空の場合：このポリシーが開くすべてのサイト。ルールによって開くサイトが増えることはありません。";
@@ -619,7 +619,7 @@
 "Rule Lists" = "ルールリスト";
 "Rules" = "ルール";
 "Rules Not Applied" = "適用されていないルール";
-"Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so." = "複数のポリシーで使える、「MITM」タブ用のルールです。使うリストはそのタブで選びます。ウェブアドレスのあるリストは、このアプリを開いている間、1 日に 1 回ほど確認されます。新しいバージョンは、許可するまで使われません。";
+"Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings." = "複数のポリシーで使える、「MITM」タブ用のルールです。使うリストはそのタブで選びます。ウェブアドレスのあるリストは、このアプリを開いている間、1 日に 1 回ほど確認されます。新しいバージョンは、届いた MITM ルールを自動で受け入れるように設定していない限り、許可するまで使われません。";
 "Rules in Use Now" = "現在使用中のルール";
 "Running" = "実行中";
 "Running Apps" = "実行中のアプリ";
@@ -940,7 +940,7 @@
 "WireGuard Server" = "WireGuard サーバー";
 "With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it." = "パスを付けると、その下のアドレスだけが対象です。メソッドは GET、POST など。テキストを入れると、それを含むリクエストだけが対象です。";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "ウェブアドレスがあると、「更新」でリストをもう一度ダウンロードし、下のルールを置き換えます。";
-"With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "ウェブアドレスがあると、Snake は 1 日に 1 回ほど新しいバージョンを確認します。許可するまで使われません。";
+"With a web address, Snake looks for a new version about once a day. It waits for your yes, unless you accept incoming MITM rules in the settings." = "ウェブアドレスがあると、Snake は 1 日に 1 回ほど新しいバージョンを確認します。新しいバージョンは、届いた MITM ルールを自動で受け入れるように設定していない限り、許可するまで使われません。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "メニューバー項目を表示している場合、ウインドウを閉じると Snake は Dock から消え、メニューバーに残ります。表示していない場合、ウインドウを閉じると Snake は終了します。Snake を終了すると、再び開くまでルーティングが停止します。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
 "Without one, exits go through it only on its own network" = "ない場合、出口がこれを経由するのはこのルーター自身のネットワークだけです";

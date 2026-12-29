@@ -99,9 +99,8 @@ switch it on.
 - **Tunnels stay on their device** unless you save one in iCloud.
 - Each device asks before it runs an extension that came from another one.
 - New MITM rules from another device wait for your yes in the **MITM** tab. Until then this
-  device goes on with the rules you agreed to before. **Accept MITM Rules from My Other
-  Devices** in the settings uses them at once instead. Each device has its own switch, off
-  at first. A policy whose rules wait already still needs your yes first.
+  device goes on with the rules you agreed to before. **Accept Incoming MITM Rules** in the
+  settings uses them at once instead, see [HTTPS.md](HTTPS.md#rules-from-elsewhere).
 
 ## Pause
 

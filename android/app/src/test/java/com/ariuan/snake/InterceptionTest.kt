@@ -44,6 +44,17 @@ class InterceptionTest {
     }
 
     @Test
+    fun acceptsIncoming() {
+        assertNull(Interception().acceptIncoming)
+        // Off again: the core has to be told, and answers without it.
+        val m = Interception(on = true, acceptIncoming = false)
+        assertTrue(m.toJson().has("accept_incoming"))
+        assertEquals(m, Interception.from(m.toJson()))
+        assertTrue(Config(mitm = Interception(on = true)).holds(Config(mitm = m)))
+        assertFalse(Config(mitm = Interception(on = true)).holds(Config(mitm = m.copy(acceptIncoming = true))))
+    }
+
+    @Test
     fun capturesUnseen() {
         assertNull(Interception().onlyWatched)
         // On again: the core has to be told, and answers without it.

@@ -212,6 +212,9 @@ internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifi
         Note(tr("The requests to these sites are in Activity. Switch on Live traffic there to see their headers and bodies too."))
         if ((m.keepBodies ?: 0L) != 0L) Note(tr("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free."))
     }
+    // Also while it is off: what comes in then is used once it is on.
+    val knowsAccept = knows(model, "mitm_accept")
+    SwitchRow(tr("Accept incoming MITM rules"), if (knowsAccept) tr("On: new versions of MITM rule lists from their web address, and new redirect: rules from a router that this device follows are used at once. So whoever can change those can have Snake read and change more of your traffic without asking you. Off: they wait for your yes. What waits already needs your yes in any case. This switch counts for this device only.") else olderText(), m.acceptIncoming == true, enabled = knowsAccept) { on -> change { it.copy(acceptIncoming = on) } }
     // Off, there is only something to do while it is still installed.
     state.authority?.let { a -> if (m.on || state.installed == true) Certificate(model, a, state.installed, state.renewing) { renewing = true } }
     if (renewing) {
