@@ -76,7 +76,13 @@ public static class SyncDialogs
                     body.Children.Add(address);
                     body.Children.Add(Ui.Button(Tr.T("Connect"), null, () =>
                     {
-                        if (Snakey.SyncTarget(address.Text) is { } where) Connect(where);
+                        if (Snakey.SyncTarget(address.Text) is { } where)
+                        {
+                            Connect(where);
+                            return;
+                        }
+                        complaint = Tr.T("Enter an address.");
+                        Show();
                     }));
                     body.Children.Add(Ui.Heading(Tr.T("Name")));
                     body.Children.Add(name);
@@ -115,7 +121,7 @@ public static class SyncDialogs
 
         async Task Look()
         {
-            looking = true;
+            (looking, complaint) = (true, null);
             Show();
             try { nearby = await model.Helper.SyncNearbyAsync(closing.Token); }
             catch (Exception e)

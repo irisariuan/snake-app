@@ -161,7 +161,7 @@ public sealed class SyncPage : LivePage
         if (await change is not { } problem) return;
         // The helper may have what was shown before: the page is then not redrawn by itself.
         Rebuild();
-        await Ui.Tell(Root, Tr.T("That did not work"), problem.ControlsShown());
+        await Ui.Tell(Root, Tr.T("That did not work"), problem);
     }
 
     /// The helper's words, which can hold a name from another device.

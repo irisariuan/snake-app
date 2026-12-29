@@ -118,10 +118,12 @@ public sealed partial class AppModel
             return;
         }
         busy = true;
-        await RefreshSync();
+        var missing = await RefreshSync();
         var mark = Line.Mark;
         try
         {
+            // It was waited for once already.
+            if (missing is not null) throw missing;
             var status = await Helper.StatusAsync();
             // A change was shown while the helper was asked: this reading
             // is older than the screen and would flick the change back
@@ -361,10 +363,11 @@ public sealed partial class AppModel
         : Format.Sentence(e.Message);
 
     /// Why a change was refused.
-    private string Why(Exception e)
+    private string Why(Exception e) => Why(e, Said(e));
+
+    private string Why(Exception e, string why)
     {
         // An older helper refuses settings it does not know yet.
-        var why = Said(e);
         return UpdateNeeded && e is HelperException { NotRunning: false }
             ? why + Tr.T("\n\nThe helper on this computer is not the one that came with this app. Update it on the Helper page, then save again.")
             : why;

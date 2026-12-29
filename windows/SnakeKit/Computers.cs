@@ -125,7 +125,7 @@ public sealed partial class HelperClient
         try { return await call; }
         catch (HelperException e) when (!e.NotRunning && e.Message.Contains("404"))
         {
-            throw new HelperException(Tr.F($"This helper is older and cannot {cannot}; update it on the Helper page."));
+            throw new HelperException(Tr.F($"This helper is older and cannot {cannot}; update it on the Helper page."), older: true);
         }
     }
 

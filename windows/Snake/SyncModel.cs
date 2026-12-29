@@ -26,7 +26,7 @@ public sealed partial class AppModel
         var same = Json.Write(v) == Json.Write(Sync);
         Sync = v;
         if (!same) Changed?.Invoke();
-    }, () => Helper.SyncAsync(), Why, patience: 2);
+    }, () => Helper.SyncAsync(), e => Why(e, Said(e).ControlsShown()), patience: 2);
     private EditLine<SyncView>? syncLine;
 
     /// This computer syncs, or it is not known. By the helper's word, as a
@@ -34,10 +34,12 @@ public sealed partial class AppModel
     private bool MaySync => Computer is null && (SyncLine.Known?.Paired ?? !neverSyncs);
 
     /// Reads it, before the settings are there to be changed: a save must
-    /// know whether this computer syncs. Never throws.
-    private async Task RefreshSync()
+    /// know whether this computer syncs. Gives back why there is no helper,
+    /// when there is none.
+    private async Task<HelperException?> RefreshSync()
     {
         var was = SyncProblem;
+        HelperException? missing = null;
         try
         {
             await SyncLine.Refresh();
@@ -45,10 +47,18 @@ public sealed partial class AppModel
         }
         catch (Exception e)
         {
-            (SyncProblem, neverSyncs) = (Said(e), e is HelperException { NotRunning: false, Silent: false });
+            (SyncProblem, neverSyncs) = (Said(e), e is HelperException { Older: true });
+            missing = e is HelperException { NotRunning: true } gone ? gone : null;
         }
         if (was != SyncProblem) Changed?.Invoke();
+        return missing;
     }
+
+    /// The helper begins anew only while this app waits for it.
+    private bool beginsAnew;
+
+    /// Changes that would be lost if the app ended now (see Unanswered).
+    private int SyncUnsent => beginsAnew ? SyncLine.Waiting : Math.Max(0, SyncLine.Waiting - 1);
 
     /// Paired, or got the key: shown at once.
     public void TookSync(SyncView made) => SyncLine.Took(made);
@@ -56,9 +66,17 @@ public sealed partial class AppModel
     // Changes, shown at once. Each returns why it was not made, null when it was.
 
     public Task<string?> SwitchSync(bool on) => Told(SyncLine.Add(v => v.On = on, () => Helper.SwitchSyncAsync(on)));
-    public Task<string?> MoveSync(string addr) => Told(SyncLine.Add(v => v.Addr = addr, () => Helper.MoveSyncAsync(addr)));
+    /// The helper adds the port when there is none.
+    public Task<string?> MoveSync(string addr) => Told(SyncLine.Add(v => v.Addr = addr.Contains(':') ? addr : addr + ":7447", () => Helper.MoveSyncAsync(addr)));
     public Task<string?> SyncNow() => Told(SyncLine.Add(v => v.Busy = true, () => Helper.SyncNowAsync()));
-    public Task<string?> SyncAnew() => Told(SyncLine.Add(v => (v.Busy, v.Problem, v.Needs) = (true, "", ""), () => Helper.SyncAnewAsync()));
+
+    public async Task<string?> SyncAnew()
+    {
+        beginsAnew = true;
+        try { return await Told(SyncLine.Add(v => (v.Busy, v.Problem, v.Needs) = (true, "", ""), () => Helper.SyncAnewAsync())); }
+        finally { beginsAnew = false; }
+    }
+
     public Task<string?> ClearSyncNotes() => Told(SyncLine.Add(v => v.Notes = [], () => Helper.ClearSyncNotesAsync()));
 
     /// Waits for a round under way, and until then the computer still syncs.
