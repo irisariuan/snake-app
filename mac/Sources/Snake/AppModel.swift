@@ -76,6 +76,9 @@ final class AppModel {
     var joining: Set<String> = []
     var control: ControlView?
     var controlProblem: String?
+    /// What Windows and Android devices keep on this Mac (SyncHomePage.swift).
+    var syncHome: SyncHomeView?
+    var syncHomeProblem: String?
     /// The pages open on the Devices page.
     var computerPath: [ComputerPlace] = []
     /// The computer this model is about (nil: this Mac), and its policies.
@@ -617,6 +620,12 @@ final class AppModel {
             self.control = $0
         },
         read: { [helper = self.helper] in try await helper.control() })
+    @ObservationIgnored lazy var syncHomeLine = EditLine<SyncHomeView>(
+        show: { [weak self] in
+            guard let self, self.syncHome != $0 else { return }
+            self.syncHome = $0
+        },
+        read: { [helper = self.helper] in try await helper.syncHome() })
     @ObservationIgnored lazy var policyLine = EditLine<[PolicySwitch]>(
         show: { [weak self] in
             guard let self, self.policySwitches != $0 else { return }

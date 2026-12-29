@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the app needs from the routing helper.
-public protocol HelperAPI: ComputersAPI {
+public protocol HelperAPI: ComputersAPI, SyncHomeAPI {
     func status() async throws -> HelperStatus
     func config() async throws -> ClientConfig
     /// Checks, saves and applies a configuration. One with a revision is
@@ -529,6 +529,43 @@ public struct HelperClient: HelperAPI {
 
     public func controlPairCancel(id: String) async throws {
         let _: ServerPairing = try await call("POST", "/v1/control/pair/\(pathSegment(id))/cancel")
+    }
+
+    public func syncHome() async throws -> SyncHomeView {
+        do {
+            return try await call("GET", "/v1/sync/home")
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(tr("This helper is older, and devices cannot sync through it; update it on the Helper page."))
+        }
+    }
+
+    public func setSyncHome(on: Bool, port: Int) async throws -> SyncHomeView {
+        struct Q: Encodable { var on: Bool; var port: Int }
+        return try await call("PUT", "/v1/sync/home", body: JSONEncoder().encode(Q(on: on, port: port)))
+    }
+
+    public func removeSyncDevice(_ name: String) async throws -> SyncHomeView {
+        try await call("DELETE", "/v1/sync/home/devices/\(pathSegment(name))")
+    }
+
+    public func restoreSync(_ tag: String) async throws -> SyncHomeView {
+        try await call("POST", "/v1/sync/home/restore", body: JSONEncoder().encode(["tag": tag]))
+    }
+
+    public func clearSyncHome() async throws -> SyncHomeView {
+        try await call("POST", "/v1/sync/home/clear")
+    }
+
+    public func syncHomePairStart() async throws -> ServerPairing {
+        try await call("POST", "/v1/sync/home/pair", body: JSONEncoder().encode(PairWaitRequest()))
+    }
+
+    public func syncHomePairStatus() async throws -> ServerPairing {
+        try await call("GET", "/v1/sync/home/pair")
+    }
+
+    public func syncHomePairCancel(id: String) async throws {
+        let _: ServerPairing = try await call("POST", "/v1/sync/home/pair/\(pathSegment(id))/cancel")
     }
 
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {

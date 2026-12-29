@@ -114,7 +114,10 @@
 "Away from its network it cannot be reached: no tunnel to it is chosen yet. Choose one in the router’s settings." = "離開它的網路就無法到達它：還沒有選擇通往它的通道。請在該路由器的設定中選擇一個。";
 "Be the Router for Devices Without an App" = "為沒有 App 的裝置充當路由器";
 "Before you remove it, stop trusting its certificate in the settings of Snake." = "移除之前，請先在 Snake 的設定中停止信任它的憑證。";
+"Begin Anew" = "重新開始";
+"Begin Anew…" = "重新開始…";
 "Begin With" = "起始程式碼";
+"Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced. This Mac’s own policies are not part of it. They sync with your other Apple devices through iCloud." = "最適合一直開機的 Mac：Mac 睡眠或 Snake 關閉時，不會同步任何內容。這台 Mac 自己的策略不包含在內，它們透過 iCloud 與你的其他 Apple 裝置同步。";
 "Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked." = "App 與 Snake 之間的連線由只有這台 Mac 擁有的憑證保護，Snake 與網站之間的連線由網站自己的憑證保護。Snake 會用 macOS 信任的憑證檢查網站的憑證，但檢查比瀏覽器少：不會確認它是否已被撤銷。";
 "Block" = "阻擋";
 "Block Apps That Refuse the Certificate" = "阻擋拒絕憑證的 App";
@@ -220,6 +223,7 @@
 "Device Name" = "裝置名稱";
 "Devices" = "裝置";
 "Devices That Come to This Mac" = "存取這台 Mac 的裝置";
+"Devices That Sync Through This Mac" = "透過這台 Mac 同步的裝置";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %@ to sleep." = "裝置無法連線正在睡眠的電腦。顯示器仍會關閉，合上蓋子仍可能讓%1$@進入睡眠。";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %lld to sleep." = "裝置無法連線正在睡眠的電腦。顯示器仍會關閉，合上蓋子仍可能讓%1$lld進入睡眠。";
 "Devices’ Network" = "裝置網路";
@@ -236,6 +240,7 @@
 "Download" = "下載";
 "Each device is here once. Open it to choose what it does for this Mac: exits through it, a tunnel to it, managing it." = "每台裝置在這裡只出現一次。打開它即可選擇它為這台 Mac 做什麼：讓出口經過它、建立通往它的通道、管理它。";
 "Each server with how your browser's connections to it go now, and how many requests the page made." = "每個伺服器都顯示瀏覽器到它的連線現在走哪條路徑，以及頁面發出了多少個請求。";
+"Earlier Versions" = "較早的版本";
 "Edit" = "編輯";
 "Edit Again" = "再次編輯";
 "Edit Blocked DNS Servers…" = "編輯被阻擋的 DNS 伺服器…";
@@ -313,6 +318,7 @@
 "Helper Version" = "輔助程式版本";
 "Home" = "家";
 "How to Write Commands" = "如何編寫命令";
+"If something went wrong on all your devices, put back a version from before it." = "如果你的所有裝置都出了問題，可還原出問題之前的版本。";
 "Import File…" = "匯入檔案…";
 "Import WireGuard or OpenVPN File…" = "匯入 WireGuard 或 OpenVPN 檔案…";
 "Import a File…" = "匯入檔案…";
@@ -335,12 +341,16 @@
 "Is Tunnel Connected" = "通道是否已連線";
 "It also asks for this. It runs without it too, so switch on only what you want:" = "它還要求以下各項。沒有它們也能執行，因此只開啟你想要的：";
 "It can no longer manage this Mac, until you pair it again." = "重新配對之前，它無法再管理這台 Mac。";
+"It can no longer sync through this Mac, until you pair it again. It keeps its policies, and the key." = "在你重新配對之前，它無法再透過這台 Mac 同步。它會保留自己的策略和金鑰。";
 "It could know more by now than you were told, so it reaches no site and changes no page. Look at its permissions again." = "它現在知道的可能比你被告知的更多，因此它不能存取網站，也不能更改網頁。請重新檢視它的權限。";
 "It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here." = "它目前已被關閉，因為它可能知道的比你被告知的更多。儲存即表示允許它知道此處列出的內容。";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$@。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$lld。";
+"It is from %@. Your devices use its policies again. What was changed since then is kept as a copy, switched off, and what was deleted can come back." = "該版本來自 %1$@。你的裝置會重新使用其中的策略。此後更改的內容會保留為已關閉的副本，此後刪除的內容可能會重新出現。";
+"It is from %lld. Your devices use its policies again. What was changed since then is kept as a copy, switched off, and what was deleted can come back." = "該版本來自 %1$lld。你的裝置會重新使用其中的策略。此後更改的內容會保留為已關閉的副本，此後刪除的內容可能會重新出現。";
 "It is no longer in the list." = "它已不在列表中。";
 "It is not in iCloud. Your other devices do not see it, and a new device does not get it." = "它不在 iCloud 中。你的其他裝置看不到它，新裝置也不會取得它。";
+"It keeps what they share, locked, and cannot read it." = "它保存這些裝置共享的內容。內容已加鎖，它無法讀取。";
 "Its Policies" = "它的策略";
 "Its connections then follow the next policy that matches, or go out directly." = "之後其連線遵循下一個符合的策略，或直接發出。";
 "Its folder “%@” is kept on this device, with all in it." = "它所在的資料夾「%1$@」及其中的所有內容都只保留在此裝置上。";
@@ -381,6 +391,7 @@
 "Let Devices Connect to %@" = "允許裝置連線到%1$@";
 "Let Devices Connect to %lld" = "允許裝置連線到%1$lld";
 "Let Other Devices Manage This Mac" = "允許其他裝置管理這台 Mac";
+"Let Your Devices Sync Through This Mac" = "允許你的裝置透過這台 Mac 同步";
 "List" = "列表";
 "Live Traffic" = "即時流量";
 "Living Room TV" = "客廳電視";
@@ -568,6 +579,8 @@
 "Profiles" = "方案";
 "Program" = "程式";
 "Protocol" = "通訊協定";
+"Put Back" = "還原";
+"Put Back…" = "還原…";
 "Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it." = "在 /usr/local/bin 中放置指向 App 內 snake 命令的連結，這樣就可以在「終端機」中控制輔助程式：snake status、snake activity -f，其餘請看 snake help。如果你把 App 放在別處，請先移動它：連結指向 App 內部。";
 "Quit Snake" = "結束 Snake";
 "Raw" = "原始";
@@ -592,7 +605,9 @@
 "Remove Name" = "移除名稱";
 "Remove from iCloud" = "從 iCloud 移除";
 "Remove the tunnels from iCloud too?" = "要同時從 iCloud 移除通道嗎？";
+"Remove “%@”" = "移除「%1$@」";
 "Remove “%@”?" = "要移除「%1$@」嗎？";
+"Remove “%lld”" = "移除「%1$lld」";
 "Remove “%lld”?" = "要移除「%1$lld」嗎？";
 "Remove…" = "移除…";
 "Replace With" = "取代為";
@@ -699,6 +714,7 @@
 "Snake is already off." = "Snake 已經關閉。";
 "Snake is already on." = "Snake 已經開啟。";
 "Snake is off, so no device can manage this Mac." = "Snake 已關閉，因此沒有裝置可以管理這台 Mac。";
+"Snake is off, so no device can sync through this Mac." = "Snake 已關閉，因此任何裝置都無法透過這台 Mac 同步。";
 "Snake is off." = "Snake 已關閉。";
 "Snake is on." = "Snake 已開啟。";
 "Snake notes the newest requests to these sites also while Activity is closed. It keeps their full address, which can hold private codes, the app and the result in memory only. Off: requests are noted only while Activity is open." = "「活動」關閉時，Snake 也會記錄傳送到這些網站的最新請求。它只在記憶體中保留完整位址（可能包含私密代碼）、App 和結果。關閉後：只在「活動」開啟時記錄請求。";
@@ -746,6 +762,7 @@
 "Sync Them Too" = "也同步它們";
 "Sync Tunnels Saved in iCloud" = "同步儲存在 iCloud 中的通道";
 "Sync Which Policies Are On" = "同步策略的開關狀態";
+"Sync for Windows and Android" = "Windows 和 Android 的同步";
 "Sync the Encrypted DNS Settings" = "同步加密 DNS 設定";
 "Sync “%@” Too" = "也同步「%1$@」";
 "Sync “%lld” Too" = "也同步「%1$lld」";
@@ -781,6 +798,7 @@
 "The code runs. It has: %lld." = "程式碼可以執行。包含：%1$lld。";
 "The default profile runs away from the routers linked to a profile." = "不在關聯了方案的路由器網路中時，執行預設方案。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "裝置接受邀請後，會顯示它的代碼或指紋（sha256:…）。只有指紋時，它無法使用 Mamba、Krait 或 Cobra。";
+"The earlier versions go too. Your devices keep their policies and share them again the next time they sync." = "較早的版本也會一併清除。你的裝置會保留各自的策略，並在下次同步時重新共享。";
 "The helper makes a new key for this device. The key stays on %@; the %@ gets only its public part, once the icons are right." = "輔助程式會為此裝置生成新金鑰。金鑰留在%1$@上；圖示正確後，%2$@只會得到公鑰部分。";
 "The helper makes a new key for this device. The key stays on %@; the %lld gets only its public part, once the icons are right." = "輔助程式會為此裝置生成新金鑰。金鑰留在%1$@上；圖示正確後，%2$lld只會得到公鑰部分。";
 "The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its device code, which the next step shows." = "輔助程式會為此裝置生成新金鑰。金鑰保留在%1$@上；伺服器的所有者只會得到它的裝置代碼，下一步會顯示。";
@@ -938,6 +956,7 @@
 "What Each Policy Does" = "各策略的作用";
 "What Happens" = "會發生什麼";
 "What It Does" = "作用";
+"What They Keep Here" = "它們保存在此處的內容";
 "What it stores in iCloud still goes there, when you allowed it that." = "如果你允許過，它儲存在 iCloud 中的資料仍會上傳到 iCloud。";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "輔助程式最近做了什麼，最新的在最前。日誌只保存在記憶體中。分享前請先看一遍：其中可能有你的通道、伺服器、策略和裝置的名稱以及位址。";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "此裝置上的內容會存入 iCloud 來代替它。你的其他裝置會在下次同步時加入各自的內容。";
@@ -963,6 +982,7 @@
 "Without one, exits go through it only on its own network" = "沒有通道時，出口僅在它自己的網路中經過它";
 "You can do that on the Exits page." = "可在「出口」頁面進行。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "你可以編輯和移動自己的策略，它不再隨路由器變更。如果用它取代路由器的策略，之後可以在路由器資料夾的設定中恢復那一個。如果兩個都保留，路由器的那一個會在此關閉。在路由器自己的網路上，仍由路由器決定，直到你為它選擇另一個出口。";
+"Your Windows and Android devices can keep their policies the same through this Mac" = "你的 Windows 和 Android 裝置可以透過這台 Mac 保持策略一致";
 "Your browser's extension adds its own requests, without contents." = "瀏覽器擴充功能會加入它自己看到的請求，但不含內容。";
 "Your other devices do not have %@, so the policy would not work there." = "你的其他裝置沒有%1$@，因此該策略在那裡無法正常運作。";
 "Your other devices do not have %lld, so the policy would not work there." = "你的其他裝置沒有%1$lld，因此該策略在那裡無法正常運作。";
@@ -984,9 +1004,11 @@
 "“%@” can now %@ %lld." = "「%1$@」現在可以%2$@%3$lld。";
 "“%@” can now %lld %@." = "「%1$@」現在可以%2$lld%3$@。";
 "“%@” can now %lld %lld." = "「%1$@」現在可以%2$lld%3$lld。";
+"“%@” can sync through this Mac now. It still needs the key from a device that syncs already, unless it is the first one." = "「%1$@」現在可以透過這台 Mac 同步。除非它是第一部，否則還需要從已在同步的裝置取得金鑰。";
 "“%@” was added." = "已新增「%1$@」。";
 "“%lld” can now %@ %@." = "「%1$lld」現在可以%2$@%3$@。";
 "“%lld” can now %@ %lld." = "「%1$lld」現在可以%2$@%3$lld。";
 "“%lld” can now %lld %@." = "「%1$lld」現在可以%2$lld%3$@。";
 "“%lld” can now %lld %lld." = "「%1$lld」現在可以%2$lld%3$lld。";
+"“%lld” can sync through this Mac now. It still needs the key from a device that syncs already, unless it is the first one." = "「%1$lld」現在可以透過這台 Mac 同步。除非它是第一部，否則還需要從已在同步的裝置取得金鑰。";
 "“%lld” was added." = "已新增「%1$lld」。";

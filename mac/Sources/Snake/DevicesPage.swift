@@ -55,6 +55,7 @@ struct DevicesPage: View {
                 switch place {
                 case .card(let id): DevicePage(id: id).id(place)
                 case .here: ServerPage().id(place)
+                case .syncHome: SyncHomePage().id(place)
                 case .page(let id, let page): remote(id, page).id(place)
                 }
             }
@@ -143,6 +144,7 @@ struct DevicesPage: View {
         case "computers-router": model.show(.router, of: "studio")
         case "computers-add": sheet = .add
         case "computers-pair": sheet = .manageThisMac
+        case "computers-sync", "computers-sync-pair": model.computerPath = [.syncHome]
         // Opens the first saved router's sheet.
         case "router": sheet = model.config.routers.first.map { .router($0) }
         default: break
@@ -211,6 +213,12 @@ struct DevicesPage: View {
                 } label: {
                     Label("Snake Server", systemImage: Page.server.symbol)
                     Text("Other devices connect here, and go through this Mac’s policies")
+                }
+            }
+            if model.showsSyncHome {
+                NavigationLink(value: ComputerPlace.syncHome) {
+                    Label("Sync for Windows and Android", systemImage: "arrow.triangle.2.circlepath")
+                    Text("Your Windows and Android devices can keep their policies the same through this Mac")
                 }
             }
             if model.status?.stopped == true {
@@ -322,7 +330,7 @@ private struct DeviceSheetView: View {
     var body: some View {
         switch sheet {
         case .add: SnakeyPairSheet(toManage: true)
-        case .manageThisMac: ServerPairSheet(toManage: true)
+        case .manageThisMac: ServerPairSheet(to: .manage)
         case .connectHere: ServerPairSheet(otherWay: otherWay)
         case .invite: ServerInviteSheet()
         case .router(let r): RouterEditor(router: r)

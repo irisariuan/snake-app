@@ -114,7 +114,10 @@
 "Away from its network it cannot be reached: no tunnel to it is chosen yet. Choose one in the router’s settings." = "ルーターのネットワークの外では到達できません。そこへのトンネルがまだ選ばれていません。ルーターの設定で選んでください。";
 "Be the Router for Devices Without an App" = "アプリのないデバイスのルーターになる";
 "Before you remove it, stop trusting its certificate in the settings of Snake." = "削除する前に、Snake の設定で証明書の信頼をやめてください。";
+"Begin Anew" = "新しく始める";
+"Begin Anew…" = "新しく始める…";
 "Begin With" = "ひな形";
+"Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced. This Mac’s own policies are not part of it. They sync with your other Apple devices through iCloud." = "常に電源が入っている Mac に最適です。スリープ中や Snake がオフの間は、何も同期されません。この Mac 自身のポリシーは含まれません。それらは iCloud を通じてほかの Apple デバイスと同期します。";
 "Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked." = "アプリと Snake の間の接続は、この Mac だけが持つ証明書で保護され、Snake とサイトの間はサイト自身の証明書で保護されます。Snake はサイトの証明書を macOS が信頼する証明書で確認しますが、ブラウザほどは確認しません。失効しているかどうかは調べません。";
 "Block" = "ブロック";
 "Block Apps That Refuse the Certificate" = "証明書を拒否するアプリをブロック";
@@ -220,6 +223,7 @@
 "Device Name" = "デバイス名";
 "Devices" = "デバイス";
 "Devices That Come to This Mac" = "この Mac に接続するデバイス";
+"Devices That Sync Through This Mac" = "この Mac を通じて同期するデバイス";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %@ to sleep." = "スリープ中のコンピュータにはデバイスから接続できません。ディスプレイは通常どおりオフになり、ふたを閉じると%1$@はスリープすることがあります。";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %lld to sleep." = "スリープ中のコンピュータにはデバイスから接続できません。ディスプレイは通常どおりオフになり、ふたを閉じると%1$lldはスリープすることがあります。";
 "Devices’ Network" = "デバイスのネットワーク";
@@ -236,6 +240,7 @@
 "Download" = "ダウンロード";
 "Each device is here once. Open it to choose what it does for this Mac: exits through it, a tunnel to it, managing it." = "どのデバイスもここに 1 回だけ表示されます。開くと、この Mac のために何をするかを選べます：経由する出口、そこへのトンネル、管理。";
 "Each server with how your browser's connections to it go now, and how many requests the page made." = "各サーバーについて、ブラウザからの接続が現在どの経路を通るかと、ページが行ったリクエストの数を表示します。";
+"Earlier Versions" = "以前のバージョン";
 "Edit" = "編集";
 "Edit Again" = "もう一度編集";
 "Edit Blocked DNS Servers…" = "ブロックする DNS サーバーを編集…";
@@ -313,6 +318,7 @@
 "Helper Version" = "ヘルパーのバージョン";
 "Home" = "自宅";
 "How to Write Commands" = "コマンドの書き方";
+"If something went wrong on all your devices, put back a version from before it." = "すべてのデバイスで問題が起きた場合は、その前のバージョンに戻してください。";
 "Import File…" = "ファイルを読み込む…";
 "Import WireGuard or OpenVPN File…" = "WireGuard または OpenVPN ファイルを読み込む…";
 "Import a File…" = "ファイルを読み込む…";
@@ -335,12 +341,16 @@
 "Is Tunnel Connected" = "トンネルが接続中か";
 "It also asks for this. It runs without it too, so switch on only what you want:" = "次のことも求めています。なくても動作するので、必要なものだけをオンにしてください：";
 "It can no longer manage this Mac, until you pair it again." = "もう一度ペアリングするまで、そのデバイスはこの Mac を管理できなくなります。";
+"It can no longer sync through this Mac, until you pair it again. It keeps its policies, and the key." = "もう一度ペアリングするまで、この Mac を通じて同期できなくなります。ポリシーと鍵はそのデバイスに残ります。";
 "It could know more by now than you were told, so it reaches no site and changes no page. Look at its permissions again." = "以前お知らせした以上のことを今は知っている可能性があるため、サイトへのアクセスもページの変更も行いません。許可をもう一度確認してください。";
 "It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here." = "お知らせした以上のことを知る可能性があるため、現在は遮断されています。保存すると、ここに示した内容で許可します。";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$@に接続できなくなります。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$lldに接続できなくなります。";
+"It is from %@. Your devices use its policies again. What was changed since then is kept as a copy, switched off, and what was deleted can come back." = "%1$@ のバージョンです。各デバイスはこのバージョンのポリシーを再び使用します。それ以降に変更したものはオフの状態のコピーとして残り、削除したものは再び現れることがあります。";
+"It is from %lld. Your devices use its policies again. What was changed since then is kept as a copy, switched off, and what was deleted can come back." = "%1$lld のバージョンです。各デバイスはこのバージョンのポリシーを再び使用します。それ以降に変更したものはオフの状態のコピーとして残り、削除したものは再び現れることがあります。";
 "It is no longer in the list." = "もうリストにありません。";
 "It is not in iCloud. Your other devices do not see it, and a new device does not get it." = "これは iCloud にはありません。ほかのデバイスには表示されず、新しいデバイスにも届きません。";
+"It keeps what they share, locked, and cannot read it." = "デバイスが共有する内容をロックされた状態で保管します。この Mac は内容を読み取れません。";
 "Its Policies" = "ルーターのポリシー";
 "Its connections then follow the next policy that matches, or go out directly." = "その接続は、次に一致するポリシーに従うか、直接通信します。";
 "Its folder “%@” is kept on this device, with all in it." = "これが入っているフォルダ「%1$@」は、中身もすべてこのデバイスにのみ残されています。";
@@ -381,6 +391,7 @@
 "Let Devices Connect to %@" = "デバイスから%1$@への接続を許可";
 "Let Devices Connect to %lld" = "デバイスから%1$lldへの接続を許可";
 "Let Other Devices Manage This Mac" = "ほかのデバイスによるこの Mac の管理を許可";
+"Let Your Devices Sync Through This Mac" = "自分のデバイスがこの Mac を通じて同期することを許可";
 "List" = "リスト";
 "Live Traffic" = "ライブトラフィック";
 "Living Room TV" = "リビングのテレビ";
@@ -568,6 +579,8 @@
 "Profiles" = "プロファイル";
 "Program" = "プログラム";
 "Protocol" = "プロトコル";
+"Put Back" = "戻す";
+"Put Back…" = "戻す…";
 "Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it." = "App の snake コマンドへのリンクを /usr/local/bin に作り、ターミナルからヘルパーを操作できるようにします：snake status、snake activity -f、そのほかは snake help。リンクは App の中を指すため、別の場所に置く場合は先に App を移動してください。";
 "Quit Snake" = "Snake を終了";
 "Raw" = "未加工";
@@ -592,7 +605,9 @@
 "Remove Name" = "名前を削除";
 "Remove from iCloud" = "iCloud から削除";
 "Remove the tunnels from iCloud too?" = "トンネルを iCloud からも削除しますか？";
+"Remove “%@”" = "「%1$@」を削除";
 "Remove “%@”?" = "「%1$@」を削除しますか？";
+"Remove “%lld”" = "「%1$lld」を削除";
 "Remove “%lld”?" = "「%1$lld」を削除しますか？";
 "Remove…" = "削除…";
 "Replace With" = "置き換え後";
@@ -699,6 +714,7 @@
 "Snake is already off." = "Snake はすでにオフです。";
 "Snake is already on." = "Snake はすでにオンです。";
 "Snake is off, so no device can manage this Mac." = "Snake がオフのため、どのデバイスもこの Mac を管理できません。";
+"Snake is off, so no device can sync through this Mac." = "Snake はオフのため、どのデバイスもこの Mac を通じて同期できません。";
 "Snake is off." = "Snake はオフです。";
 "Snake is on." = "Snake はオンです。";
 "Snake notes the newest requests to these sites also while Activity is closed. It keeps their full address, which can hold private codes, the app and the result in memory only. Off: requests are noted only while Activity is open." = "「アクティビティ」を閉じている間も、Snake はこれらのサイトへの最新のリクエストを記録します。完全なアドレス（秘密のコードを含むことがあります）、アプリ、結果をメモリにのみ保持します。オフ：「アクティビティ」を開いている間だけリクエストを記録します。";
@@ -746,6 +762,7 @@
 "Sync Them Too" = "これらも同期";
 "Sync Tunnels Saved in iCloud" = "iCloud に保存したトンネルを同期";
 "Sync Which Policies Are On" = "ポリシーのオン／オフを同期";
+"Sync for Windows and Android" = "Windows と Android の同期";
 "Sync the Encrypted DNS Settings" = "暗号化 DNS の設定を同期";
 "Sync “%@” Too" = "「%1$@」も同期";
 "Sync “%lld” Too" = "「%1$lld」も同期";
@@ -781,6 +798,7 @@
 "The code runs. It has: %lld." = "コードは動作します。含まれる関数：%1$lld。";
 "The default profile runs away from the routers linked to a profile." = "プロファイルを関連付けたルーターから離れると、デフォルトのプロファイルが動作します。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "デバイスは招待を受け取ると、コードまたはピン（sha256:…）を表示します。ピンだけでは Mamba、Krait、Cobra を使えません。";
+"The earlier versions go too. Your devices keep their policies and share them again the next time they sync." = "以前のバージョンも消去されます。ポリシーは各デバイスに残り、次の同期でもう一度共有されます。";
 "The helper makes a new key for this device. The key stays on %@; the %@ gets only its public part, once the icons are right." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$@に残ります。アイコンが正しければ、%2$@に渡るのは公開部分だけです。";
 "The helper makes a new key for this device. The key stays on %@; the %lld gets only its public part, once the icons are right." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$@に残ります。アイコンが正しければ、%2$lldに渡るのは公開部分だけです。";
 "The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its device code, which the next step shows." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$@に残ります。サーバーの所有者に渡すのはデバイスコードだけで、次の手順で表示されます。";
@@ -938,6 +956,7 @@
 "What Each Policy Does" = "各ポリシーの動作";
 "What Happens" = "どうなるか";
 "What It Does" = "動作";
+"What They Keep Here" = "ここに保管されている内容";
 "What it stores in iCloud still goes there, when you allowed it that." = "許可している場合、この拡張機能が iCloud に保存するデータは引き続き iCloud に送られます。";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "ヘルパーの最近の動作です。新しいものから順に並びます。ログはメモリにだけ保存されます。共有する前に内容を確認してください。トンネル、サーバー、ポリシー、デバイスの名前やアドレスが含まれることがあります。";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "代わりに、このデバイスにある内容が iCloud に入ります。ほかのデバイスは、次に同期するときにそれぞれの内容を加えます。";
@@ -963,6 +982,7 @@
 "Without one, exits go through it only on its own network" = "ない場合、出口がこれを経由するのはこのルーター自身のネットワークだけです";
 "You can do that on the Exits page." = "「出口」ページで作成できます。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "自分のポリシーは編集や移動ができ、ルーターの変更は反映されなくなります。ルーターのものを置き換えた場合は、ルーターのフォルダの設定で元に戻せます。両方を残した場合、ルーターのものはここではオフになります。ルーター自身のネットワークでは、別の出口を選ぶまで引き続きルーターが決めます。";
+"Your Windows and Android devices can keep their policies the same through this Mac" = "Windows と Android のデバイスは、この Mac を通じてポリシーを同じに保てます";
 "Your browser's extension adds its own requests, without contents." = "ブラウザの拡張機能も、内容を除いたリクエストをここに加えます。";
 "Your other devices do not have %@, so the policy would not work there." = "ほかのデバイスには%1$@がないため、このポリシーはそこでは機能しません。";
 "Your other devices do not have %lld, so the policy would not work there." = "ほかのデバイスには%1$lldがないため、このポリシーはそこでは機能しません。";
@@ -984,9 +1004,11 @@
 "“%@” can now %@ %lld." = "「%1$@」は%3$lld%2$@ようになりました。";
 "“%@” can now %lld %@." = "「%1$@」は%3$@%2$lldようになりました。";
 "“%@” can now %lld %lld." = "「%1$@」は%3$lld%2$lldようになりました。";
+"“%@” can sync through this Mac now. It still needs the key from a device that syncs already, unless it is the first one." = "「%1$@」はこの Mac を通じて同期できるようになりました。最初のデバイスでない場合は、すでに同期しているデバイスから鍵を受け取る必要があります。";
 "“%@” was added." = "「%1$@」を追加しました。";
 "“%lld” can now %@ %@." = "「%1$lld」は%3$@%2$@ようになりました。";
 "“%lld” can now %@ %lld." = "「%1$lld」は%3$lld%2$@ようになりました。";
 "“%lld” can now %lld %@." = "「%1$lld」は%3$@%2$lldようになりました。";
 "“%lld” can now %lld %lld." = "「%1$lld」は%3$lld%2$lldようになりました。";
+"“%lld” can sync through this Mac now. It still needs the key from a device that syncs already, unless it is the first one." = "「%1$lld」はこの Mac を通じて同期できるようになりました。最初のデバイスでない場合は、すでに同期しているデバイスから鍵を受け取る必要があります。";
 "“%lld” was added." = "「%1$lld」を追加しました。";

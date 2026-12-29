@@ -23,6 +23,8 @@ public actor DemoHelper: HelperAPI {
         Computer(id: "nas", name: "Home Server", addr: "homeserver.local:7446", system: "linux"),
     ]
     var controlView = DemoHelper.sampleControl()
+    /// What Windows and Android devices keep here (DemoSyncHome.swift).
+    var syncHomeView = DemoHelper.sampleSyncHome()
     /// HTTPS interception (DemoInterception.swift).
     var sampleAuthority = 0
     var samplePassed = true
