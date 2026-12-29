@@ -10,6 +10,7 @@ public class NetworkPathTests
         var p = Json.Read<NetworkPath>("""{"text":"t","hops":[{"kind":"router","name":"Home","state":"skipped"},{"kind":"server","name":"Tokyo","state":"straight","ms":23.4,"protocol":"Mamba"},{"kind":"server","name":"Osaka","state":"passed","can_skip":true,"notes":["a","b"]}]}""");
         Assert.Equal(["Skipped", "Connected straight to it \u00b7 23 ms \u00b7 Mamba", "Traffic goes through it \u00b7 can be skipped"], p.Hops.Select(h => h.StateText));
         Assert.Equal(["a", "b"], p.Hops[2].Notes);
+        Assert.Equal("exit=a%26b", NetworkPath.OfExit("a&b"));
         Assert.Equal("tunnel=a%26b%2Fc", NetworkPath.OfTunnel("a&b/c"));
     }
 

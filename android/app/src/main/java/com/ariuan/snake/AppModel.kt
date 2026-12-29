@@ -1060,7 +1060,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
     }
 
-    /** The servers a policy's or a tunnel's connections pass (query: see ShownPath). */
+    /** The servers a policy's, an exit's or a tunnel's connections pass (query: see ShownPath). */
     suspend fun path(query: String): Result<NetworkPath> = withContext(Dispatchers.IO) {
         try {
             val r = calls.raw("GET", "/path?$query")
@@ -1068,7 +1068,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                 r.ok -> Result.success(NetworkPath.parse(r.body))
                 // A plain "404 page not found": the route does not exist there. An older
                 // computer that this phone manages words it as something not allowed.
-                r.status == 404 && !r.body.trimStart().startsWith("{") || apiError(r.body) == "this can only be done on the computer itself" ->
+                r.status == 404 && !r.body.trimStart().startsWith("{") || apiError(r.body) == "this can only be done on the computer itself" ||
+                    // One from before the paths of exits looks for a policy.
+                    query.startsWith("exit=") && apiError(r.body) == "no such policy" ->
                     Result.failure(Exception(sentence(tr("the running helper is older and cannot show the path; update Snake there"))))
                 else -> Result.failure(Exception(sentence(apiError(r.body))))
             }

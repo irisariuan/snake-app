@@ -119,7 +119,7 @@ fun ExitsScreen(config: Config, status: Status, model: AppModel, onExit: (String
             ExitsNote(model, config)
         } else {
             if (config.exits.isEmpty()) Note(tr("An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Add a tunnel first, then choose it in a policy or add an exit for it."))
-            else ExitList(model, config) { onExit(it) }
+            else ExitList(model, config, onPath = { path = ShownPath.of(it) }) { onExit(it) }
             FilledTonalButton(onClick = { onExit(null) }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("New exit")) }
         }
         SectionTitle(tr("Tunnels"))

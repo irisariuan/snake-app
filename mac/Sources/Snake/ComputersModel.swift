@@ -16,7 +16,7 @@ extension AppModel {
     /// in a title.
     var here: String { computer.map { "“\($0.name)”" } ?? tr("this Mac") }
     var hereFirst: String { computer == nil ? tr("This Mac") : here }
-    /// The way of a policy's or a tunnel's connections.
+    /// The way of a policy's, an exit's or a tunnel's connections.
     func pathSheet(_ shown: ShownPath) -> PathSheet {
         PathSheet(shown, device: computer?.name ?? tr("This Mac"), symbol: computer == nil ? "laptopcomputer" : "desktopcomputer") { [helper] in
             try await helper.path(of: $0)

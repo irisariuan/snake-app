@@ -1,7 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 
-/// The way of a policy's or a tunnel's connections, drawn from this device
+/// The way of a policy's, an exit's or a tunnel's connections, drawn from this device
 /// to the last server: which servers are skipped, and why the others are
 /// not. The same on the Mac and the iPhone; read again while it is open.
 public struct PathSheet: View {

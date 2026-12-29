@@ -26,7 +26,7 @@ public partial interface IHelperApi
     Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default);
     /// Asks through a tunnel whether it answers and where it comes out.
     Task<TunnelHealth> CheckTunnelAsync(string id, CancellationToken ct = default);
-    /// The servers connections pass (query: NetworkPath.OfPolicy or OfTunnel).
+    /// The servers connections pass (query: NetworkPath.OfPolicy, OfExit or OfTunnel).
     Task<NetworkPath> PathAsync(string query, CancellationToken ct = default);
     /// What the helper reported after a line of its log (0: all it has).
     Task<List<LogLine>> LogsAsync(long after, CancellationToken ct = default);
@@ -223,7 +223,9 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
     {
         try { return await Call<NetworkPath>(HttpMethod.Get, "/v1/path?" + query, null, 30, ct); }
         // An older computer that is managed from here words it as something not allowed.
-        catch (HelperException e) when (e.Older || e.Message == "this can only be done on the computer itself")
+        catch (HelperException e) when (e.Older || e.Message == "this can only be done on the computer itself"
+            // One from before the paths of exits looks for a policy.
+            || query.StartsWith("exit=") && e.Message == "no such policy")
         {
             throw new HelperException(Tr.T("the running helper is older and cannot show the path; update Snake there"));
         }

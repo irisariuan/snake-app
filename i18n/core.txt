@@ -674,6 +674,7 @@ a list from elsewhere cannot use your extensions: write the rule in the policy i
 # snake-core daemon/lookup.go, dnslookup
 the tunnel does not carry connections to {0}
 the DNS server must be an IP address, not {0}
+there is no such exit
 there is no such tunnel
 this is not a name DNS can look up
 {0} is not a kind of record Snake can ask for
@@ -797,6 +798,7 @@ It passes traffic on, but it has no connection to the next server.
 It passes traffic on, but the next server does not say who it is. It may be an older version.
 More servers follow than can be shown.
 New connections take the faster way: past it, or through it.
+No policy that is on goes through this exit now.
 No tunnel of its policy works right now.
 The next server has no room for another pass.
 This device tries to connect straight to it when it next asks for a pass.

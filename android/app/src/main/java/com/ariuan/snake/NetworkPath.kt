@@ -66,10 +66,11 @@ data class NetworkPath(val text: String = "", val hops: List<Hop> = emptyList())
     }
 }
 
-/** Whose path is shown: a policy's connections, or what comes after a tunnel's server. */
+/** Whose path is shown: a policy's connections, those through an exit, or what comes after a tunnel's server. */
 data class ShownPath(val query: String, val name: String) {
     companion object {
         fun of(policy: Policy) = ShownPath("policy=${policy.id}", policy.name.ifEmpty { tr("Policy {0}", policy.id) })
+        fun of(exit: Exit) = ShownPath("exit=${pathPart(exit.id)}", exit.name)
         fun ofTunnel(id: String, name: String) = ShownPath("tunnel=${pathPart(id)}", name)
     }
 }

@@ -10,9 +10,10 @@ public sealed class NetworkPath
     [JsonPropertyName("text")] public string Text { get; set => field = value ?? ""; } = "";
     [JsonPropertyName("hops")] public List<PathHop> Hops { get; set => field = value ?? []; } = [];
 
-    /// The query of the helper's call: a policy's connections, or what
-    /// comes after a tunnel's server.
+    /// The query of the helper's call: a policy's connections, those
+    /// through an exit, or what comes after a tunnel's server.
     public static string OfPolicy(int id) => $"policy={id}";
+    public static string OfExit(string id) => "exit=" + Uri.EscapeDataString(id);
     public static string OfTunnel(string id) => "tunnel=" + Uri.EscapeDataString(id);
 }
 

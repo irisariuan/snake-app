@@ -13,6 +13,10 @@ import Testing
 
     @Test func calls() {
         #expect(PathOf.policy(4).target == "/v1/path?policy=4")
+        #expect(PathOf.exit("a&b").target == "/v1/path?exit=a%26b")
+        // A helper from before the paths of exits.
+        #expect(PathOf.exit("a").isOlder("no such policy") && !PathOf.policy(4).isOlder("no such policy"))
+        #expect(PathOf.tunnel("a").isOlder("this can only be done on the computer itself") && !PathOf.exit("a").isOlder("there is no such exit"))
         #expect(PathOf.tunnel("a&b/c").target == "/v1/path?tunnel=a%26b%2Fc")
     }
 

@@ -26,6 +26,8 @@ public protocol FollowHost: AnyObject {
     func save(_ new: ClientConfig, mitmList draft: MITMListDraft, base: ClientConfig?)
     /// The same for an exit.
     func save(_ new: ClientConfig, exit draft: ExitDraft, base: ClientConfig?)
+    /// The way of a policy's, an exit's or a tunnel's connections.
+    func pathSheet(_ shown: ShownPath) -> PathSheet
     /// The settings an editor starts from, and what changed of them since.
     func editorBase() -> ClientConfig
     func changedElsewhere(_ base: inout ClientConfig?, _ part: (ClientConfig) -> ClientConfig) -> String?

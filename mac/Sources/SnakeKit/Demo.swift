@@ -266,7 +266,7 @@ public actor DemoHelper: HelperAPI {
         return h
     }
 
-    /// A router and two servers behind it, for policies and snakey tunnels.
+    /// A router and two servers behind it, for policies, exits and snakey tunnels.
     public func path(of what: PathOf) async throws -> NetworkPath {
         try await Task.sleep(for: .milliseconds(400))
         var tunnel: Tunnel?
@@ -275,6 +275,9 @@ public actor DemoHelper: HelperAPI {
             let way = try await status().way(of: id)
             guard let way, way.state != "off", way.state != "paused", way.state != "block" else { return NetworkPath(text: way?.text ?? "") }
             tunnel = cfg.tunnels.first { $0.id == way.tunnel }
+        case .exit(let id):
+            let exit = cfg.exits.first { $0.id == id }
+            tunnel = exit?.kind == .router ? nil : cfg.tunnels.first { $0.id == exit?.tunnels.first }
         case .tunnel(let id):
             tunnel = cfg.tunnels.first { $0.id == id }
         }

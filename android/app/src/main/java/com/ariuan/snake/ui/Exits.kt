@@ -87,9 +87,9 @@ internal fun ExitsNote(model: AppModel, config: Config, makes: Boolean = true) {
     FilledTonalButton(onClick = { model.save(model.config.value.copy(useExits = true)) }) { Text(tr("Make exits")) }
 }
 
-/** Exits, with where each leads and how many policies go through it. onExit null: only to look at. */
+/** Exits, with where each leads and how many policies go through it. onExit null: only to look at. onPath: shows the way of one. */
 @Composable
-internal fun ExitList(model: AppModel, config: Config, exits: List<Exit> = config.exits, onExit: ((String) -> Unit)? = null) {
+internal fun ExitList(model: AppModel, config: Config, exits: List<Exit> = config.exits, onPath: ((Exit) -> Unit)? = null, onExit: ((String) -> Unit)? = null) {
     Group {
         exits.forEachIndexed { i, e ->
             val users = config.policiesWithExit(e.id).size
@@ -102,6 +102,7 @@ internal fun ExitList(model: AppModel, config: Config, exits: List<Exit> = confi
                     1 -> tr("1 policy")
                     else -> tr("{0} policies", users)
                 },
+                trailing = if (onPath == null) null else { { PathMenu(e.name) { onPath(e) } } },
                 onClick = onExit?.let { { it(e.id) } },
             )
         }

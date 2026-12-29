@@ -112,6 +112,7 @@ struct TunnelsPage: View {
                     if let tunnel = tunnel(ids.first) { actions(tunnel) }
                     if let exit = exit(ids.first) {
                         Button("Edit…") { editingExit = ExitDraft(exit) }
+                        Button("Show Path…") { path = ShownPath(exit) }
                         KeepHereButton(host: model, item: exit.synced, name: exit.name, asked: $asked)
                         Divider()
                         Button("Delete…", role: .destructive) { deletingExit = exit }

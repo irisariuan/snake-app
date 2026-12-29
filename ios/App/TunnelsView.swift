@@ -45,6 +45,7 @@ struct TunnelsView: View {
                                     .buttonStyle(.plain)
                                     .swipeActions { Button("Delete") { deletingExit = exit }.tint(.red) }
                                     .contextMenu {
+                                        Button("Show Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { path = ShownPath(exit) }
                                         Button("Edit", systemImage: "pencil") { editingExit = ExitDraft(exit) }
                                         KeepHereButton(host: model, item: exit.synced, name: exit.name, asked: $asked)
                                         Button("Delete", systemImage: "trash", role: .destructive) { deletingExit = exit }

@@ -49,6 +49,9 @@ follow the language of the system.
 An exit can choose its tunnel by order or by what was measured, and can want a
 certain country. [What Snake asks other servers for that](https://github.com/irisariuan/snake-core/blob/main/docs/ARCHITECTURE.md#what-the-core-sends-by-itself).
 
+**Show Path** in the menu of a policy, an exit or a tunnel (a button on Windows) shows
+which routers and servers its connections pass now, and which of them are skipped.
+
 ## With a router
 
 When you save a Snake router in **Devices**, an exit can go through it:

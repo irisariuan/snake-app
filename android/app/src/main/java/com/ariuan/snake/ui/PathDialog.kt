@@ -48,8 +48,8 @@ internal val ShownPathSaver = listSaver<ShownPath?, String>(
 )
 
 /**
- * The way of a policy's or a tunnel's connections, drawn from this device to
- * the last server: which servers are skipped, and why the others are not.
+ * The way of a policy's, an exit's or a tunnel's connections, drawn from this
+ * device to the last server: which servers are skipped, and why the others are not.
  * Read again while it is open.
  */
 @Composable
