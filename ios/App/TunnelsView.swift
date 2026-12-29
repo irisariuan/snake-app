@@ -7,6 +7,7 @@ struct TunnelsView: View {
     @Environment(AppModel.self) private var model
     @State private var editingExit: ExitDraft?
     @State private var deletingExit: Exit?
+    @State private var asked: KeepHereQuestion?
     @State private var importing = false
     @State private var pasting = false
     @State private var inviting = false
@@ -46,6 +47,7 @@ struct TunnelsView: View {
                                     .contextMenu {
                                         Button("Show Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { path = ShownPath(exit) }
                                         Button("Edit", systemImage: "pencil") { editingExit = ExitDraft(exit) }
+                                        KeepHereButton(host: model, item: exit.synced, name: exit.name, asked: $asked)
                                         Button("Delete", systemImage: "trash", role: .destructive) { deletingExit = exit }
                                     }
                             }
@@ -115,6 +117,7 @@ struct TunnelsView: View {
         }
         .sheet(isPresented: $pasting) { PasteSheet { name, text in add(name: name, text: text) } }
         .sheet(item: $editing) { tunnel in TunnelEditor(tunnel: tunnel) }
+        .asksToKeepHere($asked, host: model)
         .editsExits(model, editing: $editingExit, deleting: $deletingExit) { AnyView($0.holdsNotices()) }
         .sheet(item: $path) { model.pathSheet($0) }
         .sheet(isPresented: $inviting, onDismiss: {

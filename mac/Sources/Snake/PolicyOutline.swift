@@ -40,6 +40,10 @@ struct PolicyOutline: NSViewRepresentable {
     var editFolder: (String) -> Void
     /// Makes a router's policy the person's own (nil: the helper cannot).
     var makeOwn: ((Policy) -> Void)?
+    /// What a folder's row says of its sync (nil: nothing).
+    var folderNote: (String) -> String?
+    /// The command that keeps something on this Mac, or syncs it again.
+    var keepHere: (SyncedItem?) -> (title: String, act: () -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -233,7 +237,7 @@ struct PolicyOutline: NSViewRepresentable {
                 guard let cell = view as? FolderCell else { return }
                 let isOpen = !parent.closed.contains(name)
                 let count = config.policies.filter { tree.isInside(.policy($0.id), folder: name) }.count
-                cell.show(name: name, isOpen: isOpen, count: count, followed: tree.closed.contains(name),
+                cell.show(name: name, isOpen: isOpen, count: count, followed: tree.closed.contains(name), note: parent.folderNote(name),
                           isOn: !(config.folders.first { $0.name == name }?.off ?? false))
                 cell.setAccessibilityIdentifier("folder-row-" + name)
                 cell.toggled = { [weak self] on in
@@ -467,6 +471,9 @@ struct PolicyOutline: NSViewRepresentable {
                 item.submenu = sub
                 return item
             }
+            func addKeepHere(_ item: SyncedItem?) {
+                if let k = parent.keepHere(item) { menu.addItem(ActionItem(k.title, k.act)) }
+            }
             switch row {
             case .policy(let id):
                 menu.addItem(ActionItem(tr("Edit…")) { [weak self] in
@@ -482,12 +489,14 @@ struct PolicyOutline: NSViewRepresentable {
                         if let p = self?.config.policies.first(where: { $0.id == id }) { self?.parent.makeOwn?(p) }
                     })
                 }
+                addKeepHere(policy?.synced)
                 // A followed one would come back.
                 if policy?.from == nil { menu.addItem(ActionItem(tr("Delete…")) { [weak self] in
                     if let p = self?.config.policies.first(where: { $0.id == id }) { self?.parent.deletePolicy(p) }
                 }) }
             case .folder(let name):
                 menu.addItem(moveMenu(allowed: folders.filter { $0 != name && !tree.isInside(.folder($0), folder: name) }))
+                addKeepHere(.folder(name))
                 menu.addItem(ActionItem(tr("Folder Settings…")) { [weak self] in self?.parent.editFolder(name) })
             }
             return menu
@@ -729,6 +738,7 @@ final class FolderCell: NSTableCellView {
     private let settings = NSButton()
     private var policies = 0
     private var followed = false
+    private var note: String?
     var toggled: ((Bool) -> Void)?
     var openSettings: (() -> Void)?
 
@@ -770,7 +780,8 @@ final class FolderCell: NSTableCellView {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     /// followed: it holds the policies of a router, and nothing else.
-    func show(name: String, isOpen: Bool, count policies: Int, followed: Bool, isOn: Bool) {
+    func show(name: String, isOpen: Bool, count policies: Int, followed: Bool, note: String?, isOn: Bool) {
+        self.note = note
         self.name.stringValue = name
         self.followed = followed
         self.policies = policies
@@ -783,7 +794,7 @@ final class FolderCell: NSTableCellView {
     func showOpen(_ isOpen: Bool) {
         icon.image = NSImage(systemSymbolName: followed ? "wifi.router" : isOpen ? "folder" : "folder.fill", accessibilityDescription: nil)
         let inside = policies == 1 ? tr("1 policy") : tr("\(policies) policies")
-        count.stringValue = [followed ? tr("Follows this router") : nil, isOpen ? nil : inside].compactMap { $0 }.joined(separator: " · ")
+        count.stringValue = [followed ? tr("Follows this router") : nil, isOpen ? nil : inside, note].compactMap { $0 }.joined(separator: " · ")
     }
 
     @objc private func flip() { toggled?(toggle.state == .on) }

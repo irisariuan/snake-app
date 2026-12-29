@@ -8,6 +8,7 @@ struct TunnelsPage: View {
     @Environment(AppModel.self) private var model
     @State private var editingExit: ExitDraft?
     @State private var deletingExit: Exit?
+    @State private var asked: KeepHereQuestion?
     @State private var importing = false
     @State private var deleting: Tunnel?
     @State private var editing: Tunnel?
@@ -112,6 +113,7 @@ struct TunnelsPage: View {
                     if let exit = exit(ids.first) {
                         Button("Edit…") { editingExit = ExitDraft(exit) }
                         Button("Show Path…") { path = ShownPath(exit) }
+                        KeepHereButton(host: model, item: exit.synced, name: exit.name, asked: $asked)
                         Divider()
                         Button("Delete…", role: .destructive) { deletingExit = exit }
                     }
@@ -200,6 +202,7 @@ struct TunnelsPage: View {
         .sheet(item: $editing, onDismiss: { refused = false }) { [refused] tunnel in
             TunnelEditor(tunnel: tunnel, refused: refused)
         }
+        .asksToKeepHere($asked, host: model)
         .editsExits(model, editing: $editingExit, deleting: $deletingExit)
         .sheet(item: $path) { model.pathSheet($0) }
         .onChange(of: model.reopen, initial: true) {
