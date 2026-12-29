@@ -64,7 +64,11 @@ data class SyncTunnels(
     /** Why the tunnels are not the same everywhere, though the policies are. */
     val problem: String = "",
 ) {
+    /** The other devices can have it from this phone, and it is on here. */
     fun isSaved(tunnel: String): Boolean = on && tunnel in saved
+
+    /** Of these tunnels, those that the other devices cannot have: also what was saved before it was switched off here is with them. */
+    fun onlyHere(ids: List<String>, tunnels: List<Tunnel>): List<String> = tunnels.map { it.id }.filter { it in ids && it !in saved }
 
     /** Which tunnels of an exit the devices share. */
     fun shareOf(exit: Exit): String = shares[exit.uid] ?: SAVED
@@ -77,8 +81,8 @@ data class SyncTunnels(
      * What to ask about before new is saved in the place of old: tunnels added
      * to an exit that shares its whole list, but not saved.
      */
-    fun toAsk(new: Exit, old: Exit?): List<String> =
-        if (old == null || old.uid.isEmpty() || old.onlyHere || shareOf(old) != ALL) emptyList() else (new.tunnels - old.tunnels.toSet()).filter { !isSaved(it) }
+    fun toAsk(new: Exit, old: Exit?, tunnels: List<Tunnel>): List<String> =
+        if (old == null || old.uid.isEmpty() || old.onlyHere || shareOf(old) != ALL) emptyList() else onlyHere(new.tunnels - old.tunnels.toSet(), tunnels)
 
     companion object {
         const val SAVED = "saved"
@@ -455,7 +459,7 @@ class SyncModel(
 
     /** Whether this phone has the tunnels that are saved for all devices. remove, with off: nobody shares them any more. */
     fun shareTunnels(on: Boolean, remove: Boolean = false) = tunnels(
-        { it.copy(on = on, saved = if (remove) emptyList() else it.saved, problem = "") },
+        { it.copy(on = on, saved = if (remove) emptyList() else it.saved) },
         "PUT", "/sync/tunnels", JSONObject().put("on", on).put("remove", remove),
     )
 
@@ -467,7 +471,8 @@ class SyncModel(
 
     /** Which tunnels of an exit (its uid) the devices share. saving: those that the person also wants saved for all devices. */
     fun setShare(exit: String, share: String, saving: List<String> = emptyList()) = tunnels(
-        { it.saving(saving, true).copy(shares = it.shares + (exit to share)) },
+        // The core leaves out what is as usual.
+        { it.saving(saving, true).copy(shares = if (share == SyncTunnels.SAVED) it.shares - exit else it.shares + (exit to share)) },
         "PUT", "/sync/tunnels/share", JSONObject().put("exit", exit).put("share", share).put("save", JSONArray(saving)),
     )
 
@@ -491,7 +496,8 @@ class SyncModel(
             send = { SyncView.parse(calls.call("POST", "/sync/tunnels/use", JSONObject().put("tunnel", tunnel).put("missing", missing))) },
             done = {
                 if (it is EditLine.Outcome.Made) replaced.value += missing to true else replaced.value -= missing
-                told(it)
+                // Nothing of it is in the state, so a refusal looks like one that was made.
+                told(if (it is EditLine.Outcome.Trouble) EditLine.Outcome.Refused(it.why) else it)
             },
         )
     }

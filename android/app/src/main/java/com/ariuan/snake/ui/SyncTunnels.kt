@@ -24,6 +24,7 @@ import com.ariuan.snake.SyncView
 import com.ariuan.snake.Tunnel
 import com.ariuan.snake.controlsShown
 import com.ariuan.snake.id
+import com.ariuan.snake.label
 import com.ariuan.snake.missingTunnels
 import com.ariuan.snake.onlyHere
 import com.ariuan.snake.sentence
@@ -71,9 +72,9 @@ internal fun SyncedTunnels(model: AppModel, sync: SyncModel, v: SyncView) {
         Group {
             config.tunnels.forEachIndexed { i, tunnel ->
                 GroupItem(
-                    index = i, count = config.tunnels.size, title = tunnel.label,
+                    index = i, count = config.tunnels.size, title = tunnel.label.controlsShown(),
                     trailing = {
-                        Switch(checked = t.isSaved(tunnel.id), onCheckedChange = { sync.saveTunnels(listOf(tunnel.id), it) }, modifier = Modifier.semantics { contentDescription = tr("Save for all devices") + ": " + tunnel.label })
+                        Switch(checked = t.isSaved(tunnel.id), onCheckedChange = { sync.saveTunnels(listOf(tunnel.id), it) }, modifier = Modifier.semantics { contentDescription = tr("Save for all devices") + ": " + tunnel.label.controlsShown() })
                     },
                 )
             }
@@ -90,7 +91,7 @@ internal fun SyncedTunnels(model: AppModel, sync: SyncModel, v: SyncView) {
                 GroupItem(
                     index = i, count = missing.size, title = name,
                     trailing = if (config.tunnels.isEmpty()) null else {
-                        { Pick("", config.tunnels.map { it.id to it.label }, tr("Choose a tunnel"), Modifier.widthIn(max = 200.dp), name) { sync.useFor(it, m.id) } }
+                        { Pick("", config.tunnels.map { it.id to it.label.controlsShown() }, tr("Choose a tunnel"), Modifier.widthIn(max = 200.dp), name) { sync.useFor(it, m.id) } }
                     },
                 )
             }
@@ -124,7 +125,7 @@ internal fun SharedTunnels(model: AppModel, config: Config, exit: Exit) {
     val uid = exit.uid
     if (uid.isEmpty() || exit.onlyHere) return
     val shared = v.tunnels.shareOf(exit)
-    val local = exit.tunnels.filter { !v.tunnels.isSaved(it) }
+    val local = v.tunnels.onlyHere(exit.tunnels, config.tunnels)
     var asking by remember { mutableStateOf<List<String>>(emptyList()) }
     AsksToSave(config, asking, v, onClose = { asking = emptyList() }) { sync.setShare(uid, SyncTunnels.ALL, it) }
     SectionTitle(tr("Tunnels to sync"))
@@ -144,7 +145,7 @@ internal fun SharedTunnels(model: AppModel, config: Config, exit: Exit) {
     )
 }
 
-private fun names(config: Config, tunnels: List<String>) = config.tunnels.filter { it.id in tunnels }.joinToString(", ") { it.label }
+private fun names(config: Config, tunnels: List<String>) = config.tunnels.filter { it.id in tunnels }.joinToString(", ") { it.label.controlsShown() }
 
 /** Asks before tunnels of this phone go to the other devices with their keys; answer gets those to save: all or none. */
 @Composable

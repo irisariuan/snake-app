@@ -3589,7 +3589,6 @@
   "It is not the same here and on your other devices. If you use theirs, what you changed here is lost.": "이 기기와 다른 기기의 내용이 서로 다릅니다. 다른 기기의 것을 사용하면 여기서 변경한 내용은 사라집니다.",
   "Use the One of the Others": "다른 기기의 것 사용",
   "Another device removed the tunnels that your devices shared, so they are no longer synced. The tunnels on this device stay.": "다른 기기가 기기 간에 공유하던 터널을 제거하여 더 이상 동기화되지 않습니다. 이 기기의 터널은 그대로 남습니다.",
-  "Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead.": "저장된 라우터는 그것이 있는 기기에 남습니다. 터널도 모든 기기용으로 저장하지 않는 한 마찬가지입니다. 다른 기기에서 온 출구는 여기서 터널을 선택할 때까지 트래픽을 차단합니다. 대신 직접 나가는 일은 없습니다.",
   "Sync saved tunnels": "저장된 터널 동기화",
   "Brings the tunnels that are saved for all devices to this one, with their keys, user names and passwords. The home device cannot read them. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.": "모든 기기용으로 저장된 터널을 키, 사용자 이름, 암호와 함께 이 기기로 가져옵니다. 홈 기기는 그 내용을 읽을 수 없습니다. 대부분의 서버는 키 하나를 한 번에 한 기기에서만 쓰게 하므로, 두 기기가 같은 터널을 동시에 쓰면 서로 연결이 끊길 수 있습니다. 같은 이름의 터널이 이미 있는 기기는 자기 터널을 유지합니다.",
   "Remove the saved tunnels for all devices too?": "저장된 터널을 모든 기기에 대해서도 제거할까요?",
@@ -3614,7 +3613,8 @@
   "They are only on this device. Saved, your other devices can get them with their keys, user names and passwords. Otherwise your other devices see only their names.": "이 터널들은 이 기기에만 있습니다. 저장하면 다른 기기가 키, 사용자 이름, 암호와 함께 받을 수 있습니다. 저장하지 않으면 다른 기기에는 이름만 보입니다.",
   "They are only on this device. Saved, your other devices can get them with their keys, user names and passwords, and this device gets the tunnels that are saved for all devices. Otherwise your other devices see only their names.": "이 터널들은 이 기기에만 있습니다. 저장하면 다른 기기가 키, 사용자 이름, 암호와 함께 받을 수 있고, 이 기기는 모든 기기용으로 저장된 터널을 받습니다. 저장하지 않으면 다른 기기에는 이름만 보입니다.",
   "Save for All": "모든 기기용으로 저장",
-  "Your other devices keep the tunnel.": "다른 기기에는 이 터널이 그대로 남습니다."
+  "Your other devices keep the tunnel.": "다른 기기에는 이 터널이 그대로 남습니다.",
+  "Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until this device has one of its tunnels, or you choose one for it. It never goes out directly instead.": "저장된 라우터는 그것이 있는 기기에 남습니다. 터널도 모든 기기용으로 저장하지 않는 한 마찬가지입니다. 다른 기기에서 온 출구는 이 기기에 그 터널 중 하나가 생기거나 대신 쓸 터널을 선택할 때까지 트래픽을 차단합니다. 대신 직접 나가는 일은 없습니다."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

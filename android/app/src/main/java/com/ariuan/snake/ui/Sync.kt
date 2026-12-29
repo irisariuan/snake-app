@@ -188,7 +188,7 @@ private fun Synced(model: AppModel, sync: SyncModel, v: SyncView, name: String, 
 @Composable
 private fun What() = Folded(tr("What is synced")) {
     Note(tr("Policies, exits, folders, rule lists, extensions, profiles, which policies are on, and the settings for encrypted DNS. Each device asks before it runs an extension that came from another one. Which profile runs, and which one is the default, is up to each device."))
-    Note(tr("Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead."))
+    Note(tr("Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until this device has one of its tunnels, or you choose one for it. It never goes out directly instead."))
 }
 
 @Composable

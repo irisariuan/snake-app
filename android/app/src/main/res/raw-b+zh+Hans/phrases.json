@@ -961,7 +961,7 @@
 "Save these tunnels for all devices too?": "也为所有设备保存这些隧道吗？",
 "Saved router": "已保存的路由器",
 "Saved routers": "已保存的路由器",
-"Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead.": "已保存的路由器留在拥有它们的设备上。隧道也一样，除非你为所有设备保存它们。来自其他设备的出口会在这里阻止其流量，直到你为它选择隧道。流量绝不会改为直连。",
+"Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until this device has one of its tunnels, or you choose one for it. It never goes out directly instead.": "已保存的路由器留在拥有它们的设备上。隧道也一样，除非你为所有设备保存它们。来自其他设备的出口会在这里阻止其流量，直到此设备有了它的某条隧道，或你为它选择一条。流量绝不会改为直连。",
 "Saved tunnels": "已保存的隧道",
 "Saved, with a problem": "已保存，但有问题",
 "Saved. Now install it in Android’s settings.": "已保存。现在请在 Android 设置中安装它。",

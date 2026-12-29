@@ -58,6 +58,7 @@ import com.ariuan.snake.PolicyExits
 import com.ariuan.snake.Problem
 import com.ariuan.snake.Profile
 import com.ariuan.snake.Status
+import com.ariuan.snake.controlsShown
 import com.ariuan.snake.detail
 import com.ariuan.snake.exit
 import com.ariuan.snake.exitChoices
@@ -135,7 +136,7 @@ internal fun ExitEditor(model: AppModel, config: Config, status: Status, id: Str
         }
         dns.shown(e.leak).missing?.let { return complain(it) }
         if (!model.unchanged(base, has)) return
-        val ask = if (saving == null) syncs?.tunnels?.toAsk(e, has).orEmpty() else emptyList()
+        val ask = if (saving == null) syncs?.tunnels?.toAsk(e, has, now.tunnels).orEmpty() else emptyList()
         if (ask.isNotEmpty()) {
             toSave = ask
             return
@@ -194,9 +195,9 @@ internal fun ExitEditor(model: AppModel, config: Config, status: Status, id: Str
                 WarningLine(
                     when {
                         m.kind == Missing.CHOICE -> tr("This exit has no way that {0} can use, so its traffic is blocked. Choose a tunnel or another way.", model.here)
-                        m.kind == Missing.ROUTER -> tr("{0}: a router not saved on {1}", m.name, model.here)
+                        m.kind == Missing.ROUTER -> tr("{0}: a router not saved on {1}", m.name.controlsShown(), model.here)
                         m.isElsewhere -> tr("No tunnel of {0} is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked.", model.here)
-                        else -> tr("{0}: a tunnel not on {1}", m.name, model.here)
+                        else -> tr("{0}: a tunnel not on {1}", m.name.controlsShown(), model.here)
                     },
                 )
                 if (m.kind == Missing.TUNNEL && !m.isElsewhere) TextButton(onClick = { e = e.copy(missing = e.missing - m) }) { Text(tr("Remove")) }
@@ -209,7 +210,7 @@ internal fun ExitEditor(model: AppModel, config: Config, status: Status, id: Str
                 (if (known) useFirstNote(model, part) else olderText()).let { if (it.isNotEmpty()) Note(it) }
             }
         }
-        if (goes && original != null) SharedTunnels(model, config, original)
+        if (original != null && (e.kind == ExitKind.TUNNELS || e.kind == ExitKind.ROUTER && e.fallback != FALLBACK_BLOCK)) SharedTunnels(model, config, original)
         if (goes) {
             SwitchRow(
                 tr("Kill switch"),

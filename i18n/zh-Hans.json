@@ -3589,7 +3589,6 @@
   "It is not the same here and on your other devices. If you use theirs, what you changed here is lost.": "此设备上的版本与你其他设备上的不同。如果使用其他设备的版本，你在这里所做的更改会丢失。",
   "Use the One of the Others": "使用其他设备的版本",
   "Another device removed the tunnels that your devices shared, so they are no longer synced. The tunnels on this device stay.": "另一台设备移除了你的设备共享的隧道，因此隧道不再同步。此设备上的隧道会保留。",
-  "Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead.": "已保存的路由器留在拥有它们的设备上。隧道也一样，除非你为所有设备保存它们。来自其他设备的出口会在这里阻止其流量，直到你为它选择隧道。流量绝不会改为直连。",
   "Sync saved tunnels": "同步已保存的隧道",
   "Brings the tunnels that are saved for all devices to this one, with their keys, user names and passwords. The home device cannot read them. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.": "将为所有设备保存的隧道连同其密钥、用户名和密码同步到此设备。家庭设备无法读取它们。大多数服务器只允许一个密钥同时由一台设备使用：两台设备同时使用同一隧道时，可能会互相断开。如果某台设备已有自己的同名隧道，则会保留自己的隧道。",
   "Remove the saved tunnels for all devices too?": "要同时为所有设备移除已保存的隧道吗？",
@@ -3614,7 +3613,8 @@
   "They are only on this device. Saved, your other devices can get them with their keys, user names and passwords. Otherwise your other devices see only their names.": "这些隧道仅在此设备上。保存后，你的其他设备可以获得它们及其密钥、用户名和密码。否则，你的其他设备只能看到它们的名称。",
   "They are only on this device. Saved, your other devices can get them with their keys, user names and passwords, and this device gets the tunnels that are saved for all devices. Otherwise your other devices see only their names.": "这些隧道仅在此设备上。保存后，你的其他设备可以获得它们及其密钥、用户名和密码，此设备也会获得为所有设备保存的隧道。否则，你的其他设备只能看到它们的名称。",
   "Save for All": "为所有设备保存",
-  "Your other devices keep the tunnel.": "你的其他设备会保留这条隧道。"
+  "Your other devices keep the tunnel.": "你的其他设备会保留这条隧道。",
+  "Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until this device has one of its tunnels, or you choose one for it. It never goes out directly instead.": "已保存的路由器留在拥有它们的设备上。隧道也一样，除非你为所有设备保存它们。来自其他设备的出口会在这里阻止其流量，直到此设备有了它的某条隧道，或你为它选择一条。流量绝不会改为直连。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

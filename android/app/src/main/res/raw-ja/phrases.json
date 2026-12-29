@@ -961,7 +961,7 @@
 "Save these tunnels for all devices too?": "これらのトンネルもすべてのデバイス用に保存しますか？",
 "Saved router": "保存したルーター",
 "Saved routers": "保存したルーター",
-"Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead.": "保存したルーターは、それを持つデバイスに残ります。トンネルも、すべてのデバイス用に保存しないかぎり同じです。別のデバイスから届いた出口は、ここでトンネルを選ぶまで通信をブロックします。代わりに直接出ていくことはありません。",
+"Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until this device has one of its tunnels, or you choose one for it. It never goes out directly instead.": "保存したルーターは、それを持つデバイスに残ります。トンネルも、すべてのデバイス用に保存しないかぎり同じです。別のデバイスから届いた出口は、そのトンネルのどれかがこのデバイスに届くか、代わりのトンネルを選ぶまで通信をブロックします。代わりに直接出ていくことはありません。",
 "Saved tunnels": "保存したトンネル",
 "Saved, with a problem": "保存しましたが、問題があります",
 "Saved. Now install it in Android’s settings.": "保存しました。次に Android の設定でインストールしてください。",

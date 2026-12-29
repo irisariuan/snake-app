@@ -295,17 +295,18 @@ class SyncTest {
     @Test
     fun asksOnlyForTunnelsAddedToASharedList() {
         val c = Config.parse(
-            """{"exits":[{"id":"e1","uid":"u1","name":"A","tunnels":["t1"]},{"id":"e2","uid":"u2","name":"B","only_here":true,"tunnels":["t1"]},
+            """{"tunnels":[{"id":"t1","name":"One"},{"id":"t2","name":"Two"},{"id":"t3","name":"Three"}],"exits":[{"id":"e1","uid":"u1","name":"A","tunnels":["t1"]},{"id":"e2","uid":"u2","name":"B","only_here":true,"tunnels":["t1"]},
             {"id":"e3","uid":"u3","name":"C","missing":[{"kind":"tunnel","id":"m1","name":"Far"},{"kind":"tunnel","id":"own","type":"own"},{"kind":"router","id":"r"}]},
             {"id":"e4","name":"D","missing":[{"kind":"tunnel","id":"m1","name":"Far"}]}]}""",
         )
         val (a, b, far, new) = c.exits
         val t = SyncTunnels(on = true, saved = listOf("t2"), shares = mapOf("u1" to SyncTunnels.ALL, "u2" to SyncTunnels.ALL))
         val more = listOf("t1", "t2", "t3")
-        assertEquals(listOf("t3"), t.toAsk(a.copy(tunnels = more), a))
-        assertEquals(listOf("t2", "t3"), t.copy(on = false).toAsk(a.copy(tunnels = more), a))
-        for (e in listOf(b, far, new)) assertEquals(emptyList<String>(), t.toAsk(e.copy(tunnels = more), e))
-        assertEquals(emptyList<String>(), t.toAsk(a, null))
+        assertEquals(listOf("t3"), t.toAsk(a.copy(tunnels = more), a, c.tunnels))
+        // The others have t2 also while it is off here.
+        assertEquals(listOf("t3"), t.copy(on = false).toAsk(a.copy(tunnels = more), a, c.tunnels))
+        for (e in listOf(b, far, new)) assertEquals(emptyList<String>(), t.toAsk(e.copy(tunnels = more), e, c.tunnels))
+        assertEquals(emptyList<String>(), t.toAsk(a, null, c.tunnels))
         assertEquals(listOf("m1"), c.missingTunnels.map { it.id })
     }
 

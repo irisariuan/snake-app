@@ -961,7 +961,7 @@
 "Save these tunnels for all devices too?": "이 터널들도 모든 기기용으로 저장할까요?",
 "Saved router": "저장된 라우터",
 "Saved routers": "저장된 라우터",
-"Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead.": "저장된 라우터는 그것이 있는 기기에 남습니다. 터널도 모든 기기용으로 저장하지 않는 한 마찬가지입니다. 다른 기기에서 온 출구는 여기서 터널을 선택할 때까지 트래픽을 차단합니다. 대신 직접 나가는 일은 없습니다.",
+"Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until this device has one of its tunnels, or you choose one for it. It never goes out directly instead.": "저장된 라우터는 그것이 있는 기기에 남습니다. 터널도 모든 기기용으로 저장하지 않는 한 마찬가지입니다. 다른 기기에서 온 출구는 이 기기에 그 터널 중 하나가 생기거나 대신 쓸 터널을 선택할 때까지 트래픽을 차단합니다. 대신 직접 나가는 일은 없습니다.",
 "Saved tunnels": "저장된 터널",
 "Saved, with a problem": "저장됨(문제 있음)",
 "Saved. Now install it in Android’s settings.": "저장했습니다. 이제 Android 설정에서 설치하십시오.",

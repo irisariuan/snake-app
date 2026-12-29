@@ -169,7 +169,8 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
         if (tell != null) message.value = sentence(tell)
         if (why == null) withContext(Dispatchers.Main) {
-            sync?.settingsRead(replaced)
+            // With a save in line they were not read.
+            if (!saves.busy) sync?.settingsRead(replaced)
             useExits()
             mitmLists.lookIfDue()
         }

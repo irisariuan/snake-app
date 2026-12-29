@@ -3589,7 +3589,6 @@
   "It is not the same here and on your other devices. If you use theirs, what you changed here is lost.": "このデバイスとほかのデバイスで内容が異なります。ほかのデバイスのものを使うと、ここで変更した内容は失われます。",
   "Use the One of the Others": "ほかのデバイスのものを使う",
   "Another device removed the tunnels that your devices shared, so they are no longer synced. The tunnels on this device stay.": "別のデバイスが、デバイス間で共有していたトンネルを削除したため、トンネルは同期されなくなりました。このデバイスのトンネルは残ります。",
-  "Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead.": "保存したルーターは、それを持つデバイスに残ります。トンネルも、すべてのデバイス用に保存しないかぎり同じです。別のデバイスから届いた出口は、ここでトンネルを選ぶまで通信をブロックします。代わりに直接出ていくことはありません。",
   "Sync saved tunnels": "保存したトンネルを同期",
   "Brings the tunnels that are saved for all devices to this one, with their keys, user names and passwords. The home device cannot read them. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.": "すべてのデバイス用に保存したトンネルを、鍵、ユーザ名、パスワードと一緒にこのデバイスに取り込みます。ホームデバイスはその内容を読めません。多くのサーバーでは、1 つの鍵を同時に使えるデバイスは 1 台だけです。2 台が同じトンネルを同時に使うと、互いに接続が切れることがあります。同じ名前のトンネルをすでに持っているデバイスでは、そのトンネルが残ります。",
   "Remove the saved tunnels for all devices too?": "保存したトンネルをすべてのデバイスについても削除しますか？",
@@ -3614,7 +3613,8 @@
   "They are only on this device. Saved, your other devices can get them with their keys, user names and passwords. Otherwise your other devices see only their names.": "これらはこのデバイスにのみあります。保存すると、ほかのデバイスは鍵、ユーザ名、パスワードと一緒に受け取れるようになります。保存しない場合、ほかのデバイスには名前だけが表示されます。",
   "They are only on this device. Saved, your other devices can get them with their keys, user names and passwords, and this device gets the tunnels that are saved for all devices. Otherwise your other devices see only their names.": "これらはこのデバイスにのみあります。保存すると、ほかのデバイスは鍵、ユーザ名、パスワードと一緒に受け取れるようになり、このデバイスはすべてのデバイス用に保存されたトンネルを受け取ります。保存しない場合、ほかのデバイスには名前だけが表示されます。",
   "Save for All": "すべてのデバイス用に保存",
-  "Your other devices keep the tunnel.": "ほかのデバイスにはこのトンネルが残ります。"
+  "Your other devices keep the tunnel.": "ほかのデバイスにはこのトンネルが残ります。",
+  "Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until this device has one of its tunnels, or you choose one for it. It never goes out directly instead.": "保存したルーターは、それを持つデバイスに残ります。トンネルも、すべてのデバイス用に保存しないかぎり同じです。別のデバイスから届いた出口は、そのトンネルのどれかがこのデバイスに届くか、代わりのトンネルを選ぶまで通信をブロックします。代わりに直接出ていくことはありません。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
