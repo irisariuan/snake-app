@@ -25,7 +25,10 @@ class Revisions {
 
     @Synchronized
     fun saved(from: String?, made: String?) {
-        if (from != null && made != null && from != made) next[from] = made
+        if (from == null || made == null || from == made) return
+        next[from] = made
+        // Never round in circles, should one come back.
+        next.remove(made)
     }
 }
 
