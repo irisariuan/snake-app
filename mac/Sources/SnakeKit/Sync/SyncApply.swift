@@ -310,6 +310,16 @@ extension SyncRound {
 }
 
 extension ClientConfig {
+    /// The MITM lines of `p` that only this device has now open or change
+    /// something else because of what came from the other devices: the round
+    /// did not see these lines.
+    func opensMoreHere(_ p: Policy, after old: Policy, in config: ClientConfig) -> Bool {
+        let mine = p.here.mitm
+        guard !mine.isEmpty else { return false }
+        return !Set(redirects(of: p)).isSubset(of: config.redirects(of: old))
+            || !p.takesSame(as: old) && (p.takesNothing || !mine.allSatisfy(Policy.isPlain))
+    }
+
     /// Whether the person has to agree to the MITM rules of `p`, which is of
     /// these settings, when it was `old` in `config`.
     func needsYes(_ p: Policy, after old: Policy?, in config: ClientConfig) -> Bool {

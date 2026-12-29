@@ -435,4 +435,26 @@ import Testing
         await meet(b, a)
         #expect(b.names == ["Two"] && a.saved.policies.contains { $0.domains == ["mine.example"] && !$0.enabled && $0.onlyHere == true })
     }
+
+    /// A redirect: rule of another device for a site that only this device opens
+    /// waits for a yes, unless all that comes in is accepted.
+    @Test func redirectToASiteOpenedHere() async {
+        for accepts in [false, true] {
+            let (a, b, _) = await pair()
+            let i = a.saved.policies.firstIndex { $0.name == "One" }!, was = a.saved.policies[i]
+            var box = RulesHereText(was, together: false)
+            box.sites = "bank.example"
+            a.saved.policies[i] = box.added(to: was, was: was)
+            a.saved.intercepts.acceptsIncoming = accepts
+            await meet(a, b)
+            b.edit("One", "one.example", "two.example")
+            await meet(b, a)
+            #expect(a.saved.policies[i].mitmHeld == nil)
+            b.edit("One", "one.example", "redirect:bank.example;to:other.example")
+            await meet(b, a)
+            let p = a.saved.policies[i]
+            #expect(p.mitmHeld == (accepts ? nil : true) && p.mitm == ["bank.example"], "\(accepts)")
+            if !accepts { #expect(p.mitmAgreed?.lines == ["bank.example"] && p.mitmAgreed?.redirects == []) }
+        }
+    }
 }

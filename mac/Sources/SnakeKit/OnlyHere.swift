@@ -152,13 +152,14 @@ extension Policy {
     /// not work: a rule names an app by a tag that it does not have there.
     public enum Broader: Hashable, Sendable { case allSites, allApps, mitm, tag(String) }
 
-    public var broaderElsewhere: Broader? {
+    /// - Parameter c: the settings with its rule lists.
+    func broaderElsewhere(in c: ClientConfig) -> Broader? {
         guard rulesHere != nil else { return nil }
         let p = withoutHere, tags = p.appTags
         if let t = p.domains.compactMap({ Self.tag(ofSite: $0) }).first(where: { !tags.contains($0) }), appTags.contains(t) { return .tag(t) }
         let covers = p.coversApps
         if coversApps, !covers, allTraffic == true || p.hasPlainSites { return .allApps }
-        if allTraffic != true, covers, p.takesWholeApps(ifUnsure: true), !takesWholeApps(ifUnsure: false) { return .allSites }
+        if allTraffic != true, covers, p.takesWholeApps(in: c), !takesWholeApps(in: c) { return .allSites }
         if p.takesNothing, !takesNothing, p.hasMITMRules { return .mitm }
         return nil
     }
@@ -191,15 +192,24 @@ extension Policy {
         !asns.isEmpty || !cidrs.isEmpty || !lists.isEmpty || domains.contains { !$0.trimmed.isEmpty && !$0.trimmed.hasPrefix("#") && !$0.trimmed.hasPrefix("!") && !Self.isOfAnApp($0) }
     }
 
-    /// No line of its own names sites to route, so its apps are taken whole:
-    /// exceptions, drop: lines and lines for one app do not change that.
-    /// - Parameter unsure: what counts for a rule that may only block.
-    private func takesWholeApps(ifUnsure unsure: Bool) -> Bool {
-        guard asns.isEmpty, cidrs.isEmpty, lists.isEmpty else { return false }
-        return !RuleLines.grouped(domains).contains { rule in
+    /// No line names sites to route (ruleset.Rules.Routes), so its apps are taken
+    /// whole: exceptions, rules that only block and lines for one app do not
+    /// change that.
+    private func takesWholeApps(in c: ClientConfig) -> Bool {
+        guard asns.isEmpty, cidrs.isEmpty else { return false }
+        return !Self.routes(domains) && !lists.contains { name in
+            // One that is gone: nothing is known of it.
+            guard let l = c.ruleLists.first(where: { $0.name == name }) else { return true }
+            return !l.asns.isEmpty || !l.cidrs.isEmpty || Self.routes(l.domains)
+        }
+    }
+
+    private static func routes(_ lines: [String]) -> Bool {
+        RuleLines.grouped(lines).contains { rule in
             let r = rule.trimmed.lowercased()
-            if r.isEmpty || r.hasPrefix("#") || r.hasPrefix("!") || r.hasPrefix("drop:") || r.hasPrefix("drop[") || Self.isOfAnApp(rule) { return false }
-            return r.hasPrefix("if:") ? !unsure || r.contains("route") : true
+            if r.isEmpty || r.hasPrefix("#") || r.hasPrefix("!") || r.hasPrefix("drop:") || r.hasPrefix("drop[") || isOfAnApp(rule) { return false }
+            // What follows then:, else: or finally: routes or blocks.
+            return !r.hasPrefix("if:") || r.range(of: #"[;\n]\s*\w+:\s*route\s*[:\[]"#, options: .regularExpression) != nil
         }
     }
 }
@@ -305,18 +315,24 @@ public struct RulesHereText: Equatable, Sendable {
     /// The MITM tab.
     public var sites = ""
     private let together: Bool
+    /// The policy had such lines when the editor opened.
+    let hadSome: Bool
 
     /// - Parameter together: apps are in the box of the rules.
     public init(_ p: Policy, together: Bool) {
         self.together = together
         let h = p.here
-        guard !h.isEmpty else { return }
+        hadSome = !h.isEmpty
+        guard hadSome else { return }
         var q = Policy(id: p.id, name: "")
         (q.domains, q.asns, q.cidrs, q.apps, q.excludeApps) = (RuleLines.lines(h.domains), h.asns, h.cidrs, h.apps, h.excludeApps)
         rules = together ? PolicyRules.text(of: q) : PolicyRules.sitesText(of: q)
         apps = together ? "" : PolicyRules.appsText(of: q)
         sites = h.mitm.joined(separator: "\n")
     }
+
+    /// Nothing is written, not even a line with a problem, and nothing was.
+    public var isUnused: Bool { !hadSome && (apps + rules + sites).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     public var ruleLines: [PolicyRules.Line] { PolicyRules.parse(rules, mode: together ? .any : .sites) }
     public var appLines: [PolicyRules.Line] { together ? [] : PolicyRules.parse(apps, mode: .apps) }

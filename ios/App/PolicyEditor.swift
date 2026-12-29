@@ -270,7 +270,7 @@ struct PolicyEditor: View {
         }
         .disabled(policy.from != nil)
         if hidesRules {
-            if policy.from == nil, model.computer != nil || hadApps || hasAppsHere { appsSection }
+            if policy.from == nil, model.computer != nil || hadApps || !here.isUnused { appsSection }
         } else {
             ruleSections.disabled(locked)
         }
@@ -299,7 +299,7 @@ struct PolicyEditor: View {
     @ViewBuilder private var ruleSections: some View {
         let parsed = lines
         Section {
-            RuleEditor(text: $rules, mode: .any, label: tr("Rules"), placeholder: "example.com", wrong: $wrongRule)
+            RuleEditor(text: $rules, mode: .any, others: here.rules, label: tr("Rules"), placeholder: "example.com", wrong: $wrongRule)
             Text(PolicyRules.summary(parsed))
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -336,7 +336,7 @@ struct PolicyEditor: View {
     @ViewBuilder private var appsSection: some View {
         Section {
             RuleEditor(text: $apps, mode: .any, label: tr("Apps"), placeholder: "app:/Applications/Safari.app", wrong: $wrongApp)
-            if hasAppsHere { hereBox }
+            if !here.isUnused { hereBox }
         } header: {
             Text("Apps")
         } footer: {
@@ -347,13 +347,11 @@ struct PolicyEditor: View {
     /// Rules that only this device has.
     @ViewBuilder private var hereBox: some View {
         if model.showsRulesHere(policy, here) {
-            RulesHereBox(here.rules) {
-                RuleEditor(text: $here.rules, mode: .any, label: ThisDevice.only, placeholder: "example.com", wrong: $wrongHere)
+            RulesHereBox(host: model, here.rules) {
+                RuleEditor(text: $here.rules, mode: .any, others: allRules, label: model.rulesHereTitle, placeholder: "example.com", wrong: $wrongHere)
             }
         }
     }
-
-    private var hasAppsHere: Bool { here.ruleLines.contains { $0.kind == .app || $0.kind == .leftOut } }
 
     private var appsHelp: String {
         model.computer == nil
@@ -388,8 +386,8 @@ struct PolicyEditor: View {
         return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, elsewhere: model.computer != nil, draft: { typed }) {
             RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com", wrong: $wrongSite)
             if model.showsRulesHere(policy, here) {
-                RulesHereBox(here.sites) {
-                    RuleEditor(text: $here.sites, mode: .intercept, label: ThisDevice.only, placeholder: "example.com", wrong: $wrongSiteHere)
+                RulesHereBox(host: model, here.sites) {
+                    RuleEditor(text: $here.sites, mode: .intercept, label: model.rulesHereTitle, placeholder: "example.com", wrong: $wrongSiteHere)
                 }
             }
             if (sites + "\n" + here.sites).range(of: #"(?m)^\s*\w+\s*\[([^\]]*;)?\s*app\s*="#, options: [.regularExpression, .caseInsensitive]) != nil {
@@ -411,7 +409,7 @@ struct PolicyEditor: View {
     private var typed: Policy {
         var p = policy.withoutHere
         if p.from == nil || rules != PolicyRules.text(of: policy) { _ = PolicyRules.apply(lines, to: &p) }
-        p.setSites(sites)
+        p.setSites(sites, here: here.sites)
         return here.added(to: p, was: policy)
     }
 
@@ -452,7 +450,7 @@ struct PolicyEditor: View {
             tab = .rules
             return
         }
-        p.setSites(sites)
+        p.setSites(sites, here: here.sites)
         if let why = model.complaint(about: here, in: p, was: policy) {
             complaint = why
             hideRules(false)

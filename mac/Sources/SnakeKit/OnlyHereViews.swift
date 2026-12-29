@@ -11,10 +11,10 @@ import UIKit
 public enum ThisDevice {
     #if os(iOS)
     @MainActor private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
-    @MainActor public static var only: String { isPad ? tr("Only on This iPad") : tr("Only on This iPhone") }
+    @MainActor static var only: String { isPad ? tr("Only on This iPad") : tr("Only on This iPhone") }
     @MainActor static var tag: String { isPad ? tr("only on this iPad") : tr("only on this iPhone") }
     #else
-    @MainActor public static var only: String { tr("Only on This Mac") }
+    @MainActor static var only: String { tr("Only on This Mac") }
     @MainActor static var tag: String { tr("only on this Mac") }
     #endif
 }
@@ -297,26 +297,31 @@ extension FollowHost {
     /// rules in them always: they count.
     public func showsRulesHere(_ p: Policy, _ here: RulesHereText) -> Bool {
         guard p.from == nil else { return false }
-        return !here.lines.isEmpty || canKeepHere && p.onlyHere != true && keptFolder(p.folder) == nil
+        return !here.isUnused || canKeepHere && p.onlyHere != true && keptFolder(p.folder) == nil
     }
+
+    /// What such a box is called. Another computer's rules are that one's.
+    public var rulesHereTitle: String { sync == nil ? tr("Only on \(here)") : ThisDevice.only }
 
     /// What keeps the rules of these boxes from being saved with `p`, which has
     /// those of the others.
     public func complaint(about here: RulesHereText, in p: Policy, was: Policy) -> String? {
-        if let problem = PolicyRules.problems(here.appLines).first ?? PolicyRules.problems(here.ruleLines).first { return "\(ThisDevice.only), \(problem)" }
+        if let problem = PolicyRules.problems(here.appLines).first ?? PolicyRules.problems(here.ruleLines).first { return "\(rulesHereTitle), \(problem)" }
         if here.goesOn(from: p) { return tr("The first rule that is only on this device reads as more of the last rule above it. Let it begin with a command of its own, such as if: or route:.") }
         guard canKeepHere, p.onlyHere != true, keptFolder(p.folder) == nil else { return nil }
-        return here.added(to: p, was: was).broaderElsewhere?.refusal
+        return here.added(to: p, was: was).broaderElsewhere(in: config)?.refusal
     }
 }
 
 /// Under a box of a policy's rules: the one for those of this device alone.
 public struct RulesHereBox<Editor: View>: View {
+    private let host: any FollowHost
     private let text: String
     private let editor: () -> Editor
     @State private var isOpen: Bool
 
-    public init(_ text: String, @ViewBuilder editor: @escaping () -> Editor) {
+    public init(host: any FollowHost, _ text: String, @ViewBuilder editor: @escaping () -> Editor) {
+        self.host = host
         self.text = text
         self.editor = editor
         _isOpen = State(initialValue: !text.isEmpty)
@@ -325,12 +330,12 @@ public struct RulesHereBox<Editor: View>: View {
     public var body: some View {
         DisclosureGroup(isExpanded: $isOpen) {
             editor()
-            Text("Added to the rules above on this device. Your other devices do not get them.")
+            Text(verbatim: host.sync == nil ? tr("Added to the rules above on \(host.here) only.") : tr("Added to the rules above on this device. Your other devices do not get them."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } label: {
             let n = RulesHereText.count(text)
-            LabeledContent { Text(verbatim: n == 0 ? tr("None") : n == 1 ? tr("1 rule") : tr("\(n) rules")) } label: { Text(verbatim: ThisDevice.only) }
+            LabeledContent { Text(verbatim: n == 0 ? tr("None") : n == 1 ? tr("1 rule") : tr("\(n) rules")) } label: { Text(verbatim: host.rulesHereTitle) }
         }
     }
 }

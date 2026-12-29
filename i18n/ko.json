@@ -3409,7 +3409,9 @@
   "On your other devices, this policy would count for every app. Keep at least one app for all devices, or keep the whole policy only here.": "다른 기기에서는 이 정책이 모든 앱에 적용됩니다. 모든 기기용 앱을 하나 이상 남기거나 정책 전체를 여기에만 유지하십시오.",
   "On your other devices, the MITM rules of this policy would count for traffic that no policy takes. Keep at least one site or app for all devices, or keep the whole policy only here.": "다른 기기에서는 이 정책의 MITM 규칙이 어떤 정책에도 해당하지 않는 트래픽에 적용됩니다. 모든 기기용 사이트나 앱을 하나 이상 남기거나 정책 전체를 여기에만 유지하십시오.",
   "A rule for all devices uses the app name “{0}”, and the app with that name is only on this device. Put that app above too, or keep the whole policy only here.": "모든 기기용 규칙이 앱 이름 “{0}”을(를) 사용하지만, 그 이름의 앱은 이 기기에만 있습니다. 그 앱을 위에도 넣거나 정책 전체를 여기에만 유지하십시오.",
-  "The first rule that is only on this device reads as more of the last rule above it. Let it begin with a command of its own, such as if: or route:.": "이 기기에만 있는 첫 번째 규칙이 위의 마지막 규칙에 이어지는 것으로 읽힙니다. if: 또는 route:처럼 자체 명령으로 시작하십시오."
+  "The first rule that is only on this device reads as more of the last rule above it. Let it begin with a command of its own, such as if: or route:.": "이 기기에만 있는 첫 번째 규칙이 위의 마지막 규칙에 이어지는 것으로 읽힙니다. if: 또는 route:처럼 자체 명령으로 시작하십시오.",
+  "Only on {0}": "{0}에만",
+  "Added to the rules above on {0} only.": "{0}에서만 위의 규칙에 추가됩니다."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

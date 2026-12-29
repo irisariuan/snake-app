@@ -3409,7 +3409,9 @@
   "On your other devices, this policy would count for every app. Keep at least one app for all devices, or keep the whole policy only here.": "在你的其他裝置上，該策略會作用於所有應用程式。請至少為所有裝置保留一個應用程式，或將整個策略僅保留在這裡。",
   "On your other devices, the MITM rules of this policy would count for traffic that no policy takes. Keep at least one site or app for all devices, or keep the whole policy only here.": "在你的其他裝置上，該策略的 MITM 規則會作用於沒有任何策略接管的流量。請至少為所有裝置保留一個網站或應用程式，或將整個策略僅保留在這裡。",
   "A rule for all devices uses the app name “{0}”, and the app with that name is only on this device. Put that app above too, or keep the whole policy only here.": "有一條用於所有裝置的規則使用應用程式名稱「{0}」，而帶有該名稱的應用程式僅在此裝置上。請將該應用程式也放到上面，或將整個策略僅保留在這裡。",
-  "The first rule that is only on this device reads as more of the last rule above it. Let it begin with a command of its own, such as if: or route:.": "僅在此裝置上的第一條規則會被當作上面最後一條規則的延續。請讓它以自己的命令開頭，例如 if: 或 route:。"
+  "The first rule that is only on this device reads as more of the last rule above it. Let it begin with a command of its own, such as if: or route:.": "僅在此裝置上的第一條規則會被當作上面最後一條規則的延續。請讓它以自己的命令開頭，例如 if: 或 route:。",
+  "Only on {0}": "僅在{0}上",
+  "Added to the rules above on {0} only.": "僅在{0}上加到上面的規則中。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

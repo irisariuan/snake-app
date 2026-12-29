@@ -306,8 +306,8 @@ struct PolicyEditor: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             if model.showsRulesHere(policy, here) {
-                RulesHereBox(here.rules) {
-                    RuleEditor(text: $here.rules, mode: .sites, apps: apps + "\n" + here.apps, label: ThisDevice.only, placeholder: "example.com", wrong: $wrongHere)
+                RulesHereBox(host: model, here.rules) {
+                    RuleEditor(text: $here.rules, mode: .sites, apps: apps + "\n" + here.apps, label: model.rulesHereTitle, placeholder: "example.com", wrong: $wrongHere)
                 }
             }
         } header: {
@@ -366,8 +366,8 @@ struct PolicyEditor: View {
                     }
             }
             if model.showsRulesHere(policy, here) {
-                RulesHereBox(here.apps) {
-                    RuleEditor(text: $here.apps, mode: .apps, label: ThisDevice.only, placeholder: "app:/Applications/Safari.app", wrong: $wrongAppHere)
+                RulesHereBox(host: model, here.apps) {
+                    RuleEditor(text: $here.apps, mode: .apps, label: model.rulesHereTitle, placeholder: "app:/Applications/Safari.app", wrong: $wrongAppHere)
                     HStack {
                         Spacer()
                         addButtons(here: true)
@@ -413,8 +413,8 @@ struct PolicyEditor: View {
         return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, elsewhere: model.computer != nil, draft: { typed }) {
             RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com", wrong: $wrongSite)
             if model.showsRulesHere(policy, here) {
-                RulesHereBox(here.sites) {
-                    RuleEditor(text: $here.sites, mode: .intercept, label: ThisDevice.only, placeholder: "example.com", wrong: $wrongSiteHere)
+                RulesHereBox(host: model, here.sites) {
+                    RuleEditor(text: $here.sites, mode: .intercept, label: model.rulesHereTitle, placeholder: "example.com", wrong: $wrongSiteHere)
                 }
             }
         } apps: { apps in
@@ -440,7 +440,7 @@ struct PolicyEditor: View {
     private var typed: Policy {
         var p = policy.withoutHere
         if p.from == nil || rules != PolicyRules.sitesText(of: policy) { _ = PolicyRules.apply(appLines + lines, to: &p) }
-        p.setSites(sites)
+        p.setSites(sites, here: here.sites)
         return here.added(to: p, was: policy)
     }
 
@@ -485,7 +485,7 @@ struct PolicyEditor: View {
             tab = .rules
             return
         }
-        p.setSites(sites)
+        p.setSites(sites, here: here.sites)
         if let why = model.complaint(about: here, in: p, was: policy) {
             (complaint, showsRules, tab) = (why, true, .rules)
             return

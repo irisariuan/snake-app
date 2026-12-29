@@ -63,7 +63,6 @@
 "Add a MITM Rule List from the Web…" = "从网络添加 MITM 规则列表…";
 "Add a tunnel first." = "请先添加隧道。";
 "Add from the Web…" = "从网络添加…";
-"Added to the rules above on this device. Your other devices do not get them." = "在此设备上添加到上面的规则中。你的其他设备不会收到它们。";
 "Address" = "地址";
 "Address for Devices" = "供设备使用的地址";
 "Address, Protocols and Ports" = "地址、协议和端口";

@@ -41,30 +41,40 @@ import Testing
         var p = Policy(id: 1, name: "p")
         p.rulesHere = RulesHere()
         (p.apps, p.domains, p.rulesHere!.domains) = (["App"], ["x.example"], ["x.example"])
-        #expect(p.broaderElsewhere == .allSites)
+        #expect(p.broaderElsewhere(in: ClientConfig()) == .allSites)
         p.domains.append("y.example")
-        #expect(p.broaderElsewhere == nil)
+        #expect(p.broaderElsewhere(in: ClientConfig()) == nil)
         p.rulesHere!.apps = ["App"]
-        #expect(p.broaderElsewhere == .allApps)
+        #expect(p.broaderElsewhere(in: ClientConfig()) == .allApps)
         p.domains = ["x.example"]
-        #expect(p.broaderElsewhere == nil) // it takes nothing there
+        #expect(p.broaderElsewhere(in: ClientConfig()) == nil) // it takes nothing there
     }
 
     /// What the others would catch more, by the reasons beside a missing line.
     @Test func broaderByHalfALine() {
-        func broader(_ apps: [String], _ sites: [String], hereApps: [String] = [], here: [String], mitm: [String] = []) -> Policy.Broader? {
+        func broader(_ apps: [String], _ sites: [String], hereApps: [String] = [], here: [String], mitm: [String] = [], list: [String]? = nil) -> Policy.Broader? {
+            var c = ClientConfig()
             var p = Policy(id: 1, name: "p"), h = RulesHere()
             (p.apps, p.domains, p.mitm) = (apps + hereApps, sites + here, mitm)
             (h.apps, h.domains) = (hereApps, here)
             p.rulesHere = h
-            return p.broaderElsewhere
+            if let list {
+                p.lists = ["L"]
+                c.ruleLists = [{ var l = RuleList(name: "L"); l.domains = list; return l }()]
+            }
+            return p.broaderElsewhere(in: c)
         }
         // Exceptions, blocks and lines for one app do not limit an app.
-        for rest in ["!a.example", "drop:a.example", "app[tag=t]:a.example", "# note", "if:a.example;then:drop"] {
+        for rest in ["!a.example", "drop:a.example", "app[tag=t]:a.example", "# note", "if:router.example;then:drop:a.example"] {
             #expect(broader(["A", "[tag=t]:B"], [rest], here: ["x.example"]) == .allSites, "\(rest)")
         }
         #expect(broader(["A"], ["a.example"], here: ["x.example"]) == nil)
         #expect(broader(["A"], ["!a.example"], here: ["!x.example"]) == nil) // the whole app here too
+        // Nor does a private rule that only blocks: the whole app here too.
+        #expect(broader(["A"], [], here: ["if:a.example;then:drop:b.example"]) == nil)
+        #expect(broader(["A"], ["if:(", "a.example", ")", "then:drop:a.example", "else:route:b.example"], here: ["x.example"]) == nil)
+        #expect(broader(["A"], [], here: ["x.example"], list: ["drop:a.example"]) == .allSites)
+        #expect(broader(["A"], [], here: ["x.example"], list: ["drop:a.example", "b.example"]) == nil)
         // An app that only has a name is not one that it covers.
         #expect(broader(["[tag=t;route=false]:B"], ["a.example"], hereApps: ["A"], here: []) == .allApps)
         #expect(broader(["A"], ["a.example"], hereApps: ["B"], here: []) == nil)
@@ -102,6 +112,25 @@ import Testing
             box.rules = first
             #expect(box.goesOn(from: p.withoutHere), "\(first)")
         }
+    }
+
+    /// A box stays while a line is half typed, and a policy that waits goes on
+    /// waiting when only this device has a MITM line.
+    @Test func editorHalfTyped() {
+        var p = Policy(id: 1, name: "p"), h = RulesHere()
+        #expect(RulesHereText(p, together: true).isUnused)
+        (p.cidrs, p.mitm, h.cidrs, h.mitm) = (["192.0.2.0/24"], ["mine.example"], ["192.0.2.0/24"], ["mine.example"])
+        (p.rulesHere, p.mitmHeld, p.domains) = (h, true, ["redirect:a.example;to:b.example"])
+        var box = RulesHereText(p, together: true)
+        box.rules = ""
+        #expect(!box.isUnused)
+        var q = p.withoutHere
+        q.setSites(q.sitesText, here: box.sites)
+        #expect(box.added(to: q, was: p).mitmHeld == true)
+        q.setSites("", here: " ")
+        #expect(q.mitmHeld == nil)
+        #expect(PolicyRules.taggedApps(in: "app[tag=t]:/A\napp:/B\nx.example", for: "app[tag=t]:a.example") == ["app[tag=t]:/A"])
+        #expect(PolicyRules.taggedApps(in: "app[tag=t]:/A", for: "a.example").isEmpty)
     }
 
     /// While rules from elsewhere wait, those typed here are used, and one

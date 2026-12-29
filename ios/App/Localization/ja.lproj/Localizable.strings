@@ -53,7 +53,6 @@
 "Add a MITM Rule List from the Web…" = "ウェブから MITM ルールリストを追加…";
 "Add a tunnel first." = "先にトンネルを追加してください。";
 "Add from the Web" = "ウェブから追加";
-"Added to the rules above on this device. Your other devices do not get them." = "このデバイスで上のルールに追加されます。ほかのデバイスには送られません。";
 "Address" = "アドレス";
 "Address for Devices" = "デバイス用のアドレス";
 "All Devices" = "すべてのデバイス";

@@ -53,7 +53,6 @@
 "Add a MITM Rule List from the Web…" = "從網路新增 MITM 規則列表…";
 "Add a tunnel first." = "請先新增通道。";
 "Add from the Web" = "從網路新增";
-"Added to the rules above on this device. Your other devices do not get them." = "在此裝置上加到上面的規則中。你的其他裝置不會收到它們。";
 "Address" = "位址";
 "Address for Devices" = "供裝置使用的位址";
 "All Devices" = "所有裝置";

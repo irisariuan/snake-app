@@ -99,9 +99,10 @@ extension Policy {
 
     /// Takes the editor's text. Rules that wait go on waiting: only the
     /// button in the tab is a yes.
-    public mutating func setSites(_ text: String) {
+    /// - Parameter here: the lines of this device alone, which are added later.
+    public mutating func setSites(_ text: String, here: String = "") {
         mitm = Lines.split(text)
-        if !hasMITM { useMITM() }
+        if !hasMITM, Lines.split(here).isEmpty { useMITM() }
     }
 
     /// Something of its MITM tab is set.
