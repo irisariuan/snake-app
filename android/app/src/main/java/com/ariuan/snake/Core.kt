@@ -122,6 +122,14 @@ object Snake : CoreHost {
         ComputersModel(app, CoreCalls({ core(app) }), scope, { computerProblems.trySend(it) }).also { computersOrNull = it }
     }
 
+    private var syncOrNull: SyncModel? = null
+
+    /** This phone's sync. Main thread only. */
+    fun sync(context: Context): SyncModel = syncOrNull ?: run {
+        val app = context.applicationContext
+        SyncModel(CoreCalls({ core(app) }), scope) { computerProblems.trySend(it) }.also { syncOrNull = it }
+    }
+
     private val logLines = ArrayDeque<String>()
 
     /** The networks the device is on changed. Nothing to tell before there is a core: its start is told. */

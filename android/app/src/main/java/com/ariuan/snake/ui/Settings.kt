@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import android.app.Activity
 import androidx.compose.ui.platform.LocalContext
@@ -123,7 +124,7 @@ internal fun RowsPage(title: String, snackbar: SnackbarHostState, onBack: () -> 
  * the core refuses, the saved settings come back.
  */
 @Composable
-fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState, atInterception: Boolean = false, onFolder: (String?) -> Unit, onDnsLists: () -> Unit, onDone: () -> Unit) {
+fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState, atInterception: Boolean = false, onFolder: (String?) -> Unit, onDnsLists: () -> Unit, onSync: () -> Unit, onDone: () -> Unit) {
     // Kept in model.drafts: a change waiting for its 0.8 s outlives a rotation.
     var c by rememberDraft(model.drafts, "settings") { config }
     // What the core had when c last followed it: c differs from it in what
@@ -244,6 +245,22 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         if (model.there != null) return@EditorPage
         // Saved at once, apart from what is typed above.
         InterceptionSettings(model, config, if (atInterception) Modifier.onPlaced { interceptionAt = it.positionInParent().y.toInt() } else Modifier)
+        if (model.showsSync) model.sync?.let { sync ->
+            SectionTitle(tr("Sync"))
+            val view by sync.view.collectAsStateWithLifecycle()
+            Group {
+                GroupItem(
+                    index = 0,
+                    count = 1,
+                    title = tr("Sync policies with your devices"),
+                    supporting = view?.line() ?: tr("Off"),
+                    onClick = {
+                        flush()
+                        onSync()
+                    },
+                )
+            }
+        }
         SectionTitle(tr("App"))
         val activity = LocalContext.current as? Activity
         OutlinedButton(onClick = {

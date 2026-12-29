@@ -1218,3 +1218,36 @@ a pause lasts up to a day
 this Snake does not know what the extension asks
 the extension's message cannot be read
 the helper's answer cannot be read
+
+# snake-core shared/homesync, synchome, policysync, daemon/devicesync.go
+home device
+other device
+enter the home device's address, or scan its QR code
+this code is for connecting through a server, not for syncing through a home device
+this code is for managing a computer, not for syncing through a home device
+this device does not sync yet: connect it to your home device first
+this device syncs already: disconnect it from its home device first
+the sync is switched off
+the other devices or this one keep changing something: the next try comes by itself
+what the devices share is damaged
+this device refused the policies of the others
+the file with what this device knows of the sync could not be read: {0}
+cannot reach the home device: {0}
+the home device broke off: {0}
+the home device sent something that is not an answer
+the home device refused: {0}
+this device does not sync here
+the home device could not read or save what is synced
+no device is waiting to hand over its key: start it there first
+another device is handing over its key: finish or stop that first
+the document is too large
+another device runs a newer version of Snake
+another device runs an older version of Snake
+what the devices share cannot be read
+this device does not have the key for what your devices share
+what the devices share is not encrypted
+what the devices share has become too large
+the settings of this device have no exits yet
+the extensions of all devices together are too many or too large
+no tunnel of this device leads to the home device
+the other device sent something that is not a key

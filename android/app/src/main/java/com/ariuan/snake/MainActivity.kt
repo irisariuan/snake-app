@@ -47,6 +47,10 @@ class MainActivity : ComponentActivity() {
         intent?.getStringExtra("follow")?.takeIf { model.demo && savedInstanceState == null }?.let { state ->
             kotlin.concurrent.thread { Snake.core(this).call("POST", "/demo/follow/$state") }
         }
+        //   ... --es sync on | key: the phone syncs, or lacks the key
+        intent?.getStringExtra("sync")?.takeIf { model.demo && savedInstanceState == null }?.let { state ->
+            kotlin.concurrent.thread { Snake.core(this).call("POST", "/demo/sync/$state") }
+        }
         //   ... --es closed Office: that folder of the Policies page shows closed
         intent?.getStringExtra("closed")?.takeIf { model.demo && savedInstanceState == null }?.let { name ->
             getSharedPreferences(com.ariuan.snake.ui.POLICIES_PREFS, MODE_PRIVATE).edit()

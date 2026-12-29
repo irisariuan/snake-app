@@ -75,6 +75,7 @@ private class DemoCore : CoreApi {
     private val extensions = DemoExtensions()
 
     private val follow = DemoFollow()
+    private val sync = DemoSync()
 
     /** Counts the changes a followed router makes: the app then reads the settings again. */
     private var changes = 0
@@ -99,6 +100,11 @@ private class DemoCore : CoreApi {
             follow.sample("O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=", waiting = path.endsWith("waiting"))
             ApiResult(200, "{}")
         }
+        method == "POST" && path.startsWith("/demo/sync/") -> {
+            sync.sample(path.removePrefix("/demo/sync/"))
+            ApiResult(200, "{}")
+        }
+        path.startsWith("/v1/sync") -> sync.call(method, path.removePrefix("/v1/sync"), JSONObject(body ?: "{}"))
         path.startsWith("/v1/follow") -> follow.call(method, path.removePrefix("/v1/follow"), JSONObject(body ?: "{}"), followed(), ::changed, ::status)
         path.startsWith("/v1/computers") || path.startsWith("/v1/remote/") -> computers.call(method, path, JSONObject(body ?: "{}"))
         path.startsWith("/v1/extensions") -> extensions.call(method, path.removePrefix("/v1/extensions"), JSONObject(body ?: "{}"), Config.parse(config).extensions)

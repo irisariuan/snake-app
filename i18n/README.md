@@ -49,6 +49,7 @@ in `phrases.py`.
 | Alone | 单独 | 單獨 | 単独 | 단독 |
 | With My Router | 与我的路由器协作 | 與我的路由器協作 | 自分のルーターと連携 | 내 라우터와 함께 |
 | device (not "client") | 设备 | 裝置 | デバイス | 기기 |
+| home device (sync) | 家庭设备 | 家庭裝置 | ホームデバイス | 홈 기기 |
 | policy | 策略 | 策略 | ポリシー | 정책 |
 | tunnel | 隧道 | 通道 | トンネル | 터널 |
 | kill switch | 断网保护 | 斷網保護 | キルスイッチ | 킬 스위치 |

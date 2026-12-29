@@ -33,6 +33,9 @@ object PairNearby {
     /** Of a computer that waits for a device to manage it (snake-core control). */
     const val CONTROL_TYPE = "_snake-control._tcp"
 
+    /** Of a home device that waits for a device to sync with. */
+    const val SYNC_TYPE = "_snake-sync._tcp"
+
     /** Servers that answer within waitMs, each with an IPv4 address and port. */
     suspend fun find(context: Context, type: String = SERVICE_TYPE, waitMs: Long = 2500): List<PairServer> {
         val nsd = context.getSystemService(NsdManager::class.java) ?: return emptyList()
