@@ -78,4 +78,7 @@ extension SyncHomeAPI {
 extension Snakey {
     /// What the QR code of a home device that waits starts with.
     public static let syncPrefix = "snake-sync:"
+
+    /// A home device's address or QR code in what the person typed; nil: none.
+    public static func syncTarget(in text: String) -> String? { target(in: text, prefix: syncPrefix) }
 }

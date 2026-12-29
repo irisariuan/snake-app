@@ -124,6 +124,9 @@ public final class PolicySync {
     @ObservationIgnored private let safe: any SyncSafe
     @ObservationIgnored private let settings: Settings
     @ObservationIgnored private let storages: StorageSync?
+    /// Joins iCloud with the home device of Windows and Android devices; nil:
+    /// this device does not do that.
+    @ObservationIgnored public var link: HomeLink?
     @ObservationIgnored private let file: URL?
     @ObservationIgnored private let wait: Duration
     @ObservationIgnored private let listen: () -> Void
@@ -187,6 +190,7 @@ public final class PolicySync {
     /// Syncs now and then every few minutes, in case no word of a change
     /// came through.
     public func start() {
+        link?.start { [weak self] in await self?.sync() }
         guard loop == nil else { return }
         loop = Task { [weak self] in
             while !Task.isCancelled {
@@ -197,6 +201,7 @@ public final class PolicySync {
     }
 
     public func stop() {
+        link?.stop()
         loop?.cancel()
         loop = nil
     }
@@ -235,6 +240,7 @@ public final class PolicySync {
                 busy = false
                 round = nil
             }
+            var joins = 0
             repeat {
                 again = false
                 let over = startsAnew
@@ -245,6 +251,8 @@ public final class PolicySync {
                     kept.last = last
                     if over { startsAnew = false }
                     if isOn { await syncStorages() }
+                    // They agree after one or two; with more, later.
+                    if joins < 5, await joinHome() { (joins, again) = (joins + 1, true) }
                 } catch let e as SafeError where e.passes {
                     // The next round finds it open.
                 } catch is NotYet {
@@ -278,6 +286,40 @@ public final class PolicySync {
             // What passes by itself is not worth a word: what was said stays.
             guard isOn, !StorageSync.passes(error) else { return }
             (storageProblem, storagesLocked) = (error.localizedDescription, StorageSync.cannotOpen(error))
+        }
+    }
+
+    /// What is in iCloud and at the home device becomes the same. True: iCloud
+    /// has something new by that, which another round brings to this device.
+    private func joinHome() async -> Bool {
+        guard isOn, let link, link.mayJoin(kept.tag) else { return false }
+        let known = kept.state.base?.byExits == true
+        do {
+            for _ in 0..<4 {
+                guard isOn, let copy = try await cloud.read() else { return false }
+                let there = try await Task.detached { [safe] in try SyncDoc.open(copy.data, with: safe, known: known) }.value
+                // One from before exits is written anew first.
+                guard there.doc.byExits, let new = try await link.join(there.doc) else { return false }
+                guard let doc = new.doc else {
+                    await link.finished(copy.tag)
+                    return false
+                }
+                let sealed = try await Task.detached { [safe] in try doc.sealed(with: safe, key: there.key) }.value
+                // Switched off meanwhile: the helper goes on from there the next time.
+                guard isOn else { return false }
+                do {
+                    await link.finished(try await cloud.write(sealed, over: copy.tag), version: new.version)
+                    return true
+                } catch CloudError.changed {
+                    continue
+                }
+            }
+            throw CloudError.changed
+        } catch let e as SafeError where e.passes {
+            return false
+        } catch {
+            if isOn { link.failed(error) }
+            return false
         }
     }
 
@@ -794,7 +836,7 @@ public final class PolicySync {
             guard isOn else { return }
             guard withTunnels == (state.vault != nil && !removed), remove == (kept.removeTunnels == true), removed || wished == wishes,
                   chosen == kept.shares, switches == withSwitches, !moved() else { continue }
-            if let new, copy != nil || !round.doc.isEmpty || erased {
+            if let new, copy != nil || !round.doc.isEmpty || erased || link?.view?.isLinked == true {
                 do {
                     kept.tag = try await cloud.write(new, over: copy?.tag)
                 } catch {
@@ -855,6 +897,7 @@ public final class PolicySync {
         if let old = kept.account, old != account {
             forget()
             kept.account = nil
+            link?.leave()
             if !first {
                 turnOff()
                 problem = tr("This device uses another iCloud account now, so the sync was switched off. Switch it on to share the policies through that account.")

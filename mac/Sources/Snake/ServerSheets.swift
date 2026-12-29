@@ -131,8 +131,8 @@ struct ServerPairSheet: View {
     /// "Other Ways…": the invite sheet.
     var otherWay: () -> Void = {}
     /// What the device may do afterwards: connect through this Mac, manage
-    /// it, or sync through it.
-    enum Purpose { case connect, manage, sync }
+    /// it, sync through it, or have the key for what is synced.
+    enum Purpose { case connect, manage, sync, key }
     var to = Purpose.connect
 
     @State private var pairing: ServerPairing?
@@ -163,7 +163,9 @@ struct ServerPairSheet: View {
                     case .other: icons(p, p.icons, answered: true)
                     case .done:
                         Section {
-                            if to == .sync {
+                            if to == .key {
+                                Label("“\(p.device?.escapingControls ?? tr("The device"))” has the key now and syncs your policies.", systemImage: "checkmark.circle")
+                            } else if to == .sync {
                                 Label("“\(p.device?.escapingControls ?? tr("The device"))” can sync through this Mac now. It still needs the key from a device that syncs already, unless it is the first one.", systemImage: "checkmark.circle")
                             } else {
                                 Label("“\(p.device ?? tr("The device"))” can now \(to == .manage ? tr("manage") : tr("connect to")) \(model.here).", systemImage: "checkmark.circle")
@@ -181,7 +183,7 @@ struct ServerPairSheet: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle("Pair a Device")
+            .navigationTitle(to == .key ? tr("Hand Over the Key") : tr("Pair a Device"))
             .toolbar {
                 if pairing?.state == .done {
                     ToolbarItem(placement: .confirmationAction) {
@@ -217,7 +219,11 @@ struct ServerPairSheet: View {
             } header: {
                 Text("Enter These Icons on the Device")
             } footer: {
-                Text("With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed.")
+                if to == .key {
+                    Text("With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, so enter them only on a device of yours.")
+                } else {
+                    Text("With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed.")
+                }
             }
         }
         if let older = p.older {
@@ -272,6 +278,7 @@ struct ServerPairSheet: View {
         case .connect: tr("On the other device, open Snake, add a Snakey tunnel and choose to pair.")
         case .manage: tr("On the other device, open Snake, go to Devices (Computers in an older one) and pair a device there.")
         case .sync: tr("On the other device, open Sync in Snake and pair with a home device. Both must be on the same network.")
+        case .key: tr("There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons.")
         }
     }
 
@@ -346,6 +353,7 @@ struct ServerPairSheet: View {
                     case .connect: await model.refreshServer()
                     case .manage: await model.refreshControl()
                     case .sync: await model.refreshSyncHome()
+                    case .key: await model.sync?.link?.refresh()
                     }
                 }
                 if p.state == .failed || p.state == .canceled {
@@ -382,6 +390,9 @@ struct ServerPairSheet: View {
             // Its icons are always entered, so there is nothing to answer.
             Calls(start: { try await h.syncHomePairStart() }, status: { try await h.syncHomePairStatus() },
                   answer: { _, _ in try await h.syncHomePairStatus() }, cancel: { try await h.syncHomePairCancel(id: $0) })
+        case .key:
+            Calls(start: { try await h.homeKeyGiveStart() }, status: { try await h.homeKeyGiveStatus() },
+                  answer: { _, _ in try await h.homeKeyGiveStatus() }, cancel: { try await h.homeKeyGiveCancel(id: $0) })
         }
     }
 

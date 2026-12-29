@@ -92,6 +92,7 @@
 "this device does not sync here": "このデバイスはここでは同期しません",
 "this device does not sync yet: connect it to your home device first": "このデバイスはまだ同期していません。先にホームデバイスに接続してください",
 "this device has no network": "このデバイスはネットワークに接続していません",
+"this device is not a link to iCloud": "このデバイスは iCloud とつなぐデバイスではありません",
 "this device may not change the router's policies": "このデバイスはルーターのポリシーを変更できません",
 "this device refused the policies of the others": "このデバイスは、ほかのデバイスのポリシーを受け付けませんでした",
 "this device syncs already: disconnect it from its home device first": "このデバイスはすでに同期しています。先にホームデバイスとの接続を解除してください",

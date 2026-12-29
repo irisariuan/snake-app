@@ -25,6 +25,9 @@ public actor DemoHelper: HelperAPI {
     var controlView = DemoHelper.sampleControl()
     /// What Windows and Android devices keep here (DemoSyncHome.swift).
     var syncHomeView = DemoHelper.sampleSyncHome()
+    /// This Mac as the link to iCloud (DemoHomeLink.swift).
+    var homeLinkView = DemoHelper.sampleHomeLink()
+    var homeKeyAsked = 0
     /// HTTPS interception (DemoInterception.swift).
     var sampleAuthority = 0
     var samplePassed = true

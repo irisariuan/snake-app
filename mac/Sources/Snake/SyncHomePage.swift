@@ -75,6 +75,7 @@ struct SyncHomePage: View {
                     if v.on || !v.devices.isEmpty { devices(v) }
                     if v.on || !v.doc.tag.isEmpty || v.damaged == true { kept(v) }
                 }
+                if let sync = model.sync, let link = sync.link { HomeLinkSections(sync: sync, link: link) }
             } else if let why = model.syncHomeProblem {
                 ServerWarning(text: shown(why))
             } else {
@@ -87,6 +88,7 @@ struct SyncHomePage: View {
             if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "computers-sync-pair" { pairing = true }
             while !Task.isCancelled {
                 await model.refreshSyncHome()
+                await model.sync?.link?.refresh()
                 try? await Task.sleep(for: .seconds(2))
             }
         }

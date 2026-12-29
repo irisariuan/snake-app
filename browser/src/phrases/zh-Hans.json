@@ -92,6 +92,7 @@
 "this device does not sync here": "此设备不在这里同步",
 "this device does not sync yet: connect it to your home device first": "此设备尚未同步：请先将它连接到你的家庭设备",
 "this device has no network": "此设备没有网络",
+"this device is not a link to iCloud": "此设备不负责连接 iCloud",
 "this device may not change the router's policies": "此设备不能更改路由器的策略",
 "this device refused the policies of the others": "此设备拒绝了其他设备的策略",
 "this device syncs already: disconnect it from its home device first": "此设备已在同步：请先断开它与家庭设备的连接",

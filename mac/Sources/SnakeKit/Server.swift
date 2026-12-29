@@ -614,8 +614,8 @@ public struct VPNProfile: Decodable, Equatable, Sendable {
 
 /// The server waiting for one device to pair by icons
 /// (snake-core snakey/wait.go).
-public struct ServerPairing: Decodable, Equatable, Sendable {
-    public enum State: String, Decodable, Sendable {
+public struct ServerPairing: Codable, Equatable, Sendable {
+    public enum State: String, Codable, Sendable {
         /// No device yet.
         case waiting
         /// Icons to compare; the person here has not answered (an older
@@ -635,7 +635,7 @@ public struct ServerPairing: Decodable, Equatable, Sendable {
 
     /// A connected device of an older version, which cannot take the icons
     /// to enter.
-    public struct Older: Decodable, Equatable, Sendable {
+    public struct Older: Codable, Equatable, Sendable {
         public var from: String
         public var icons: [PairJoin.Icon]
 
