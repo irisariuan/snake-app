@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the app needs from the routing helper.
-public protocol HelperAPI: ComputersAPI, SyncHomeAPI {
+public protocol HelperAPI: ComputersAPI, SyncHomeAPI, HomeLinkAPI {
     func status() async throws -> HelperStatus
     func config() async throws -> ClientConfig
     /// Checks, saves and applies a configuration. One with a revision is
@@ -566,6 +566,10 @@ public struct HelperClient: HelperAPI {
 
     public func syncHomePairCancel(id: String) async throws {
         let _: ServerPairing = try await call("POST", "/v1/sync/home/pair/\(pathSegment(id))/cancel")
+    }
+
+    public func homeLinkCall(_ method: String, _ path: String, body: Data?, timeout: Int) async throws -> Data {
+        try await reply(method, "/v1/sync" + path, body: body, timeout: timeout)
     }
 
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {

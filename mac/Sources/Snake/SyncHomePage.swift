@@ -80,6 +80,8 @@ struct SyncHomePage: View {
             } else {
                 ProgressView().controlSize(.small)
             }
+            // Also while Snake is off: it goes on, and can be switched off.
+            if let sync = model.sync, let link = sync.link { HomeLinkSections(sync: sync, link: link) }
         }
         .formStyle(.grouped)
         .navigationTitle("Sync for Windows and Android")
@@ -87,6 +89,7 @@ struct SyncHomePage: View {
             if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "computers-sync-pair" { pairing = true }
             while !Task.isCancelled {
                 await model.refreshSyncHome()
+                await model.sync?.link?.refresh()
                 try? await Task.sleep(for: .seconds(2))
             }
         }
@@ -123,7 +126,11 @@ struct SyncHomePage: View {
             }
             if v.on, v.status.on, let error = v.status.error, !error.isEmpty { ServerWarning(text: shown(error)) }
         } footer: {
-            Text("Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced. This Mac’s own policies are not part of it. They sync with your other Apple devices through iCloud.")
+            if model.sync?.link?.view?.isLinked == true {
+                Text("Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced.")
+            } else {
+                Text("Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced. This Mac’s own policies are not part of it. They sync with your other Apple devices through iCloud.")
+            }
         }
     }
 

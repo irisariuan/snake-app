@@ -64,9 +64,11 @@
 "Add from the Web…" = "從網路新增…";
 "Address" = "位址";
 "Address for Devices" = "供裝置使用的位址";
+"Address of the Home Device" = "家庭裝置的位址";
 "Address, Protocols and Ports" = "位址、通訊協定和連接埠";
 "All Devices" = "所有裝置";
 "All Tunnels" = "所有通道";
+"All your devices keep their policies. This Mac forgets the key, though. If no other device has it, what your Windows and Android devices share cannot be read any more." = "你的所有裝置都會保留各自的策略，但這部 Mac 會忘記金鑰。如果沒有其他裝置擁有該金鑰，你的 Windows 和 Android 裝置共享的內容將無法再讀取。";
 "Allow" = "允許";
 "Allow %@" = "允許 %1$@";
 "Allow %lld" = "允許 %1$lld";
@@ -80,6 +82,7 @@
 "Another %@ tunnel is already called “%lld”. Choose another name." = "已有另一個名為「%2$lld」的 %1$@ 通道。請換一個名稱。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "已有另一個名為「%2$@」的 %1$lld 通道。請換一個名稱。";
 "Another %lld tunnel is already called “%lld”. Choose another name." = "已有另一個名為「%2$lld」的 %1$lld 通道。請換一個名稱。";
+"Another Windows or Android device" = "另一部 Windows 或 Android 裝置";
 "Another exit is already called that. Choose another name." = "已有另一個出口使用此名稱。請選擇其他名稱。";
 "Another policy, or none, took the connection of this request. A rule counts only for the connections that its policy takes." = "此請求的連線由另一條策略接管，或沒有策略接管。規則只對其策略接管的連線有效。";
 "Answer" = "回應";
@@ -117,6 +120,7 @@
 "Begin Anew" = "重新開始";
 "Begin Anew…" = "重新開始…";
 "Begin With" = "起始程式碼";
+"Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced." = "最適合一直開機的 Mac：Mac 睡眠或 Snake 關閉時，不會同步任何內容。";
 "Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced. This Mac’s own policies are not part of it. They sync with your other Apple devices through iCloud." = "最適合一直開機的 Mac：Mac 睡眠或 Snake 關閉時，不會同步任何內容。這台 Mac 自己的策略不包含在內，它們透過 iCloud 與你的其他 Apple 裝置同步。";
 "Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked." = "App 與 Snake 之間的連線由只有這台 Mac 擁有的憑證保護，Snake 與網站之間的連線由網站自己的憑證保護。Snake 會用 macOS 信任的憑證檢查網站的憑證，但檢查比瀏覽器少：不會確認它是否已被撤銷。";
 "Block" = "阻擋";
@@ -179,6 +183,7 @@
 "Connect" = "連線";
 "Connecting to %@…" = "正在連線到%1$@…";
 "Connecting to %lld…" = "正在連線到%1$lld…";
+"Connecting…" = "正在連線…";
 "Connection" = "連線";
 "Connections" = "連線";
 "Connections Are Handed Over" = "連線的移交方式";
@@ -231,6 +236,8 @@
 "Directly" = "直接連線";
 "Discard Changes" = "捨棄變更";
 "Discard the changes?" = "要捨棄變更嗎？";
+"Disconnect" = "中斷連線";
+"Disconnect…" = "中斷連線…";
 "Do Not Allow Any More" = "不再允許";
 "Do these match the %@’s icons?" = "這些與%1$@的圖示一致嗎？";
 "Do these match the %lld’s icons?" = "這些與%1$lld的圖示一致嗎？";
@@ -251,6 +258,7 @@
 "Empty…" = "清空…";
 "Encrypted DNS" = "加密 DNS";
 "Ends a pause: your policies apply again." = "結束暫停：你的策略重新生效。";
+"Enter Its Icons…" = "輸入它的圖示…";
 "Enter These Icons on the Device" = "在裝置上輸入這些圖示";
 "Entered %@ of %@" = "已輸入 %1$@/%2$@";
 "Entered %@ of %lld" = "已輸入 %1$@/%2$lld";
@@ -281,6 +289,9 @@
 "Finding the path…" = "正在尋找路徑…";
 "Fingerprint" = "指紋";
 "First Choice" = "首選";
+"First pair it with “%@”. Then it needs the key, with which it can read your policies." = "先將它與「%1$@」配對。然後它需要金鑰，有了金鑰就能讀取你的策略。";
+"First pair it with “%lld”. Then it needs the key, with which it can read your policies." = "先將它與「%1$lld」配對。然後它需要金鑰，有了金鑰就能讀取你的策略。";
+"First sync the policies of this Mac with iCloud." = "請先透過 iCloud 同步這部 Mac 的策略。";
 "Flat, Office, Parents" = "公寓、辦公室、父母家";
 "Folder" = "資料夾";
 "Folders keep their policies together in the list, and switch them on and off together." = "資料夾讓其中的策略在列表中排在一起，並一起開啟和關閉。";
@@ -312,11 +323,13 @@
 "Group" = "群組";
 "HTTPS Interception" = "HTTPS 攔截";
 "HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS 攔截已關閉，因此這些規則尚未生效。請在「設定」中開啟它。";
+"Hand Over the Key…" = "移交金鑰…";
 "Headers" = "標頭";
 "Helper" = "輔助程式";
 "Helper Not Running" = "輔助程式未執行";
 "Helper Version" = "輔助程式版本";
 "Home" = "家";
+"Home Devices Waiting Nearby" = "附近等待配對的家庭裝置";
 "How to Write Commands" = "如何編寫命令";
 "If something went wrong on all your devices, put back a version from before it." = "如果你的所有裝置都出了問題，可還原出問題之前的版本。";
 "Import File…" = "匯入檔案…";
@@ -368,6 +381,7 @@
 "Keep Mine" = "保留我的版本";
 "Keep Only on This Device" = "僅保留在此裝置上";
 "Keep Them Only Here" = "僅保留在這裡";
+"Keep iCloud and These Devices the Same" = "讓 iCloud 與這些裝置保持一致";
 "Keep in iCloud" = "保留在 iCloud";
 "Keep of Each Body" = "每個本文保留";
 "Keep the Policy Here Too" = "策略也僅保留在這裡";
@@ -459,6 +473,7 @@
 "No Policies" = "沒有策略";
 "No Tunnels" = "沒有通道";
 "No connections yet. Open a site, then come back." = "尚無連線。請打開一個網站，然後返回。";
+"No device keeps them the same now." = "現在沒有裝置讓它們保持一致。";
 "No device yet." = "還沒有裝置。";
 "No exit goes through it yet. Choose this router in a policy, or add an exit for it." = "還沒有出口經過它。請在策略中選擇此路由器，或為它新增一個出口。";
 "No policies yet." = "還沒有策略。";
@@ -492,6 +507,7 @@
 "On" = "開啟";
 "On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "在 iPhone 和 iPad 上，這對使用自帶加密 DNS 的瀏覽器無效。";
 "On or Off" = "開或關";
+"On the home device, first let devices sync through it in Snake, and pair a device there. Both must be on the same network." = "請先在家庭裝置上的 Snake 中允許裝置透過它同步，並在那裡配對裝置。兩者必須在同一網路中。";
 "On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere." = "在裝有 Snake 的路由器的網路中，可在此儲存它。之後策略就能經過它，在別處也可以。";
 "On this device, iCloud changes these:" = "使用 iCloud 中的狀態後，此裝置上會有以下變更：";
 "On this network it finds %@ by itself. A phone can scan the code too." = "在此網路中，裝置會自動找到%1$@。手機也可以掃描 QR Code。";
@@ -508,6 +524,7 @@
 "One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "每行一條規則，與策略的 MITM 分頁中相同。!name 表示在使用此列表的每個策略中都不處理該網站。來自網路的列表請在儲存前先看一遍：其中的規則決定 Snake 能讀取和更改哪些網站的加密流量。";
 "Only devices you pair here, and only on the same network" = "僅限你在這裡配對的裝置，且僅限同一網路";
 "Only on This Device" = "僅在此裝置上";
+"Only one Mac does this, best one that is always on: nothing is passed on while it sleeps or Snake is not open on it. It gets the key for what your Windows and Android devices share. Tunnels saved in iCloud do not go to them." = "只由一部 Mac 負責，最好是一直開機的那部：它睡眠或沒有開啟 Snake 時，不會傳遞任何內容。它會取得金鑰，用來開啟你的 Windows 和 Android 裝置共享的內容。儲存到 iCloud 的隧道不會傳給這些裝置。";
 "Only the first %@ are shown." = "僅顯示前 %1$@ 個。";
 "Only the first %lld are shown." = "僅顯示前 %1$lld 個。";
 "Only the start of the body is known, so more of it may have changed." = "只知道內文的開頭，因此可能還有其他更改。";
@@ -537,9 +554,11 @@
 "Packet Size (MTU)" = "封包大小（MTU）";
 "Page" = "頁面";
 "Pages in Your Browser" = "你瀏覽器中的頁面";
+"Pair Again…" = "重新配對…";
 "Pair a Device" = "配對裝置";
 "Pair a Device…" = "配對裝置…";
 "Pair to Manage…" = "配對以管理…";
+"Pair with It…" = "與它配對…";
 "Pair with Snakey Server…" = "與 Snakey 伺服器配對…";
 "Parsed" = "已解析";
 "Part" = "部分";
@@ -936,7 +955,10 @@
 "Use Now" = "立即使用";
 "Use These" = "使用這些狀態";
 "Use These Rules Here" = "在此使用這些規則";
+"Use This Address" = "使用此位址";
 "Use This Device’s Everywhere" = "所有裝置都使用此裝置的版本";
+"Use This Mac" = "使用這部 Mac";
+"Use This Mac Instead…" = "改用這部 Mac…";
 "Use an invite line instead" = "改用邀請";
 "Use in a Policy" = "在策略中使用";
 "Use macOS’s Network Extension" = "使用 macOS 的網路延伸功能";
@@ -960,6 +982,7 @@
 "What it stores in iCloud still goes there, when you allowed it that." = "如果你允許過，它儲存在 iCloud 中的資料仍會上傳到 iCloud。";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "輔助程式最近做了什麼，最新的在最前。日誌只保存在記憶體中。分享前請先看一遍：其中可能有你的通道、伺服器、策略和裝置的名稱以及位址。";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "此裝置上的內容會存入 iCloud 來代替它。你的其他裝置會在下次同步時加入各自的內容。";
+"What this device has takes its place. Your other devices keep their policies, but they need the key of this device before they sync again." = "將改用此裝置上的內容。你的其他裝置會保留它們的策略，但需要此裝置的金鑰才能再次同步。";
 "What to Pause" = "暫停的內容";
 "What you changed here is not saved yet." = "您在此處所做的變更尚未儲存。";
 "When It Cannot Be Reached" = "無法到達它時";
@@ -978,12 +1001,16 @@
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
 "With a web address, Snake looks for a new version about once a day. It waits for your yes, unless you accept incoming MITM rules in the settings." = "填寫網址後，Snake 大約每天檢查一次有沒有新版本。新版本需要你同意後才會使用，除非你在設定中選擇自動接受傳入的 MITM 規則。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "顯示選單欄圖示時，關閉視窗會讓 Snake 從Dock消失並留在選單欄。不顯示時，關閉視窗會結束 Snake。結束 Snake 會停止路由，直到再次打開 Snake。";
+"With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, so enter them only on a device of yours." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會得到金鑰。有了金鑰，該裝置就能讀取和更改你的策略，因此請只在你自己的裝置上輸入。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會被加入；輸錯會結束等待，並需要新的圖示。";
 "Without one, exits go through it only on its own network" = "沒有通道時，出口僅在它自己的網路中經過它";
 "You can do that on the Exits page." = "可在「出口」頁面進行。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "你可以編輯和移動自己的策略，它不再隨路由器變更。如果用它取代路由器的策略，之後可以在路由器資料夾的設定中恢復那一個。如果兩個都保留，路由器的那一個會在此關閉。在路由器自己的網路上，仍由路由器決定，直到你為它選擇另一個出口。";
+"Your Mac, iPhone and iPad then have the same policies as your Windows and Android devices." = "這樣，你的 Mac、iPhone 和 iPad 就會與你的 Windows 和 Android 裝置擁有相同的策略。";
 "Your Windows and Android devices can keep their policies the same through this Mac" = "你的 Windows 和 Android 裝置可以透過這台 Mac 保持策略一致";
 "Your browser's extension adds its own requests, without contents." = "瀏覽器擴充功能會加入它自己看到的請求，但不含內容。";
+"Your devices share their policies locked, and this one does not have the key yet. On a device that syncs already, open Sync and choose “Add a device”. It then shows icons to enter here." = "你的裝置共享的策略是鎖定的，此裝置還沒有金鑰。請在已經同步的裝置上開啟「同步」，選擇「新增裝置」。它會顯示要在這裡輸入的圖示。";
+"Your devices sync through another computer?" = "你的裝置透過另一部電腦同步？";
 "Your other devices do not have %@, so the policy would not work there." = "你的其他裝置沒有%1$@，因此該策略在那裡無法正常運作。";
 "Your other devices do not have %lld, so the policy would not work there." = "你的其他裝置沒有%1$lld，因此該策略在那裡無法正常運作。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "這些策略分別由你自己的策略代替。恢復後，它會重新跟隨路由器，與你自己的策略並存。";
@@ -1005,10 +1032,20 @@
 "“%@” can now %lld %@." = "「%1$@」現在可以%2$lld%3$@。";
 "“%@” can now %lld %lld." = "「%1$@」現在可以%2$lld%3$lld。";
 "“%@” can sync through this Mac now. It still needs the key from a device that syncs already, unless it is the first one." = "「%1$@」現在可以透過這台 Mac 同步。除非它是第一部，否則還需要從已在同步的裝置取得金鑰。";
+"“%@” does not let this device in any more. Pair with it again to go on. For another home device, disconnect first." = "「%1$@」不再允許此裝置連線。請重新與它配對以繼續。要使用其他家庭裝置，請先中斷連線。";
+"“%@” has the key now and syncs your policies." = "「%1$@」現在有了金鑰，並會同步你的策略。";
+"“%@” keeps them the same now." = "現在由「%1$@」讓它們保持一致。";
+"“%@” then stops doing it. The policies stay as they are." = "之後「%1$@」不再負責此事。策略保持不變。";
+"“%@” waits to hand over the key." = "「%1$@」正在等待交出金鑰。";
 "“%@” was added." = "已新增「%1$@」。";
 "“%lld” can now %@ %@." = "「%1$lld」現在可以%2$@%3$@。";
 "“%lld” can now %@ %lld." = "「%1$lld」現在可以%2$@%3$lld。";
 "“%lld” can now %lld %@." = "「%1$lld」現在可以%2$lld%3$@。";
 "“%lld” can now %lld %lld." = "「%1$lld」現在可以%2$lld%3$lld。";
 "“%lld” can sync through this Mac now. It still needs the key from a device that syncs already, unless it is the first one." = "「%1$lld」現在可以透過這台 Mac 同步。除非它是第一部，否則還需要從已在同步的裝置取得金鑰。";
+"“%lld” does not let this device in any more. Pair with it again to go on. For another home device, disconnect first." = "「%1$lld」不再允許此裝置連線。請重新與它配對以繼續。要使用其他家庭裝置，請先中斷連線。";
+"“%lld” has the key now and syncs your policies." = "「%1$lld」現在有了金鑰，並會同步你的策略。";
+"“%lld” keeps them the same now." = "現在由「%1$lld」讓它們保持一致。";
+"“%lld” then stops doing it. The policies stay as they are." = "之後「%1$lld」不再負責此事。策略保持不變。";
+"“%lld” waits to hand over the key." = "「%1$lld」正在等待交出金鑰。";
 "“%lld” was added." = "已新增「%1$lld」。";

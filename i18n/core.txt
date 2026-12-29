@@ -1260,6 +1260,9 @@ another device runs a newer version of Snake
 another device runs an older version of Snake
 what the devices share cannot be read
 this device does not have the key for what your devices share
+no device is the link to iCloud yet
+another device is the link to iCloud
+this device is not a link to iCloud
 what the devices share is not encrypted
 what the devices share has become too large
 the settings of this device have no exits yet

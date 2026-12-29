@@ -228,6 +228,7 @@ final class AppModel {
                 changes: { [saves] in saves.changes }),
             helper: { [weak self] in self?.helper },
             listen: { NSApplication.shared.registerForRemoteNotifications() })
+        if showsSyncHome { sync?.link = HomeLink(helper: helper) }
         sync?.start()
         // SNAKE_TEST_SYNC=1 (sample data only) switches it on, for pictures.
         if demo, ProcessInfo.processInfo.environment["SNAKE_TEST_SYNC"] == "1" { Task { await sync?.turnOn() } }

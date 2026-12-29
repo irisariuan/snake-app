@@ -92,6 +92,7 @@
 "this device does not sync here": "이 기기는 여기에서 동기화하지 않습니다",
 "this device does not sync yet: connect it to your home device first": "이 기기는 아직 동기화하지 않습니다. 먼저 홈 기기에 연결하십시오",
 "this device has no network": "이 기기에 네트워크가 없음",
+"this device is not a link to iCloud": "이 기기는 iCloud와 연결하는 기기가 아닙니다",
 "this device may not change the router's policies": "이 기기는 라우터의 정책을 변경할 수 없습니다",
 "this device refused the policies of the others": "이 기기가 다른 기기의 정책을 거부했습니다",
 "this device syncs already: disconnect it from its home device first": "이 기기는 이미 동기화하고 있습니다. 먼저 홈 기기와의 연결을 해제하십시오",
