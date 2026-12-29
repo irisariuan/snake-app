@@ -149,7 +149,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         // rounds overlap (the regular one, a reread after an answer).
         val asked = statusLine.mark()
         // Before the settings are there to be changed: a save must know whether this phone syncs.
-        withContext(Dispatchers.Main) { sync?.refresh() }
+        val replaced = withContext(Dispatchers.Main) {
+            sync?.replacedByNow().orEmpty().also { sync?.refresh() }
+        }
         val why = try {
             val s = calls.raw("GET", "/status")
             val now = if (s.ok) Status.parse(s.body) else null
@@ -167,6 +169,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
         if (tell != null) message.value = sentence(tell)
         if (why == null) withContext(Dispatchers.Main) {
+            sync?.settingsRead(replaced)
             useExits()
             mitmLists.lookIfDue()
         }

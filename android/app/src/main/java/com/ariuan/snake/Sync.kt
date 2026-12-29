@@ -37,6 +37,7 @@ data class SyncNote(val id: String, val at: Instant?, val kind: String, val name
                 "tunnel" -> tr("The tunnel \u201c{0}\u201d was changed on two devices at the same time. The other device\u2019s version is used.", name)
                 "tunnel_apart" -> tr("The tunnel \u201c{0}\u201d is not the same on this device and on the others, so this device keeps its own and does not share it.", name)
                 "rules_kept" -> tr("\u201c{0}\u201d was deleted on another device. The rules that you added to it on this device are kept as \u201c{1}\u201d, switched off.", name, copy)
+                "tunnels_removed" -> tr("Another device removed the tunnels that your devices shared, so they are no longer synced. The tunnels on this device stay.")
                 "arrived_off" ->
                     if (names.size == 1) {
                         tr("\u201c{0}\u201d is a new policy from another device. It is switched off here, because this device does not sync which policies are on.", names[0].controlsShown())
@@ -49,6 +50,45 @@ data class SyncNote(val id: String, val at: Instant?, val kind: String, val name
 
     companion object {
         fun from(o: JSONObject) = SyncNote(o.optString("id"), time(o.optString("at")), o.optString("kind"), o.optString("name"), o.optString("copy"), o.strings("names"))
+    }
+}
+
+/** The tunnels that the devices share, with their keys (snake-core homesync.Tunnels). */
+data class SyncTunnels(
+    /** This phone has what is saved for all devices. */
+    val on: Boolean = false,
+    /** This phone's tunnels that are saved for all devices, also while it is off here. */
+    val saved: List<String> = emptyList(),
+    /** By an exit's uid, where it is something else than SAVED. */
+    val shares: Map<String, String> = emptyMap(),
+    /** Why the tunnels are not the same everywhere, though the policies are. */
+    val problem: String = "",
+) {
+    fun isSaved(tunnel: String): Boolean = on && tunnel in saved
+
+    /** Which tunnels of an exit the devices share. */
+    fun shareOf(exit: Exit): String = shares[exit.uid] ?: SAVED
+
+    /** After the person saved these, or took them out. */
+    fun saving(ids: Collection<String>, save: Boolean) =
+        if (save) copy(on = on || ids.isNotEmpty(), saved = (saved + ids).distinct()) else if (on) copy(saved = saved - ids.toSet()) else this
+
+    /**
+     * What to ask about before new is saved in the place of old: tunnels added
+     * to an exit that shares its whole list, but not saved.
+     */
+    fun toAsk(new: Exit, old: Exit?): List<String> =
+        if (old == null || old.uid.isEmpty() || old.onlyHere || shareOf(old) != ALL) emptyList() else (new.tunnels - old.tunnels.toSet()).filter { !isSaved(it) }
+
+    companion object {
+        const val SAVED = "saved"
+        const val OWN = "own"
+        const val ALL = "all"
+
+        fun from(o: JSONObject): SyncTunnels {
+            val shares = o.optJSONObject("shares") ?: JSONObject()
+            return SyncTunnels(o.optBoolean("on"), o.strings("saved"), shares.keys().asSequence().associateWith { shares.optString(it) }, o.optString("problem"))
+        }
     }
 }
 
@@ -74,6 +114,7 @@ data class SyncView(
     /** Which policies are on is up to this phone, and so are the settings for encrypted DNS. */
     val ownSwitches: Boolean = false,
     val ownDns: Boolean = false,
+    val tunnels: SyncTunnels = SyncTunnels(),
     val notes: List<SyncNote> = emptyList(),
     /** What the core remembers of the sync could not be read. */
     val fileError: String = "",
@@ -82,6 +123,9 @@ data class SyncView(
 ) {
     /** This phone is paired with a home device. Also when that could not be read: then it may be. */
     val paired: Boolean get() = home.isNotEmpty() || fileError.isNotEmpty()
+
+    /** It syncs, or would if nothing were in the way. */
+    val syncs: Boolean get() = on && home.isNotEmpty() && fileError.isEmpty()
 
     companion object {
         const val NEEDS_KEY = "key"
@@ -93,7 +137,8 @@ data class SyncView(
             return SyncView(
                 o.optString("home"), o.optString("addr"), o.optBoolean("on"), o.optBoolean("busy"), o.optBoolean("has_key"),
                 time(o.optString("last")), o.optString("problem"), o.optString("needs"), o.optString("key_from"), o.optString("link_name"),
-                o.optBoolean("own_switches"), o.optBoolean("own_dns"), o.objects("notes").map(SyncNote::from), o.optString("file_error"), o.optString("revision").ifEmpty { null },
+                o.optBoolean("own_switches"), o.optBoolean("own_dns"),
+                SyncTunnels.from(o.optJSONObject("tunnels") ?: JSONObject()), o.objects("notes").map(SyncNote::from), o.optString("file_error"), o.optString("revision").ifEmpty { null },
             )
         }
     }
@@ -187,6 +232,20 @@ fun Config.onlyHere(p: Policy): Boolean =
     p.from == null && (p.rest.marked() || folderChain(p.folder).any { it.from == null && it.settings.rest.marked() })
 
 private fun Map<String, String>.marked() = this["only_here"]?.let { JSONObject(it).optBoolean("v") } == true
+
+val Exit.onlyHere: Boolean get() = rest.marked()
+
+/** What the synced devices know it by; "": it was not synced yet. */
+val Exit.uid: String get() = rest.word("uid")
+
+/** What the synced devices know a missing tunnel by. */
+val Missing.id: String get() = rest.word("id")
+
+private fun Map<String, String>.word(key: String) = this[key]?.let { JSONObject(it).optString("v") } ?: ""
+
+/** The tunnels of other devices that the exits name and this one lacks, each once. */
+val Config.missingTunnels: List<Missing>
+    get() = exits.flatMap { it.missing }.filter { it.kind == Missing.TUNNEL && !it.isElsewhere && it.id.isNotEmpty() }.distinctBy { it.id }
 
 /** What the core asks before it makes a choice of the person. */
 sealed interface SyncAsk {
@@ -392,6 +451,56 @@ class SyncModel(
             },
             done = ::told,
         )
+    }
+
+    /** Whether this phone has the tunnels that are saved for all devices. remove, with off: nobody shares them any more. */
+    fun shareTunnels(on: Boolean, remove: Boolean = false) = tunnels(
+        { it.copy(on = on, saved = if (remove) emptyList() else it.saved, problem = "") },
+        "PUT", "/sync/tunnels", JSONObject().put("on", on).put("remove", remove),
+    )
+
+    /** Saves tunnels of this phone for all devices, with their keys, or takes them out. */
+    fun saveTunnels(ids: List<String>, on: Boolean) = tunnels(
+        { it.saving(ids, on) },
+        "POST", "/sync/tunnels/save", JSONObject().put("tunnels", JSONArray(ids)).put("on", on),
+    )
+
+    /** Which tunnels of an exit (its uid) the devices share. saving: those that the person also wants saved for all devices. */
+    fun setShare(exit: String, share: String, saving: List<String> = emptyList()) = tunnels(
+        { it.saving(saving, true).copy(shares = it.shares + (exit to share)) },
+        "PUT", "/sync/tunnels/share", JSONObject().put("exit", exit).put("share", share).put("save", JSONArray(saving)),
+    )
+
+    private fun tunnels(edit: (SyncTunnels) -> SyncTunnels, method: String, path: String, body: JSONObject) = line.add(
+        edit = { it.copy(tunnels = edit(it.tunnels)) },
+        send = { SyncView.parse(calls.call(method, path, body)) },
+        done = ::told,
+    )
+
+    /**
+     * Missing tunnels (their ids) that got one of this phone in their place.
+     * true: the core has it, and the settings on screen are still to be read.
+     */
+    val replaced = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
+    /** Uses a tunnel of this phone in the place of one that its exits lack. */
+    fun useFor(tunnel: String, missing: String) {
+        replaced.value += missing to false
+        line.add(
+            edit = { it },
+            send = { SyncView.parse(calls.call("POST", "/sync/tunnels/use", JSONObject().put("tunnel", tunnel).put("missing", missing))) },
+            done = {
+                if (it is EditLine.Outcome.Made) replaced.value += missing to true else replaced.value -= missing
+                told(it)
+            },
+        )
+    }
+
+    /** Those of replaced that a reading of the settings begun now shows; settingsRead takes them out. */
+    fun replacedByNow(): Set<String> = replaced.value.filterValues { it }.keys
+
+    fun settingsRead(shown: Set<String>) {
+        replaced.value -= shown
     }
 
     suspend fun refreshItems() {

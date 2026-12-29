@@ -109,7 +109,7 @@ internal fun SyncPage(model: AppModel, sync: SyncModel, snackbar: SnackbarHostSt
                 Disconnect(sync, v)
             }
             v.home.isEmpty() -> FindHome(sync, name, null) { name = it }
-            else -> Synced(sync, v, name, onName = { name = it }, onChoose = onChoose) { giving = true }
+            else -> Synced(model, sync, v, name, onName = { name = it }, onChoose = onChoose) { giving = true }
         }
         SyncQuestion(sync)
     }
@@ -117,7 +117,7 @@ internal fun SyncPage(model: AppModel, sync: SyncModel, snackbar: SnackbarHostSt
 
 /** This phone syncs, or would if nothing were in the way. */
 @Composable
-private fun Synced(sync: SyncModel, v: SyncView, name: String, onName: (String) -> Unit, onChoose: () -> Unit, onGive: () -> Unit) {
+private fun Synced(model: AppModel, sync: SyncModel, v: SyncView, name: String, onName: (String) -> Unit, onChoose: () -> Unit, onGive: () -> Unit) {
     val complaint by sync.complaint.collectAsStateWithLifecycle()
     var anew by rememberSaveable { mutableStateOf(false) }
     val home = v.home.controlsShown()
@@ -161,7 +161,10 @@ private fun Synced(sync: SyncModel, v: SyncView, name: String, onName: (String) 
         FilledTonalButton(onClick = onGive) { Text(tr("Add a device")) }
         Note(tr("First pair the other device with \u201c{0}\u201d. Then this device hands it the key, with which it can read your policies.", home))
     }
-    if (v.on) ThisDevice(sync, v, onChoose)
+    if (v.on) {
+        ThisDevice(sync, v, onChoose)
+        SyncedTunnels(model, sync, v)
+    }
     if (v.linkName.isNotEmpty()) Note(tr("\u201c{0}\u201d keeps these devices and iCloud the same.", v.linkName.controlsShown()))
     if (v.notes.isNotEmpty()) {
         SectionTitle(tr("Notes"))
@@ -185,7 +188,7 @@ private fun Synced(sync: SyncModel, v: SyncView, name: String, onName: (String) 
 @Composable
 private fun What() = Folded(tr("What is synced")) {
     Note(tr("Policies, exits, folders, rule lists, extensions, profiles, which policies are on, and the settings for encrypted DNS. Each device asks before it runs an extension that came from another one. Which profile runs, and which one is the default, is up to each device."))
-    Note(tr("Tunnels and saved routers stay on the device that has them. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead."))
+    Note(tr("Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead."))
 }
 
 @Composable
@@ -489,15 +492,19 @@ private fun SyncQuestion(sync: SyncModel) {
 }
 
 @Composable
-private fun Question(sync: SyncModel, q: SyncAsk, title: String, text: String, vararg answers: Pair<String, () -> Unit>) {
+private fun Question(sync: SyncModel, q: SyncAsk, title: String, text: String, vararg answers: Pair<String, () -> Unit>) =
+    Question(title, text, { sync.dismiss(q) }, *answers)
+
+@Composable
+internal fun Question(title: String, text: String, onCancel: () -> Unit, vararg answers: Pair<String, () -> Unit>) {
     AlertDialog(
-        onDismissRequest = { sync.dismiss(q) },
+        onDismissRequest = onCancel,
         title = { Text(title) },
         text = { Text(text, modifier = Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
                 answers.forEach { (label, act) -> TextButton(onClick = act) { Text(label) } }
-                TextButton(onClick = { sync.dismiss(q) }) { Text(tr("Cancel")) }
+                TextButton(onClick = onCancel) { Text(tr("Cancel")) }
             }
         },
     )
