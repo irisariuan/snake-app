@@ -3391,7 +3391,15 @@
   "It cannot be removed there: {0} use it.": "无法从其他设备上移除：{0}正在使用它。",
   "“{0}” uses something that is only on this device": "“{0}”使用了仅在此设备上的内容",
   "{0} (only here)": "{0}（仅在此处）",
-  "“{0}” was deleted on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "“{0}”已在另一台设备上删除。你在此设备上为它添加的规则已保留为“{1}”，并处于关闭状态。"
+  "“{0}” was deleted on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "“{0}”已在另一台设备上删除。你在此设备上为它添加的规则已保留为“{1}”，并处于关闭状态。",
+  "They go on with a version of their own. If you delete this one, theirs comes here.": "它们继续使用自己的版本。如果你删除这里的版本，它们的版本会出现在这里。",
+  "What it stores in iCloud still goes there, when you allowed it that.": "如果你允许过，它存储在 iCloud 中的数据仍会上传到 iCloud。",
+  "This device takes the version in iCloud at the next sync. What you change here until then is not kept.": "此设备会在下次同步时采用 iCloud 中的版本。在此之前所做的更改不会保留。",
+  "Sync all that is in “{0}” too?": "也同步“{0}”中的所有内容？",
+  "Sync Them Too": "也同步它们",
+  "Keep Them Only Here": "仅保留在这里",
+  "Only this device has {0}.": "只有此设备上有{0}。",
+  "Only this device has {0}. That stays so.": "只有此设备上有{0}，并将保持如此。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

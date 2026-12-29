@@ -155,6 +155,8 @@ public struct SyncState: Codable, Equatable, Sendable {
     var here: Set<SyncedItem>?
     /// Something was, also only some rules.
     var keeps: Bool?
+    /// Policies on all devices whose changes here wait.
+    var held: [String: HeldPolicy]?
     /// While the document is from before exits: those after the last round
     /// (ClientConfig.exitsOnly). Those of a
     /// policy whose change is not in iCloud yet are left out: all that differs
@@ -193,6 +195,7 @@ public struct SyncState: Codable, Equatable, Sendable {
         own = try c.decodeIfPresent([OwnTunnels.Item: Set<String>].self, forKey: .own) ?? [:]
         here = try c.decodeIfPresent(Set<SyncedItem>.self, forKey: .here)
         keeps = try c.decodeIfPresent(Bool.self, forKey: .keeps)
+        held = try c.decodeIfPresent([String: HeldPolicy].self, forKey: .held)
         exits = try c.decodeIfPresent(ClientConfig.self, forKey: .exits)
         exitsBefore = try c.decodeIfPresent(ClientConfig.self, forKey: .exitsBefore)
     }

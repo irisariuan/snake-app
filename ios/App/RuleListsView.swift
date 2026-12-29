@@ -380,12 +380,14 @@ struct RuleListEditor: View {
                 }
             }
         }
+        .asksToKeepHere($keep, mark: $draft.list.onlyHere, host: model) { save() }
         .onAppear { if base == nil { base = model.editorBase() } }
         .onChange(of: rules, initial: true) { if long == nil { summary = PolicyRules.summary(PolicyRules.parse(rules, mode: .sites)) } }
         .holdsNotices()
     }
 
     private func save() {
+        guard keep.isAnswered(model, draft.old.map(SyncedItem.list), name: draft.old ?? "", mark: draft.list.onlyHere) else { return }
         if keep.takes {
             model.settle(.take, of: draft.old.map(SyncedItem.list))
             return dismiss()

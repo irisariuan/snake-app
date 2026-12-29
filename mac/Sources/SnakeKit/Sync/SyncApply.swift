@@ -150,13 +150,7 @@ extension SyncRound {
             let old = f.text("uid").flatMap { before[$0] }
             p.exit = byExits ? exit(said.text("exit")) : old?.exit
             if byExits, let old { p = p.withOlder(of: old) }
-            let all = c.withListLines(p)
-            if p.hasMITMRules, old.map({ $0.mitmHeld == true || all.opensMore(than: config.withListLines($0)) }) ?? true { p.mitmHeld = true }
-            // Nor where a redirect: rule leads a site that it opens, or what
-            // it opens by itself because of such a rule.
-            let leads = Set(c.redirects(of: p)), led = Set(old.map { config.redirects(of: $0) } ?? [])
-            if !all.mitm.isEmpty || p.mitmAuto, !leads.isSubset(of: led) { p.mitmHeld = true }
-            if p.mitmAuto, !leads.isEmpty, old?.mitmAuto != true || old?.mitmHeld == true { p.mitmHeld = true }
+            if c.needsYes(p, after: old, in: config) { p.mitmHeld = true }
             // The person said yes to all that comes in. What waited before that
             // goes on waiting.
             if accepts, !hasWaited(p.uid) { p.useMITM() }
@@ -308,5 +302,19 @@ extension SyncRound {
             if let i { out[l.name] = new.remove(at: i).text("name") }
         }
         return out
+    }
+}
+
+extension ClientConfig {
+    /// Whether the person has to agree to the MITM rules of `p`, which is of
+    /// these settings, when it was `old` in `config`.
+    func needsYes(_ p: Policy, after old: Policy?, in config: ClientConfig) -> Bool {
+        let all = withListLines(p)
+        if p.hasMITMRules, old.map({ $0.mitmHeld == true || all.opensMore(than: config.withListLines($0)) }) ?? true { return true }
+        // Nor where a redirect: rule leads a site that it opens, or what
+        // it opens by itself because of such a rule.
+        let leads = Set(redirects(of: p)), led = Set(old.map { config.redirects(of: $0) } ?? [])
+        if !all.mitm.isEmpty || p.mitmAuto, !leads.isSubset(of: led) { return true }
+        return p.mitmAuto && !leads.isEmpty && (old?.mitmAuto != true || old?.mitmHeld == true)
     }
 }

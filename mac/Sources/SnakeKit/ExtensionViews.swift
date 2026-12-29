@@ -600,6 +600,7 @@ public struct ExtensionEditor: View {
                 }
             }
         }
+        .asksToKeepHere($keep, mark: $draft.it.onlyHere, host: host) { save() }
         .onAppear { if base == nil { base = host.editorBase() } }
         .task(id: draft.it.code) { await check() }
     }
@@ -657,6 +658,7 @@ public struct ExtensionEditor: View {
     private var old: SyncedItem? { draft.old.map { .script($0.extensionKey) } }
 
     private func save() {
+        guard keep.isAnswered(host, old, name: draft.old ?? "", mark: draft.it.onlyHere) else { return }
         if keep.takes {
             host.settle(.take, of: old)
             return dismiss()

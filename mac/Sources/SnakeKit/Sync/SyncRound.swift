@@ -50,9 +50,12 @@ public struct SyncRound: Sendable {
         var settings = settings
         settings.adoptProfileSwitches()
         settings.fillUIDs(newID)
-        var here = try SyncHere(settings, local: state.local, before: state.here ?? [], removing: removing, taking: taking, dns: dns)
+        var here = try SyncHere(settings, local: state.local, before: state.here ?? [], removing: removing, taking: taking, dns: dns, switches: switches, cloud: cloud)
+        let heldNow = Set(here.held.compactMap { if case .policy(let u) = $0 { u } else { nil } }), held = state.holding(heldNow)
         let config = here.shared, taken = here.taken
-        var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
+        var state = state
+        if cloud != nil { state.release(but: heldNow, in: config) }
+        var c = config, sealed = cloud?.vault, vault: VaultRound?, problem: String?
         // Said again in a document that lacks it: tunnels saved from now on are
         // new ones.
         let wasRemoved = state.base?.vault == .removed && cloud?.vault == nil
@@ -274,11 +277,12 @@ public struct SyncRound: Sendable {
 
         // Only now what is kept here: the state is about the rest.
         let renames = theirs == nil ? [[:], [:], [:]] : [\SyncDoc.folders, \.lists, \.mitmLists].map { doc.renamed($0, since: mine) }
-        self.config = try here.joined(self.config, names: renames, newID: newID)
+        self.config = try here.joined(self.config, names: renames, accepts: accepts, newID: newID)
         notices += here.notices
         if let d = settings.defaultProfile, self.config.defaultProfile == d { notices.removeAll { if case .defaultProfileDeleted = $0 { true } else { false } } }
         let keeps: Bool? = self.config.keepsSomething ? true : nil
-        (pulled.here, pulled.keeps, done.here, done.keeps) = (here.items, keeps, here.items, keeps)
+        (pulled.here, pulled.keeps, pulled.held) = (here.items, keeps, held)
+        (done.here, done.keeps, done.held) = (here.items, keeps, held)
     }
 
     /// The tunnels the document names that this device has: linked before,

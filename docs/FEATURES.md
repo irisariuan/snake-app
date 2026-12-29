@@ -100,8 +100,11 @@ switch it on.
 - **Keep something on one device:** a policy, folder, rule list, extension, profile or exit
   has **Sync** in its settings and in its menu: all devices, or only this one. If your
   other devices have it already, Snake asks whether they keep their version or lose it.
-  The list says what is only on this device. Syncing it again asks which version counts, when
-  they differ. The encrypted DNS settings have one switch for all of them.
+  Those that keep it go on with a version of their own, which comes back here when you delete
+  the one here. The list says what is only on this device. Syncing it again asks which
+  version counts, when they differ. The encrypted DNS settings have one switch for all of them.
+- What an extension stores in iCloud goes there also when the extension itself is only on one
+  device, if you allowed that.
 - If a synced policy uses a list, extension or exit that only this device has, Snake asks.
   Until you choose, your other devices go on with the version of the policy they have.
 - Each device asks before it runs an extension that came from another one.

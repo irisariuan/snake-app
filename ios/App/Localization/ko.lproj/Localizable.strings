@@ -312,7 +312,6 @@
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$lld에 연결할 수 없습니다.";
 "It is no longer in the list." = "더 이상 목록에 없습니다.";
 "It is not in iCloud. Your other devices do not see it, and a new device does not get it." = "이 항목은 iCloud에 없습니다. 다른 기기에는 보이지 않으며 새 기기도 받지 않습니다.";
-"It is not the same here and in iCloud." = "이 기기의 버전과 iCloud의 버전이 서로 다릅니다.";
 "Its Policies" = "라우터의 정책";
 "Its connections then follow the next policy that matches, or go out directly." = "그러면 해당 연결은 다음으로 일치하는 정책을 따르거나 직접 나갑니다.";
 "Its folder “%@” is kept on this device, with all in it." = "이 항목이 들어 있는 폴더 “%1$@”은(는) 안의 모든 항목과 함께 이 기기에만 유지됩니다.";
@@ -332,6 +331,7 @@
 "Keep Mine" = "지금 버전 유지";
 "Keep Only on This Device" = "이 기기에만 유지";
 "Keep Snake On" = "Snake를 켜진 상태로 유지";
+"Keep Them Only Here" = "여기에만 유지";
 "Keep in iCloud" = "iCloud에 유지";
 "Keep of Each Body" = "각 본문 보관량";
 "Keep the Policy Here Too" = "정책도 여기에만 유지";
@@ -695,6 +695,7 @@
 "Sync Notes" = "동기화 알림";
 "Sync Now" = "지금 동기화";
 "Sync Policies with iCloud" = "iCloud로 정책 동기화";
+"Sync Them Too" = "이 항목도 동기화";
 "Sync Tunnels Saved in iCloud" = "iCloud에 저장된 터널 동기화";
 "Sync Which Policies Are On" = "정책의 켬/끔 상태 동기화";
 "Sync the Encrypted DNS Settings" = "암호화된 DNS 설정 동기화";
@@ -780,6 +781,7 @@
 "They Differ" = "다름";
 "They Match" = "일치함";
 "They are not the same here and in iCloud." = "이 기기의 설정과 iCloud의 설정이 서로 다릅니다.";
+"They go on with a version of their own. If you delete this one, theirs comes here." = "다른 기기는 자신의 버전을 계속 사용합니다. 이 항목을 삭제하면 다른 기기의 버전이 여기로 옵니다.";
 "They match here. Waiting for the %@’s side…" = "여기에서는 일치합니다. %1$@ 쪽을 기다리는 중…";
 "They match here. Waiting for the %lld’s side…" = "여기에서는 일치합니다. %1$lld 쪽을 기다리는 중…";
 "They match here. Waiting for the device’s side…" = "여기에서는 일치합니다. 기기 쪽을 기다리는 중…";
@@ -789,6 +791,7 @@
 "This %lld cannot scan codes (it needs an A12 chip or later and a camera)." = "이 %1$lld에서는 코드를 스캔할 수 없습니다(A12 이상의 칩과 카메라 필요).";
 "This Address" = "이 주소";
 "This build has no app group, so the tunnel cannot read the configuration. It needs signing with the paid developer account." = "이 빌드에는 앱 그룹이 없어 터널이 구성을 읽을 수 없습니다. 유료 개발자 계정으로 서명해야 합니다.";
+"This device takes the version in iCloud at the next sync. What you change here until then is not kept." = "이 기기는 다음 동기화 때 iCloud에 있는 버전을 사용합니다. 그때까지 여기에서 변경한 내용은 유지되지 않습니다.";
 "This is worked out here from what was kept. Nothing is sent." = "보관된 내용을 바탕으로 이 기기에서 확인한 결과입니다. 아무것도 전송되지 않습니다.";
 "This list has %@ rules, too many to edit here." = "이 목록에는 규칙이 %1$@개 있어, 너무 많아 여기서 편집할 수 없습니다.";
 "This list has %lld rules, too many to edit here." = "이 목록에는 규칙이 %1$lld개 있어, 너무 많아 여기서 편집할 수 없습니다.";
@@ -862,6 +865,7 @@
 "What Happens" = "어떻게 되나요";
 "What It Does" = "동작";
 "What is in it stays, one level up." = "안에 있는 항목은 한 단계 위에 남습니다.";
+"What it stores in iCloud still goes there, when you allowed it that." = "허용한 경우 이 확장 프로그램이 iCloud에 저장하는 데이터는 계속 iCloud로 전송됩니다.";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "대신 이 기기에 있는 내용이 iCloud에 들어갑니다. 다른 기기는 다음에 동기화할 때 각자의 내용을 추가합니다.";
 "What to Pause" = "일시 정지할 항목";
 "What you changed here is not saved yet." = "여기에서 변경한 내용이 아직 저장되지 않았습니다.";

@@ -153,6 +153,8 @@ extension ClientConfig {
         line.range(of: #"redirect\s*[:\[]"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
+    func has(_ item: SyncedItem) -> Bool { isOwn(item) }
+
     /// It is this device's own, not a router's.
     func isOwn(_ item: SyncedItem) -> Bool {
         switch item {
@@ -206,6 +208,15 @@ extension ClientConfig {
         case .mitmList(let n): for i in mitmLists.indices where mitmLists[i].name == n { mitmLists[i].onlyHere = mark }
         case .script(let n): for i in extensions.indices where extensions[i].name.extensionKey == n.extensionKey { extensions[i].onlyHere = mark }
         }
+    }
+
+    /// Takes the mark from a folder and from what is in it that the others have.
+    /// The rest was never theirs, so it stays here.
+    mutating func share(folder n: String, where there: (SyncedItem) -> Bool) {
+        for i in policies.indices where folder(policies[i].folder, isIn: n) {
+            if let u = policies[i].uid, there(.policy(u)) { policies[i].onlyHere = nil }
+        }
+        for i in folders.indices.filter({ folder(folders[$0].name, isIn: n) }) where folders[i].name == n || there(.folder(folders[i].name)) { folders[i].onlyHere = nil }
     }
 
     /// The item with all that is in it, when it is a folder.

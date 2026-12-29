@@ -251,6 +251,7 @@ struct ProfileEditor: View {
                 }
             }
         }
+        .asksToKeepHere($keep, mark: $profile.onlyHere, host: model) { save() }
         .onChange(of: model.config.hasExits) { takeMade() }
         .onAppear {
             guard !loaded else { return }
@@ -282,6 +283,7 @@ struct ProfileEditor: View {
     }
 
     private func save() {
+        guard keep.isAnswered(model, isNew ? nil : profile.synced, name: profile.name, mark: profile.onlyHere) else { return }
         if keep.takes {
             model.settle(.take, of: profile.synced)
             return dismiss()

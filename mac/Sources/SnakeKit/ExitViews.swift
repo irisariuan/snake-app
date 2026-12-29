@@ -205,6 +205,7 @@ public struct ExitEditor: View {
         #if os(macOS)
         .frame(minWidth: 540, idealWidth: 560, minHeight: 460, idealHeight: 640)
         #endif
+        .asksToKeepHere($keep, mark: $exit.onlyHere, host: host) { save() }
         .asksToDiscard(changed, asking: $leaving) { dismiss() }
         .asksToSave($asking, sync: host.sync) { save(saving: $0) }
         .onAppear { if base == nil { base = host.editorBase() } }
@@ -323,6 +324,7 @@ public struct ExitEditor: View {
     /// - Parameter saving: the tunnels to save in iCloud too; nil: not asked.
     private func save(saving: Set<String>? = nil) {
         complaint = nil
+        guard keep.isAnswered(host, first.isNew ? nil : first.exit.synced, name: first.exit.name, mark: exit.onlyHere) else { return }
         if keep.takes {
             host.settle(.take, of: first.exit.synced)
             return dismiss()

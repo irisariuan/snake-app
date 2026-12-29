@@ -22,9 +22,11 @@ public struct FileCore: CoreTransport {
         case ("GET", "/v1/config"):
             return CoreReply(status: 200, body: try JSONEncoder().encode(load()))
         case ("PUT", "/v1/config"):
-            guard let body = request.body, let c = try? JSONDecoder().decode(ClientConfig.self, from: body) else {
+            guard let body = request.body, var c = try? JSONDecoder().decode(ClientConfig.self, from: body) else {
                 return .failure(400, "not a configuration")
             }
+            // Words about the app that sent it, which the core does not keep.
+            c.forgetSender()
             try JSONEncoder().encode(c).write(to: file, options: [.atomic])
             return CoreReply(status: 200, body: FileCore.status(c))
         case ("GET", "/v1/status"), ("POST", "/v1/home/check"):

@@ -312,7 +312,6 @@
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$lldに接続できなくなります。";
 "It is no longer in the list." = "もうリストにありません。";
 "It is not in iCloud. Your other devices do not see it, and a new device does not get it." = "これは iCloud にはありません。ほかのデバイスには表示されず、新しいデバイスにも届きません。";
-"It is not the same here and in iCloud." = "このデバイスのものと iCloud にあるものは異なります。";
 "Its Policies" = "ルーターのポリシー";
 "Its connections then follow the next policy that matches, or go out directly." = "その接続は、次に一致するポリシーに従うか、直接通信します。";
 "Its folder “%@” is kept on this device, with all in it." = "これが入っているフォルダ「%1$@」は、中身もすべてこのデバイスにのみ残されています。";
@@ -332,6 +331,7 @@
 "Keep Mine" = "今のまま使う";
 "Keep Only on This Device" = "このデバイスにのみ残す";
 "Keep Snake On" = "Snake をオンのままにする";
+"Keep Them Only Here" = "ここにのみ残す";
 "Keep in iCloud" = "iCloud に残す";
 "Keep of Each Body" = "各本文の保持量";
 "Keep the Policy Here Too" = "ポリシーもここにのみ残す";
@@ -695,6 +695,7 @@
 "Sync Notes" = "同期のお知らせ";
 "Sync Now" = "今すぐ同期";
 "Sync Policies with iCloud" = "iCloud でポリシーを同期";
+"Sync Them Too" = "これらも同期";
 "Sync Tunnels Saved in iCloud" = "iCloud に保存したトンネルを同期";
 "Sync Which Policies Are On" = "ポリシーのオン／オフを同期";
 "Sync the Encrypted DNS Settings" = "暗号化 DNS の設定を同期";
@@ -780,6 +781,7 @@
 "They Differ" = "違う";
 "They Match" = "一致する";
 "They are not the same here and in iCloud." = "このデバイスの設定と iCloud にある設定は異なります。";
+"They go on with a version of their own. If you delete this one, theirs comes here." = "ほかのデバイスは自分たちのバージョンを使い続けます。これを削除すると、ほかのデバイスのものがここに来ます。";
 "They match here. Waiting for the %@’s side…" = "こちらは一致しています。%1$@側を待っています…";
 "They match here. Waiting for the %lld’s side…" = "こちらは一致しています。%1$lld側を待っています…";
 "They match here. Waiting for the device’s side…" = "こちらは一致しています。デバイス側を待っています…";
@@ -789,6 +791,7 @@
 "This %lld cannot scan codes (it needs an A12 chip or later and a camera)." = "この%1$lldではコードを読み取れません（A12 以降のチップとカメラが必要です）。";
 "This Address" = "このアドレス";
 "This build has no app group, so the tunnel cannot read the configuration. It needs signing with the paid developer account." = "このビルドには App グループがないため、トンネルが設定を読み取れません。有料のデベロッパアカウントでの署名が必要です。";
+"This device takes the version in iCloud at the next sync. What you change here until then is not kept." = "このデバイスは次の同期で iCloud にあるバージョンになります。それまでにここで行った変更は残りません。";
 "This is worked out here from what was kept. Nothing is sent." = "保存された内容をもとに、このデバイスで調べた結果です。何も送信されません。";
 "This list has %@ rules, too many to edit here." = "このリストには %1$@ 件のルールがあり、多すぎるためここでは編集できません。";
 "This list has %lld rules, too many to edit here." = "このリストには %1$lld 件のルールがあり、多すぎるためここでは編集できません。";
@@ -862,6 +865,7 @@
 "What Happens" = "どうなるか";
 "What It Does" = "動作";
 "What is in it stays, one level up." = "中身は 1 つ上の階層に残ります。";
+"What it stores in iCloud still goes there, when you allowed it that." = "許可している場合、この拡張機能が iCloud に保存するデータは引き続き iCloud に送られます。";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "代わりに、このデバイスにある内容が iCloud に入ります。ほかのデバイスは、次に同期するときにそれぞれの内容を加えます。";
 "What to Pause" = "一時停止する対象";
 "What you changed here is not saved yet." = "ここで変更した内容はまだ保存されていません。";

@@ -21,22 +21,51 @@ public enum ThisDevice {
 
 /// What the person chose for the version that the other devices have.
 public struct KeepHere: Equatable {
-    public enum Choice: Equatable { case keep, remove, share, take, both }
+    /// `shareRest`: a folder, without what the others never had of what is in it.
+    public enum Choice: Equatable { case keep, remove, share, shareRest, take, both }
     public var choice: Choice?
+    /// What the editor asks now, and whether it saves after the answer.
+    var asked: KeepHereQuestion?
+    var saves = false
 
     public init() {}
 
     /// It becomes as the others have it: an editor saves nothing else then.
     public var takes: Bool { choice == .take }
+
+    /// Whether an editor can save. Not when the draft came back with a mark and
+    /// without its answer (a refused save), or a folder brings the mark: then it
+    /// asks, and saves after that.
+    /// - Parameters:
+    ///   - item: nil: it is new.
+    ///   - mark: the draft's own.
+    ///   - folder: the one it is in now.
+    @MainActor public mutating func isAnswered(_ host: any FollowHost, _ item: SyncedItem?, name: String, mark: Bool?, folder: String? = nil) -> Bool {
+        guard choice == nil, host.canKeepHere, let item, host.config.isOwn(item), let sync = host.sync, !sync.isTaking(item) else { return true }
+        let on = mark == true || host.keptFolder(folder) != nil
+        guard on != host.config.isOnlyHere(item), let q = host.asks(item, name, on: on) else { return true }
+        (asked, saves) = (q, true)
+        return false
+    }
 }
 
 /// Something to ask about before its place changes.
-public struct KeepHereQuestion: Identifiable {
+public struct KeepHereQuestion: Identifiable, Equatable {
+    enum Kind: Equatable {
+        /// It is to be only here, and the others have it.
+        case keep
+        /// It is to be on all devices, and is not the same there.
+        case which
+        /// It is a folder with these in it, which the others never had.
+        case inside
+    }
+
     public let id = UUID()
     let item: SyncedItem
     let name: String
-    /// To be only here from now on.
-    let on: Bool
+    let kind: Kind
+    /// What only this device has in the folder.
+    let alone: [String]
 }
 
 extension SyncedItem {
@@ -59,16 +88,23 @@ extension FollowHost {
         guard showsKeepHere, let item, let sync, config.isOwn(item) else { return nil }
         if sync.isOnlyHere(item, in: config) { return ThisDevice.tag }
         guard case .policy(let uid) = item, let p = config.policies.first(where: { $0.uid == uid }) else { return nil }
-        if !sync.problems(of: p, in: config).isEmpty { return tr("changes not in iCloud") }
+        if !sync.problems(ofSaved: p, in: config).isEmpty { return tr("changes not in iCloud") }
         let n = p.here.count
         return n == 0 ? nil : tr("+\(n) only here")
     }
 
+    /// The folder that keeps all in it here.
+    func keptFolder(_ folder: String?) -> String? { config.folderChain(folder).first { $0.onlyHere == true && $0.from == nil }?.name }
+
     /// The question before it is only here (or on all devices again); nil: there
     /// is none.
     func asks(_ item: SyncedItem, _ name: String, on: Bool) -> KeepHereQuestion? {
-        guard let sync, on ? config.within(item).contains(where: sync.isThere) : sync.differs(item, in: config) else { return nil }
-        return KeepHereQuestion(item: item, name: name, on: on)
+        guard let sync else { return nil }
+        let all = config.within(item)
+        if on { return all.contains(where: sync.isThere) ? KeepHereQuestion(item: item, name: name, kind: .keep, alone: []) : nil }
+        let alone = all.filter { $0 != item && !sync.isThere($0) }.map(config.name)
+        if sync.differs(item, in: config) { return KeepHereQuestion(item: item, name: name, kind: .which, alone: alone) }
+        return alone.isEmpty ? nil : KeepHereQuestion(item: item, name: name, kind: .inside, alone: alone)
     }
 
     /// From a menu: does it, or gives the question to ask first.
@@ -83,10 +119,19 @@ extension FollowHost {
         if choice != .take {
             change(tr("Changing where “\(name)” is synced")) { c in
                 if choice == .both { c.makeTwin(item) }
-                else { c.setOnlyHere(item, choice == .keep || choice == .remove) }
+                else { mark(item, choice, in: &c) }
             }
         }
         settle(choice, of: item)
+    }
+
+    /// Marks it as chosen, with all that is in it.
+    public func mark(_ item: SyncedItem, _ choice: KeepHere.Choice, in c: inout ClientConfig) {
+        if choice == .shareRest, case .folder(let n) = item {
+            c.share(folder: n) { sync?.isThere($0) == true }
+        } else {
+            c.setOnlyHere(item, choice == .keep || choice == .remove)
+        }
     }
 
     /// Once an editor saved the item with its mark.
@@ -99,7 +144,7 @@ extension FollowHost {
         switch choice {
         case .keep, .remove: sync.kept(item, was: was, in: config, removing: choice == .remove)
         case .take: sync.take(was, in: config)
-        case .share: sync.shared(item, was: was, in: config)
+        case .share, .shareRest: sync.shared(item, was: was, in: config)
         case .both: break
         }
     }
@@ -134,7 +179,6 @@ public struct KeepHereSection: View {
     private let folder: String?
     @Binding private var mark: Bool?
     @Binding private var keep: KeepHere
-    @State private var asked: KeepHereQuestion?
 
     /// - Parameters:
     ///   - item: nil: it is new.
@@ -150,8 +194,10 @@ public struct KeepHereSection: View {
         _keep = keep
     }
 
-    private var outer: String? { host.config.folderChain(folder).first { $0.onlyHere == true && $0.from == nil }?.name }
-    private var on: Bool { (mark == true || outer != nil) && !keep.takes && item.map { host.sync?.isTaking($0) != true } ?? true }
+    private var outer: String? { host.keptFolder(folder) }
+    /// Its version in iCloud is on its way here.
+    private var waits: Bool { keep.choice == nil && item.map { host.sync?.isTaking($0) == true } ?? false }
+    private var on: Bool { (mark == true || outer != nil) && !keep.takes && !waits }
 
     public var body: some View {
         if host.showsKeepHere, item.map(host.config.isOwn) ?? true {
@@ -161,7 +207,6 @@ public struct KeepHereSection: View {
                     Text(verbatim: ThisDevice.only).tag(true)
                 }
                 .disabled(!host.canKeepHere || outer != nil)
-                .asksToKeepHere($asked, host: host) { set($0) }
                 held
             } footer: {
                 if !host.canKeepHere {
@@ -170,8 +215,16 @@ public struct KeepHereSection: View {
                     Text("Its folder “\(outer)” is kept on this device, with all in it.")
                 } else if keep.takes {
                     Text("Once you save, this device takes the version in iCloud. Other changes made here are not kept.")
+                } else if waits {
+                    Text("This device takes the version in iCloud at the next sync. What you change here until then is not kept.")
                 } else if on {
-                    Text("It is not in iCloud. Your other devices do not see it, and a new device does not get it.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("It is not in iCloud. Your other devices do not see it, and a new device does not get it.")
+                        if let item, host.sync?.isThere(item) == true {
+                            Text("They go on with a version of their own. If you delete this one, theirs comes here.")
+                        }
+                        if isScript { Text("What it stores in iCloud still goes there, when you allowed it that.") }
+                    }
                 }
             }
         }
@@ -189,14 +242,29 @@ public struct KeepHereSection: View {
         }
     }
 
+    private var isScript: Bool { if case .script? = item { true } else { false } }
+
     private func choose(_ new: Bool) {
         guard new != on else { return }
-        if let item, let q = host.asks(item, name, on: new) { asked = q } else { set(new ? .keep : .share) }
+        // Back to what is saved: nothing changes.
+        if let item, !waits, keep.choice != nil, new == host.config.isOnlyHere(item) {
+            keep.choice = nil
+            mark = new ? true : nil
+        } else if let item, let q = host.asks(item, name, on: new) {
+            (keep.asked, keep.saves) = (q, false)
+        } else {
+            keep.set(new ? .keep : .share, &mark)
+        }
     }
+}
 
-    private func set(_ choice: KeepHere.Choice) {
-        keep.choice = choice
-        mark = choice == .share || choice == .both ? nil : true
+extension KeepHere {
+    mutating func set(_ new: Choice, _ mark: inout Bool?) {
+        choice = new
+        mark = switch new {
+        case .keep, .remove, .take: true
+        case .share, .shareRest, .both: nil
+        }
     }
 }
 
@@ -246,32 +314,73 @@ extension FollowHost {
     }
 }
 
-extension View {
-    /// The question before the thing is kept here, or synced again.
-    /// - Parameter answer: nil: does it at once.
-    public func asksToKeepHere(_ asked: Binding<KeepHereQuestion?>, host: any FollowHost, answer: ((KeepHere.Choice) -> Void)? = nil) -> some View {
-        confirmationDialog(asked.wrappedValue.map { q in q.on ? tr("Keep “\(q.name)” only on this device?") : tr("Which “\(q.name)” should all devices have?") } ?? "",
-                           isPresented: Binding(get: { asked.wrappedValue != nil }, set: { if !$0 { asked.wrappedValue = nil } }),
-                           titleVisibility: .visible, presenting: asked.wrappedValue) { q in
-            let done = answer ?? { host.keepHere(q.item, name: q.name, $0) }
-            if q.on {
-                Button("Keep It There Too") { done(.keep) }
-                if host.sync?.usedThere(q.item).isEmpty != false { Button("Remove It There", role: .destructive) { done(.remove) } }
-            } else {
-                Button("Use This Device’s Everywhere") { done(.share) }
-                Button("Use the One in iCloud") { done(.take) }
-                if q.item.canBeTwo { Button("Keep Both") { done(.both) } }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { q in
-            if q.on {
-                let used = host.sync?.usedThere(q.item).map { "“\($0)”" } ?? []
-                let there = tr("Your other devices have it too. They can keep their version and go on sharing it, and what you change here stays here.")
-                Text(verbatim: used.isEmpty ? there : there + "\n\n" + tr("It cannot be removed there: \(used.formatted(.list(type: .and))) use it."))
-            } else {
-                Text("It is not the same here and in iCloud.")
-            }
+private struct AsksToKeepHere: ViewModifier {
+    @Binding var asked: KeepHereQuestion?
+    let host: any FollowHost
+    let answer: (KeepHereQuestion, KeepHere.Choice) -> Void
+
+    private var title: String {
+        guard let q = asked else { return "" }
+        return switch q.kind {
+        case .keep: tr("Keep “\(q.name)” only on this device?")
+        case .which: tr("Which “\(q.name)” should all devices have?")
+        case .inside: tr("Sync all that is in “\(q.name)” too?")
         }
+    }
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(title, isPresented: Binding(get: { asked != nil }, set: { if !$0 { asked = nil } }),
+                                   titleVisibility: .visible, presenting: asked) { q in
+            buttons(q)
+            Button("Cancel", role: .cancel) {}
+        } message: { Text(verbatim: message($0)) }
+    }
+
+    @ViewBuilder private func buttons(_ q: KeepHereQuestion) -> some View {
+        switch q.kind {
+        case .keep:
+            Button("Keep It There Too") { answer(q, .keep) }
+            if used(q).isEmpty { Button("Remove It There", role: .destructive) { answer(q, .remove) } }
+        case .which:
+            Button("Use This Device’s Everywhere") { answer(q, q.alone.isEmpty ? .share : .shareRest) }
+            Button("Use the One in iCloud") { answer(q, .take) }
+            if q.item.canBeTwo { Button("Keep Both") { answer(q, .both) } }
+        case .inside:
+            Button("Sync Them Too") { answer(q, .share) }
+            Button("Keep Them Only Here") { answer(q, .shareRest) }
+        }
+    }
+
+    private func used(_ q: KeepHereQuestion) -> [String] { host.sync?.usedThere(q.item) ?? [] }
+
+    private func message(_ q: KeepHereQuestion) -> String {
+        let names = (q.kind == .keep ? used(q) : q.alone).map { "“\($0)”" }.formatted(.list(type: .and))
+        switch q.kind {
+        case .keep:
+            let there = tr("Your other devices have it too. They can keep their version and go on sharing it, and what you change here stays here.")
+            return names.isEmpty ? there : there + "\n\n" + tr("It cannot be removed there: \(names) use it.")
+        case .which:
+            let differs = tr("It is not the same here and in iCloud.")
+            return names.isEmpty ? differs : differs + "\n\n" + tr("Only this device has \(names). That stays so.")
+        case .inside:
+            return tr("Only this device has \(names).")
+        }
+    }
+}
+
+extension View {
+    /// The question of a menu before the thing is kept here, or synced again.
+    public func asksToKeepHere(_ asked: Binding<KeepHereQuestion?>, host: any FollowHost) -> some View {
+        modifier(AsksToKeepHere(asked: asked, host: host) { q, choice in host.keepHere(q.item, name: q.name, choice) })
+    }
+
+    /// The same for an editor with a KeepHereSection.
+    /// - Parameter save: saves, when it was asked at a save.
+    public func asksToKeepHere(_ keep: Binding<KeepHere>, mark: Binding<Bool?>, host: any FollowHost, save: @escaping () -> Void) -> some View {
+        modifier(AsksToKeepHere(asked: keep.asked, host: host) { _, choice in
+            keep.wrappedValue.set(choice, &mark.wrappedValue)
+            if keep.wrappedValue.saves { save() }
+        })
     }
 
     /// Before a policy is saved that uses something only this device has.

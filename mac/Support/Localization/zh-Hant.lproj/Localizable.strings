@@ -344,7 +344,6 @@
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$lld。";
 "It is no longer in the list." = "它已不在列表中。";
 "It is not in iCloud. Your other devices do not see it, and a new device does not get it." = "它不在 iCloud 中。你的其他裝置看不到它，新裝置也不會取得它。";
-"It is not the same here and in iCloud." = "此裝置上的版本與 iCloud 中的不同。";
 "Its Policies" = "它的策略";
 "Its connections then follow the next policy that matches, or go out directly." = "之後其連線遵循下一個符合的策略，或直接發出。";
 "Its folder “%@” is kept on this device, with all in it." = "它所在的資料夾「%1$@」及其中的所有內容都只保留在此裝置上。";
@@ -361,6 +360,7 @@
 "Keep Its Policies as My Own" = "保留其策略作為我自己的";
 "Keep Mine" = "保留我的版本";
 "Keep Only on This Device" = "僅保留在此裝置上";
+"Keep Them Only Here" = "僅保留在這裡";
 "Keep in iCloud" = "保留在 iCloud";
 "Keep of Each Body" = "每個本文保留";
 "Keep the Policy Here Too" = "策略也僅保留在這裡";
@@ -749,6 +749,7 @@
 "Sync Notes" = "同步提示";
 "Sync Now" = "立即同步";
 "Sync Policies with iCloud" = "透過 iCloud 同步策略";
+"Sync Them Too" = "也同步它們";
 "Sync Tunnels Saved in iCloud" = "同步儲存在 iCloud 中的通道";
 "Sync Which Policies Are On" = "同步策略的開關狀態";
 "Sync the Encrypted DNS Settings" = "同步加密 DNS 設定";
@@ -840,6 +841,7 @@
 "They Differ" = "不一致";
 "They Match" = "一致";
 "They are not the same here and in iCloud." = "此裝置上的設定與 iCloud 中的不同。";
+"They go on with a version of their own. If you delete this one, theirs comes here." = "它們繼續使用自己的版本。如果你刪除這裡的版本，它們的版本會出現在這裡。";
 "They match here. Waiting for the %@’s side…" = "這邊一致。正在等待%1$@那邊…";
 "They match here. Waiting for the %lld’s side…" = "這邊一致。正在等待%1$lld那邊…";
 "They match here. Waiting for the device’s side…" = "這邊一致。正在等待裝置那邊…";
@@ -850,6 +852,7 @@
 "This copy does not say which version it was built from, so it cannot be compared." = "此副本沒有註明由哪個版本建置，因此無法比較。";
 "This copy of the app was built without the command line tool." = "此 App 副本組建時未包含命令列工具。";
 "This copy of the app was built without the helper, so it cannot install it." = "此 App 副本組建時未包含輔助程式，因此無法安裝。";
+"This device takes the version in iCloud at the next sync. What you change here until then is not kept." = "此裝置會在下次同步時採用 iCloud 中的版本。在此之前所做的變更不會保留。";
 "This device was removed." = "此裝置已被移除。";
 "This happens after the app was updated. Updating replaces the installed helper with this app's own and restarts it; connections are interrupted for a moment." = "App 更新後會出現這種情況。更新會用此 App 自帶的輔助程式替換已安裝的並重新啟動它；連線會短暫中斷。";
 "This helper is too old to work with a router. %@" = "此輔助程式版本太舊，無法與路由器協作。%1$@";
@@ -943,6 +946,7 @@
 "What Each Policy Does" = "各策略的作用";
 "What Happens" = "會發生什麼";
 "What It Does" = "作用";
+"What it stores in iCloud still goes there, when you allowed it that." = "如果你允許過，它儲存在 iCloud 中的資料仍會上傳到 iCloud。";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "輔助程式最近做了什麼，最新的在最前。日誌只保存在記憶體中。分享前請先看一遍：其中可能有你的通道、伺服器、策略和裝置的名稱以及位址。";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "此裝置上的內容會存入 iCloud 來代替它。你的其他裝置會在下次同步時加入各自的內容。";
 "What to Pause" = "暫停的內容";

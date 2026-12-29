@@ -334,10 +334,12 @@ public struct MITMListEditor<Editor: View>: View {
             }
             .asSheet()
         }
+        .asksToKeepHere($keep, mark: $draft.list.onlyHere, host: host) { save() }
         .onAppear { if base == nil { base = host.editorBase() } }
     }
 
     private func save() {
+        guard keep.isAnswered(host, draft.old.map(SyncedItem.mitmList), name: draft.old ?? "", mark: draft.list.onlyHere) else { return }
         if keep.takes {
             host.settle(.take, of: draft.old.map(SyncedItem.mitmList))
             return dismiss()

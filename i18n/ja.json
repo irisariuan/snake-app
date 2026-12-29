@@ -3391,7 +3391,15 @@
   "It cannot be removed there: {0} use it.": "ほかのデバイスからは削除できません：{0}で使われています。",
   "“{0}” uses something that is only on this device": "「{0}」はこのデバイスにのみあるものを使っています",
   "{0} (only here)": "{0}（ここのみ）",
-  "“{0}” was deleted on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "「{0}」が別のデバイスで削除されました。このデバイスで追加したルールは「{1}」として、オフの状態で残されています。"
+  "“{0}” was deleted on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "「{0}」が別のデバイスで削除されました。このデバイスで追加したルールは「{1}」として、オフの状態で残されています。",
+  "They go on with a version of their own. If you delete this one, theirs comes here.": "ほかのデバイスは自分たちのバージョンを使い続けます。これを削除すると、ほかのデバイスのものがここに来ます。",
+  "What it stores in iCloud still goes there, when you allowed it that.": "許可している場合、この拡張機能が iCloud に保存するデータは引き続き iCloud に送られます。",
+  "This device takes the version in iCloud at the next sync. What you change here until then is not kept.": "このデバイスは次の同期で iCloud にあるバージョンになります。それまでにここで行った変更は残りません。",
+  "Sync all that is in “{0}” too?": "「{0}」の中身もすべて同期しますか？",
+  "Sync Them Too": "これらも同期",
+  "Keep Them Only Here": "ここにのみ残す",
+  "Only this device has {0}.": "{0}はこのデバイスにのみあります。",
+  "Only this device has {0}. That stays so.": "{0}はこのデバイスにのみあり、今後もここにだけ残ります。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

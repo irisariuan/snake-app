@@ -108,8 +108,8 @@ public final class PolicySync {
         /// and what is on all again, as they have it. No round has taken it in yet.
         var removing: Set<SyncedItem>? = nil
         var taking: Set<SyncedItem>? = nil
-        /// What was kept here under a name that nothing has now: the others go on
-        /// with it.
+        /// What is only on this device from now on, while the others go on with
+        /// their version, whatever becomes of the one here.
         var staying: Set<SyncedItem>? = nil
 
         /// What the policies share as of now.
@@ -544,9 +544,27 @@ public final class PolicySync {
 
     /// Why the others keep the version of this policy that they have.
     public func problems(of p: Policy, in config: ClientConfig) -> [SyncProblem] {
-        guard isOn else { return [] }
+        guard isOn, config.keepsSomething else { return [] }
         return config.syncProblems(p, there: isThere)
     }
+
+    /// The same for a policy as it is saved. A list asks for each row, each time
+    /// it is drawn.
+    func problems(ofSaved p: Policy, in config: ClientConfig) -> [SyncProblem] {
+        guard isOn, config.keepsSomething else { return [] }
+        let now = SeenProblems(config: config, there: there, removing: kept.removing)
+        if seen.map({ $0.there == now.there && $0.removing == now.removing && $0.config == now.config }) != true { seen = now }
+        if let known = seen?.found[p.id] { return known }
+        let found = config.syncProblems(p, there: isThere)
+        seen?.found[p.id] = found
+        return found
+    }
+
+    private struct SeenProblems {
+        let config: ClientConfig, there: SyncLocal, removing: Set<SyncedItem>?
+        var found: [Int: [SyncProblem]] = [:]
+    }
+    @ObservationIgnored private var seen: SeenProblems?
 
     /// `item` is marked now in the saved settings (or on its way there): the
     /// others lose it, or keep their version.
@@ -554,7 +572,8 @@ public final class PolicySync {
     public func kept(_ item: SyncedItem, was: SyncedItem? = nil, in config: ClientConfig, removing: Bool) {
         let all = Set(config.within(item)).union([item, was ?? item])
         kept.removing = removing ? (kept.removing ?? []).union(all) : kept.removing?.subtracting(all)
-        if !removing, let was, was != item, isThere(was) { kept.staying = (kept.staying ?? []).union([was]) }
+        // Also when it is deleted or gets another name before the next round.
+        kept.staying = removing ? kept.staying?.subtracting(all) : (kept.staying ?? []).union(all.filter(isThere))
         setTaking((kept.taking ?? []).subtracting(all))
         chose()
     }
@@ -582,6 +601,7 @@ public final class PolicySync {
 
     private func chose() {
         if kept.removing?.isEmpty == true { kept.removing = nil }
+        if kept.staying?.isEmpty == true { kept.staying = nil }
         settled = nil
         save()
         changed()

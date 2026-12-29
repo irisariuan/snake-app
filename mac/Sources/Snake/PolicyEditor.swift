@@ -185,6 +185,7 @@ struct PolicyEditor: View {
             }
         }
         .frame(minWidth: 660, idealWidth: 660, minHeight: 440, idealHeight: 640)
+        .asksToKeepHere($keep, mark: $policy.onlyHere, host: model) { save() }
         .asksToDiscard(changed, asking: $leaving) { dismiss() }
         .asksToSave($asking, sync: model.sync) { save(saving: $0) }
         .asksWhatItUses($uses, name: policy.name) { share in
@@ -406,6 +407,7 @@ struct PolicyEditor: View {
     ///   in iCloud. nil: not asked yet.
     private func save(saving: Set<String>? = nil) {
         complaint = nil
+        guard keep.isAnswered(model, isNew ? nil : policy.synced, name: first.name, mark: policy.onlyHere, folder: policy.folder) else { return }
         if keep.takes {
             model.settle(.take, of: policy.synced)
             return dismiss()
@@ -558,6 +560,7 @@ struct SettingsEditor: View {
             }
         }
         .frame(minWidth: 460, minHeight: 220)
+        .asksToKeepHere($keep, mark: $onlyHere, host: model) { save() }
         .onAppear(perform: load)
     }
 
@@ -570,6 +573,7 @@ struct SettingsEditor: View {
     }
 
     private func save() {
+        guard keep.isAnswered(model, .folder(folder), name: folder, mark: onlyHere, folder: model.config.folders.first { $0.name == folder }?.parent) else { return }
         if keep.takes {
             model.settle(.take, of: .folder(folder))
             return dismiss()
@@ -605,7 +609,7 @@ struct SettingsEditor: View {
             c.folders[i].parent = newName
         }
         // With all that is in it.
-        if keep.choice != nil { c.setOnlyHere(.folder(newName), onlyHere == true) }
+        if let choice = keep.choice { model.mark(.folder(newName), choice, in: &c) }
         model.apply(c, what: tr("Saving the folder “\(folder)”"), draft: .settings(folder: folder, f), base: base)
         model.settle(keep.choice, of: .folder(folder), now: .folder(newName))
         dismiss()

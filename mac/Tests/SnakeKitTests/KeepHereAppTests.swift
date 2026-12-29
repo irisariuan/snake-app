@@ -203,4 +203,126 @@ import Testing
         await b.sync.sync()
         #expect(b.names.isEmpty && again.names == ["One"])
     }
+
+    // MARK: Found in the review
+
+    @Test func aFolderGivesNothingAway() async {
+        let (a, b, _) = await pair { d in
+            d.saved.folders = [Folder(name: "F")]
+            d.saved.policies[0].folder = "F"
+        }
+        a.add("Secret") { ($0.folder, $0.onlyHere, $0.uid) = ("F", true, "secret") }
+        a.keep(.folder("F"))
+        await meet(a, b)
+        a.saved.share(folder: "F") { a.sync.isThere($0) }
+        a.sync.shared(.folder("F"), in: a.saved)
+        await meet(a, b)
+        #expect(b.names == ["One", "Two"] && a.saved.isOnlyHere(.policy("secret")) && !a.saved.isOnlyHere(a.item("One")) && !a.saved.isOnlyHere(.folder("F")))
+    }
+
+    @Test func deletedBeforeTheNextRound() async {
+        let (a, b, _) = await pair()
+        a.keep(a.item("One"))
+        a.saved.policies.removeAll { $0.name == "One" }
+        await meet(a, b)
+        #expect(b.names == ["One", "Two"] && a.names == b.names)
+    }
+
+    @Test func theirRulesWaitForAYes() async {
+        for deletes in [false, true] {
+            let (a, b, _) = await pair()
+            a.keep(a.item("One"))
+            await meet(a, b)
+            let i = b.saved.policies.firstIndex { $0.name == "One" }!
+            b.saved.policies[i].mitm = ["bank.example"]
+            await meet(b, a)
+            #expect(a.saved.policies.first { $0.name == "One" }?.mitm == [])
+            if deletes { a.saved.policies.removeAll { $0.name == "One" } } else { a.sync.take(a.item("One"), in: a.saved) }
+            await meet(a, b)
+            let one = a.saved.policies.first { $0.name == "One" }
+            #expect(one?.mitm == ["bank.example"] && one?.mitmHeld == true && one?.onlyHere == nil)
+        }
+    }
+
+    @Test func aListThatAKeptPolicyUsesWaitsToo() async {
+        let (a, b, _) = await pair { d in
+            d.saved.mitmLists = [{ var l = MITMList(name: "M"); l.lines = ["a.example"]; return l }()]
+            d.saved.policies[0].mitmLists = ["M"]
+        }
+        for d in [a, b] { for i in d.saved.policies.indices { d.saved.policies[i].useMITM() } }
+        a.keep(a.item("One"))
+        await meet(a, b)
+        #expect(a.saved.policies.first { $0.name == "One" }?.mitmHeld != true)
+        b.saved.mitmLists[0].lines = ["a.example", "bank.example"]
+        await meet(b, a)
+        #expect(a.saved.mitmLists[0].lines.contains("bank.example") && a.saved.policies.first { $0.name == "One" }?.mitmHeld == true)
+    }
+
+    @Test func whatIsGoneThereCannotBeTaken() async {
+        let (a, b, _) = await pair()
+        a.keep(a.item("One"))
+        await meet(a, b)
+        b.saved.policies.removeAll { $0.name == "One" }
+        await b.sync.sync()
+        a.edit("One", "mine.example")
+        a.sync.take(a.item("One"), in: a.saved)
+        await meet(a, b)
+        #expect(a.sites("One") == ["mine.example"] && a.sync.isOnlyHere(a.item("One"), in: a.saved) && b.names == ["Two"])
+    }
+
+    @Test func whatWaitedMeetsTheOthersChanges() async {
+        for sameField in [false, true] {
+            let (a, b, _) = await pair { d in
+                d.saved.ruleLists = [{ var l = RuleList(name: "L"); l.domains = ["l.example"]; return l }()]
+            }
+            a.saved.ruleLists.append({ var l = RuleList(name: "New"); (l.domains, l.onlyHere) = (["new.example"], true); return l }())
+            a.saved.policies[a.saved.policies.firstIndex { $0.name == "One" }!].lists = ["New"]
+            if sameField { a.edit("One", "one.example", "mine.example") }
+            await meet(a, b)
+            b.edit("One", "one.example", "theirs.example")
+            await meet(b, a)
+            a.saved.setOnlyHere(.list("New"), false)
+            await meet(a, b)
+            // Both are there, or there are two of it, as after any clash.
+            let all = a.saved.policies.filter { $0.name.hasPrefix("One") }
+            #expect(all.flatMap(\.domains).contains("theirs.example") && all.contains { $0.lists == ["New"] })
+            #expect(!sameField || all.flatMap(\.domains).contains("mine.example"))
+            #expect(a.names == b.names)
+        }
+    }
+
+    @Test func routersOfAProfileKeptHere() async {
+        let (a, b, _) = await pair { d in
+            d.saved.addProfile(name: "Home")
+            d.saved.routers = [RouterLink(key: "r", name: "R"), RouterLink(key: "s", name: "S")]
+            d.saved.profiles[0].routers = ["r"]
+        }
+        b.saved.routers = a.saved.routers
+        await meet(b, a)
+        let mine = a.saved.addProfile(name: "Mine").id
+        a.saved.profiles[a.saved.profiles.firstIndex { $0.id == mine }!].onlyHere = true
+        a.saved.link(router: "r", to: mine)
+        await meet(a, b)
+        #expect(b.saved.profiles.map(\.name) == ["Home"] && b.saved.profiles[0].routers == ["r"])
+        #expect(a.saved.profile(linkedTo: "r")?.name == "Mine")
+        // Another router that they link goes on as before, but not one it has.
+        a.saved.link(router: "s", to: mine)
+        await meet(a, b)
+        b.saved.link(router: "s", to: b.saved.profiles[0].id)
+        await meet(b, a)
+        #expect(b.saved.profiles[0].routers.sorted() == ["r", "s"])
+        #expect(a.saved.profile(linkedTo: "s")?.name == "Mine" && a.saved.profile(linkedTo: "r")?.name == "Mine")
+    }
+
+    @Test func itsOwnSwitchesStay() async {
+        let (a, b, _) = await pair()
+        await a.sync.keepSwitches()
+        let one = a.item("One")
+        a.saved.policies[a.saved.policies.firstIndex { $0.name == "One" }!].enabled = false
+        a.keep(one)
+        await meet(a, b)
+        a.sync.take(one, in: a.saved)
+        await meet(a, b)
+        #expect(a.saved.policies.first { $0.name == "One" }?.enabled == false && b.saved.policies.first { $0.name == "One" }?.enabled == true)
+    }
 }

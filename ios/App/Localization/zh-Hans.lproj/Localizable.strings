@@ -312,7 +312,6 @@
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它会断开连接，重新配对之前无法再连接到%1$lld。";
 "It is no longer in the list." = "它已不在列表中。";
 "It is not in iCloud. Your other devices do not see it, and a new device does not get it." = "它不在 iCloud 中。你的其他设备看不到它，新设备也不会获得它。";
-"It is not the same here and in iCloud." = "此设备上的版本与 iCloud 中的不同。";
 "Its Policies" = "它的策略";
 "Its connections then follow the next policy that matches, or go out directly." = "之后其连接遵循下一个匹配的策略，或直连发出。";
 "Its folder “%@” is kept on this device, with all in it." = "它所在的文件夹“%1$@”及其中的所有内容都只保留在此设备上。";
@@ -332,6 +331,7 @@
 "Keep Mine" = "保留我的版本";
 "Keep Only on This Device" = "仅保留在此设备上";
 "Keep Snake On" = "让 Snake 保持开启";
+"Keep Them Only Here" = "仅保留在这里";
 "Keep in iCloud" = "保留在 iCloud 中";
 "Keep of Each Body" = "每个正文保留";
 "Keep the Policy Here Too" = "策略也仅保留在这里";
@@ -695,6 +695,7 @@
 "Sync Notes" = "同步提示";
 "Sync Now" = "立即同步";
 "Sync Policies with iCloud" = "通过 iCloud 同步策略";
+"Sync Them Too" = "也同步它们";
 "Sync Tunnels Saved in iCloud" = "同步保存在 iCloud 中的隧道";
 "Sync Which Policies Are On" = "同步策略的开关状态";
 "Sync the Encrypted DNS Settings" = "同步加密 DNS 设置";
@@ -780,6 +781,7 @@
 "They Differ" = "不一致";
 "They Match" = "一致";
 "They are not the same here and in iCloud." = "此设备上的设置与 iCloud 中的不同。";
+"They go on with a version of their own. If you delete this one, theirs comes here." = "它们继续使用自己的版本。如果你删除这里的版本，它们的版本会出现在这里。";
 "They match here. Waiting for the %@’s side…" = "这边一致。正在等待%1$@那边…";
 "They match here. Waiting for the %lld’s side…" = "这边一致。正在等待%1$lld那边…";
 "They match here. Waiting for the device’s side…" = "这边一致。正在等待设备那边…";
@@ -789,6 +791,7 @@
 "This %lld cannot scan codes (it needs an A12 chip or later and a camera)." = "这台%1$lld无法扫描二维码（需要 A12 或更新的芯片以及相机）。";
 "This Address" = "此地址";
 "This build has no app group, so the tunnel cannot read the configuration. It needs signing with the paid developer account." = "此构建没有 App 组，因此隧道无法读取配置。需要使用付费开发者账户签名。";
+"This device takes the version in iCloud at the next sync. What you change here until then is not kept." = "此设备会在下次同步时采用 iCloud 中的版本。在此之前所做的更改不会保留。";
 "This is worked out here from what was kept. Nothing is sent." = "结果是根据保留的内容在本机得出的，不会发送任何内容。";
 "This list has %@ rules, too many to edit here." = "此列表有 %1$@ 条规则，太多，无法在这里编辑。";
 "This list has %lld rules, too many to edit here." = "此列表有 %1$lld 条规则，太多，无法在这里编辑。";
@@ -862,6 +865,7 @@
 "What Happens" = "会发生什么";
 "What It Does" = "作用";
 "What is in it stays, one level up." = "其中的内容会保留，并上移一级。";
+"What it stores in iCloud still goes there, when you allowed it that." = "如果你允许过，它存储在 iCloud 中的数据仍会上传到 iCloud。";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "此设备上的内容会存入 iCloud 来代替它。你的其他设备会在下次同步时加入各自的内容。";
 "What to Pause" = "暂停的内容";
 "What you changed here is not saved yet." = "您在此处所做的更改尚未保存。";

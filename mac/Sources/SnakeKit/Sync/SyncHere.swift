@@ -22,7 +22,9 @@ struct SyncHere {
     private(set) var notices: [SyncNotice] = []
 
     private let local: SyncLocal
-    private let syncsDNS: Bool
+    private let syncsDNS: Bool, syncsSwitches: Bool
+    /// The others' version comes in the place of this device's, or of none.
+    private var movedIn = Set<SyncedItem>()
     private var policies = Set<Int>(), profiles = Set<Int>(), exits = Set<String>()
     private var folders = Set<String>(), lists = Set<String>(), mitmLists = Set<String>(), scripts = Set<String>()
 
@@ -36,14 +38,18 @@ struct SyncHere {
     ///   - removing: what the person wants taken from the other devices.
     ///   - taking: what is on all devices again, as the others have it.
     ///   - dns: whether this device syncs the encrypted DNS settings.
-    init(_ config: ClientConfig, local: SyncLocal, before: Set<SyncedItem>, removing: Set<SyncedItem>, taking: Set<SyncedItem>, dns: Bool) throws {
+    ///   - switches: whether it syncs which policies are on.
+    ///   - cloud: what is in iCloud now. What was deleted there meanwhile
+    ///     cannot be taken: the version here stays, and stays here.
+    init(_ config: ClientConfig, local: SyncLocal, before: Set<SyncedItem>, removing: Set<SyncedItem>, taking: Set<SyncedItem>, dns: Bool, switches: Bool, cloud: SyncDoc?) throws {
         var whole = config
         whole.markWithin()
         self.whole = whole
         self.local = local
         syncsDNS = dns
+        syncsSwitches = switches
         shared = whole
-        if !dns || !before.isEmpty || !removing.isEmpty || !taking.isEmpty || whole.keepsSomething { try split(before, removing, taking) }
+        if !dns || !before.isEmpty || !removing.isEmpty || !taking.isEmpty || whole.keepsSomething { try split(before, removing, taking.filter { cloud?.has($0) ?? true }) }
     }
 
     private mutating func split(_ before: Set<SyncedItem>, _ removing: Set<SyncedItem>, _ taking: Set<SyncedItem>) throws {
@@ -91,6 +97,7 @@ struct SyncHere {
         /// version here was deleted.
         let items = items
         func stands(_ item: SyncedItem, _ isHere: Bool) -> Bool { !removing.contains(item) && (items.contains(item) || taken.contains(item) || before.contains(item) && !isHere) }
+        movedIn = taken.union(before.filter { !whole.has($0) && stands($0, false) })
         try others(stands)
         holdBack()
         try othersPolicies(stands)
@@ -132,7 +139,11 @@ struct SyncHere {
             let ahead = Set(local.exits[..<i].compactMap { $0.text("uid") })
             shared.exits.insert(e, at: shared.exits.lastIndex { $0.uid.map(ahead.contains) == true }.map { $0 + 1 } ?? 0)
         }
-        try put(&shared.folders, local.folders, "name", \.name, SyncedItem.folder) { try $0.decoded(Folder.self) }
+        try put(&shared.folders, local.folders, "name", \.name, SyncedItem.folder) { f in
+            var new = try f.decoded(Folder.self)
+            if !syncsSwitches { new.off = whole.folders.first { $0.name == new.name }?.off }
+            return new
+        }
         try put(&shared.ruleLists, local.lists, "name", \.name, SyncedItem.list) { try $0.decoded(RuleList.self) }
         try put(&shared.mitmLists, local.mitmLists, "name", \.name, SyncedItem.mitmList) { try $0.decoded(MITMList.self) }
         let scripts = local.extensions.map { f in f.merging(["key": .string(f.text("name")?.extensionKey ?? "")]) { _, new in new } }
@@ -152,8 +163,22 @@ struct SyncHere {
         for i in shared.profiles.indices where !kept.contains(shared.profiles[i].id) {
             guard let u = shared.profiles[i].uid, let f = local.profiles.byKey("uid")[u] else { continue }
             shared.profiles[i].policies = f.texts("policies").compactMap { uids[$0] }
+            if !syncsSwitches, let mine = whole.profiles.first(where: { $0.uid == u }) {
+                let has = Set(shared.policies.map(\.id))
+                shared.profiles[i].policies = mine.policies.filter(has.contains)
+            }
             for (uid, id) in uids {
                 if let ref = here[uid]?["exits"]?.fields?.text(u) { shared.profiles[i].setExit(exitID(ref), policy: id) }
+            }
+        }
+        // A router that went to a profile kept here is still the other one's there.
+        let away = Set(whole.profiles.filter { profiles.contains($0.id) }.flatMap(\.routers))
+        if !away.isEmpty {
+            let was = local.profiles.byKey("uid")
+            for i in shared.profiles.indices {
+                guard let old = was[shared.profiles[i].uid ?? ""]?.texts("routers"), old.contains(where: away.contains) else { continue }
+                let has = Set(shared.profiles[i].routers)
+                shared.profiles[i].routers = old.filter { has.contains($0) || away.contains($0) } + shared.profiles[i].routers.filter { !old.contains($0) }
             }
         }
         // A router belongs to one profile.
@@ -175,7 +200,7 @@ struct SyncHere {
     }
 
     /// Of `policies`, those not kept here on purpose.
-    private var held = Set<SyncedItem>()
+    private(set) var held = Set<SyncedItem>()
 
     private func why(_ p: Policy) -> [SyncProblem] {
         whole.syncProblems(p) { item in
@@ -204,11 +229,15 @@ struct SyncHere {
             if ids[u] == nil { next += 1 }
             var p = try f.without(["exit", "exits"]).merging(["id": .int(Int64(id)), "name": .string(""), "enabled": .bool(false)]) { old, new in old }.decoded(Policy.self)
             p.exit = f.text("exit").flatMap(exitID)
+            // Its switches are this device's.
+            if !syncsSwitches { p.enabled = whole.policies.first { $0.id == id }?.enabled ?? false }
             let ahead = Set(order[..<i])
             shared.policies.insert(p, at: shared.policies.lastIndex { $0.uid.map(ahead.contains) == true }.map { $0 + 1 } ?? 0)
             for k in shared.profiles.indices {
                 let u = shared.profiles[k].uid ?? ""
-                if local.profiles.byKey("uid")[u]?.texts("policies").contains(p.uid ?? "") == true { shared.profiles[k].policies.append(id) }
+                let on = syncsSwitches ? local.profiles.byKey("uid")[u]?.texts("policies").contains(p.uid ?? "") == true
+                    : whole.profiles.first { $0.uid == u }?.policies.contains(id) == true
+                if on { shared.profiles[k].policies.append(id) }
                 if let ref = f["exits"]?.fields?.text(u) { shared.profiles[k].setExit(exitID(ref), policy: id) }
             }
             added = true
@@ -235,8 +264,8 @@ struct SyncHere {
     /// The round's settings with what is kept here.
     /// - Parameter names: folders, rule lists and MITM lists (in this order)
     ///   that got another name on another device: old to new.
-    mutating func joined(_ round: ClientConfig, names: [[String: String]], newID: () -> String) throws -> ClientConfig {
-        guard !syncsDNS || !items.isEmpty || !held.isEmpty || whole.policies.contains(where: { $0.rulesHere != nil }) else { return round }
+    mutating func joined(_ round: ClientConfig, names: [[String: String]], accepts: Bool = false, newID: () -> String) throws -> ClientConfig {
+        guard !syncsDNS || !movedIn.isEmpty || !items.isEmpty || !held.isEmpty || whole.policies.contains(where: { $0.rulesHere != nil }) else { return round }
         var c = round
         leaveThere(&c)
         settle(&c)
@@ -288,7 +317,25 @@ struct SyncHere {
         if !syncsDNS { (c.blockDoT, c.blockDoH, c.dohCanary, c.dnsLists, c.sniffSNI) = (whole.blockDoT, whole.blockDoH, whole.dohCanary, whole.dnsLists, whole.sniffSNI) }
         placeFolders(&c, round)
         c.groupFolders()
+        askAgain(&c, accepts, names[2])
         return c
+    }
+
+    /// The round compared with what the others had, not with what this device
+    /// used: MITM rules that come with their version, or with a list that a
+    /// policy kept here uses, wait for a yes too.
+    private func askAgain(_ c: inout ClientConfig, _ accepts: Bool, _ renamed: [String: String]) {
+        let old = Dictionary(whole.policies.compactMap { p in p.uid.map { ($0, p) } }, uniquingKeysWith: { a, _ in a })
+        let had = Dictionary(whole.mitmLists.map { (renamed[$0.name] ?? $0.name, $0.lines) }, uniquingKeysWith: { a, _ in a })
+        let lists = Set(c.mitmLists.filter { had[$0.name] != $0.lines }.map(\.name))
+        let sites = Set(c.ruleLists.filter { l in !whole.ruleLists.contains { $0.domains == l.domains } }.map(\.name))
+        for i in c.policies.indices where c.policies[i].from == nil && c.policies[i].mitmHeld != true {
+            let p = c.policies[i]
+            guard let u = p.uid, movedIn.contains(.policy(u)) || p.mitmLists.contains(where: lists.contains) || p.lists.contains(where: sites.contains) else { continue }
+            guard !accepts || old[u]?.mitmHeld == true, c.needsYes(p, after: old[u], in: whole) else { continue }
+            c.policies[i].mitmHeld = true
+            c.policies[i] = c.goingOn(c.policies[i], from: old[u], in: whole)
+        }
     }
 
     /// What the others put in a folder that is only here: the folder here is
@@ -461,11 +508,12 @@ struct SyncHere {
             out[i].policies = old + (out[i].policies + mine).filter { on.contains($0) && !has.contains($0) }
             for id in kept { out[i].setExit(was?.exits?[String(id)], policy: id) }
         }
-        let linked = Set(out.flatMap(\.routers))
+        // A router that this device's profile has stays with it.
+        let away = Set(whole.profiles.filter { profiles.contains($0.id) }.flatMap(\.routers))
+        for i in out.indices { out[i].routers.removeAll(where: away.contains) }
         let own = whole.profiles.filter { profiles.contains($0.id) }.map { p in
             var p = p
             p.policies.removeAll { !alive.contains($0) || off.contains($0) }
-            p.routers.removeAll(where: linked.contains)
             for (id, exit) in p.exits ?? [:] {
                 guard let n = Int(id) else { continue }
                 if !alive.contains(n) { p.setExit(nil, policy: n) } else if !ways.contains(exit) { p.exits?[id] = Exit.blockID }
@@ -489,6 +537,48 @@ struct SyncHere {
                 c.folders[i].at = c.policies.lastIndex { ahead.contains($0.id) }.map { $0 + 1 } ?? 0
             }
         }
+    }
+}
+
+extension SyncDoc {
+    func has(_ item: SyncedItem) -> Bool {
+        switch item {
+        case .policy(let u): policies.contains { $0.text("uid") == u }
+        case .profile(let u): profiles.contains { $0.text("uid") == u }
+        case .exit(let u): exits.contains { $0.text("uid") == u }
+        case .folder(let n): folders.contains { $0.text("name") == n }
+        case .list(let n): lists.contains { $0.text("name") == n }
+        case .mitmList(let n): mitmLists.contains { $0.text("name") == n }
+        case .script(let n): extensions.contains { $0.text("name")?.extensionKey == n.extensionKey }
+        }
+    }
+}
+
+/// A policy that waits here (SyncHere.held), as it was in iCloud and here when
+/// that began.
+struct HeldPolicy: Codable, Equatable, Sendable {
+    var doc: SyncFields
+    var local: SyncFields
+}
+
+extension SyncState {
+    /// Policies that wait no more go on from there, so that what the others
+    /// changed meanwhile meets what was changed here.
+    mutating func release(but held: Set<String>, in config: ClientConfig) {
+        for (u, was) in self.held ?? [:] where !held.contains(u) && config.policies.contains(where: { $0.uid == u }) {
+            guard let i = base?.policies.firstIndex(where: { $0.text("uid") == u }), let k = local.policies.firstIndex(where: { $0.text("uid") == u }) else { continue }
+            base?.policies[i] = was.doc
+            local.policies[k] = was.local
+        }
+    }
+
+    /// Those that wait now.
+    func holding(_ held: Set<String>) -> [String: HeldPolicy]? {
+        guard !held.isEmpty else { return nil }
+        let doc = base?.policies.byKey("uid") ?? [:], here = local.policies.byKey("uid")
+        var out: [String: HeldPolicy] = [:]
+        for u in held { out[u] = self.held?[u] ?? doc[u].flatMap { d in here[u].map { HeldPolicy(doc: d, local: $0) } } }
+        return out
     }
 }
 
