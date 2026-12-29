@@ -154,7 +154,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             val s = calls.raw("GET", "/status")
             val now = if (s.ok) Status.parse(s.body) else null
             if (now != null) statusLine.take(asked, now)
-            readSettings(if (now != null) now.configRevision ?: sync?.view?.value?.revision else revisions.newest(config.value.revision))
+            readSettings(if (now != null) now.configRevision ?: sync?.known?.revision else revisions.newest(config.value.revision))
         } catch (e: Throwable) {
             e.message ?: e.toString()
         }
@@ -368,9 +368,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                 val sent = statusLine.mark()
                 val on = revisions.newest(new.revision)
                 lastSent = new
-                // This phone's own core is told none unless it syncs (see Revisions).
-                val named = on?.takeIf { sync?.view?.value?.paired != false }?.let { "?revision=" + pathPart(it) } ?: ""
-                val r = calls.raw("PUT", "/config$named", new.sent().toString())
+                val r = calls.raw("PUT", "/config" + named(on), new.sent().toString())
                 if (r.ok) {
                     // Taken, whatever the answer reads like: the next refresh shows the state.
                     // Its state is not shown over an action's result that is newer than the save.
@@ -403,7 +401,10 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         unsure = { reread = true },
     )
 
-    /** A computer's settings: which of them this app's saves made (see Revisions). */
+    /** What a save says of the settings it was made from. This phone's own core is told nothing unless it syncs (see Revisions). */
+    private fun named(revision: String?): String = revision?.takeIf { sync?.mayPair != false }?.let { "?revision=" + pathPart(it) } ?: ""
+
+    /** Which settings this app's saves made (see Revisions). */
     private val revisions = Revisions()
 
     /** The newest save sent (saves run one at a time). */
@@ -737,8 +738,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             try {
                 val has = calls.raw("GET", "/config")
                 if (!has.ok) return@withContext apiError(has.body)
-                val (next, t) = parsed(has.body).withSnakey(name, made)
-                val r = calls.raw("PUT", "/config", next.sent().toString())
+                val from = parsed(has.body)
+                val (next, t) = from.withSnakey(name, made)
+                val r = calls.raw("PUT", "/config" + named(from.revision), next.sent().toString())
                 if (!r.ok) return@withContext apiError(r.body)
                 id = t.id
                 null

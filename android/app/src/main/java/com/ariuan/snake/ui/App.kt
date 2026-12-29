@@ -185,6 +185,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             }
         }
     }
+    // Its settings are named anew then: a save made before the next round would be refused on a phone that syncs.
+    LaunchedEffect(routing) { model.refresh() }
     val problem by model.problem.collectAsStateWithLifecycle()
     problem?.let { p ->
         val again = p.edit ?: Editing.OfComputers.takeIf { p.again != null && p.canAgain() }

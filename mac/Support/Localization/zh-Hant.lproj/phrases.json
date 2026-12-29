@@ -1991,6 +1991,7 @@
 "the server's settings changed meanwhile: read them again and redo the change": "伺服器的設定在此期間已更改：請重新讀取並再次更改",
 "the settings are too large to save: a rule list has too many rules": "設定太大，無法儲存：某個規則列表的規則太多",
 "the settings changed meanwhile: read them again and redo the change": "設定在此期間已更改：請重新讀取並再次更改",
+"the settings of this device cannot be read": "無法讀取此裝置的設定",
 "the settings of this device have no exits yet": "此裝置的設定中還沒有出口",
 "the site answered with status {0}": "網站回答了狀態碼 {0}",
 "the site asks for a client certificate": "該網站要求用戶端憑證",

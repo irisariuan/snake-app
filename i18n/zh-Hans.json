@@ -3450,7 +3450,6 @@
   "Home device": "家庭设备",
   "Address of “{0}”": "“{0}”的地址",
   "Use this address": "使用此地址",
-  "While “{0}” sleeps or its routing is off, nothing is synced. Changes wait on each device. Away from home, this device reaches it only through a Snakey or WireGuard tunnel to it that a policy uses.": "当“{0}”睡眠或其路由关闭时，不会同步任何内容。更改会在每台设备上等待。不在家时，此设备只能通过某个策略所使用的、通往它的 Snakey 或 WireGuard 隧道连接到它。",
   "What is synced": "同步哪些内容",
   "Policies, exits, folders, rule lists, extensions, profiles, which policies are on, and the settings for encrypted DNS. Each device asks before it runs an extension that came from another one. Which profile runs, and which one is the default, is up to each device.": "策略、出口、文件夹、规则列表、扩展、方案、哪些策略已打开，以及加密 DNS 的设置。每台设备在运行来自其他设备的扩展之前都会先询问。使用哪个方案、哪个是默认方案，由每台设备自行决定。",
   "Tunnels and saved routers stay on the device that has them. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead.": "隧道和已保存的路由器留在拥有它们的设备上。来自其他设备的出口会在这里阻止其流量，直到你为它选择隧道。流量绝不会改为直连。",
@@ -3459,7 +3458,6 @@
   "Its policies stay as they are.": "它的策略保持不变。",
   "It forgets the key, though. If no other device has the key, what your devices share cannot be read any more.": "但它会忘记密钥。如果没有其他设备拥有密钥，你的设备所共享的内容将再也无法读取。",
   "Keeps your policies the same on this device and your other Windows and Android devices. A home device, such as a computer that is always on, keeps them for all of them. They are locked with a key that only your syncing devices have.": "让此设备与你的其他 Windows 和 Android 设备上的策略保持一致。家庭设备（例如一直开着的电脑）为所有设备保存这些策略。它们用只有参与同步的设备才拥有的密钥锁定。",
-  "“{0}” does not let this device in any more. Pair with it again to go on.": "“{0}”不再允许此设备连接。请重新与它配对以继续。",
   "Home devices waiting nearby": "附近等待配对的家庭设备",
   "No home device is waiting on this network.": "此网络中没有等待配对的家庭设备。",
   "On the home device, first let devices sync through it in Snake, and pair a device there. Both must be on the same network.": "请先在家庭设备上的 Snake 中允许设备通过它同步，并在那里配对设备。两者必须在同一网络中。",
@@ -3474,7 +3472,10 @@
   "Enter these icons on the other device": "在另一台设备上输入这些图标",
   "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, so enter them only on a device of yours.": "按此顺序，颜色也要相同。只有输入正确图标的设备才会得到密钥。有了密钥，该设备就能读取和更改你的策略，因此请只在你自己的设备上输入。",
   "Waiting for the other device…": "正在等待另一台设备…",
-  "There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons.": "在那台设备上打开“同步”。如果它还没有与家庭设备配对，请先配对。然后它会让你输入这些图标。"
+  "There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons.": "在那台设备上打开“同步”。如果它还没有与家庭设备配对，请先配对。然后它会让你输入这些图标。",
+  "While “{0}” sleeps or its routing is off, nothing is synced. Changes wait on each device. Away from home, this device reaches it only while Snake is on, through a Snakey or WireGuard tunnel to it that a policy uses.": "当“{0}”睡眠或其路由关闭时，不会同步任何内容。更改会在每台设备上等待。不在家时，此设备只能在 Snake 开启时通过某个策略所使用的、通往它的 Snakey 或 WireGuard 隧道连接到它。",
+  "“{0}” does not let this device in any more. Pair with it again to go on. For another home device, disconnect first.": "“{0}”不再允许此设备连接。请重新与它配对以继续。要使用其他家庭设备，请先断开。",
+  "The key was not handed over. ": "密钥未交出。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
@@ -4654,6 +4655,7 @@
   "the settings of this device have no exits yet": "此设备的设置中还没有出口",
   "the extensions of all devices together are too many or too large": "所有设备的扩展加起来太多或太大",
   "no tunnel of this device leads to the home device": "此设备没有通往家庭设备的隧道",
-  "the other device sent something that is not a key": "另一台设备发送的内容不是密钥"
+  "the other device sent something that is not a key": "另一台设备发送的内容不是密钥",
+  "the settings of this device cannot be read": "无法读取此设备的设置"
  }
 }

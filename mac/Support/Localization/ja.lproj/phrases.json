@@ -1991,6 +1991,7 @@
 "the server's settings changed meanwhile: read them again and redo the change": "その間にサーバーの設定が変更されました。読み込み直して、もう一度変更してください",
 "the settings are too large to save: a rule list has too many rules": "設定が大きすぎて保存できません：ルールリストのルールが多すぎます",
 "the settings changed meanwhile: read them again and redo the change": "その間に設定が変更されました。読み込み直して、もう一度変更してください",
+"the settings of this device cannot be read": "このデバイスの設定を読み取れません",
 "the settings of this device have no exits yet": "このデバイスの設定にはまだ出口がありません",
 "the site answered with status {0}": "サイトがステータス {0} を返しました",
 "the site asks for a client certificate": "サイトがクライアント証明書を求めています",

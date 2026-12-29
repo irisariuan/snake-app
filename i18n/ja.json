@@ -3450,7 +3450,6 @@
   "Home device": "ホームデバイス",
   "Address of “{0}”": "「{0}」のアドレス",
   "Use this address": "このアドレスを使う",
-  "While “{0}” sleeps or its routing is off, nothing is synced. Changes wait on each device. Away from home, this device reaches it only through a Snakey or WireGuard tunnel to it that a policy uses.": "「{0}」がスリープ中のとき、またはルーティングがオフのときは、何も同期されません。変更は各デバイスで待機します。外出先では、ポリシーが使用している、そこへの Snakey または WireGuard トンネルを通じてのみ接続できます。",
   "What is synced": "同期される内容",
   "Policies, exits, folders, rule lists, extensions, profiles, which policies are on, and the settings for encrypted DNS. Each device asks before it runs an extension that came from another one. Which profile runs, and which one is the default, is up to each device.": "ポリシー、出口、フォルダ、ルールリスト、拡張機能、プロファイル、どのポリシーがオンか、暗号化 DNS の設定です。別のデバイスから届いた拡張機能を実行する前に、デバイスごとに確認があります。どのプロファイルを使うか、どれをデフォルトにするかはデバイスごとに決まります。",
   "Tunnels and saved routers stay on the device that has them. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead.": "トンネルと保存したルーターは、それを持つデバイスに残ります。別のデバイスから届いた出口は、ここでトンネルを選ぶまで通信をブロックします。代わりに直接出ていくことはありません。",
@@ -3459,7 +3458,6 @@
   "Its policies stay as they are.": "ポリシーはそのまま残ります。",
   "It forgets the key, though. If no other device has the key, what your devices share cannot be read any more.": "ただし、鍵は消えます。ほかに鍵を持つデバイスがない場合、共有している内容は二度と読めなくなります。",
   "Keeps your policies the same on this device and your other Windows and Android devices. A home device, such as a computer that is always on, keeps them for all of them. They are locked with a key that only your syncing devices have.": "このデバイスとほかの Windows および Android デバイスのポリシーを同じに保ちます。いつも電源が入っているコンピュータなどのホームデバイスが、全デバイスの分を保管します。内容は、同期するデバイスだけが持つ鍵でロックされます。",
-  "“{0}” does not let this device in any more. Pair with it again to go on.": "「{0}」はこのデバイスの接続を許可しなくなりました。続けるには、もう一度ペアリングしてください。",
   "Home devices waiting nearby": "近くで待機中のホームデバイス",
   "No home device is waiting on this network.": "このネットワークで待機中のホームデバイスはありません。",
   "On the home device, first let devices sync through it in Snake, and pair a device there. Both must be on the same network.": "まずホームデバイスの Snake で、デバイスがそこを経由して同期することを許可し、そこでデバイスのペアリングを始めてください。両方が同じネットワークにある必要があります。",
@@ -3474,7 +3472,10 @@
   "Enter these icons on the other device": "もう一方のデバイスでこれらのアイコンを入力",
   "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, so enter them only on a device of yours.": "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが鍵を受け取ります。鍵を持つデバイスはポリシーを読んで変更できるので、自分のデバイスでだけ入力してください。",
   "Waiting for the other device…": "もう一方のデバイスを待っています…",
-  "There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons.": "そのデバイスで「同期」を開いてください。まだホームデバイスとペアリングしていない場合は、先にペアリングします。そのあと、これらのアイコンを入力できます。"
+  "There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons.": "そのデバイスで「同期」を開いてください。まだホームデバイスとペアリングしていない場合は、先にペアリングします。そのあと、これらのアイコンを入力できます。",
+  "While “{0}” sleeps or its routing is off, nothing is synced. Changes wait on each device. Away from home, this device reaches it only while Snake is on, through a Snakey or WireGuard tunnel to it that a policy uses.": "「{0}」がスリープ中のとき、またはルーティングがオフのときは、何も同期されません。変更は各デバイスで待機します。外出先では、Snake がオンのときに、ポリシーが使用している、そこへの Snakey または WireGuard トンネルを通じてのみ接続できます。",
+  "“{0}” does not let this device in any more. Pair with it again to go on. For another home device, disconnect first.": "「{0}」はこのデバイスの接続を許可しなくなりました。続けるには、もう一度ペアリングしてください。別のホームデバイスを使うには、先に接続を解除してください。",
+  "The key was not handed over. ": "鍵は渡されませんでした。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -4654,6 +4655,7 @@
   "the settings of this device have no exits yet": "このデバイスの設定にはまだ出口がありません",
   "the extensions of all devices together are too many or too large": "全デバイスの拡張機能を合わせると、多すぎるか大きすぎます",
   "no tunnel of this device leads to the home device": "このデバイスには、ホームデバイスに通じるトンネルがありません",
-  "the other device sent something that is not a key": "もう一方のデバイスから、鍵ではないものが届きました"
+  "the other device sent something that is not a key": "もう一方のデバイスから、鍵ではないものが届きました",
+  "the settings of this device cannot be read": "このデバイスの設定を読み取れません"
  }
 }

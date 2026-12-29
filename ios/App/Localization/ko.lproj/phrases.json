@@ -1931,6 +1931,7 @@
 "the server's settings changed meanwhile: read them again and redo the change": "그사이 서버의 설정이 변경되었습니다. 다시 읽고 변경을 다시 하십시오",
 "the settings are too large to save: a rule list has too many rules": "설정이 너무 커서 저장할 수 없습니다. 규칙 목록의 규칙이 너무 많습니다",
 "the settings changed meanwhile: read them again and redo the change": "그사이 설정이 변경되었습니다. 다시 읽고 변경을 다시 하십시오",
+"the settings of this device cannot be read": "이 기기의 설정을 읽을 수 없습니다",
 "the settings of this device have no exits yet": "이 기기의 설정에는 아직 출구가 없습니다",
 "the site answered with status {0}": "사이트가 상태 {0}(으)로 답했습니다",
 "the site asks for a client certificate": "사이트가 클라이언트 인증서를 요구합니다",

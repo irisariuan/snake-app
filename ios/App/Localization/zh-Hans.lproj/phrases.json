@@ -1931,6 +1931,7 @@
 "the server's settings changed meanwhile: read them again and redo the change": "服务器的设置在此期间已更改：请重新读取并再次更改",
 "the settings are too large to save: a rule list has too many rules": "设置太大，无法保存：某个规则列表的规则太多",
 "the settings changed meanwhile: read them again and redo the change": "设置在此期间已更改：请重新读取并再次更改",
+"the settings of this device cannot be read": "无法读取此设备的设置",
 "the settings of this device have no exits yet": "此设备的设置中还没有出口",
 "the site answered with status {0}": "网站回答了状态码 {0}",
 "the site asks for a client certificate": "该网站要求客户端证书",

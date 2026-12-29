@@ -43,6 +43,7 @@ import com.ariuan.snake.SyncModel
 import com.ariuan.snake.SyncView
 import com.ariuan.snake.controlsShown
 import com.ariuan.snake.reason
+import com.ariuan.snake.sentence
 import com.ariuan.snake.snakeSyncTarget
 import com.ariuan.snake.tr
 import kotlinx.coroutines.launch
@@ -94,7 +95,7 @@ internal fun SyncPage(model: AppModel, sync: SyncModel, snackbar: SnackbarHostSt
             gives -> GivesKey(sync) { giving = false }
             v == null -> Waiting(tr("Getting ready\u2026"))
             v.fileError.isNotEmpty() -> {
-                WarningLine(v.fileError)
+                WarningLine(sentence(v.fileError).controlsShown())
                 Note(tr("Nothing is synced until this device is disconnected and paired again. Its policies stay."))
                 Disconnect(sync, v)
             }
@@ -117,7 +118,7 @@ private fun Synced(sync: SyncModel, v: SyncView, name: String, onName: (String) 
         }
         Note(v.last?.let { tr("Last synced: {0}", it.dayAndTime()) } ?: tr("Not synced yet"))
     }
-    if (v.on && v.problem.isNotEmpty()) WarningLine(v.problem)
+    if (v.on && v.problem.isNotEmpty()) WarningLine(sentence(v.problem).controlsShown())
     complaint?.let { WarningLine(it) }
     when (v.needs.takeIf { v.on }) {
         SyncView.NEEDS_KEY -> {
@@ -153,7 +154,7 @@ private fun Synced(sync: SyncModel, v: SyncView, name: String, onName: (String) 
     if (v.linkName.isNotEmpty()) Note(tr("\u201c{0}\u201d keeps these devices and iCloud the same.", v.linkName.controlsShown()))
     if (v.notes.isNotEmpty()) {
         SectionTitle(tr("Notes"))
-        v.notes.asReversed().forEach { n ->
+        v.notes.forEach { n ->
             Text(n.text ?: tr("Something changed on two devices at the same time. Update Snake to see what."), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp))
             n.at?.let { Text(it.dayAndTime(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp)) }
         }
@@ -164,7 +165,7 @@ private fun Synced(sync: SyncModel, v: SyncView, name: String, onName: (String) 
     var addr by rememberSaveable(v.addr) { mutableStateOf(v.addr) }
     Field(tr("Address of \u201c{0}\u201d", home), addr, "192.168.1.20", KeyboardType.Uri) { addr = it }
     if (addr.trim() != v.addr) FilledTonalButton(onClick = { sync.move(addr.trim()) }, enabled = addr.isNotBlank(), modifier = Modifier.padding(top = 8.dp)) { Text(tr("Use this address")) }
-    Note(tr("While \u201c{0}\u201d sleeps or its routing is off, nothing is synced. Changes wait on each device. Away from home, this device reaches it only through a Snakey or WireGuard tunnel to it that a policy uses.", home))
+    Note(tr("While \u201c{0}\u201d sleeps or its routing is off, nothing is synced. Changes wait on each device. Away from home, this device reaches it only while Snake is on, through a Snakey or WireGuard tunnel to it that a policy uses.", home))
     What()
     Disconnect(sync, v)
 }
@@ -227,14 +228,17 @@ private fun FindHome(sync: SyncModel, name: String, again: String?, onName: (Str
         }
     }
 
-    fun connect(where: String) = sync.pair(where, name.trim())
+    fun connect(where: String) {
+        trouble = null
+        sync.pair(where, name.trim())
+    }
 
     LaunchedEffect(Unit) { look() }
     if (again == null) {
         complaint?.let { WarningLine(it) }
         Note(tr("Keeps your policies the same on this device and your other Windows and Android devices. A home device, such as a computer that is always on, keeps them for all of them. They are locked with a key that only your syncing devices have."))
     } else {
-        Note(tr("\u201c{0}\u201d does not let this device in any more. Pair with it again to go on.", again))
+        Note(tr("\u201c{0}\u201d does not let this device in any more. Pair with it again to go on. For another home device, disconnect first.", again))
     }
     trouble?.let { WarningLine(it) }
     SectionTitle(tr("Home devices waiting nearby"))
@@ -255,6 +259,7 @@ private fun FindHome(sync: SyncModel, name: String, again: String?, onName: (Str
 
     SectionTitle(tr("Or scan its QR code"))
     FilledTonalButton(onClick = {
+        trouble = null
         scanQr(context, onFailed = { trouble = it }) { text ->
             val target = text?.let(::snakeSyncTarget)
             if (target != null && target.startsWith(SNAKE_SYNC_PREFIX)) connect(target) else trouble = tr("That QR code is not the code of a home device.")

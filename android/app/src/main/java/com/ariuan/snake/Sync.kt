@@ -130,8 +130,16 @@ class SyncModel(
 
     private val line = EditLine(scope, { view.value = it }, { SyncView.parse(calls.call("GET", "/sync")) }, PATIENCE)
 
+    /**
+     * What the core said last: a switch on screen may still wait for its
+     * answer. A save then names the revision it was made from, also when the
+     * core could not be asked yet.
+     */
+    val known: SyncView? get() = line.known
+    val mayPair: Boolean get() = known?.paired != false
+
     /** Hands this phone's key over to another device, whose person enters the icons. */
-    val giving = PairWait(calls, scope, "/sync/key/give") { refresh() }
+    val giving = PairWait(calls, scope, "/sync/key/give", { tr("The key was not handed over. ") }) { refresh() }
 
     val join = MutableStateFlow<SyncJoin?>(null)
 
@@ -172,7 +180,7 @@ class SyncModel(
         done = ::told,
     )
 
-    /** Forgets the home device, and the key. The policies stay. */
+    /** Forgets the home device, and the key. The policies stay. It waits for a round under way, and until then the phone still syncs (known). */
     fun disconnect() = line.add(
         edit = { SyncView() },
         send = { SyncView.parse(calls.call("DELETE", "/sync")) },
@@ -191,7 +199,7 @@ class SyncModel(
             is EditLine.Outcome.Refused -> outcome.why
             is EditLine.Outcome.Unknown -> outcome.why
         }
-        report(Problem(tr("That did not work"), why.reason))
+        report(Problem(tr("That did not work"), why.reason.controlsShown()))
     }
 
     /** Home devices on this network that wait for a device. The demo has its own. */
@@ -218,7 +226,7 @@ class SyncModel(
                 made.onSuccess { refuse(key, it.id) }
                 return@launch
             }
-            made.onSuccess { join.value = SyncJoin.Icons(key, it.id) }.onFailure { failed(it.reason) }
+            made.onSuccess { join.value = SyncJoin.Icons(key, it.id) }.onFailure { failed(key, it.reason) }
         }
     }
 
@@ -243,7 +251,7 @@ class SyncModel(
                 if (round == mine) join.value = null
             }.onFailure {
                 refresh()
-                if (round == mine) failed(it.reason)
+                if (round == mine) failed(s.key, it.reason)
             }
         }
     }
@@ -257,9 +265,10 @@ class SyncModel(
         if (s is SyncJoin.Icons) scope.launch { refuse(s.key, s.id) }
     }
 
-    private fun failed(why: String) {
+    private fun failed(key: Boolean, why: String) {
         join.value = null
-        complaint.value = tr("Not paired. ") + why
+        // It can hold words of the home device, or a policy's name from another one.
+        complaint.value = (if (key) tr("The key was not handed over. ") else tr("Not paired. ")) + why.controlsShown()
     }
 
     private suspend fun refuse(key: Boolean, id: String) {

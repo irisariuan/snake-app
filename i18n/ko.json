@@ -3450,7 +3450,6 @@
   "Home device": "홈 기기",
   "Address of “{0}”": "“{0}”의 주소",
   "Use this address": "이 주소 사용",
-  "While “{0}” sleeps or its routing is off, nothing is synced. Changes wait on each device. Away from home, this device reaches it only through a Snakey or WireGuard tunnel to it that a policy uses.": "“{0}”이(가) 잠자기 상태이거나 라우팅이 꺼져 있으면 아무것도 동기화되지 않습니다. 변경 사항은 각 기기에서 기다립니다. 집 밖에서는 정책이 사용하는, 그 기기로 가는 Snakey 또는 WireGuard 터널로만 연결할 수 있습니다.",
   "What is synced": "동기화되는 내용",
   "Policies, exits, folders, rule lists, extensions, profiles, which policies are on, and the settings for encrypted DNS. Each device asks before it runs an extension that came from another one. Which profile runs, and which one is the default, is up to each device.": "정책, 출구, 폴더, 규칙 목록, 확장 기능, 프로필, 어떤 정책이 켜져 있는지, 암호화된 DNS 설정입니다. 다른 기기에서 온 확장 기능을 실행하기 전에 기기마다 먼저 묻습니다. 어떤 프로필을 쓸지, 어떤 것이 기본 프로필인지는 기기마다 정합니다.",
   "Tunnels and saved routers stay on the device that has them. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead.": "터널과 저장된 라우터는 그것이 있는 기기에 남습니다. 다른 기기에서 온 출구는 여기서 터널을 선택할 때까지 트래픽을 차단합니다. 대신 직접 나가는 일은 없습니다.",
@@ -3459,7 +3458,6 @@
   "Its policies stay as they are.": "정책은 그대로 남습니다.",
   "It forgets the key, though. If no other device has the key, what your devices share cannot be read any more.": "하지만 키는 지워집니다. 키를 가진 다른 기기가 없으면, 기기들이 공유하는 내용을 더 이상 읽을 수 없습니다.",
   "Keeps your policies the same on this device and your other Windows and Android devices. A home device, such as a computer that is always on, keeps them for all of them. They are locked with a key that only your syncing devices have.": "이 기기와 다른 Windows 및 Android 기기의 정책을 똑같이 유지합니다. 항상 켜져 있는 컴퓨터 같은 홈 기기가 모든 기기를 위해 정책을 보관합니다. 정책은 동기화하는 기기만 가진 키로 잠깁니다.",
-  "“{0}” does not let this device in any more. Pair with it again to go on.": "“{0}”이(가) 더 이상 이 기기의 연결을 허용하지 않습니다. 계속하려면 다시 페어링하십시오.",
   "Home devices waiting nearby": "근처에서 대기 중인 홈 기기",
   "No home device is waiting on this network.": "이 네트워크에 대기 중인 홈 기기가 없습니다.",
   "On the home device, first let devices sync through it in Snake, and pair a device there. Both must be on the same network.": "먼저 홈 기기의 Snake에서 기기들이 그 기기를 통해 동기화하도록 허용하고, 그곳에서 기기 페어링을 시작하십시오. 둘 다 같은 네트워크에 있어야 합니다.",
@@ -3474,7 +3472,10 @@
   "Enter these icons on the other device": "다른 기기에서 이 아이콘을 입력하십시오",
   "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, so enter them only on a device of yours.": "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 키를 받습니다. 키가 있으면 그 기기가 정책을 읽고 바꿀 수 있으므로 내 기기에서만 입력하십시오.",
   "Waiting for the other device…": "다른 기기를 기다리는 중…",
-  "There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons.": "그 기기에서 “동기화”를 여십시오. 아직 홈 기기와 페어링하지 않았다면 먼저 페어링하십시오. 그러면 이 아이콘을 입력할 수 있습니다."
+  "There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons.": "그 기기에서 “동기화”를 여십시오. 아직 홈 기기와 페어링하지 않았다면 먼저 페어링하십시오. 그러면 이 아이콘을 입력할 수 있습니다.",
+  "While “{0}” sleeps or its routing is off, nothing is synced. Changes wait on each device. Away from home, this device reaches it only while Snake is on, through a Snakey or WireGuard tunnel to it that a policy uses.": "“{0}”이(가) 잠자기 상태이거나 라우팅이 꺼져 있으면 아무것도 동기화되지 않습니다. 변경 사항은 각 기기에서 기다립니다. 집 밖에서는 Snake가 켜져 있을 때, 정책이 사용하는, 그 기기로 가는 Snakey 또는 WireGuard 터널로만 연결할 수 있습니다.",
+  "“{0}” does not let this device in any more. Pair with it again to go on. For another home device, disconnect first.": "“{0}”이(가) 더 이상 이 기기의 연결을 허용하지 않습니다. 계속하려면 다시 페어링하십시오. 다른 홈 기기를 쓰려면 먼저 연결을 해제하십시오.",
+  "The key was not handed over. ": "키를 넘겨주지 못했습니다. "
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
@@ -4654,6 +4655,7 @@
   "the settings of this device have no exits yet": "이 기기의 설정에는 아직 출구가 없습니다",
   "the extensions of all devices together are too many or too large": "모든 기기의 확장 기능을 합치면 너무 많거나 너무 큽니다",
   "no tunnel of this device leads to the home device": "이 기기에는 홈 기기로 가는 터널이 없습니다",
-  "the other device sent something that is not a key": "다른 기기가 키가 아닌 것을 보냈습니다"
+  "the other device sent something that is not a key": "다른 기기가 키가 아닌 것을 보냈습니다",
+  "the settings of this device cannot be read": "이 기기의 설정을 읽을 수 없습니다"
  }
 }

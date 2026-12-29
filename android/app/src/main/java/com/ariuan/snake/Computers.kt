@@ -508,9 +508,9 @@ class ComputerModel(
 /**
  * One wait for a device, from the page's opening to its closing: of a
  * computer's server, or of this phone that hands over its key. path: the
- * calls about it.
+ * calls about it. failed: what came of it when it ended without a device.
  */
-class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, private val path: String, private val paired: suspend () -> Unit) {
+class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, private val path: String, private val failed: () -> String = { tr("Not paired. ") }, private val paired: suspend () -> Unit) {
     val state = MutableStateFlow<ServerPairing?>(null)
     val complaint = MutableStateFlow<String?>(null)
 
@@ -579,7 +579,7 @@ class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, 
     }
 
     private fun stop(why: String) {
-        if (complaint.value == null) complaint.value = tr("Not paired. ") + sentence(why)
+        if (complaint.value == null) complaint.value = failed() + sentence(why).controlsShown()
     }
 
     /** The answer to icons that are compared; entered ones need none here. */
