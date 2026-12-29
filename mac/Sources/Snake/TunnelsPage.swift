@@ -83,11 +83,12 @@ struct TunnelsPage: View {
             } else {
                 List(selection: $selected) {
                     if ExitsNote.shows(model) {
-                        Section("Exits") { ExitsNote(host: model) }
+                        Section("Exits") { ExitsNote(host: model).underTopHeader() }
                     } else {
                         Section {
-                            ForEach(model.config.exits) { ExitRow($0, host: model).tag(Self.tag($0)) }
-                            ForEach([Exit.direct, Exit.block]) { ExitRow($0, host: model).selectionDisabled() }
+                            let top = model.config.exits.first?.id ?? Exit.direct.id
+                            ForEach(model.config.exits) { ExitRow($0, host: model).tag(Self.tag($0)).underTopHeader($0.id == top) }
+                            ForEach([Exit.direct, Exit.block]) { ExitRow($0, host: model).selectionDisabled().underTopHeader($0.id == top) }
                         } header: {
                             Text("Exits")
                         } footer: {
