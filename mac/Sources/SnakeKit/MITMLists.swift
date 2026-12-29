@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 #if canImport(Observation)
@@ -69,6 +70,11 @@ public struct MITMUpdate: Codable, Equatable, Sendable {
     public init(lines: [String], mark: String) {
         self.lines = lines
         self.mark = mark
+    }
+
+    /// The mark of these lines, as the core makes it (config.LinesMark).
+    static func mark(of lines: [String]) -> String {
+        SHA256.hash(data: Data(lines.joined(separator: "\n").utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
     }
 }
 

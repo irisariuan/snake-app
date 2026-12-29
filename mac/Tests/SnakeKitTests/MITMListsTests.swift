@@ -77,6 +77,11 @@ import Testing
         #expect(now && c.mitmLists[0].lines == ["new.example"] && c.mitmLists[0].name == "Ads")
     }
 
+    /// As config.LinesMark in the core.
+    @Test func marks() {
+        #expect(MITMUpdate.mark(of: ["a.example", "!b.example"]) == "10e1e55d085d15d40a0445ebad9d3181")
+    }
+
     @Test func acceptsNewVersions() {
         var c = config()
         c.intercepts.acceptsIncoming = true

@@ -96,14 +96,14 @@ extension SyncRound {
         c.ruleLists = try doc.lists.map { try read($0, RuleList.self) }.filter { !brought.lists.contains($0.name) }
             + c.ruleLists.filter { brought.lists.contains($0.name) }
         let renamed = Self.renamed(config.mitmLists, in: doc)
-        // Lists with other lines now, of which a version waited here or was
-        // turned down: it may be that one, so their policies ask.
+        // Lists with other lines now while a version waited here, or with the
+        // version that was turned down here: their policies ask.
         var undecided = Set<String>()
         c.mitmLists = try doc.mitmLists.map { f in
             var l = try read(f.without(["waiting", "skipped"]), MITMList.self)
             // Another device may have said yes to what waits here.
             let old = renamed.first { $0.value == l.name }?.key ?? l.name
-            if let was = config.mitmLists.first(where: { $0.name == old }), was.lines != l.lines, was.waiting != nil || was.skipped != nil { undecided.insert(l.name) }
+            if let was = config.mitmLists.first(where: { $0.name == old }), was.waiting != nil && was.lines != l.lines || was.skipped == MITMUpdate.mark(of: l.lines) { undecided.insert(l.name) }
             if let was = config.mitmLists.first(where: { $0.name == old && $0.source == l.source }) {
                 l.skipped = was.skipped
                 if let waiting = was.waiting { l.offer(waiting) }

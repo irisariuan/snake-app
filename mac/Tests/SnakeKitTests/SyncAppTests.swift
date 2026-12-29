@@ -120,13 +120,21 @@ import Testing
             _ = await mac.sync.turnOn()
             _ = await phone.sync.turnOn()
             for i in phone.saved.policies.indices { phone.saved.policies[i].useMITM() }
-            phone.saved.mitmLists[0].offer(MITMUpdate(lines: ["*"], mark: "2"))
+            phone.saved.mitmLists[0].offer(MITMUpdate(lines: ["*"], mark: MITMUpdate.mark(of: ["*"])))
             if no { phone.saved.mitmLists[0].answer(false) }
             phone.saved.intercepts.acceptsIncoming = true
             for i in 0 ..< 2 { mac.saved.mitmLists[i].lines = ["*"] }
             await mac.sync.sync()
             await phone.sync.sync()
             #expect(phone.saved.policies.map(\.mitmHeld) == [true, nil] && phone.saved.policies[0].mitmAgreed?.lines == ["ads.example"])
+            // After a yes, a later version comes in as any other.
+            phone.saved.policies[0].useMITM()
+            phone.saved.mitmLists[0].waiting = nil
+            mac.saved.mitmLists[0].lines = ["*", "*.example"]
+            mac.saved.policies[0].domains = ["one.example"]
+            await mac.sync.sync()
+            await phone.sync.sync()
+            #expect(phone.saved.policies[0].mitmHeld == nil && phone.saved.mitmLists[0].lines.count == 2)
         }
     }
 
