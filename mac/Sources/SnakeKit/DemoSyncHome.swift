@@ -29,9 +29,9 @@ extension DemoHelper {
     }
 
     public func restoreSync(_ tag: String) async throws -> SyncHomeView {
-        guard let copy = syncHomeView.copies.first(where: { $0.tag == tag }) else { throw HelperError.refused("there is no such copy") }
+        guard syncHomeView.copies.contains(where: { $0.tag == tag }) else { throw HelperError.refused("there is no such copy") }
         syncHomeView.copies.insert(syncHomeView.doc, at: 0)
-        syncHomeView.doc = SyncCopy(tag: UUID().uuidString, at: Date(), by: copy.by)
+        syncHomeView.doc = SyncCopy(tag: UUID().uuidString, at: Date(), by: "Mac")
         return syncHomeView
     }
 

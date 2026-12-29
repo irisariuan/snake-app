@@ -138,7 +138,7 @@ struct SyncHomePage: View {
                     Label(d.name.escapingControls, systemImage: "laptopcomputer.and.iphone")
                 }
             }
-            Button("Pair a Device…") { pairing = true }.disabled(!v.pairs)
+            if v.on { Button("Pair a Device…") { pairing = true }.disabled(!v.pairs) }
         }
     }
 

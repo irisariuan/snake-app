@@ -214,7 +214,7 @@ private extension String {
 
 extension String {
     /// Line breaks and other characters that do not show, written out.
-    var escapingControls: String {
+    public var escapingControls: String {
         let odd: (Unicode.Scalar) -> Bool = {
             switch $0.properties.generalCategory {
             // What joins emoji, and letters of Persian, belongs to the text.
