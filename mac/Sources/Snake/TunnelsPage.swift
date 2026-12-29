@@ -89,23 +89,20 @@ struct TunnelsPage: View {
                             let top = model.config.exits.first?.id ?? Exit.direct.id
                             ForEach(model.config.exits) { ExitRow($0, host: model).tag(Self.tag($0)).underTopHeader($0.id == top) }
                             ForEach([Exit.direct, Exit.block]) { ExitRow($0, host: model).selectionDisabled().underTopHeader($0.id == top) }
+                            Text("An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Double-click one to change it.")
+                                .explainsList()
                         } header: {
                             Text("Exits")
-                        } footer: {
-                            Text("An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Double-click one to change it.")
-                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     Section {
                         ForEach(model.config.tunnels) { tunnel in
                             TunnelRow(tunnel: tunnel, status: model.status?.tunnels.first { $0.id == tunnel.id })
                         }
+                        Text("A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device.")
+                            .explainsList()
                     } header: {
                         Text("Tunnels")
-                    } footer: {
-                        Text("A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device.")
-                            // The list gives it one line's height otherwise.
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 // For the row clicked on; Return and Delete act on the marked one.
@@ -284,6 +281,15 @@ struct TunnelsPage: View {
                 Text(says + followed)
             }
         }
+    }
+}
+
+private extension View {
+    /// The explanation below the rows of a list's section. It is a row of its
+    /// own: a section's footer gets one line in a List on the Mac, whatever
+    /// `fixedSize` says, and the rest is cut off (seen on macOS 26).
+    func explainsList() -> some View {
+        font(.caption).foregroundStyle(.secondary).selectionDisabled().listRowSeparator(.hidden, edges: .bottom)
     }
 }
 
