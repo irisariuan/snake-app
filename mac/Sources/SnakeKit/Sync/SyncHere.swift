@@ -344,7 +344,7 @@ struct SyncHere {
         let sites = Set(c.ruleLists.filter { l in !whole.ruleLists.contains { $0.domains == l.domains } }.map(\.name))
         for i in c.policies.indices where c.policies[i].from == nil && c.policies[i].mitmHeld != true {
             let p = c.policies[i]
-            guard let u = p.uid, movedIn.contains(.policy(u)) || p.mitmLists.contains(where: lists.contains) || p.lists.contains(where: sites.contains) else { continue }
+            guard let u = p.uid, movedIn.contains(.policy(u)) || old[u].map({ c.opensMoreHere(p, after: $0, in: whole) }) == true || p.mitmLists.contains(where: lists.contains) || p.lists.contains(where: sites.contains) else { continue }
             guard !accepts || old[u]?.mitmHeld == true || !undecided.isDisjoint(with: p.mitmLists), c.needsYes(p, after: old[u], in: whole) else { continue }
             c.policies[i].mitmHeld = true
             c.policies[i] = c.goingOn(c.policies[i], from: old[u], in: whole)
@@ -639,7 +639,7 @@ extension ClientConfig {
         for x in extensions where x.onlyHere == true && x.from == nil && !there(.script(x.name.extensionKey)) {
             if ClientConfig.asks(extension: x.name)(q.domains, q.mitm) { out.append(.uses(.script(x.name.extensionKey), name: x.name)) }
         }
-        if let b = p.broaderElsewhere { out.append(.broader(b)) }
+        if let b = p.broaderElsewhere(in: self) { out.append(.broader(b)) }
         return out
     }
 }

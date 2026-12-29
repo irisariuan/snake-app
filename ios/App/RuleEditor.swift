@@ -24,6 +24,8 @@ struct RuleEditor: View {
     @Environment(AppModel.self) private var model
     @Binding var text: String
     let mode: RuleCheck.Mode
+    /// Another box of the same policy: a rule here can use the tags in it.
+    var others = ""
     let label: String
     let placeholder: String
     /// The first line the helper would refuse, for the page around it.
@@ -31,7 +33,7 @@ struct RuleEditor: View {
     @State private var check = RuleCheck()
 
     var body: some View {
-        RuleTextViewRepresentable(text: $text, check: $check, wrong: wrong, mode: mode, label: label, placeholder: placeholder,
+        RuleTextViewRepresentable(text: $text, check: $check, wrong: wrong, mode: mode, others: others, label: label, placeholder: placeholder,
                                   matchesApps: model.computer != nil || mode == .intercept, helper: model.helper)
             .frame(minHeight: 140)
         RuleProblems(check: check, text: text, matchesApps: model.computer != nil || mode == .intercept)
@@ -129,6 +131,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
     @Binding var check: RuleCheck
     let wrong: Binding<WrongRule?>?
     let mode: RuleCheck.Mode
+    let others: String
     let label: String
     let placeholder: String
     /// The rules are for a computer, which tells which app a connection is of.
@@ -185,6 +188,8 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
             // Changed from outside.
             tv.text = text
             context.coordinator.recheck(cursor: nil)
+        } else if context.coordinator.tagged != PolicyRules.taggedApps(in: others, for: text) {
+            context.coordinator.recheck(cursor: nil)
         }
     }
 
@@ -199,6 +204,8 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         var parent: RuleTextViewRepresentable
         weak var view: RuleTextView?
         private var task: Task<Void, Never>?
+        /// The lines of the other box that the last check knew.
+        private(set) var tagged: [String] = []
         /// The last suggestions and the range they replace.
         private var completion: RuleCompletion?
 
@@ -232,10 +239,17 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
             let text = view?.text ?? parent.text
             let mode = parent.mode
             let helper = parent.helper
+            // Behind the text, so that its lines keep their numbers.
+            let more = PolicyRules.taggedApps(in: parent.others, for: text)
+            tagged = more
             task = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(cursor == nil ? 250 : 120))
                 guard !Task.isCancelled else { return }
-                let result = try? await helper.checkRules(text, mode: mode, apps: nil, cursor: cursor)
+                var result = try? await helper.checkRules(([text] + more).joined(separator: "\n"), mode: mode, apps: nil, cursor: cursor)
+                if !more.isEmpty {
+                    let own = text.components(separatedBy: "\n").count
+                    result?.lines.removeAll { $0.line > own }
+                }
                 guard !Task.isCancelled else { return }
                 guard let result else { self?.show(nil); return }
                 guard let self, let tv = self.view, tv.text == text else { return }

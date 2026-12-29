@@ -31,6 +31,8 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     private let host: any FollowHost
     @Binding private var policy: Policy
     @Binding private var sites: String
+    /// The lines that only this device has, which `editor` shows too.
+    private let here: String
     /// The policy's other tabs name no traffic.
     private let takesNothing: Bool
     /// This is about another computer, which takes this only from itself.
@@ -43,10 +45,11 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     private let editor: () -> Editor
     private let apps: (Binding<String>) -> Apps
 
-    public init(host: any FollowHost, policy: Binding<Policy>, sites: Binding<String>, takesNothing: Bool, elsewhere: Bool, draft: @escaping () -> Policy,
+    public init(host: any FollowHost, policy: Binding<Policy>, sites: Binding<String>, here: String = "", takesNothing: Bool, elsewhere: Bool, draft: @escaping () -> Policy,
                 @ViewBuilder editor: @escaping () -> Editor, @ViewBuilder apps: @escaping (Binding<String>) -> Apps) {
         self.host = host
         _policy = policy
+        self.here = here
         self.takesNothing = takesNothing
         self.elsewhere = elsewhere
         self.draft = draft
@@ -60,8 +63,11 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     /// There is something to say yes to: a policy that waits may have no rules
     /// any more, and only the switch for the sites that need interception.
     private var asks: Bool {
-        policy.mitmHeld == true && (policy.hasMITMRules || !sites.isEmpty || !host.config.redirects(of: draft()).isEmpty)
+        policy.mitmHeld == true && (policy.hasMITMRules || !all.isEmpty || !host.config.redirects(of: draft()).isEmpty)
     }
+
+    /// As they count: this device's first.
+    private var all: String { here.isEmpty ? sites : here + "\n" + sites }
 
     private func look() { led = host.config.redirects(of: draft()) }
 
@@ -104,7 +110,7 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
                     .disabled(elsewhere)
             }
         }
-        NeededSitesSection(host: host, policy: $policy, sites: sites, elsewhere: elsewhere, draft: draft) { leads }
+        NeededSitesSection(host: host, policy: $policy, sites: all, elsewhere: elsewhere, draft: draft) { leads }
         Section {
             editor().disabled(!known || elsewhere)
                 .onAppear(perform: look)
@@ -164,8 +170,8 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
             .disabled(elsewhere)
         ContentRulesSection(policy: $policy, known: host.status?.knows("policy_content") ?? true, apps: apps)
             .disabled(elsewhere)
-        if !elsewhere, policy.hasMITMRules || !sites.isEmpty {
-            TryRulesButton(host: host, text: sites, lists: policy.mitmLists, content: policy.content)
+        if !elsewhere, policy.hasMITMRules || !all.isEmpty {
+            TryRulesButton(host: host, text: all, lists: policy.mitmLists, content: policy.content)
         }
     }
 }

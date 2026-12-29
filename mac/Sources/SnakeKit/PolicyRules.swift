@@ -264,6 +264,14 @@ public enum PolicyRules {
         return [apps, rest].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 
+    /// The app lines of `other` that give an app the name (tag) that a line in
+    /// `text` can use, for a check of `text`.
+    public static func taggedApps(in other: String, for text: String) -> [String] {
+        func isTagged(_ s: String) -> Bool { s.range(of: "app[", options: .caseInsensitive) != nil }
+        guard isTagged(text), isTagged(other) else { return [] }
+        return parse(other).filter { $0.kind == .app && $0.value.hasPrefix("[") }.map(\.text)
+    }
+
     /// The app rules of the text, and the text with them replaced.
     public static func appRules(in text: String) -> [String] {
         parse(text, mode: .apps).filter { $0.kind == .app }.map(\.value)

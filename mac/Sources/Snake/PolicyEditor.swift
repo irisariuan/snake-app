@@ -27,6 +27,9 @@ struct PolicyEditor: View {
     @State private var sites: String
     /// app: and !app: lines.
     @State private var apps: String
+    /// The lines of the three that only this device has.
+    @State private var here: RulesHereText
+    @State private var firstHere: RulesHereText
     @State private var leak: Leak
     @State private var dnsDraft = DNSDraft()
     @State private var tab: Tab = .rules
@@ -36,11 +39,16 @@ struct PolicyEditor: View {
     @State private var choosingApp = false
     @State private var choosingProcess = false
     @State private var choosingFolder = false
+    /// What is chosen goes in the box of this device.
+    @State private var addsHere = false
     @State private var leaving = false
     /// Lines the helper would refuse, of the boxes.
     @State private var wrongRule: WrongRule?
     @State private var wrongApp: WrongRule?
     @State private var wrongSite: WrongRule?
+    @State private var wrongHere: WrongRule?
+    @State private var wrongAppHere: WrongRule?
+    @State private var wrongSiteHere: WrongRule?
     /// What the editor opened with. After a refused save that is not saved
     /// either.
     @State private var first: Policy
@@ -81,10 +89,13 @@ struct PolicyEditor: View {
         self.isNew = isNew
         _first = State(initialValue: policy)
         self.refused = refused
-        _sites = State(initialValue: policy.sitesText)
+        let rest = policy.withoutHere, here = RulesHereText(policy, together: false)
+        _sites = State(initialValue: rest.sitesText)
         _policy = State(initialValue: policy)
-        _apps = State(initialValue: PolicyRules.appsText(of: policy))
-        _rules = State(initialValue: PolicyRules.sitesText(of: policy))
+        _apps = State(initialValue: PolicyRules.appsText(of: rest))
+        _rules = State(initialValue: PolicyRules.sitesText(of: rest))
+        _here = State(initialValue: here)
+        _firstHere = State(initialValue: here)
         var leak = policy.leak ?? Leak()
         // Followed: every option is set, also "the tunnel's own" server.
         if policy.from != nil, leak.dnsServer == "announced" { leak.dnsServer = nil }
@@ -115,7 +126,8 @@ struct PolicyEditor: View {
     }
     /// Something was changed and not saved: closing asks first.
     private var changed: Bool {
-        refused || policy != first || rules != PolicyRules.sitesText(of: first) || apps != PolicyRules.appsText(of: first) || sites != first.sitesText || leak != oldLeak
+        let was = first.withoutHere
+        return refused || policy != first || rules != PolicyRules.sitesText(of: was) || apps != PolicyRules.appsText(of: was) || sites != was.sitesText || here != firstHere || leak != oldLeak
             || keep.takes || dnsDraft.shown(leak).missing != nil || (firstWay != nil && way != firstWay)
     }
 
@@ -135,8 +147,9 @@ struct PolicyEditor: View {
     /// A line that the helper would refuse stops the save here, where it can
     /// be put right. A router's unchanged rules are not this editor's matter.
     private func complaintAboutRules(_ kept: Bool) -> (text: String, tab: Tab)? {
-        if !kept, let text = wrongApp?.complaint(about: apps) ?? wrongRule?.complaint(about: rules) { return (text, .rules) }
-        return wrongSite?.complaint(about: sites).map { ($0, .mitm) }
+        if !kept, let text = wrongApp?.complaint(about: apps) ?? wrongRule?.complaint(about: rules)
+            ?? wrongAppHere?.complaint(about: here.apps) ?? wrongHere?.complaint(about: here.rules) { return (text, .rules) }
+        return (wrongSite?.complaint(about: sites) ?? wrongSiteHere?.complaint(about: here.sites)).map { ($0, .mitm) }
     }
 
     private var locked: Bool { policy.from != nil && model.status?.mayEdit(policy) != true }
@@ -209,13 +222,13 @@ struct PolicyEditor: View {
         }
         .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle, .unixExecutable]) { result in
             if case .success(let url) = result {
-                apps = PolicyRules.adding(apps: [url.path(percentEncoded: false).trimmingSuffix("/")], to: apps)
+                add(app: url.path(percentEncoded: false).trimmingSuffix("/"))
             }
         }
         .fileDialogDefaultDirectory(URL(fileURLWithPath: "/Applications"))
         .sheet(isPresented: $choosingProcess) {
             ProcessPicker { rule in
-                apps = PolicyRules.adding(apps: [rule], to: apps)
+                add(app: rule)
             }
         }
     }
@@ -254,7 +267,7 @@ struct PolicyEditor: View {
         } footer: {
             if !knowsPrivate, policy.allTraffic == true {
                 Text("The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.")
-            } else if hidesRules, let note = PolicyRules.hiddenNote(lines, lists: policy.lists.count) {
+            } else if hidesRules, let note = PolicyRules.hiddenNote(lines + here.ruleLines, lists: policy.lists.count) {
                 Text(note)
             } else if policy.allTraffic == true, policy.allTrafficRules == true {
                 Text("Its rules only block sites or leave them out.")
@@ -288,10 +301,15 @@ struct PolicyEditor: View {
     @ViewBuilder private var siteSections: some View {
         let parsed = lines
         Section {
-            RuleEditor(text: $rules, mode: .sites, apps: apps, label: tr("Rules"), placeholder: "example.com", locked: locked, wrong: $wrongRule)
+            RuleEditor(text: $rules, mode: .sites, apps: here.apps.isEmpty ? apps : apps + "\n" + here.apps, label: tr("Rules"), placeholder: "example.com", locked: locked, wrong: $wrongRule)
             Text(PolicyRules.summary(parsed))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if model.showsRulesHere(policy, here) {
+                RulesHereBox(host: model, here.rules) {
+                    RuleEditor(text: $here.rules, mode: .sites, apps: apps + "\n" + here.apps, label: model.rulesHereTitle, placeholder: "example.com", wrong: $wrongHere)
+                }
+            }
         } header: {
             Text("Sites and Addresses")
         } footer: {
@@ -340,17 +358,20 @@ struct PolicyEditor: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                // They look on this Mac.
-                if model.computer == nil {
-                    Button("Add App…") { choosingApp = true }
-                    Button("Add Running Process…") { choosingProcess = true }
-                    Button("Add Folder…") { choosingFolder = true }
-                        .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
-                            if case .success(let url) = result {
-                                let folder = url.path(percentEncoded: false).trimmingSuffix("/")
-                                apps = PolicyRules.adding(apps: ["folder:" + folder], to: apps)
-                            }
+                addButtons(here: false)
+                    .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
+                        if case .success(let url) = result {
+                            add(app: "folder:" + url.path(percentEncoded: false).trimmingSuffix("/"))
                         }
+                    }
+            }
+            if model.showsRulesHere(policy, here) {
+                RulesHereBox(host: model, here.apps) {
+                    RuleEditor(text: $here.apps, mode: .apps, label: model.rulesHereTitle, placeholder: "app:/Applications/Safari.app", wrong: $wrongAppHere)
+                    HStack {
+                        Spacer()
+                        addButtons(here: true)
+                    }
                 }
             }
         } header: {
@@ -370,12 +391,32 @@ struct PolicyEditor: View {
         }
     }
 
+    /// They look on this Mac.
+    @ViewBuilder private func addButtons(here: Bool) -> some View {
+        HStack {
+            if model.computer == nil {
+                Button("Add App…") { (addsHere, choosingApp) = (here, true) }
+                Button("Add Running Process…") { (addsHere, choosingProcess) = (here, true) }
+                Button("Add Folder…") { (addsHere, choosingFolder) = (here, true) }
+            }
+        }
+    }
+
+    private func add(app rule: String) {
+        if addsHere { here.apps = PolicyRules.adding(apps: [rule], to: here.apps) } else { apps = PolicyRules.adding(apps: [rule], to: apps) }
+    }
+
     // MARK: MITM: what is opened of the connections it takes
 
     private var mitmTab: some View {
-        let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return PolicySitesTab(host: model, policy: $policy, sites: $sites, takesNothing: !named, elsewhere: model.computer != nil, draft: { typed }) {
+        let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps + here.rules + here.apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, elsewhere: model.computer != nil, draft: { typed }) {
             RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com", wrong: $wrongSite)
+            if model.showsRulesHere(policy, here) {
+                RulesHereBox(host: model, here.sites) {
+                    RuleEditor(text: $here.sites, mode: .intercept, label: model.rulesHereTitle, placeholder: "example.com", wrong: $wrongSiteHere)
+                }
+            }
         } apps: { apps in
             Section {
                 RuleEditor(text: apps, mode: .apps, label: tr("Apps"), placeholder: "app:/Applications/Safari.app")
@@ -397,10 +438,10 @@ struct PolicyEditor: View {
     /// The policy with the rules as they are typed. While one of them has a
     /// problem, with those that it had.
     private var typed: Policy {
-        var p = policy
+        var p = policy.withoutHere
         if p.from == nil || rules != PolicyRules.sitesText(of: policy) { _ = PolicyRules.apply(appLines + lines, to: &p) }
-        p.setSites(sites)
-        return p
+        p.setSites(sites, here: here.sites)
+        return here.added(to: p, was: policy)
     }
 
     /// - Parameter saving: the answer about tunnels added here: those to save
@@ -412,7 +453,7 @@ struct PolicyEditor: View {
             model.settle(.take, of: policy.synced)
             return dismiss()
         }
-        var p = policy
+        var p = policy.withoutHere
         p.name = p.name.trimmingCharacters(in: .whitespaces)
         if let problem = PolicyRules.problems(appLines).first {
             complaint = tr("Apps, ") + problem
@@ -444,7 +485,12 @@ struct PolicyEditor: View {
             tab = .rules
             return
         }
-        p.setSites(sites)
+        p.setSites(sites, here: here.sites)
+        if let why = model.complaint(about: here, in: p, was: policy) {
+            (complaint, showsRules, tab) = (why, true, .rules)
+            return
+        }
+        p = here.added(to: p, was: policy)
         let was = opened?.policies.first { $0.id == p.id }
         // Of a router's policy, only a change of the router's part can
         // replace a newer one. No longer allowed, the router refuses it, and
