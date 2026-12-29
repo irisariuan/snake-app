@@ -50,11 +50,11 @@ public struct SyncRound: Sendable {
         var settings = settings
         settings.adoptProfileSwitches()
         settings.fillUIDs(newID)
-        var here = try SyncHere(settings, local: state.local, before: state.here ?? [], removing: removing, taking: taking, dns: dns, switches: switches, cloud: cloud)
+        var here = try SyncHere(settings, local: state.local, before: state.here ?? [], lent: state.lent ?? [:], removing: removing, taking: taking, dns: dns, switches: switches, cloud: cloud)
         let heldNow = Set(here.held.compactMap { if case .policy(let u) = $0 { u } else { nil } }), held = state.holding(heldNow)
         let config = here.shared, taken = here.taken
         var state = state
-        if cloud != nil { state.release(but: heldNow, in: config) }
+        if cloud != nil { state.release(but: heldNow, in: config, kept: here.items) }
         var c = config, sealed = cloud?.vault, vault: VaultRound?, problem: String?
         // Said again in a document that lacks it: tunnels saved from now on are
         // new ones.
@@ -281,8 +281,8 @@ public struct SyncRound: Sendable {
         notices += here.notices
         if let d = settings.defaultProfile, self.config.defaultProfile == d { notices.removeAll { if case .defaultProfileDeleted = $0 { true } else { false } } }
         let keeps: Bool? = self.config.keepsSomething ? true : nil
-        (pulled.here, pulled.keeps, pulled.held) = (here.items, keeps, held)
-        (done.here, done.keeps, done.held) = (here.items, keeps, held)
+        (pulled.here, pulled.keeps, pulled.held, pulled.lent) = (here.items, keeps, held, here.lent)
+        (done.here, done.keeps, done.held, done.lent) = (here.items, keeps, held, here.lent)
     }
 
     /// The tunnels the document names that this device has: linked before,

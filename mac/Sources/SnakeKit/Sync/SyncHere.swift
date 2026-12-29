@@ -23,6 +23,9 @@ struct SyncHere {
 
     private let local: SyncLocal
     private let syncsDNS: Bool, syncsSwitches: Bool
+    private let wasLent: [String: Set<String>]
+    /// SyncState.lent after this round.
+    private(set) var lent: [String: Set<String>]?
     /// The others' version comes in the place of this device's, or of none.
     private var movedIn = Set<SyncedItem>()
     private var policies = Set<Int>(), profiles = Set<Int>(), exits = Set<String>()
@@ -35,21 +38,23 @@ struct SyncHere {
     /// - Parameters:
     ///   - before: what was kept here after the last round. One that is gone
     ///     since makes room for the other devices' version.
+    ///   - lent: SyncState.lent.
     ///   - removing: what the person wants taken from the other devices.
     ///   - taking: what is on all devices again, as the others have it.
     ///   - dns: whether this device syncs the encrypted DNS settings.
     ///   - switches: whether it syncs which policies are on.
     ///   - cloud: what is in iCloud now. What was deleted there meanwhile
     ///     cannot be taken: the version here stays, and stays here.
-    init(_ config: ClientConfig, local: SyncLocal, before: Set<SyncedItem>, removing: Set<SyncedItem>, taking: Set<SyncedItem>, dns: Bool, switches: Bool, cloud: SyncDoc?) throws {
+    init(_ config: ClientConfig, local: SyncLocal, before: Set<SyncedItem>, lent: [String: Set<String>], removing: Set<SyncedItem>, taking: Set<SyncedItem>, dns: Bool, switches: Bool, cloud: SyncDoc?) throws {
         var whole = config
         whole.markWithin()
         self.whole = whole
         self.local = local
         syncsDNS = dns
         syncsSwitches = switches
+        wasLent = lent
         shared = whole
-        if !dns || !before.isEmpty || !removing.isEmpty || !taking.isEmpty || whole.keepsSomething { try split(before, removing, taking.filter { cloud?.has($0) ?? true }) }
+        if !dns || !lent.isEmpty || !before.isEmpty || !removing.isEmpty || !taking.isEmpty || whole.keepsSomething { try split(before, removing, taking.filter { cloud?.has($0) ?? true }) }
     }
 
     private mutating func split(_ before: Set<SyncedItem>, _ removing: Set<SyncedItem>, _ taking: Set<SyncedItem>) throws {
@@ -173,12 +178,16 @@ struct SyncHere {
         }
         // A router that went to a profile kept here is still the other one's there.
         let away = Set(whole.profiles.filter { profiles.contains($0.id) }.flatMap(\.routers))
-        if !away.isEmpty {
+        // And here again, once no profile of this device has it.
+        let has = Set(whole.profiles.flatMap(\.routers)), saved = Set(whole.routers.map(\.key))
+        if !away.isEmpty || !wasLent.isEmpty {
             let was = local.profiles.byKey("uid")
             for i in shared.profiles.indices {
-                guard let old = was[shared.profiles[i].uid ?? ""]?.texts("routers"), old.contains(where: away.contains) else { continue }
-                let has = Set(shared.profiles[i].routers)
-                shared.profiles[i].routers = old.filter { has.contains($0) || away.contains($0) } + shared.profiles[i].routers.filter { !old.contains($0) }
+                guard let u = shared.profiles[i].uid, let old = was[u]?.texts("routers") else { continue }
+                let now = Set(shared.profiles[i].routers), gone = Set(old).intersection(away)
+                let back = (wasLent[u] ?? []).subtracting(has).intersection(saved)
+                shared.profiles[i].routers = old.filter { now.contains($0) || gone.contains($0) || back.contains($0) } + shared.profiles[i].routers.filter { !old.contains($0) }
+                if !gone.isEmpty { lent = (lent ?? [:]).merging([u: gone]) { $0.union($1) } }
             }
         }
         // A router belongs to one profile.
@@ -217,9 +226,11 @@ struct SyncHere {
 
     private mutating func othersPolicies(_ stands: (SyncedItem, Bool) -> Bool) throws {
         let ids = Dictionary(whole.policies.map { ($0.uid ?? "", $0.id) }, uniquingKeysWith: { a, _ in a })
+        // Also of one that comes from there: what profiles do with it does too.
+        let away = policies.union(movedIn.compactMap { if case .policy(let u) = $0 { ids[u] } else { nil } })
         for i in shared.profiles.indices {
-            shared.profiles[i].policies.removeAll(where: policies.contains)
-            for id in policies { shared.profiles[i].setExit(nil, policy: id) }
+            shared.profiles[i].policies.removeAll(where: away.contains)
+            for id in away { shared.profiles[i].setExit(nil, policy: id) }
         }
         var next = whole.nextPolicyID, added = false
         let has = Set(shared.policies.compactMap(\.uid)), order = local.policies.keys("uid")
@@ -564,8 +575,8 @@ struct HeldPolicy: Codable, Equatable, Sendable {
 extension SyncState {
     /// Policies that wait no more go on from there, so that what the others
     /// changed meanwhile meets what was changed here.
-    mutating func release(but held: Set<String>, in config: ClientConfig) {
-        for (u, was) in self.held ?? [:] where !held.contains(u) && config.policies.contains(where: { $0.uid == u }) {
+    mutating func release(but held: Set<String>, in config: ClientConfig, kept: Set<SyncedItem>) {
+        for (u, was) in self.held ?? [:] where !held.contains(u) && !kept.contains(.policy(u)) && config.policies.contains(where: { $0.uid == u }) {
             guard let i = base?.policies.firstIndex(where: { $0.text("uid") == u }), let k = local.policies.firstIndex(where: { $0.text("uid") == u }) else { continue }
             base?.policies[i] = was.doc
             local.policies[k] = was.local

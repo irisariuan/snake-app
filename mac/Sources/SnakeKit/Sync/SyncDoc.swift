@@ -155,6 +155,9 @@ public struct SyncState: Codable, Equatable, Sendable {
     var here: Set<SyncedItem>?
     /// Something was, also only some rules.
     var keeps: Bool?
+    /// Routers (keys) of profiles (uids) on all devices that a profile kept here
+    /// has in their place.
+    var lent: [String: Set<String>]?
     /// Policies on all devices whose changes here wait.
     var held: [String: HeldPolicy]?
     /// While the document is from before exits: those after the last round
@@ -195,6 +198,7 @@ public struct SyncState: Codable, Equatable, Sendable {
         own = try c.decodeIfPresent([OwnTunnels.Item: Set<String>].self, forKey: .own) ?? [:]
         here = try c.decodeIfPresent(Set<SyncedItem>.self, forKey: .here)
         keeps = try c.decodeIfPresent(Bool.self, forKey: .keeps)
+        lent = try c.decodeIfPresent([String: Set<String>].self, forKey: .lent)
         held = try c.decodeIfPresent([String: HeldPolicy].self, forKey: .held)
         exits = try c.decodeIfPresent(ClientConfig.self, forKey: .exits)
         exitsBefore = try c.decodeIfPresent(ClientConfig.self, forKey: .exitsBefore)

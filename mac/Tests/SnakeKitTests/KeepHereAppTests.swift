@@ -312,6 +312,17 @@ import Testing
         await meet(b, a)
         #expect(b.saved.profiles[0].routers.sorted() == ["r", "s"])
         #expect(a.saved.profile(linkedTo: "s")?.name == "Mine" && a.saved.profile(linkedTo: "r")?.name == "Mine")
+        // Once it gives them up, they are here as they are there.
+        a.saved.profiles[a.saved.profiles.firstIndex { $0.id == mine }!].routers = ["s"]
+        await meet(a, b)
+        #expect(b.saved.profiles[0].routers.sorted() == ["r", "s"] && a.saved.profile(linkedTo: "r")?.name == "Home")
+        a.saved.removeProfile(id: mine)
+        await meet(a, b)
+        #expect(b.saved.profiles[0].routers.sorted() == ["r", "s"] && a.saved.profiles.map(\.routers.count) == [2])
+        // Taken away on purpose, it goes.
+        a.saved.profiles[0].routers = ["r"]
+        await meet(a, b)
+        #expect(b.saved.profiles[0].routers == ["r"])
     }
 
     @Test func itsOwnSwitchesStay() async {
@@ -324,5 +335,46 @@ import Testing
         a.sync.take(one, in: a.saved)
         await meet(a, b)
         #expect(a.saved.policies.first { $0.name == "One" }?.enabled == false && b.saved.policies.first { $0.name == "One" }?.enabled == true)
+    }
+
+    @Test func whatProfilesDoWithATakenOne() async {
+        let (a, b, _) = await pair { d in
+            d.saved.addProfile(name: "Home")
+            d.saved.profiles[0].policies = [2]
+        }
+        let one = a.item("One")
+        a.keep(one)
+        await meet(a, b)
+        a.saved.profiles[0].policies = [1, 2]
+        a.saved.profiles[0].setExit(Exit.blockID, policy: 1)
+        await meet(a, b)
+        #expect(a.saved.profiles[0].policies == [1, 2])
+        a.sync.take(one, in: a.saved)
+        await meet(a, b)
+        for d in [a, b] { #expect(d.saved.profiles[0].policies == [2] && (d.saved.profiles[0].exits ?? [:]).isEmpty) }
+    }
+
+    @Test func sharedAgainAndDeleted() async {
+        let (a, b, _) = await pair()
+        let one = a.item("One")
+        a.keep(one)
+        a.saved.setOnlyHere(one, false)
+        a.sync.shared(one, in: a.saved)
+        a.saved.policies.removeAll { $0.name == "One" }
+        await meet(a, b)
+        #expect(a.names == ["Two"] && b.names == ["Two"])
+    }
+
+    @Test func keptAfterItWaited() async {
+        let (a, b, _) = await pair()
+        a.saved.ruleLists.append({ var l = RuleList(name: "New"); (l.domains, l.onlyHere) = (["new.example"], true); return l }())
+        a.saved.policies[a.saved.policies.firstIndex { $0.name == "One" }!].lists = ["New"]
+        await meet(a, b)
+        b.edit("One", "first.example")
+        await meet(b, a)
+        a.keep(a.item("One"))
+        b.edit("One", "second.example")
+        await meet(b, a)
+        #expect(b.names == ["One", "Two"] && a.names == b.names && b.sites("One") == ["second.example"])
     }
 }

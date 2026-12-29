@@ -583,6 +583,7 @@ public final class PolicySync {
     public func shared(_ item: SyncedItem, was: SyncedItem? = nil, in config: ClientConfig) {
         let all = Set(config.within(item)).union([item])
         kept.removing = kept.removing?.subtracting(all)
+        kept.staying = kept.staying?.subtracting(all)
         if let was, was != item, isThere(was) { kept.removing = (kept.removing ?? []).union([was]) }
         setTaking((kept.taking ?? []).subtracting(all))
         chose()
