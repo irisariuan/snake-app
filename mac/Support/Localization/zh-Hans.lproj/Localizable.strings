@@ -120,6 +120,7 @@
 "Begin Anew" = "重新开始";
 "Begin Anew…" = "重新开始…";
 "Begin With" = "起始代码";
+"Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced." = "最适合一直开机的 Mac：Mac 睡眠或 Snake 关闭时，不会同步任何内容。";
 "Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced. This Mac’s own policies are not part of it. They sync with your other Apple devices through iCloud." = "最适合一直开机的 Mac：Mac 睡眠或 Snake 关闭时，不会同步任何内容。这台 Mac 自己的策略不包含在内，它们通过 iCloud 与你的其他 Apple 设备同步。";
 "Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked." = "App 与 Snake 之间的连接由只有这台 Mac 拥有的证书保护，Snake 与网站之间的连接由网站自己的证书保护。Snake 会用 macOS 信任的证书检查网站的证书，但检查比浏览器少：不会查询它是否已被吊销。";
 "Block" = "拦截";

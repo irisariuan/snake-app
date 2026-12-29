@@ -14,7 +14,7 @@ import Testing
         var asked: [SyncDoc] = []
         var arrived: [String] = []
         var anew: [Bool] = []
-        var refuses = false
+        var refuses = false, isGone = false
         /// Runs before a joining is answered.
         var meanwhile: (@Sendable () async -> Void)?
 
@@ -29,9 +29,11 @@ import Testing
         }
 
         func set(refuses: Bool) { self.refuses = refuses }
+        func set(gone: Bool) { isGone = gone }
         func set(meanwhile: (@Sendable () async -> Void)?) { self.meanwhile = meanwhile }
 
         func homeLinkCall(_ method: String, _ path: String, body: Data?, timeout: Int) async throws -> Data {
+            if isGone { throw HelperError.notRunning("no helper") }
             struct Question: Decodable { var doc: SyncDoc?, anew: Bool?, version: String?, on: Bool? }
             let q = try body.map { try JSONDecoder().decode(Question.self, from: $0) }
             if let on = q?.on { view.on = on }
@@ -42,6 +44,7 @@ import Testing
             anew.append(q?.anew == true)
             await meanwhile?()
             meanwhile = nil
+            said["on"] = .bool(view.on)
             said["joined"] = .bool(!refuses)
             view.waiting = false
             let new = there.filter { p in !doc.policies.contains { $0.text("uid") == p.text("uid") } }
@@ -147,9 +150,82 @@ import Testing
         // The policies do not go on to another person's iCloud by themselves.
         await cloud.set(owner: "other")
         await mac.sync.sync()
-        await link.line.last?.value
+        for _ in 0..<200 where await helper.view.on { try await Task.sleep(for: .milliseconds(10)) }
+        await link.refresh()
         #expect(!mac.sync.isOn && link.view?.isLinked == false)
         #expect(await helper.view.on == false)
+    }
+
+    /// The helper did not hear of the other account: nothing is joined before
+    /// it has.
+    @Test func anotherAccountWithoutTheHelper() async throws {
+        let cloud = MemoryCloud(), helper = Helper()
+        let (mac, _) = await mac(cloud, helper)
+        mac.add("One")
+        #expect(await mac.sync.turnOn() == nil)
+        let asked = await helper.asked.count
+        await helper.add("Home")
+        await helper.set(gone: true)
+        await cloud.set(owner: "other")
+        await mac.sync.sync()
+        #expect(!mac.sync.isOn)
+        await helper.set(gone: false)
+        #expect(await mac.sync.turnOn() == nil)
+        await mac.sync.sync()
+        #expect(await helper.asked.count == asked && mac.names == ["One"])
+        #expect(await helper.view.on == false)
+    }
+
+    @Test func anotherAccountDuringAJoining() async throws {
+        let cloud = MemoryCloud(), helper = Helper()
+        let (mac, _) = await mac(cloud, helper)
+        mac.add("One")
+        await helper.add("Home")
+        await helper.set(meanwhile: {
+            await cloud.set(owner: "other")
+            await cloud.empty()
+        })
+        _ = await mac.sync.turnOn()
+        #expect(await helper.asked.count == 1)
+        #expect(mac.names == ["One"])
+        #expect(try await cloud.read() == nil)
+    }
+
+    @Test func switchedOffDuringAJoining() async throws {
+        let cloud = MemoryCloud(), helper = Helper()
+        let (mac, link) = await mac(cloud, helper)
+        mac.add("One")
+        await helper.add("Home")
+        await helper.set(meanwhile: { @MainActor in
+            link.line.add({ $0.on = false }, send: { try await helper.setHomeLink(on: false) }, refused: { _, _ in })
+        })
+        #expect(await mac.sync.turnOn() == nil)
+        await mac.sync.sync()
+        #expect(mac.names == ["One"])
+        #expect(await helper.arrived.isEmpty)
+    }
+
+    /// What the person presses while a joining is under way counts for the next.
+    @Test(arguments: [true, false]) func pressedDuringAJoining(refuses: Bool) async throws {
+        let cloud = MemoryCloud(), helper = Helper()
+        let (mac, link) = await mac(cloud, helper)
+        mac.add("One")
+        await helper.set(refuses: refuses)
+        await helper.set(meanwhile: { @MainActor in link.beginAnew() })
+        #expect(await mac.sync.turnOn() == nil)
+        await mac.sync.sync()
+        #expect(await helper.anew == [false, true])
+    }
+
+    /// Rounds that do not get as far as the joining come further and further apart.
+    @Test func looksLessOftenWhileItDoesNotHelp() async throws {
+        let link = HomeLink(helper: Helper())
+        _ = link.mayJoin(CloudTag(version: "1"))
+        var rounds = 0
+        link.start(every: .milliseconds(5)) { rounds += 1 }
+        try await Task.sleep(for: .milliseconds(500))
+        link.stop()
+        #expect((1...8).contains(rounds))
     }
 
     @Test func readsWhatTheHelperSays() throws {

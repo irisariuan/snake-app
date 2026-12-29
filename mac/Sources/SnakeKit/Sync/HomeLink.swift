@@ -238,6 +238,10 @@ public final class HomeLink {
     @ObservationIgnored private var seen: CloudTag?
     @ObservationIgnored private var joined: CloudTag?
     @ObservationIgnored private var anew = false
+    /// Counts what the person did about it, and how far the joining under way
+    /// knows of that.
+    @ObservationIgnored private var presses = 0
+    @ObservationIgnored private var heeded = 0
     /// After a failure the next tries come further and further apart.
     @ObservationIgnored private var failures = 0
     @ObservationIgnored private var notBefore = Date.distantPast
@@ -246,13 +250,21 @@ public final class HomeLink {
 
     /// Looks every few seconds: the helper hears of a change at the home device
     /// at once, and only asks this Mac's helper.
+    /// While that does not help, such as without a network, it looks less often.
     /// - Parameter sync: a round with iCloud, which joins at its end.
     func start(every pause: Duration = .seconds(10), _ sync: @escaping @MainActor () async -> Void) {
         guard loop == nil else { return }
         loop = Task { [weak self] in
+            var tries = 0, next = ContinuousClock.now
             while !Task.isCancelled {
                 await self?.refresh()
-                if self?.isDue == true { await sync() }
+                if self?.isDue != true {
+                    tries = 0
+                } else if .now >= next {
+                    await sync()
+                    tries += 1
+                    next = .now + min(.seconds(300), pause * (1 << min(tries, 8)))
+                }
                 try? await Task.sleep(for: pause)
             }
         }
@@ -277,6 +289,7 @@ public final class HomeLink {
     /// The person did something about it: no more waiting.
     public func retry() {
         (failures, notBefore, problem) = (0, .distantPast, nil)
+        presses += 1
         // Also what is the same as the last time.
         joined = nil
     }
@@ -287,12 +300,18 @@ public final class HomeLink {
         anew = true
     }
 
-    /// Another iCloud account: what the other devices have does not go there
-    /// before the person says so.
-    func leave() {
+    /// Off, without the person: another iCloud account (PolicySync.leaveLink).
+    /// Returns whether the helper has it.
+    func leave() async -> Bool {
         joined = nil
-        guard view?.isLinked == true else { return }
-        line.add({ $0.on = false }, send: { [helper] in try await helper.setHomeLink(on: false) }, refused: { _, _ in })
+        do {
+            var v = try await helper.homeLink()
+            if v.isLinked { v = try await helper.setHomeLink(on: false) }
+            line.took(v)
+            return !v.isLinked
+        } catch {
+            return false
+        }
     }
 
     private var isDue: Bool {
@@ -309,10 +328,12 @@ public final class HomeLink {
     /// nil: the home device could not be reached, or something is in the way
     /// there. `view` says which.
     func join(_ doc: SyncDoc) async throws -> HomeJoined? {
+        heeded = presses
         let new = try await helper.joinHome(doc, anew: anew)
         line.took(new.view)
         guard new.joined else {
-            (anew, problem) = (false, nil)
+            if heeded == presses { anew = false }
+            problem = nil
             wait()
             return nil
         }
@@ -326,15 +347,19 @@ public final class HomeLink {
     func finished(_ tag: CloudTag, version: String? = nil) async {
         // Were that lost, the helper finds out at the next joining.
         if let version, let new = try? await helper.homeLinkArrived(version) { line.took(new) }
-        (joined, anew, failures, notBefore, problem) = (tag, false, 0, .distantPast, nil)
+        (failures, notBefore, problem) = (0, .distantPast, nil)
+        if heeded == presses { (joined, anew) = (tag, false) }
     }
 
+    /// - Parameter error: of iCloud, or the helper could not be asked.
     func failed(_ error: Error) {
         problem = error.localizedDescription
         wait()
     }
 
     private func wait() {
+        // The person wants another try now.
+        guard heeded == presses else { return }
         failures += 1
         notBefore = Date() + min(300, 5 * pow(2, Double(min(failures, 10))))
     }

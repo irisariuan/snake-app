@@ -3558,7 +3558,8 @@
   "Disconnecting": "中斷連線",
   "“{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”, switched off.": "「{0}」在 iCloud 和一部 Windows 或 Android 裝置上同時被更改。使用 iCloud 中的版本，另一個版本保留為「{1}」，並已關閉。",
   "The rule list “{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”.": "規則清單「{0}」在 iCloud 和一部 Windows 或 Android 裝置上同時被更改。使用 iCloud 中的版本，另一個版本保留為「{1}」。",
-  "The extension “{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”.": "擴充功能「{0}」在 iCloud 和一部 Windows 或 Android 裝置上同時被更改。使用 iCloud 中的版本，另一個版本保留為「{1}」。"
+  "The extension “{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”.": "擴充功能「{0}」在 iCloud 和一部 Windows 或 Android 裝置上同時被更改。使用 iCloud 中的版本，另一個版本保留為「{1}」。",
+  "Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced.": "最適合一直開機的 Mac：Mac 睡眠或 Snake 關閉時，不會同步任何內容。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

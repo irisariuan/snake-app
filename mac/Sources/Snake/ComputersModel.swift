@@ -205,7 +205,7 @@ extension AppModel {
 
     /// Changes besides the settings that no helper has answered yet.
     var othersWaiting: Bool {
-        serverEdits.waiting > 0 || computersLine.waiting > 0 || controlLine.waiting > 0 || syncHomeLine.waiting > 0 || policyLine.waiting > 0 || !farActions.isEmpty || settingsWaiting
+        serverEdits.waiting > 0 || computersLine.waiting > 0 || controlLine.waiting > 0 || syncHomeLine.waiting > 0 || (sync?.link?.line.waiting ?? 0) > 0 || policyLine.waiting > 0 || !farActions.isEmpty || settingsWaiting
             || remotes.values.contains { $0.othersWaiting }
     }
 
@@ -225,6 +225,7 @@ extension AppModel {
         await computersLine.last?.value
         await controlLine.last?.value
         await syncHomeLine.last?.value
+        await sync?.link?.line.last?.value
         await policyLine.last?.value
         if computer != nil { for a in actions { await a.task.value } }
         for m in remotes.values { await m.waitForOthers() }
@@ -235,6 +236,7 @@ extension AppModel {
         var all = serverEdits.saveHeld(until: end, helper: helper)
             .and(controlLine.sendHeld(until: end))
             .and(syncHomeLine.sendHeld(until: end))
+            .and(sync?.link?.line.sendHeld(until: end) ?? .done)
             .and(computersLine.sendHeld(until: end))
             .and(policyLine.sendHeld(until: end))
             .and(.sending(farActions, until: end))

@@ -120,6 +120,7 @@
 "Begin Anew" = "新しく始める";
 "Begin Anew…" = "新しく始める…";
 "Begin With" = "ひな形";
+"Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced." = "常に電源が入っている Mac に最適です。スリープ中や Snake がオフの間は、何も同期されません。";
 "Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced. This Mac’s own policies are not part of it. They sync with your other Apple devices through iCloud." = "常に電源が入っている Mac に最適です。スリープ中や Snake がオフの間は、何も同期されません。この Mac 自身のポリシーは含まれません。それらは iCloud を通じてほかの Apple デバイスと同期します。";
 "Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked." = "アプリと Snake の間の接続は、この Mac だけが持つ証明書で保護され、Snake とサイトの間はサイト自身の証明書で保護されます。Snake はサイトの証明書を macOS が信頼する証明書で確認しますが、ブラウザほどは確認しません。失効しているかどうかは調べません。";
 "Block" = "ブロック";

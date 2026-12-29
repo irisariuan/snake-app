@@ -3558,7 +3558,8 @@
   "Disconnecting": "연결 해제",
   "“{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”, switched off.": "“{0}”이(가) iCloud와 Windows 또는 Android 기기에서 동시에 변경되었습니다. iCloud의 버전이 사용되며, 다른 버전은 꺼진 상태로 “{1}”(으)로 보관됩니다.",
   "The rule list “{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”.": "규칙 목록 “{0}”이(가) iCloud와 Windows 또는 Android 기기에서 동시에 변경되었습니다. iCloud의 버전이 사용되며, 다른 버전은 “{1}”(으)로 보관됩니다.",
-  "The extension “{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”.": "확장 기능 “{0}”이(가) iCloud와 Windows 또는 Android 기기에서 동시에 변경되었습니다. iCloud의 버전이 사용되며, 다른 버전은 “{1}”(으)로 보관됩니다."
+  "The extension “{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”.": "확장 기능 “{0}”이(가) iCloud와 Windows 또는 Android 기기에서 동시에 변경되었습니다. iCloud의 버전이 사용되며, 다른 버전은 “{1}”(으)로 보관됩니다.",
+  "Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced.": "항상 켜져 있는 Mac에 가장 적합합니다. 잠자기 중이거나 Snake가 꺼져 있는 동안에는 아무것도 동기화되지 않습니다."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

@@ -3558,7 +3558,8 @@
   "Disconnecting": "接続の解除",
   "“{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”, switched off.": "「{0}」が iCloud と Windows または Android デバイスで同時に変更されました。iCloud のバージョンが使用され、もう一方は「{1}」としてオフの状態で残されています。",
   "The rule list “{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”.": "ルールリスト「{0}」が iCloud と Windows または Android デバイスで同時に変更されました。iCloud のバージョンが使用され、もう一方は「{1}」として残されています。",
-  "The extension “{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”.": "拡張機能「{0}」が iCloud と Windows または Android デバイスで同時に変更されました。iCloud のバージョンが使用され、もう一方は「{1}」として残されています。"
+  "The extension “{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”.": "拡張機能「{0}」が iCloud と Windows または Android デバイスで同時に変更されました。iCloud のバージョンが使用され、もう一方は「{1}」として残されています。",
+  "Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced.": "常に電源が入っている Mac に最適です。スリープ中や Snake がオフの間は、何も同期されません。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

@@ -121,7 +121,7 @@ struct HomeLinkSections: View {
             }
         }
         // Without a home device of its own it has to pair with one first.
-        .disabled(working || v.home.isEmpty && (!sync.isOn || model.syncHome?.on != true))
+        .disabled(working || v.home.isEmpty && (!sync.isOn || model.syncHome?.on != true || model.status?.stopped == true))
     }
 
     /// There is no home device yet.
@@ -146,7 +146,7 @@ struct HomeLinkSections: View {
             }
             Button("Sync Now") { again(all: true) }.disabled(sync.busy || working)
             if v.need != .link, let why = v.problem { ServerWarning(text: shown(why)) }
-            if let why = link.problem { ServerWarning(text: why) }
+            if let why = link.problem { ServerWarning(text: shown(why)) }
             if !working { help(v) }
         }
         if v.on, v.hasKey {

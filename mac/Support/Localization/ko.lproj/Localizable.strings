@@ -120,6 +120,7 @@
 "Begin Anew" = "새로 시작";
 "Begin Anew…" = "새로 시작…";
 "Begin With" = "시작 코드";
+"Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced." = "항상 켜져 있는 Mac에 가장 적합합니다. 잠자기 중이거나 Snake가 꺼져 있는 동안에는 아무것도 동기화되지 않습니다.";
 "Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced. This Mac’s own policies are not part of it. They sync with your other Apple devices through iCloud." = "항상 켜져 있는 Mac에 가장 적합합니다. 잠자기 중이거나 Snake가 꺼져 있는 동안에는 아무것도 동기화되지 않습니다. 이 Mac 자체의 정책은 포함되지 않으며, iCloud를 통해 다른 Apple 기기와 동기화됩니다.";
 "Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked." = "앱과 Snake 사이의 연결은 이 Mac에만 있는 인증서로 보호되고, Snake와 사이트 사이의 연결은 사이트 자체의 인증서로 보호됩니다. Snake는 사이트의 인증서를 macOS가 신뢰하는 인증서로 확인하지만 브라우저만큼 확인하지는 않습니다. 해지되었는지는 조회하지 않습니다.";
 "Block" = "차단";
