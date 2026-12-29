@@ -1,0 +1,206 @@
+import Foundation
+import Testing
+@testable import SnakeKit
+
+/// What the screens ask of the sync to keep something on one device.
+@MainActor @Suite struct KeepHereAppTests {
+    @MainActor final class Device {
+        var saved = ClientConfig(), saves = 0, sync: PolicySync!
+        /// Runs while the settings are read, once.
+        var meanwhile: (() -> Void)?
+
+        init(_ cloud: MemoryCloud, _ safe: MemorySafe, file: URL? = nil) {
+            (saved.profileSwitches, saved.useExits) = (true, true)
+            let settings = PolicySync.Settings(ready: { .yes }, read: { [unowned self] in
+                let c = saved
+                meanwhile?()
+                meanwhile = nil
+                return c
+            }, change: { [unowned self] edit in
+                var c = saved
+                try edit(&c)
+                (saved, saves) = (c, saves + 1)
+                return nil
+            }, changes: { [unowned self] in saves })
+            sync = PolicySync(cloud: cloud, safe: safe, settings: settings, file: file, wait: .seconds(60))
+        }
+
+        func add(_ name: String, _ edit: (inout Policy) -> Void = { _ in }) {
+            var p = Policy(id: saved.nextPolicyID, name: name)
+            (p.exit, p.domains) = (Exit.directID, ["\(name.lowercased()).example"])
+            edit(&p)
+            saved.policies.append(p)
+        }
+        func item(_ name: String) -> SyncedItem { .policy(saved.policies.first { $0.name == name }?.uid ?? "") }
+        /// As the editors and menus do it.
+        func keep(_ item: SyncedItem, removing: Bool = false) {
+            saved.setOnlyHere(item, true)
+            sync.kept(item, in: saved, removing: removing)
+        }
+        func sites(_ name: String) -> [String]? { saved.policies.first { $0.name == name }?.domains }
+        func edit(_ name: String, _ sites: String...) {
+            if let i = saved.policies.firstIndex(where: { $0.name == name }) { saved.policies[i].domains = sites }
+        }
+        var names: [String] { saved.policies.map(\.name).sorted() }
+    }
+
+    private func pair(_ setUp: (Device) -> Void = { _ in }) async -> (Device, Device, MemoryCloud) {
+        let cloud = MemoryCloud(), safe = MemorySafe(), a = Device(cloud, safe), b = Device(cloud, safe)
+        a.add("One")
+        a.add("Two")
+        setUp(a)
+        _ = await a.sync.turnOn()
+        _ = await b.sync.turnOn()
+        return (a, b, cloud)
+    }
+
+    private func meet(_ devices: Device...) async {
+        for _ in 0..<2 { for d in devices { await d.sync.sync() } }
+    }
+
+    @Test func staysThereOrGoes() async {
+        let (a, b, _) = await pair()
+        #expect(a.sync.isThere(a.item("One")) && !a.sync.isOnlyHere(a.item("One"), in: a.saved))
+        a.keep(a.item("One"))
+        a.keep(a.item("Two"), removing: true)
+        #expect(!a.sync.isThere(a.item("Two")))
+        a.edit("One", "mine.example")
+        await meet(a, b)
+        #expect(a.names == ["One", "Two"] && b.names == ["One"])
+        #expect(b.sites("One") == ["one.example"] && a.sites("One") == ["mine.example"])
+        #expect(a.sync.isOnlyHere(a.item("One"), in: a.saved) && a.sync.isThere(a.item("One")) && a.sync.keepsSomething)
+        #expect(!b.sync.keepsSomething)
+    }
+
+    @Test func comesBackAsTheOthersHaveIt() async {
+        let (a, b, _) = await pair()
+        let one = a.item("One")
+        a.keep(one)
+        #expect(!a.sync.differs(one, in: a.saved))
+        a.edit("One", "mine.example")
+        b.edit("One", "theirs.example")
+        await meet(a, b)
+        #expect(a.sync.differs(one, in: a.saved))
+        a.sync.take(one, in: a.saved)
+        #expect(a.sync.isTaking(one) && !a.sync.isOnlyHere(one, in: a.saved))
+        await meet(a, b)
+        #expect(!a.sync.isTaking(one) && !a.saved.isOnlyHere(one) && !a.sync.keepsSomething)
+        #expect(a.sites("One") == ["theirs.example"] && b.sites("One") == ["theirs.example"])
+    }
+
+    @Test func goesOutAsItIsHere() async {
+        let (a, b, _) = await pair()
+        let one = a.item("One")
+        a.keep(one)
+        a.edit("One", "mine.example")
+        b.edit("One", "theirs.example")
+        await meet(a, b)
+        a.saved.setOnlyHere(one, false)
+        a.sync.shared(one, in: a.saved)
+        await meet(a, b)
+        #expect(a.sites("One") == ["mine.example"] && b.sites("One") == ["mine.example"])
+    }
+
+    @Test func becomesTwo() async {
+        let (a, b, _) = await pair()
+        a.keep(a.item("One"))
+        a.edit("One", "mine.example")
+        await meet(a, b)
+        a.saved.policies[a.saved.policies.firstIndex { $0.name == "One" }!].uid = "other"
+        a.saved.policies[a.saved.policies.firstIndex { $0.name == "One" }!].onlyHere = nil
+        a.saved.policies[a.saved.policies.firstIndex { $0.name == "One" }!].name = "Mine"
+        await meet(a, b)
+        #expect(a.names == ["Mine", "One", "Two"] && b.names == a.names)
+        #expect(a.sites("One") == ["one.example"] && b.sites("Mine") == ["mine.example"])
+    }
+
+    @Test func aNewNameWithTheMark() async {
+        for (removing, there) in [(false, ["L"]), (true, [])] {
+            let (a, b, _) = await pair { d in d.saved.ruleLists = [{ var l = RuleList(name: "L"); l.domains = ["l.example"]; return l }()] }
+            (a.saved.ruleLists[0].name, a.saved.ruleLists[0].onlyHere) = ("Mine", true)
+            a.sync.kept(.list("Mine"), was: .list("L"), in: a.saved, removing: removing)
+            await meet(a, b)
+            #expect(b.saved.ruleLists.map(\.name) == there)
+            #expect(a.saved.ruleLists.map(\.name).sorted() == (there + ["Mine"]).sorted())
+            // And back, under one more name.
+            let i = a.saved.ruleLists.firstIndex { $0.name == "Mine" }!
+            (a.saved.ruleLists[i].name, a.saved.ruleLists[i].onlyHere) = ("Ours", nil)
+            a.sync.shared(.list("Ours"), was: .list("Mine"), in: a.saved)
+            await meet(a, b)
+            #expect(b.saved.ruleLists.map(\.name).sorted() == (there + ["Ours"]).sorted())
+        }
+    }
+
+    /// The choice comes while a round runs that has read the settings already.
+    @Test func chosenDuringARound() async {
+        let (a, b, _) = await pair()
+        a.edit("Two", "new.example")
+        a.meanwhile = {
+            a.keep(a.item("One"), removing: true)
+            a.edit("One", "secret.example")
+        }
+        await meet(a, b)
+        #expect(b.names == ["Two"] && b.sites("Two") == ["new.example"] && a.sites("One") == ["secret.example"])
+    }
+
+    @Test func aUsedOneIsNotRemoved() async {
+        let (a, b, _) = await pair { d in
+            d.saved.ruleLists = [{ var l = RuleList(name: "L"); l.domains = ["l.example"]; return l }()]
+            d.saved.policies[0].lists = ["L"]
+        }
+        #expect(a.sync.usedThere(.list("L")) == ["One"] && a.sync.usedThere(.list("M")).isEmpty)
+        // One of its own that others do not have: the policy asks.
+        a.saved.ruleLists.append({ var l = RuleList(name: "New"); (l.domains, l.onlyHere) = (["new.example"], true); return l }())
+        let i = a.saved.policies.firstIndex { $0.name == "One" }!
+        a.saved.policies[i].lists = ["L", "New"]
+        #expect(a.sync.problems(of: a.saved.policies[i], in: a.saved) == [.uses(.list("New"), name: "New")])
+        await meet(a, b)
+        #expect(b.saved.policies.first { $0.name == "One" }?.lists == ["L"] && b.saved.ruleLists.map(\.name) == ["L"])
+        a.saved.setOnlyHere(.list("New"), false)
+        await meet(a, b)
+        #expect(b.saved.policies.first { $0.name == "One" }?.lists == ["L", "New"])
+    }
+
+    @Test func aFolderWithAllInIt() async {
+        let (a, b, _) = await pair { d in
+            d.saved.folders = [Folder(name: "F")]
+            d.saved.policies[0].folder = "F"
+        }
+        a.keep(.folder("F"), removing: true)
+        await meet(a, b)
+        #expect(b.names == ["Two"] && b.saved.folders.isEmpty && a.names == ["One", "Two"])
+        a.saved.setOnlyHere(.folder("F"), false)
+        a.sync.shared(.folder("F"), in: a.saved)
+        await meet(a, b)
+        #expect(b.names == ["One", "Two"] && b.saved.folders.map(\.name) == ["F"])
+    }
+
+    @Test func refreshingAListKeepsItsMark() {
+        var c = ClientConfig(), l = RuleList(name: "L")
+        (l.domains, l.source, l.onlyHere) = (["a.example"], "https://l.example/", true)
+        c.ruleLists = [l]
+        var new = RuleList(name: "x")
+        new.domains = ["b.example"]
+        #expect(c.refreshList(l, with: RuleListImport(list: new)) == .changed)
+        #expect(c.ruleLists[0].onlyHere == true && c.ruleLists[0].domains == ["b.example"])
+    }
+
+    /// The choices are not lost when the app closes before the next round.
+    @Test func choicesAreKept() async throws {
+        let cloud = MemoryCloud(), safe = MemorySafe(), file = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let a = Device(cloud, safe, file: file), b = Device(cloud, safe)
+        a.add("One")
+        _ = await a.sync.turnOn()
+        _ = await b.sync.turnOn()
+        a.keep(a.item("One"), removing: true)
+        a.sync.setSyncsDNS(false)
+        await a.sync.onDisk()
+        let again = Device(cloud, safe, file: file)
+        again.saved = a.saved
+        #expect(!again.sync.withDNS && !again.sync.isThere(again.item("One")))
+        await again.sync.sync()
+        await b.sync.sync()
+        #expect(b.names.isEmpty && again.names == ["One"])
+    }
+}

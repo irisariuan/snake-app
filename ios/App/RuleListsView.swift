@@ -26,12 +26,14 @@ struct RuleListsView: View {
     @State private var said: [String: String] = [:]
     @State private var exporting: RulesFile?
     @State private var deleting: String?
+    @State private var asked: KeepHereQuestion?
     @State private var shownForTest = false
 
     var body: some View {
         page
         .sheet(item: $editing) { RuleListEditor(draft: $0) }
         .sheet(item: $editingMITM) { MITMListSheet(draft: $0) }
+        .asksToKeepHere($asked, host: model)
         .onChange(of: busy) {
             // Once what was open has gone: a sheet does not open over it.
             Task {
@@ -159,6 +161,7 @@ struct RuleListsView: View {
                 .disabled(working.contains(list.name))
         }
         Button("Export") { export(list) }
+        KeepHereButton(host: model, item: list.synced, name: list.name, asked: $asked)
         Divider()
         Button("Delete", role: .destructive) { deleting = list.name }
             .disabled(!users.isEmpty || list.from != nil)
@@ -173,6 +176,7 @@ struct RuleListsView: View {
         }
         if let from = list.from { parts.append(tr("from the router “\(model.config.routerName(from))”")) }
         if let site = list.site { parts.append(tr("from \(site)")) }
+        if let tag = model.keepsHere(list.synced) { parts.append(tag) }
         return parts.joined(separator: " · ")
     }
 
@@ -182,7 +186,7 @@ struct RuleListsView: View {
     }
 
     /// Something is open that a list that was read must not take away.
-    private var busy: Bool { editing != nil || editingMITM != nil || openMITM || asking || importing || exporting != nil || deleting != nil }
+    private var busy: Bool { editing != nil || editingMITM != nil || openMITM || asking || importing || exporting != nil || deleting != nil || asked != nil }
 
     private func showNext() {
         guard !busy else { return }
@@ -305,6 +309,7 @@ struct RuleListEditor: View {
     @State private var complaint: String?
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
+    @State private var keep = KeepHere()
     /// The router's own (SnakeKit Follow.swift): only to look at.
     private var followed: Bool { draft.list.from != nil }
     /// Too many rules to edit: how many.
@@ -334,6 +339,7 @@ struct RuleListEditor: View {
                         Text("From the router “\(model.config.routerName(from))”: it can be changed on the router only.")
                     } else { Text("With a web address, Refresh downloads the list again and replaces the rules below.") }
                 }
+                if !followed { KeepHereSection(host: model, item: draft.old.map(SyncedItem.list), name: draft.old ?? "", mark: $draft.list.onlyHere, keep: $keep) }
                 Section {
                     if let long {
                         Text("This list has \(long) rules, too many to edit here.")
@@ -380,6 +386,10 @@ struct RuleListEditor: View {
     }
 
     private func save() {
+        if keep.takes {
+            model.settle(.take, of: draft.old.map(SyncedItem.list))
+            return dismiss()
+        }
         var typed = draft
         if long == nil, let problem = typed.list.setText(rules) {
             complaint = tr("Rules, ") + problem
@@ -400,6 +410,7 @@ struct RuleListEditor: View {
         }
         // Shown at once; a refusal is undone with an alert (AppModel.apply).
         model.apply(c, what: tr("Saving the rule list “\(typed.list.name)”"), draft: .list(typed), base: base)
+        model.settle(keep.choice, of: draft.old.map(SyncedItem.list), now: .list(typed.list.name.trimmingCharacters(in: .whitespacesAndNewlines)))
         dismiss()
     }
 }

@@ -28,6 +28,7 @@ public struct ExtensionsForm: View {
     @State private var logOf: AskedExtension?
     @State private var storageOf: AskedExtension?
     @State private var deleting: String?
+    @State private var asksHere: KeepHereQuestion?
     @State private var refused: String?
     @State private var shownForTest = false
 
@@ -78,6 +79,7 @@ public struct ExtensionsForm: View {
                 Text("The policy “\(p.name)” asks it. Its rule then gets no answer.")
             }
         }
+        .asksToKeepHere($asksHere, host: host)
         .task {
             while !Task.isCancelled {
                 if known, host.status != nil { await state.read(host.helper) }
@@ -160,6 +162,7 @@ public struct ExtensionsForm: View {
         } else if info != nil {
             Button("Allow…") { asked = AskedExtension(id: x.name) }
         }
+        KeepHereButton(host: host, item: x.synced, name: x.name, asked: $asksHere)
         if x.from == nil {
             Divider()
             Button("Delete…", role: .destructive) { deleting = x.name }
@@ -192,6 +195,7 @@ public struct ExtensionsForm: View {
         case 1: parts.append(tr("used by “\(users[0].name)”"))
         default: parts.append(tr("used by \(users.count) policies"))
         }
+        if let tag = host.keepsHere(x.synced) { parts.append(tag) }
         return parts.joined(separator: " · ")
     }
 
@@ -545,6 +549,7 @@ public struct ExtensionEditor: View {
     @State private var checkProblem: String?
     @State private var complaint: String?
     @State private var opening = false
+    @State private var keep = KeepHere()
     @State private var trying: Bool
 
     public init(host: any ExtensionHost, draft: ExtensionDraft) {
@@ -580,6 +585,7 @@ public struct ExtensionEditor: View {
                 } footer: {
                     Text("Try It asks the code about a connection or request that was there. That changes no real traffic.")
                 }
+                KeepHereSection(host: host, item: old, name: draft.old ?? "", mark: $draft.it.onlyHere, keep: $keep)
                 Complaint(complaint)
             }
             .navigationTitle(draft.old == nil ? tr("New Extension") : tr("Extension"))
@@ -648,7 +654,13 @@ public struct ExtensionEditor: View {
         }
     }
 
+    private var old: SyncedItem? { draft.old.map { .script($0.extensionKey) } }
+
     private func save() {
+        if keep.takes {
+            host.settle(.take, of: old)
+            return dismiss()
+        }
         if let old = draft.old, let changed = host.changedElsewhere(&base, { $0.only(extension: old) }) {
             complaint = changed
             return
@@ -659,6 +671,7 @@ public struct ExtensionEditor: View {
             return
         }
         host.save(c, extension: draft, base: base)
+        host.settle(keep.choice, of: old, now: .script(draft.it.name.trimmingCharacters(in: .whitespaces).precomposedStringWithCanonicalMapping.extensionKey))
         dismiss()
     }
 }

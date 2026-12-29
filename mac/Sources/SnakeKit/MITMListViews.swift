@@ -68,6 +68,7 @@ private struct MITMListRow: View {
     let edit: () -> Void
     @State private var reviewing = false
     @State private var deleting = false
+    @State private var asked: KeepHereQuestion?
 
     private var unused: Bool { host.config.policies(usingMITMList: list.name).isEmpty }
 
@@ -104,9 +105,10 @@ private struct MITMListRow: View {
         .confirmationDialog("Delete the rule list “\(list.shownName)”?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: delete)
         }
-        .onChange(of: reviewing || deleting) { open = reviewing || deleting }
+        .asksToKeepHere($asked, host: host)
+        .onChange(of: reviewing || deleting || asked != nil) { open = reviewing || deleting || asked != nil }
         // The list was deleted elsewhere meanwhile.
-        .onDisappear { if reviewing || deleting { open = false } }
+        .onDisappear { if reviewing || deleting || asked != nil { open = false } }
     }
 
     @ViewBuilder private var actions: some View {
@@ -118,6 +120,7 @@ private struct MITMListRow: View {
             }
             .disabled(checks.working.contains(list.name))
         }
+        KeepHereButton(host: host, item: list.synced, name: list.shownName, asked: $asked)
         Divider()
         Button("Delete…", role: .destructive) { deleting = true }.disabled(!unused)
     }
@@ -131,6 +134,7 @@ private struct MITMListRow: View {
         default: parts.append(tr("used by \(users.count) policies"))
         }
         if let site = list.site { parts.append(tr("from \(site)")) }
+        if let tag = host.keepsHere(list.synced) { parts.append(tag) }
         return parts.joined(separator: " · ")
     }
 
@@ -271,6 +275,7 @@ public struct MITMListEditor<Editor: View>: View {
     @State private var complaint: String?
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
+    @State private var keep = KeepHere()
     private let long: Bool
     /// The rules of a long list show.
     @State private var all = false
@@ -292,6 +297,7 @@ public struct MITMListEditor<Editor: View>: View {
                 } footer: {
                     Text("With a web address, Snake looks for a new version about once a day. It is not used until you say so.")
                 }
+                KeepHereSection(host: host, item: draft.old.map(SyncedItem.mitmList), name: draft.old ?? "", mark: $draft.list.onlyHere, keep: $keep)
                 Section {
                     if long {
                         Text("This list has \(draft.list.count) rules, too many to edit here.").foregroundStyle(.secondary)
@@ -332,6 +338,10 @@ public struct MITMListEditor<Editor: View>: View {
     }
 
     private func save() {
+        if keep.takes {
+            host.settle(.take, of: draft.old.map(SyncedItem.mitmList))
+            return dismiss()
+        }
         var typed = draft
         if !long { typed.list.lines = Lines.split(rules) }
         if let old = draft.old, let changed = host.changedElsewhere(&base, { c in
@@ -354,6 +364,7 @@ public struct MITMListEditor<Editor: View>: View {
         }
         // Shown at once; a refusal is undone with an alert.
         host.save(c, mitmList: typed, base: base)
+        host.settle(keep.choice, of: draft.old.map(SyncedItem.mitmList), now: .mitmList(typed.list.name.trimmingCharacters(in: .whitespacesAndNewlines)))
         dismiss()
     }
 }

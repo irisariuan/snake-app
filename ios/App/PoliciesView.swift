@@ -8,6 +8,7 @@ struct PoliciesView: View {
     /// The router whose policies a folder holds.
     @State private var following: RouterLink?
     @State private var making: Policy?
+    @State private var asked: KeepHereQuestion?
     /// Policies to delete, while the question about them shows.
     @State private var deleting: [Policy] = []
     @State private var testing = false
@@ -144,6 +145,7 @@ struct PoliciesView: View {
         }
         .sheet(item: $following) { FollowSheet(host: model, router: $0).holdsNotices() }
         .makesOwn($making, host: model)
+        .asksToKeepHere($asked, host: model)
         .confirmationDialog(deleting.count == 1 ? tr("Delete the policy “\(deleting[0].name)”?") : tr("Delete \(deleting.count) policies?"),
                             isPresented: Binding(get: { !deleting.isEmpty }, set: { if !$0 { deleting = [] } }),
                             titleVisibility: .visible, presenting: deleting) { gone in
@@ -259,6 +261,11 @@ struct PoliciesView: View {
                 }
             }
         }
+        let item: SyncedItem? = switch row {
+        case .policy(let id): model.config.policies.first { $0.id == id }?.synced
+        case .folder(let name): .folder(name)
+        }
+        KeepHereButton(host: model, item: item, name: item.map(model.config.name) ?? "", asked: $asked)
         if case .policy(let id) = row, let policy = model.config.policies.first(where: { $0.id == id }), policy.from == nil {
             Button("Delete…", systemImage: "trash", role: .destructive) { deleting = [policy] }
         }
@@ -317,6 +324,7 @@ struct PoliciesView: View {
         let n = model.config.policies.filter { model.config.folder($0.folder, isIn: name) }.count
         let off = model.config.folders.first { $0.name == name }?.off == true
         return (n == 1 ? tr("1 policy") : tr("\(n) policies")) + (off ? tr(", off") : "")
+            + (model.keepsHere(.folder(name)).map { " · " + $0 } ?? "")
     }
 }
 
@@ -420,9 +428,10 @@ struct PolicyRow: View {
             }
         }
         if let from = policy.from { what = tr("From “\(model.config.routerName(from))”") + " · " + what }
+        let tag = model.keepsHere(policy.synced).map { " · " + $0 } ?? ""
         // Nothing goes this way here, so it does not say that it is connected.
-        guard !idle, let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return what }
-        return what + " · " + way
+        guard !idle, let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return what + tag }
+        return what + " · " + way + tag
     }
 }
 

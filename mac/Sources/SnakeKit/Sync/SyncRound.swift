@@ -277,7 +277,8 @@ public struct SyncRound: Sendable {
         self.config = try here.joined(self.config, names: renames, newID: newID)
         notices += here.notices
         if let d = settings.defaultProfile, self.config.defaultProfile == d { notices.removeAll { if case .defaultProfileDeleted = $0 { true } else { false } } }
-        (pulled.here, done.here) = (here.items, here.items)
+        let keeps: Bool? = self.config.keepsSomething ? true : nil
+        (pulled.here, pulled.keeps, done.here, done.keeps) = (here.items, keeps, here.items, keeps)
     }
 
     /// The tunnels the document names that this device has: linked before,

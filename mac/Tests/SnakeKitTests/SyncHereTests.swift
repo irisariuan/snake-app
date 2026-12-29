@@ -270,6 +270,24 @@ import Testing
         #expect(try !(a.round(cloud).uploads))
     }
 
+    /// The others go on with a folder that this device has for itself.
+    @Test func folderOfItsOwn() throws {
+        var (a, b, cloud) = try pair { $0.config.folders = [Folder(name: "F")]; $0["One"].folder = "F" }
+        a.config.setOnlyHere(.folder("F"), true)
+        #expect(a["One"].onlyHere == true)
+        try a.sync(&cloud)
+        b.add("New") { $0.folder = "F" }
+        b.config.folders.append({ var f = Folder(name: "Sub"); f.parent = "F"; return f }())
+        b.config.groupFolders()
+        for _ in 0..<2 { try b.sync(&cloud); try a.sync(&cloud) }
+        #expect(a.names == ["One", "Two", "Three"] && a.config.folders.map(\.name) == ["F"])
+        #expect(Set(b.names) == ["One", "Two", "Three", "New"] && b.config.folders.count == 2)
+        a.config.setOnlyHere(.folder("F"), false)
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(a["New"].folder == "F" && a.config.folders.count == 2 && b.names == a.names && b.names.count == 4)
+    }
+
     /// Three devices do many things in turn. Nothing that is kept on one gets into
     /// iCloud, none of it changes there, and the rest ends the same.
     @Test(arguments: 0..<24) func nothingGetsOut(seed: Int) throws {

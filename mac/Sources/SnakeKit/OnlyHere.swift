@@ -15,6 +15,14 @@ public enum SyncedItem: Hashable, Codable, Sendable {
     case folder(String), list(String), mitmList(String), script(String)
 }
 
+extension Policy { public var synced: SyncedItem? { uid.map(SyncedItem.policy) } }
+extension Profile { public var synced: SyncedItem? { uid.map(SyncedItem.profile) } }
+extension Exit { public var synced: SyncedItem? { uid.map(SyncedItem.exit) } }
+extension Folder { public var synced: SyncedItem { .folder(name) } }
+extension RuleList { public var synced: SyncedItem { .list(name) } }
+extension MITMList { public var synced: SyncedItem { .mitmList(name) } }
+extension ExtensionCode { public var synced: SyncedItem { .script(name.extensionKey) } }
+
 /// The lines of a policy that are only this device's. Each is in the policy's
 /// own list of that name too, which is what counts (config.RulesHere). In
 /// `domains`, a rule with several lines is one text (RuleLines).
@@ -145,6 +153,19 @@ extension ClientConfig {
         line.range(of: #"redirect\s*[:\[]"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
+    /// It is this device's own, not a router's.
+    func isOwn(_ item: SyncedItem) -> Bool {
+        switch item {
+        case .policy(let u): policies.contains { $0.uid == u && $0.from == nil }
+        case .folder(let n): folders.contains { $0.name == n && $0.from == nil }
+        case .profile(let u): profiles.contains { $0.uid == u && $0.from == nil }
+        case .exit(let u): exits.contains { $0.uid == u }
+        case .list(let n): ruleLists.contains { $0.name == n && $0.from == nil }
+        case .mitmList(let n): mitmLists.contains { $0.name == n }
+        case .script(let n): extensions.contains { $0.name.extensionKey == n.extensionKey && $0.from == nil }
+        }
+    }
+
     /// It is kept here, by its own mark or its folder's.
     public func isOnlyHere(_ p: Policy) -> Bool { p.from == nil && (p.onlyHere == true || folderChain(p.folder).contains { $0.onlyHere == true && $0.from == nil }) }
     public func isOnlyHere(_ f: Folder) -> Bool { f.from == nil && folderChain(f.name).contains { $0.onlyHere == true } }
@@ -158,6 +179,16 @@ extension ClientConfig {
         case .list(let n): ruleLists.contains { $0.name == n && $0.onlyHere == true && $0.from == nil }
         case .mitmList(let n): mitmLists.contains { $0.name == n && $0.onlyHere == true }
         case .script(let n): extensions.contains { $0.name.extensionKey == n.extensionKey && $0.onlyHere == true && $0.from == nil }
+        }
+    }
+
+    /// What the screen calls it.
+    public func name(of item: SyncedItem) -> String {
+        switch item {
+        case .policy(let u): policies.first { $0.uid == u }?.name ?? ""
+        case .profile(let u): profiles.first { $0.uid == u }?.name ?? ""
+        case .exit(let u): exits.first { $0.uid == u }?.name ?? ""
+        case .folder(let n), .list(let n), .mitmList(let n), .script(let n): n
         }
     }
 

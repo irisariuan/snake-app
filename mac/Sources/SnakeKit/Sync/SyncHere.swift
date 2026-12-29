@@ -238,6 +238,7 @@ struct SyncHere {
     mutating func joined(_ round: ClientConfig, names: [[String: String]], newID: () -> String) throws -> ClientConfig {
         guard !syncsDNS || !items.isEmpty || !held.isEmpty || whole.policies.contains(where: { $0.rulesHere != nil }) else { return round }
         var c = round
+        leaveThere(&c)
         settle(&c)
 
         // Exits: this device's versions in their places.
@@ -288,6 +289,29 @@ struct SyncHere {
         placeFolders(&c, round)
         c.groupFolders()
         return c
+    }
+
+    /// What the others put in a folder that is only here: the folder here is
+    /// another one.
+    private mutating func leaveThere(_ c: inout ClientConfig) {
+        guard !folders.isEmpty else { return }
+        let had = Set(whole.folders.map(\.name)), mine = Set(whole.policies.compactMap(\.uid))
+        func away(_ name: String?) -> Bool { c.folderChain(name).contains { folders.contains($0.name) } }
+        let gone = c.policies.filter { p in p.from == nil && p.uid.map { !mine.contains($0) } ?? false && away(p.folder) }
+        let below = c.folders.filter { $0.from == nil && !had.contains($0.name) && away($0.name) }.map(\.name)
+        guard !gone.isEmpty || !below.isEmpty else { return }
+        items.formUnion(gone.compactMap { $0.uid.map(SyncedItem.policy) } + below.map(SyncedItem.folder))
+        let ids = Set(gone.map(\.id))
+        c.policies.removeAll { ids.contains($0.id) }
+        // One that this device has stays in the nearest folder that it has.
+        for i in c.policies.indices where c.policies[i].folder.map(below.contains) == true {
+            c.policies[i].folder = c.folderChain(c.policies[i].folder).first { !below.contains($0.name) }?.name
+        }
+        c.folders.removeAll { below.contains($0.name) }
+        for i in c.profiles.indices {
+            c.profiles[i].policies.removeAll(where: ids.contains)
+            for id in ids { c.profiles[i].setExit(nil, policy: id) }
+        }
     }
 
     /// Kept policies that are off now.
