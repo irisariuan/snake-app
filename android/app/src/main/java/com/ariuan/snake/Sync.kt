@@ -350,11 +350,15 @@ class SyncModel(
     )
 
     /** Forgets the home device, and the key. The policies stay. It waits for a round under way, and until then the phone still syncs (known). */
-    fun disconnect() = line.add(
-        edit = { SyncView() },
-        send = { SyncView.parse(calls.call("DELETE", "/sync")) },
-        done = ::told,
-    )
+    fun disconnect() {
+        // What was still to be asked is over.
+        for (about in choices.keys.toList()) chosen(about)
+        line.add(
+            edit = { SyncView() },
+            send = { SyncView.parse(calls.call("DELETE", "/sync")) },
+            done = ::told,
+        )
+    }
 
     fun clearNotes() = line.add(
         edit = { it.copy(notes = emptyList()) },
