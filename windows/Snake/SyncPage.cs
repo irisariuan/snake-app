@@ -20,7 +20,11 @@ public sealed partial class SyncPage : LivePage
             while (mine == round)
             {
                 // Closed to the tray, nobody looks at it.
-                if (MainWindow.Main.AppWindow.IsVisible) await Model.RefreshSyncHome();
+                if (MainWindow.Main.AppWindow.IsVisible)
+                {
+                    await Model.RefreshSyncHome();
+                    await Model.RefreshKept();
+                }
                 await Task.Delay(2000);
             }
         };
@@ -34,10 +38,10 @@ public sealed partial class SyncPage : LivePage
     {
         Model.Problem, Known = Model.Status is not null, Model.SyncProblem, Unread = Model.Sync is null,
         Model.Sync?.Home, Model.Sync?.Here, Model.Sync?.Addr, Model.Sync?.On, Model.Sync?.Busy, Model.Sync?.HasKey, Model.Sync?.Last, Model.Sync?.Needs, Model.Sync?.KeyFrom, Model.Sync?.LinkName, Model.Sync?.Notes, Model.Sync?.FileError,
-        Trouble = Model.Sync?.Problem, Model.SyncHome, Model.SyncHomeProblem, Stopped,
+        Trouble = Model.Sync?.Problem, Model.Sync?.OwnSwitches, Model.Sync?.OwnDns, Model.Kept, Model.KeptProblem, Model.SyncHome, Model.SyncHomeProblem, Stopped,
     });
 
-    /// sync-pair, sync-take, sync-give, sync-home-pair.
+    /// sync-pair, sync-take, sync-give, sync-home-pair, sync-kept, sync-keep, sync-switches.
     protected override void Open(string[] what)
     {
         _ = what[0] switch
@@ -46,6 +50,9 @@ public sealed partial class SyncPage : LivePage
             "sync-take" => SyncDialogs.TakeKey(Model, Root),
             "sync-give" => SyncDialogs.GiveKey(Model, Root),
             "sync-home-pair" => SyncDialogs.PairHere(Model, Root),
+            "sync-kept" => ShowKept(),
+            "sync-keep" => KeepHere(new() { Kind = "policy", Id = "1", Name = "Work" }, true),
+            "sync-switches" => OffAndOn(),
             _ => Task.CompletedTask,
         };
     }
@@ -103,6 +110,7 @@ public sealed partial class SyncPage : LivePage
             page.Children.Add(Ui.Row(Ui.Heading(Tr.T("Your other devices")), Ui.Button(Tr.T("Add a device…"), Ui.Glyph.Add, () => _ = SyncDialogs.GiveKey(Model, Root))));
             page.Children.Add(Ui.Note(Tr.F($"First pair the other device with \u201c{home}\u201d. Then this device hands it the key, with which it can read your policies.")));
         }
+        if (v.On) ThisDevice(page, v);
         if (v.LinkName.Length > 0) page.Children.Add(Ui.Note(Tr.F($"\u201c{v.LinkName.ControlsShown()}\u201d keeps these devices and iCloud the same.")));
         if (v.Notes.Count > 0)
         {

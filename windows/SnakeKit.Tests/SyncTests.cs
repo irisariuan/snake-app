@@ -94,4 +94,42 @@ public class SyncTests
         Assert.Equal("Desk", Assert.Single((await h.SyncHomeAsync()).Devices).Name);
         Assert.Empty((await h.RemoveSyncDeviceAsync("Desk")).Devices);
     }
+
+    [Fact]
+    public void ReadsWhatIsOnlyHere()
+    {
+        var k = Json.Read<SyncKept>("""
+            {"items":[{"kind":"policy","id":"1","name":"Work","here":true,"there":true},{"kind":"list","id":"L","name":"L","here":true,"taking":true}],
+             "waits":[{"kind":"policy","id":"2","name":"B","why":[{"kind":"uses","item":{"kind":"list","id":"L"},"name":"a\u202eb"},{"kind":"later"}]}]}
+            """);
+        Assert.True(k.Find("policy", "1")!.Stays);
+        Assert.False(k.Items[1].Stays);
+        Assert.Equal("L", k.Waits[0].Why[0].Uses!.Id);
+        Assert.DoesNotContain('\u202e', k.Waits[0].Why[0].Text);
+        Assert.Null(k.Waits[0].Why[1].Uses);
+        var v = Json.Read<SyncView>("""{"home":"Home PC","own_switches":true,"changes":[{"name":"Work","profile":"Trip","on":true,"id":"1/2"}]}""");
+        Assert.True(v.OwnSwitches);
+        Assert.Contains("Trip", Assert.Single(v.TakeQuestion()!.Changes).Text);
+        Assert.Null(v.TakeQuestion());
+        Assert.Equal(["C"], Json.Read<SyncView>("""{"ask":{"asks":"keep","used_by":["C"]}}""").TakeQuestion()!.Item!.UsedBy);
+    }
+
+    [Fact]
+    public void KnowsWhatIsOnlyHere()
+    {
+        var c = Json.Read<ClientConfig>("""
+            {"folders":[{"name":"Office","only_here":true},{"name":"Team","parent":"Office"}],
+             "policies":[{"id":1,"name":"A","only_here":true},{"id":2,"name":"B","folder":"Team"},{"id":3,"name":"C"}]}
+            """);
+        Assert.Equal([true, true, false], c.Policies.Select(c.OnlyHere));
+    }
+
+    [Fact]
+    public async Task TheSampleHelperKeepsThingsHere()
+    {
+        var h = new DemoHelper();
+        Assert.Equal(SyncAsk.AsksKeep, (await h.KeepHereAsync("policy", "1", true, "")).TakeQuestion()!.Item!.Asks);
+        Assert.Null((await h.KeepHereAsync("policy", "1", true, SyncAsk.Keep)).TakeQuestion());
+        Assert.True((await h.SyncKeptAsync()).Find("policy", "1") is { Here: true, There: true });
+    }
 }

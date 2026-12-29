@@ -383,5 +383,52 @@ public static class SyncDialogs
         await Ui.InTurn(dialog);
     }
 
+    /// What to do with something that the other devices have too, or have
+    /// otherwise. Gives back one of SyncAsk's answers, null: leave it as it was.
+    public static Task<string?> AskAbout(XamlRoot root, SyncItem item, SyncAsk ask, Func<bool> still)
+    {
+        var name = item.Shown;
+        switch (ask.Asks)
+        {
+            case SyncAsk.AsksKeep:
+                var says = Tr.T("Your other devices have it too. They can keep their version and go on sharing it, and what you change here stays here.");
+                return ask.UsedBy.Count == 0
+                    ? Choose(root, Tr.F($"Keep \u201c{name}\u201d only on this device?"), says, still, (Tr.T("Keep It There Too"), SyncAsk.Keep), (Tr.T("Remove It There"), SyncAsk.Remove))
+                    : Choose(root, Tr.F($"Keep \u201c{name}\u201d only on this device?"), says + "\n\n" + Tr.F($"It cannot be removed there: {Names(ask.UsedBy)} use it."), still, (Tr.T("Keep It There Too"), SyncAsk.Keep));
+            case SyncAsk.AsksWhich:
+                List<(string, string)> which = [(Tr.T("Use This Device\u2019s Everywhere"), SyncAsk.Share), (Tr.T("Use the One of the Others"), SyncAsk.Take)];
+                if (ask.Both) which.Add((Tr.T("Keep Both"), SyncAsk.KeepBoth));
+                return Choose(root, Tr.F($"Which \u201c{name}\u201d should all devices have?"),
+                    Tr.T("It is not the same here and on your other devices. If you use theirs, what you changed here is lost.") + (ask.Alone.Count == 0 ? "" : "\n\n" + Tr.F($"Only this device has {Names(ask.Alone)}. That stays so.")),
+                    still, [.. which]);
+            default:
+                return Choose(root, Tr.F($"Sync all that is in \u201c{name}\u201d too?"), Tr.F($"Only this device has {Names(ask.Alone)}."), still, (Tr.T("Sync Them Too"), SyncAsk.ShareAll), (Tr.T("Keep Them Only Here"), SyncAsk.Share));
+        }
+    }
+
+    private static string Names(List<string> all) => string.Join(", ", all.Take(10).Select(n => "\u201c" + n.ControlsShown() + "\u201d")) + (all.Count > 10 ? "\u2026" : "");
+
+    /// A question with answers, each a button. Gives back the answer, null:
+    /// cancelled, or no longer asked when its turn came (still).
+    public static async Task<string?> Choose(XamlRoot root, string title, string text, Func<bool> still, params (string Label, string Answer)[] answers)
+    {
+        string? chosen = null;
+        var body = Ui.Stack(12, Ui.Text(text));
+        var dialog = Editors.Dialog(root, title, body, 440);
+        (dialog.PrimaryButtonText, dialog.DefaultButton) = ("", ContentDialogButton.Close);
+        foreach (var (label, answer) in answers)
+        {
+            var b = Ui.Button(label, null, () =>
+            {
+                chosen = answer;
+                dialog.Hide();
+            });
+            b.HorizontalAlignment = HorizontalAlignment.Stretch;
+            body.Children.Add(b);
+        }
+        await Ui.InTurn(dialog, still);
+        return chosen;
+    }
+
     private static StackPanel Busy(string text) => Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(text));
 }

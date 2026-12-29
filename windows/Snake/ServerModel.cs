@@ -93,7 +93,7 @@ public sealed partial class AppModel
     /// goes to this computer's helper besides (the sync too), only what did
     /// not reach it yet (a change waits while the one before it is saved, which can
     /// take long): with the rest the helper goes on without this app.
-    private int Unanswered => Edits.Waiting + ComputersLine.Waiting + ControlLine.Waiting + SyncHomeLine.Waiting + PolicyLine.Waiting + SyncUnsent + Joining.Count + (Computer is null ? Saves.Unsent : Line.Waiting);
+    private int Unanswered => Edits.Waiting + ComputersLine.Waiting + ControlLine.Waiting + SyncHomeLine.Waiting + PolicyLine.Waiting + SyncUnsent + Math.Max(0, KeptLine.Waiting - 1) + Joining.Count + (Computer is null ? Saves.Unsent : Line.Waiting);
 
     /// A change, or a client's profile, that would be lost if the app ended now.
     public bool Holds => All.Any(m => m.ProfileUnsaved || m.Unanswered > 0);

@@ -51,7 +51,7 @@ public sealed class SyncNote
 }
 
 /// How the sync of this computer goes (snake-core homesync.View).
-public sealed class SyncView
+public sealed partial class SyncView
 {
     /// The home device's name; "": this computer does not sync.
     [JsonPropertyName("home")] public string Home { get; set => field = value ?? ""; } = "";

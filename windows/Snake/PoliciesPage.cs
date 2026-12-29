@@ -13,7 +13,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         Model.Problem, Model.Config.Policies, Model.Config.Folders, Model.Config.Profiles, rp = Model.Status?.Profile?.Id, Model.Config.Exits, Model.Config.UseExits, Model.Config.Global, Model.Config.Routers,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(), Model.Status?.Stopped, home = Model.Status?.Home?.Key,
         ways = Model.Status?.Policies?.Select(w => w.Text).ToList(), paused = Model.Status?.Paused is not null,
-        own = KnowsOwn, updates = Model.Config.UpdatesWaiting(),
+        syncs = Syncs, own = KnowsOwn, updates = Model.Config.UpdatesWaiting(),
     });
 
     /// What interception rules need of the person: only there until that is done.
@@ -24,6 +24,9 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (Model.Config.UpdatesWaiting() is { Count: > 0 } updates)
             page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "", Tr.F($"These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {string.Join(", ", updates.Select(MitmLists.Shown))}.")));
     }
+
+    /// What stays here is only worth a word while the rest goes elsewhere.
+    private bool Syncs => Model.Computer is null && Model.Sync is { Paired: true, On: true };
 
     /// A followed policy can be made the person's own.
     private bool KnowsOwn => Model.Status?.Knows("follow_own") == true;
@@ -127,7 +130,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         // What it covers, then how its connections go right now (the
         // helper's phrases, the same on every app).
         var way = PolicyWays.Line(p, c, Model.Status, shown);
-        var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : Tr.F($"Policy {p.Id}"), (p.From is { } from ? Tr.F($"From \u201c{c.RouterName(from.Router)}\u201d") + ". " : "") + Covers(p) + (way is null ? "" : " " + way + ".")));
+        var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : Tr.F($"Policy {p.Id}"), (p.From is { } from ? Tr.F($"From \u201c{c.RouterName(from.Router)}\u201d") + ". " : "") + (Syncs && c.OnlyHere(p) ? Tr.T("Only on this device") + ". " : "") + Covers(p) + (way is null ? "" : " " + way + ".")));
         var left = new Grid { ColumnSpacing = 8 };
         left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
