@@ -3475,7 +3475,15 @@
   "There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons.": "そのデバイスで「同期」を開いてください。まだホームデバイスとペアリングしていない場合は、先にペアリングします。そのあと、これらのアイコンを入力できます。",
   "While “{0}” sleeps or its routing is off, nothing is synced. Changes wait on each device. Away from home, this device reaches it only while Snake is on, through a Snakey or WireGuard tunnel to it that a policy uses.": "「{0}」がスリープ中のとき、またはルーティングがオフのときは、何も同期されません。変更は各デバイスで待機します。外出先では、Snake がオンのときに、ポリシーが使用している、そこへの Snakey または WireGuard トンネルを通じてのみ接続できます。",
   "“{0}” does not let this device in any more. Pair with it again to go on. For another home device, disconnect first.": "「{0}」はこのデバイスの接続を許可しなくなりました。続けるには、もう一度ペアリングしてください。別のホームデバイスを使うには、先に接続を解除してください。",
-  "The key was not handed over. ": "鍵は渡されませんでした。"
+  "The key was not handed over. ": "鍵は渡されませんでした。",
+  "Pair with a home device": "ホームデバイスとペアリング",
+  "Pair with a home device…": "ホームデバイスとペアリング…",
+  "Changing the address of “{0}”": "「{0}」のアドレスの変更",
+  "Enter an address.": "アドレスを入力してください。",
+  "Change address…": "アドレスを変更…",
+  "Enter its icons…": "そのアイコンを入力…",
+  "Disconnect…": "接続を解除…",
+  "sync policies": "ポリシーを同期する"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

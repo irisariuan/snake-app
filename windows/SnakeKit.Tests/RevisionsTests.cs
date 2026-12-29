@@ -14,6 +14,9 @@ public class RevisionsTests
         r.Saved("3", null);
         r.Saved(null, "9");
         Assert.Equal(("3", "3", "9"), (r.Newest("1"), r.Newest("2"), r.Newest("9")));
+        // One that comes back does not lead round in circles.
+        r.Saved("3", "1");
+        Assert.Equal("1", r.Newest("2"));
     }
 
     /// The helper tidies what it saves: that is the same save.

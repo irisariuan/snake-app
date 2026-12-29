@@ -69,7 +69,13 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item(Tr.T("Exits"), "tunnels", Ui.Glyph.Vpn));
         nav.MenuItems.Add(Item(Tr.T("Library"), "lists", Ui.Glyph.List, ("lists", Tr.T("Rule lists")), ("extensions", Tr.T("Extensions"))));
         nav.MenuItems.Add(new NavigationViewItemHeader { Content = Tr.T("Network") });
-        nav.MenuItems.Add(Item(Tr.T("Devices"), "devices", Ui.Glyph.Network, ("devices", Tr.T("Routers and computers")), ("server", Tr.T("Snake Server"))));
+        List<(string, string)> devices = [("devices", Tr.T("Routers and computers")), ("server", Tr.T("Snake Server"))];
+        if (model.ShowsSync)
+        {
+            pages["sync"] = () => new SyncPage(model);
+            devices.Add(("sync", Tr.T("Sync")));
+        }
+        nav.MenuItems.Add(Item(Tr.T("Devices"), "devices", Ui.Glyph.Network, [.. devices]));
         nav.MenuItems.Add(Item(Tr.T("Diagnostics"), "diagnostics", Ui.Glyph.Diagnostic));
         helperItem = Item(Tr.T("Helper"), "helper", Ui.Glyph.Repair);
         nav.FooterMenuItems.Add(helperItem);

@@ -20,7 +20,10 @@ public sealed class Revisions
 
     public void Saved(string? from, string? made)
     {
-        if (from is not null && made is not null && from != made) next[from] = made;
+        if (from is null || made is null || from == made) return;
+        next[from] = made;
+        // Never round in circles, should one come back.
+        next.Remove(made);
     }
 }
 
