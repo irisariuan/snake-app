@@ -32,8 +32,9 @@ public sealed class EditLine<T>(Action<T?> show, Func<Task<T>> read, Func<Except
 
     /// Makes a change; send makes it at the helper and answers what it has
     /// then. Returns why it was not made, null when it was. A change that
-    /// the helper has after all (its answer was lost) is made.
-    public Task<string?> Add(Action<T> edit, Func<Task<T>> send)
+    /// the helper has after all (its answer was lost) is made: when the
+    /// edit would change nothing, or as made says.
+    public Task<string?> Add(Action<T> edit, Func<Task<T>> send, Func<T, bool>? made = null)
     {
         changes++;
         pending.Add(edit);
@@ -59,7 +60,7 @@ public sealed class EditLine<T>(Action<T?> show, Func<Task<T>> read, Func<Except
                 catch (Exception) { }
                 Finish(edit, now);
                 if (now is null) return explain(e) + "\n\n" + Unsure;
-                return Json.Write(With(now, [edit])) == Json.Write(now) ? null : explain(e);
+                return made?.Invoke(now) ?? Json.Write(With(now, [edit])) == Json.Write(now) ? null : explain(e);
             }
         }
     }

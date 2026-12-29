@@ -389,7 +389,7 @@ public static class ServerDialogs
     }
 
     /// A QR code: dark on light with its quiet zone, also in dark mode.
-    private static Image QrCode(string text, string label, double size = 200)
+    public static Image QrCode(string text, string label, double size = 200)
     {
         using var maker = new QRCoder.QRCodeGenerator();
         using var data = maker.CreateQrCode(text, QRCoder.QRCodeGenerator.ECCLevel.M);
