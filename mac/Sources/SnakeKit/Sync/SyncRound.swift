@@ -223,7 +223,9 @@ public struct SyncRound: Sendable {
         uploads = found != doc
         if byExits, uploads { doc.count = max(cloud?.count ?? 0, before.base?.count ?? 0) + 1 }
         if doc.count ?? 0 > SyncDoc.mostCounted { (doc.id, doc.count) = (newID(), 1) }
-        if byExits, uploads {
+        // Only what joins iCloud with the home device (HomeLink) knows what one
+        // that an older app wrote goes on from, and gives it a history again.
+        if byExits, uploads, found == nil || found?.history != nil {
             let (history, counted) = state.history(of: doc, over: found, last: before.base, newID: newID)
             (doc.history, state.counted) = (history, counted)
         }

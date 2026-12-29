@@ -48,7 +48,7 @@ struct HomeLinkSections: View {
         } header: {
             Text(verbatim: "iCloud")
         } footer: {
-            Text("Only one Mac does this, best one that is always on: nothing is passed on while it sleeps or Snake is not open on it. It gets the key for what your Windows and Android devices share. Tunnels saved in iCloud do not go to them.")
+            Text("Several Macs can do this. Nothing is passed on while they all sleep or Snake is not open on them. Each gets the key for what your Windows and Android devices share. Tunnels saved in iCloud do not go to those devices.")
         }
         .sheet(item: $sheet) { s in
             switch s {
@@ -71,7 +71,7 @@ struct HomeLinkSections: View {
             }
         } message: { q in
             switch q {
-            case .instead(let other): Text("“\(other.escapingControls)” then stops doing it. The policies stay as they are.")
+            case .instead(let other): Text("Do this if “\(other.escapingControls)” stays off. Policies that were removed lately can come back.")
             case .anew: Text("What this device has takes its place. Your other devices keep their policies, but they need the key of this device before they sync again.")
             case .end: Text("All your devices keep their policies. This Mac forgets the key, though. If no other device has it, what your Windows and Android devices share cannot be read any more.")
             }
@@ -188,8 +188,11 @@ struct HomeLinkSections: View {
             }
         case .link:
             if let other = v.linkName, !other.isEmpty {
-                LabeledContent("“\(other.escapingControls)” keeps them the same now.") {
+                LabeledContent {
                     Button("Use This Mac Instead…") { asking = .instead(other) }
+                } label: {
+                    Text("Waiting for “\(other.escapingControls)”")
+                    Text("An older version of Snake changed what is in iCloud, and only “\(other.escapingControls)” can go on from there. Update Snake on all your Apple devices.")
                 }
             } else {
                 LabeledContent("No device keeps them the same now.") {

@@ -78,6 +78,8 @@
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Change exits on the Exits page." = "출구는 여러 정책이 함께 쓰는 나가는 길입니다. 터널이나 라우터에 킬 스위치와 유출 방지가 더해집니다. 출구는 “출구” 페이지에서 변경하십시오.";
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Double-click one to change it." = "출구는 여러 정책이 함께 쓰는 나가는 길입니다. 터널이나 라우터에 킬 스위치와 유출 방지가 더해집니다. 이중 클릭하면 변경할 수 있습니다.";
 "An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site." = "확장 기능은 JavaScript로 직접 작성하는 작은 스크립트입니다. 규칙은 정책이 연결을 맡을지 확장 기능에 묻거나, 사이트의 요청과 응답을 바꾸게 할 수 있습니다.";
+"An older version of Snake changed what is in iCloud, and only “%@” can go on from there. Update Snake on all your Apple devices." = "이전 버전의 Snake가 iCloud의 내용을 변경했으며, “%1$@”만 거기서 계속할 수 있습니다. 모든 Apple 기기에서 Snake를 업데이트하십시오.";
+"An older version of Snake changed what is in iCloud, and only “%lld” can go on from there. Update Snake on all your Apple devices." = "이전 버전의 Snake가 iCloud의 내용을 변경했으며, “%1$lld”만 거기서 계속할 수 있습니다. 모든 Apple 기기에서 Snake를 업데이트하십시오.";
 "Another %@ tunnel is already called “%@”. Choose another name." = "“%2$@”(이)라는 다른 %1$@ 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "“%2$lld”(이)라는 다른 %1$@ 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %lld tunnel is already called “%@”. Choose another name." = "“%2$@”(이)라는 다른 %1$lld 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
@@ -242,6 +244,8 @@
 "Do these match the %@’s icons?" = "이 아이콘이 %1$@의 아이콘과 일치합니까?";
 "Do these match the %lld’s icons?" = "이 아이콘이 %1$lld의 아이콘과 일치합니까?";
 "Do these match the device’s icons?" = "이 아이콘이 기기의 아이콘과 일치합니까?";
+"Do this if “%@” stays off. Policies that were removed lately can come back." = "“%1$@”이(가) 계속 꺼져 있는 경우에 사용하십시오. 최근에 제거한 정책이 다시 나타날 수 있습니다.";
+"Do this if “%lld” stays off. Policies that were removed lately can come back." = "“%1$lld”이(가) 계속 꺼져 있는 경우에 사용하십시오. 최근에 제거한 정책이 다시 나타날 수 있습니다.";
 "Done" = "완료";
 "Double-click a profile to rename it, to choose its routers, or to delete it." = "프로필을 이중 클릭하여 이름을 변경하거나, 라우터를 선택하거나, 삭제하십시오.";
 "Download" = "다운로드";
@@ -524,7 +528,6 @@
 "One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change." = "정책의 MITM 탭과 마찬가지로 한 줄에 규칙 하나입니다. !name은 이 목록을 쓰는 모든 정책에서 그 사이트를 건드리지 않게 합니다. 웹에서 가져온 목록은 저장하기 전에 읽어 보십시오. 그 규칙이 Snake가 어느 사이트의 암호화된 트래픽을 읽고 바꿀 수 있는지를 정합니다.";
 "Only devices you pair here, and only on the same network" = "여기에서 페어링한 기기만, 같은 네트워크에서만";
 "Only on This Device" = "이 기기에만 있음";
-"Only one Mac does this, best one that is always on: nothing is passed on while it sleeps or Snake is not open on it. It gets the key for what your Windows and Android devices share. Tunnels saved in iCloud do not go to them." = "Mac 한 대만 이 일을 하며, 항상 켜져 있는 Mac이 가장 적합합니다. 잠자기 중이거나 Snake가 열려 있지 않은 동안에는 아무것도 전달되지 않습니다. 이 Mac은 Windows 및 Android 기기가 공유하는 내용의 키를 받습니다. iCloud에 저장된 터널은 그 기기로 전달되지 않습니다.";
 "Only the first %@ are shown." = "처음 %1$@개만 표시됩니다.";
 "Only the first %lld are shown." = "처음 %1$lld개만 표시됩니다.";
 "Only the start of the body is known, so more of it may have changed." = "본문의 앞부분만 알 수 있으므로 더 많은 부분이 변경되었을 수 있습니다.";
@@ -698,6 +701,7 @@
 "Set Up Helper" = "도우미 설정";
 "Set by Each Exit" = "출구별 설정";
 "Set…" = "설정…";
+"Several Macs can do this. Nothing is passed on while they all sleep or Snake is not open on them. Each gets the key for what your Windows and Android devices share. Tunnels saved in iCloud do not go to those devices." = "여러 Mac이 이 일을 할 수 있습니다. 모두 잠자는 중이거나 어디에서도 Snake가 열려 있지 않으면 아무것도 전달되지 않습니다. 각 Mac은 Windows 및 Android 기기가 공유하는 내용의 키를 받습니다. iCloud에 저장된 터널은 그 기기들로 전달되지 않습니다.";
 "Show" = "보기";
 "Show All (%@)" = "모두 보기(%1$@)";
 "Show All (%lld)" = "모두 보기(%1$lld)";
@@ -973,6 +977,8 @@
 "Version %@" = "버전 %1$@";
 "Version %lld" = "버전 %1$lld";
 "Waiting for a device…" = "기기를 기다리는 중…";
+"Waiting for “%@”" = "“%1$@” 기다리는 중";
+"Waiting for “%lld”" = "“%1$lld” 기다리는 중";
 "Web Address" = "웹 주소";
 "Web Address (Optional)" = "웹 주소(선택 사항)";
 "What Each Policy Does" = "각 정책의 동작";
@@ -1034,8 +1040,6 @@
 "“%@” can sync through this Mac now. It still needs the key from a device that syncs already, unless it is the first one." = "“%1$@”이(가) 이제 이 Mac을 통해 동기화할 수 있습니다. 첫 번째 기기가 아니라면 이미 동기화 중인 기기에서 키를 받아야 합니다.";
 "“%@” does not let this device in any more. Pair with it again to go on. For another home device, disconnect first." = "“%1$@”이(가) 더 이상 이 기기의 연결을 허용하지 않습니다. 계속하려면 다시 페어링하십시오. 다른 홈 기기를 쓰려면 먼저 연결을 해제하십시오.";
 "“%@” has the key now and syncs your policies." = "이제 “%1$@”에 키가 있으며 정책을 동기화합니다.";
-"“%@” keeps them the same now." = "지금은 “%1$@”이(가) 동일하게 유지하고 있습니다.";
-"“%@” then stops doing it. The policies stay as they are." = "그러면 “%1$@”은(는) 더 이상 이 일을 하지 않습니다. 정책은 그대로 유지됩니다.";
 "“%@” waits to hand over the key." = "“%1$@”이(가) 키를 넘겨주려고 기다리고 있습니다.";
 "“%@” was added." = "“%1$@”을(를) 추가했습니다.";
 "“%lld” can now %@ %@." = "이제 “%1$lld”에서 %3$@%2$@ 수 있습니다.";
@@ -1045,7 +1049,5 @@
 "“%lld” can sync through this Mac now. It still needs the key from a device that syncs already, unless it is the first one." = "“%1$lld”이(가) 이제 이 Mac을 통해 동기화할 수 있습니다. 첫 번째 기기가 아니라면 이미 동기화 중인 기기에서 키를 받아야 합니다.";
 "“%lld” does not let this device in any more. Pair with it again to go on. For another home device, disconnect first." = "“%1$lld”이(가) 더 이상 이 기기의 연결을 허용하지 않습니다. 계속하려면 다시 페어링하십시오. 다른 홈 기기를 쓰려면 먼저 연결을 해제하십시오.";
 "“%lld” has the key now and syncs your policies." = "이제 “%1$lld”에 키가 있으며 정책을 동기화합니다.";
-"“%lld” keeps them the same now." = "지금은 “%1$lld”이(가) 동일하게 유지하고 있습니다.";
-"“%lld” then stops doing it. The policies stay as they are." = "그러면 “%1$lld”은(는) 더 이상 이 일을 하지 않습니다. 정책은 그대로 유지됩니다.";
 "“%lld” waits to hand over the key." = "“%1$lld”이(가) 키를 넘겨주려고 기다리고 있습니다.";
 "“%lld” was added." = "“%1$lld”을(를) 추가했습니다.";

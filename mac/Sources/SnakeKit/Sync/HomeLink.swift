@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// One Mac can join what is in iCloud with what the person's Windows and
+// Any Mac can join what is in iCloud with what the person's Windows and
 // Android devices keep at their home device. The helper joins the two
 // documents and has the key of the home device's (snake-core
 // shared/homesync/link.go). Only the app reaches iCloud: it hands over what
@@ -43,7 +43,8 @@ public struct HomeLinkView: Codable, Equatable, Sendable {
         case new
         /// The home device does not let this Mac in any more.
         case pairing
-        /// This Mac is not the link, or no more.
+        /// An older app wrote to iCloud: only the device that joined last goes on
+        /// (`linkName`), and this Mac is not that one.
         case link
     }
 
@@ -60,7 +61,7 @@ public struct HomeLinkView: Codable, Equatable, Sendable {
     public var needs: String?
     /// Another device waits to hand over its key.
     public var keyFrom: String?
-    /// The device that is the link.
+    /// Another device that joined last.
     public var linkName: String?
     /// The home device has something for iCloud, or the other way round.
     public var waiting = false
@@ -158,7 +159,7 @@ extension HomeLinkAPI {
 
     public func clearHomeLinkNotes() async throws -> HomeLinkView { try await ask("POST", "/notes/clear") }
 
-    /// This Mac is the link now.
+    /// This Mac goes on where only one can (`Need.link`).
     /// - Parameter other: the name of the one whose place it takes; "": there is none.
     public func takeHomeLink(over other: String) async throws -> HomeLinkView {
         try await ask("PUT", "/link", body: JSONEncoder().encode(["over": other]), timeout: 40)

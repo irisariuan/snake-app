@@ -91,11 +91,11 @@ import Testing
         let change = try #require(after.change(of: ["policies", uid, "name"]))
         #expect(change.n > before.seen[change.by] ?? 0)
         #expect(try SyncDoc.read(#require(cloud).data()).history == after)
-        // An app that knows none wrote it: it begins again, and nothing is lost.
+        // An app that knows none wrote it: only the home link begins one again.
         cloud?.history = nil
         a.config.policies.removeAll { $0.name != "Fresh" }
         _ = try a.sync(&cloud)
-        #expect(cloud?.history != nil)
+        #expect(cloud != nil && cloud?.history == nil)
         for bad in [#"{"writers":["a"],"seen":[],"at":{}}"#, #"{"writers":["a"],"seen":[1],"at":{"tunnels":{"x":"0.2"}}}"#, #"{"writers":["a"],"seen":[1],"at":{},"gone":{"tunnels":{"x":"0.1"}}}"#] {
             #expect(throws: SyncError.unreadable) { try JSONDecoder().decode(SyncHistory.self, from: Data(bad.utf8)) }
         }
