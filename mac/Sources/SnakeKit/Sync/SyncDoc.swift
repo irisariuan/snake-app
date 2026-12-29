@@ -57,12 +57,14 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     public var routers: [String: String] = [:]
     /// The tunnels themselves, where the person chose that.
     public var vault: SealedVault?
+    /// nil: an app that knows none wrote it, or it is from before exits.
+    var history: SyncHistory?
 
     enum CodingKeys: String, CodingKey {
         case format, id, count, policies, profiles, folders, lists, extensions, exits, global, dns
         case mitmLists = "mitm_lists"
         case defaultProfile = "default_profile"
-        case tunnels, routers, vault
+        case tunnels, routers, vault, history
     }
 
     public init() {}
@@ -160,6 +162,8 @@ public struct SyncState: Codable, Equatable, Sendable {
     var saved: Set<String>?
     /// What the document calls this device (OwnTunnels).
     var device: String?
+    /// The highest number that this device gave a change (SyncHistory).
+    var counted: Int?
     /// The tunnels a policy, folder or the global settings used for this
     /// device alone after the last round.
     var own: [OwnTunnels.Item: Set<String>] = [:]
@@ -208,6 +212,7 @@ public struct SyncState: Codable, Equatable, Sendable {
         vault = try c.decodeIfPresent(VaultState.self, forKey: .vault)
         saved = try c.decodeIfPresent(Set<String>.self, forKey: .saved)
         device = try c.decodeIfPresent(String.self, forKey: .device)
+        counted = try c.decodeIfPresent(Int.self, forKey: .counted)
         own = try c.decodeIfPresent([OwnTunnels.Item: Set<String>].self, forKey: .own) ?? [:]
         here = try c.decodeIfPresent(Set<SyncedItem>.self, forKey: .here)
         keeps = try c.decodeIfPresent(Bool.self, forKey: .keeps)

@@ -219,9 +219,14 @@ public struct SyncRound: Sendable {
             doc.id = (replaced ? nil : cloud?.id) ?? newID()
             doc.count = cloud?.count
         }
+        doc.history = found?.history
         uploads = found != doc
         if byExits, uploads { doc.count = max(cloud?.count ?? 0, before.base?.count ?? 0) + 1 }
         if doc.count ?? 0 > SyncDoc.mostCounted { (doc.id, doc.count) = (newID(), 1) }
+        if byExits, uploads {
+            let (history, counted) = state.history(of: doc, over: found, last: before.base, newID: newID)
+            (doc.history, state.counted) = (history, counted)
+        }
         var called = names(doc, since: mine)
         for (copy, of) in copies { called[.policy(copy)] = .policy(of) }
         let result = try Self.applied(doc, to: c, links: all, own: own, taken: taken, names: called, accepts: config.intercepts.acceptsIncoming)
@@ -242,6 +247,7 @@ public struct SyncRound: Sendable {
         s.vault = vault?.pulled ?? state.vault
         s.saved = state.saved
         s.device = device
+        s.counted = state.counted
         s.own = own.all(in: self.config, names: called)
         self.doc = doc
         let there = theirs?.policies.byKey("uid") ?? [:]
