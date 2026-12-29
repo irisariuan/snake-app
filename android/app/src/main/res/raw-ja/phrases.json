@@ -993,6 +993,8 @@
 "Starts with Snake": "Snake とともに開始",
 "State": "状態",
 "Status": "ステータス",
+"Still blocked because of a policy higher in the list: {0}": "リストで上にあるポリシーにより、引き続きブロックされます：{0}",
+"Still blocked for {0} because of a policy higher in the list: {1}": "リストで上にあるポリシーにより、{0} では引き続きブロックされます：{1}",
 "Stop It": "停止",
 "Stop Pausing": "一時停止を終了",
 "Stop asking": "リクエストをやめる",

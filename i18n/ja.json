@@ -3411,7 +3411,9 @@
   "A rule for all devices uses the app name “{0}”, and the app with that name is only on this device. Put that app above too, or keep the whole policy only here.": "すべてのデバイス用のルールがアプリの名前「{0}」を使っていますが、その名前のアプリはこのデバイスにのみあります。そのアプリを上にも入れるか、ポリシー全体をここにのみ残してください。",
   "The first rule that is only on this device reads as more of the last rule above it. Let it begin with a command of its own, such as if: or route:.": "このデバイスにのみある最初のルールが、その上の最後のルールの続きとして読まれます。if: や route: など、独立したコマンドで始めてください。",
   "Only on {0}": "{0}のみ",
-  "Added to the rules above on {0} only.": "{0}でのみ、上のルールに追加されます。"
+  "Added to the rules above on {0} only.": "{0}でのみ、上のルールに追加されます。",
+  "Still blocked because of a policy higher in the list: {0}": "リストで上にあるポリシーにより、引き続きブロックされます：{0}",
+  "Still blocked for {0} because of a policy higher in the list: {1}": "リストで上にあるポリシーにより、{0} では引き続きブロックされます：{1}"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

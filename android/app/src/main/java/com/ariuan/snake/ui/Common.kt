@@ -48,8 +48,12 @@ import com.ariuan.snake.DnsDraft
 import com.ariuan.snake.LEAK_IPV6_BLOCK
 import com.ariuan.snake.LEAK_IPV6_TUNNEL
 import com.ariuan.snake.Leak
+import com.ariuan.snake.LeakOwner
 import com.ariuan.snake.Status
 import com.ariuan.snake.RouterLink
+import com.ariuan.snake.WideOption
+import com.ariuan.snake.homeRouterKey
+import com.ariuan.snake.stillBlocked
 import com.ariuan.snake.tr
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -326,7 +330,17 @@ private fun Encryption(dns: DnsChoice, known: Boolean, type: (DnsChoice) -> Unit
  * is missing.
  */
 @Composable
-internal fun LeakFields(model: AppModel, config: Config, leak: Leak, chooses: Boolean, draft: DnsDraft, onDraft: (DnsDraft) -> Unit, onChange: (Leak) -> Unit) {
+internal fun LeakFields(
+    model: AppModel,
+    config: Config,
+    status: Status,
+    leak: Leak,
+    chooses: Boolean,
+    owner: LeakOwner,
+    draft: DnsDraft,
+    onDraft: (DnsDraft) -> Unit,
+    onChange: (Leak) -> Unit,
+) {
     val dns = draft.shown(leak)
     fun type(c: DnsChoice) {
         val next = c.putInto(leak)
@@ -336,6 +350,9 @@ internal fun LeakFields(model: AppModel, config: Config, leak: Leak, chooses: Bo
     // What counts where nothing is picked, or where "for all" wins.
     val now = if (chooses) config.withDeviceDns(config.chosen(leak)) else leak
     val knowsOwn = knows(model, "own_dns")
+    // Why an option that is off here is blocked all the same.
+    fun elsewhere(option: WideOption): String? = config.stillBlocked(option, owner, status.homeRouterKey())
+    fun String.orStill(on: Boolean, option: WideOption): String = listOfNotNull(this, if (on) null else elsewhere(option)).joinToString("\n")
     // Whether a value picked here counts: an older Snake lets a device-wide "for all" win over it.
     fun takes(mode: String) = !chooses || knowsOwn || (mode != BLOCK_ALWAYS && mode != BLOCK_NEVER)
     Column(Modifier.padding(top = 12.dp)) {
@@ -365,12 +382,12 @@ internal fun LeakFields(model: AppModel, config: Config, leak: Leak, chooses: Bo
     }
     SwitchRow(
         tr("Refuse DNS over TLS"),
-        if (takes(config.blockDot)) tr("Port 853. Apps fall back to ordinary DNS, which Snake answers through the tunnel.") else olderText(),
+        (if (takes(config.blockDot)) tr("Port 853. Apps fall back to ordinary DNS, which Snake answers through the tunnel.") else olderText()).orStill(now.blockDot == true, WideOption.DOT),
         now.blockDot == true, enabled = takes(config.blockDot),
     ) { onChange(if (chooses) leak.choosingDot(it) else leak.copy(blockDot = it.orNull())) }
     SwitchRow(
         tr("Refuse DNS over HTTPS"),
-        if (takes(config.blockDoh)) tr("The well-known resolvers on port 443, so browsers do not look names up around Snake.") else olderText(),
+        (if (takes(config.blockDoh)) tr("The well-known resolvers on port 443, so browsers do not look names up around Snake.") else olderText()).orStill(now.blockDoh == true, WideOption.DOH),
         now.blockDoh == true, enabled = takes(config.blockDoh),
     ) { onChange(if (chooses) leak.choosingDoh(it) else leak.copy(blockDoh = it.orNull())) }
     if (chooses) {
@@ -382,7 +399,7 @@ internal fun LeakFields(model: AppModel, config: Config, leak: Leak, chooses: Bo
     }
     SwitchRow(
         tr("Refuse QUIC"),
-        tr("UDP port 443. Browsers fall back to TCP, where Snake can read the site's name."),
+        tr("UDP port 443. Browsers fall back to TCP, where Snake can read the site's name.").orStill(leak.blockQuic == true, WideOption.QUIC),
         leak.blockQuic == true,
     ) { onChange(leak.copy(blockQuic = it.orNull())) }
     val knowsCalls = knows(model, "webrtc")
@@ -394,7 +411,7 @@ internal fun LeakFields(model: AppModel, config: Config, leak: Leak, chooses: Bo
     Column(Modifier.padding(top = 12.dp)) {
         Text("IPv6", style = MaterialTheme.typography.titleMedium)
         Text(
-            tr("Through the tunnel where it can carry IPv6, or refuse every IPv6 connection."),
+            tr("Through the tunnel where it can carry IPv6, or refuse every IPv6 connection.").orStill(leak.ipv6 == LEAK_IPV6_BLOCK, WideOption.IPV6),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

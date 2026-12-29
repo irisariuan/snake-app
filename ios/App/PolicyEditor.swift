@@ -401,7 +401,7 @@ struct PolicyEditor: View {
 
     @ViewBuilder private var leakTab: some View {
         FollowedOptions(host: model, policy: $policy).disabled(locked)
-        LeakSections(host: model, leak: $leak, draft: $dnsDraft, chooses: false).disabled(locked)
+        LeakSections(host: model, leak: $leak, draft: $dnsDraft, chooses: false, owner: .policy(policy.id)).disabled(locked)
     }
 
     /// The policy with the rules as they are typed. While one of them has a

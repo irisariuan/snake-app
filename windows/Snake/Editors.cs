@@ -148,8 +148,9 @@ public static class Editors
 
     /// Leak protection. chooses: a value picked here for encrypted DNS wins
     /// over what the Default page says "for all"; not one of a policy that
-    /// follows a router, which has the router's words.
-    public static (StackPanel view, Func<(Leak leak, string? problem)> read) LeakEditor(ClientConfig config, HelperStatus? status, Leak? own, bool chooses)
+    /// follows a router, which has the router's words. elsewhere: why an
+    /// option is blocked though it is allowed here, at a saved router (null: away).
+    public static (StackPanel view, Func<(Leak leak, string? problem)> read) LeakEditor(ClientConfig config, HelperStatus? status, Leak? own, bool chooses, Func<WideOption, string?, string?> elsewhere)
     {
         own ??= new Leak();
         // A value that a device-wide "for all" wins over shows as left
@@ -214,9 +215,22 @@ public static class Editors
         v6.Items.Add(Tr.T("Refuse every IPv6 connection"));
         v6.SelectedIndex = own.Ipv6 == Words.Ipv6Block ? 1 : 0;
 
+        // Under an option that is allowed here and blocked all the same.
+        StackPanel With(ComboBox box, WideOption option, Func<bool> blocked)
+        {
+            var why = elsewhere(option, status.HomeRouterKey());
+            var note = Ui.Note(why ?? "");
+            void Show() => note.Visibility = Ui.Shown(why is not null && !blocked());
+            box.SelectionChanged += (_, _) => Show();
+            Show();
+            return Ui.Stack(4, box, note);
+        }
+
         var view = Ui.Stack(12,
             Ui.Note(Tr.T("Closes ways around the tunnel. It counts while the traffic goes through a tunnel or router.")),
-            dns, server, encrypted, dot, doh, canary, older, quic, calls, callsNote, v6);
+            dns, server, encrypted,
+            With(dot, WideOption.Dot, () => readDot() ?? (chooses && now.dot)), With(doh, WideOption.Doh, () => readDoh() ?? (chooses && now.doh)),
+            canary, older, With(quic, WideOption.Quic, () => readQuic() == true), calls, callsNote, With(v6, WideOption.Ipv6, () => v6.SelectedIndex == 1));
         return (view, () =>
         {
             var l = new Leak { BlockDot = readDot(), BlockDoh = readDoh(), BlockQuic = readQuic(), WebRtc = readCalls(), Extra = own.Extra };
@@ -265,12 +279,13 @@ public static class Editors
 
     /// Leak protection of a router's policy: the router sets every option,
     /// so nothing is above it, and "the tunnel's own" server has a word.
-    public static (StackPanel view, Func<(Leak leak, string? problem)> read) FollowedLeak(ClientConfig config, HelperStatus? status, Leak? own)
+    public static (StackPanel view, Func<(Leak leak, string? problem)> read) FollowedLeak(ClientConfig config, HelperStatus? status, Policy policy)
     {
+        var own = policy.Leak;
         var set = new Leak().Over(own);
         set.Extra = own?.Extra;
         if (set.DnsServer == Words.DnsAnnounced) set.DnsServer = null;
-        var (view, read) = LeakEditor(config, status, set, chooses: false);
+        var (view, read) = LeakEditor(config, status, set, chooses: false, (o, at) => config.StillBlockedForPolicy(o, policy.Id, at));
         return (view, () =>
         {
             var (l, problem) = read();
