@@ -211,7 +211,9 @@ final class AppModel {
             settings: .init(
                 ready: { [weak self] in
                     guard let s = self?.status else { return .notYet }
-                    return s.knows("missing") && s.knows("policy_mitm") && s.knows("extensions") && s.knows("policy_content") && s.knows("mitm_lists") && s.knows("selection_speed") && s.knows("mitm_auto") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+                    // It would drop the marks, and all would go to iCloud.
+                    let marks = self?.sync?.keepsSomething != true || s.knows("only_here")
+                    return marks && s.knows("missing") && s.knows("policy_mitm") && s.knows("extensions") && s.knows("policy_content") && s.knows("mitm_lists") && s.knows("selection_speed") && s.knows("mitm_auto") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
                 },
                 read: { [saves] in try await saves.settled() },
                 change: { [weak self, saves] in

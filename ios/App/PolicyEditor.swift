@@ -57,6 +57,11 @@ struct PolicyEditor: View {
     @State private var ruleCounts: [String: Int] = [:]
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
+    @State private var keep = KeepHere()
+    /// What the policy uses and only this device has: asked about, and what is
+    /// to go to the others too.
+    @State private var uses: [SyncProblem] = []
+    @State private var shares: [SyncProblem] = []
     /// The same when the editor opened: `base` moves on with a warning.
     @State private var opened: ClientConfig?
     private let isNew: Bool
@@ -110,7 +115,7 @@ struct PolicyEditor: View {
     /// Something was changed and not saved: closing asks first.
     private var changed: Bool {
         refused || policy != first || rules != PolicyRules.text(of: first) || (hidesRules && apps != PolicyRules.splitApps(rules).apps) || sites != first.sitesText || leak != oldLeak
-            || dnsDraft.shown(leak).missing != nil || (firstWay != nil && way != firstWay)
+            || keep.takes || dnsDraft.shown(leak).missing != nil || (firstWay != nil && way != firstWay)
     }
 
     /// The editor goes on with the profiles and exits that came since: they
@@ -204,9 +209,14 @@ struct PolicyEditor: View {
                 }
             }
         }
+        .asksToKeepHere($keep, mark: $policy.onlyHere, host: model) { save() }
         .asksToDiscard(changed, asking: $leaving) { dismiss() }
         .holdsNotices()
         .asksToSave($asking, sync: model.sync) { save(saving: $0) }
+        .asksWhatItUses($uses, name: policy.name) { share in
+            if share { shares = uses } else { (policy.onlyHere, keep.choice) = (true, .keep) }
+            save()
+        }
     }
 
     // MARK: Rules: what the policy catches
@@ -222,6 +232,9 @@ struct PolicyEditor: View {
                     ForEach(model.config.openFolders, id: \.self) { Text($0).tag($0) }
                 }
             }
+        }
+        if policy.from == nil {
+            KeepHereSection(host: model, item: isNew ? nil : policy.synced, name: first.name, folder: policy.folder, mark: $policy.onlyHere, keep: $keep)
         }
         GoesTo(host: model, policy: $policy, way: $way)
         if !isNew, policy.from == nil, let sync = model.sync, !sync.sharesByExit, let uid = policy.uid, let saved = model.config.policies.first(where: { $0.uid == uid }) {
@@ -379,6 +392,11 @@ struct PolicyEditor: View {
     ///   in iCloud. nil: not asked yet.
     private func save(saving: Set<String>? = nil) {
         complaint = nil
+        guard keep.isAnswered(model, isNew ? nil : policy.synced, name: first.name, mark: policy.onlyHere, folder: policy.folder) else { return }
+        if keep.takes {
+            model.settle(.take, of: policy.synced)
+            return dismiss()
+        }
         var p = policy
         p.name = p.name.trimmingCharacters(in: .whitespaces)
         let parsed = lines
@@ -448,8 +466,15 @@ struct PolicyEditor: View {
         if let f = p.folder, !c.folders.contains(where: { $0.name == f }) {
             c.folders.append(Folder(name: f))
         }
+        if keep.choice == .both { p.makeTwin() }
         c.save(p, way, before: before)
         c.groupFolders()
+        let new = model.usesOnlyHere(p, in: c)
+        guard new.allSatisfy(shares.contains) else {
+            uses = new
+            return
+        }
+        c.share(new)
         if saving == nil, let new = model.sync?.toAsk(c, since: opened ?? model.config, policy: p.id), !new.isEmpty {
             asking = new
             return
@@ -459,6 +484,7 @@ struct PolicyEditor: View {
         model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, way: way, before: before), base: base, onSaved: { [sync = model.sync] in
             if let saving, let sync { Task { await sync.saveInICloud(saving) } }
         })
+        model.settle(keep.choice, of: isNew ? nil : policy.synced)
         dismiss()
     }
 
@@ -489,6 +515,8 @@ struct SettingsEditor: View {
     var draft: Folder? = nil
     @State private var name = ""
     @State private var off = false
+    @State private var onlyHere: Bool?
+    @State private var keep = KeepHere()
     /// The folder this one is in ("": the top level).
     @State private var parent = ""
     @State private var complaint: String?
@@ -508,6 +536,7 @@ struct SettingsEditor: View {
                 } footer: {
                     Text("Switching a folder off switches off all in it.")
                 }
+                KeepHereSection(host: model, item: .folder(folder), name: folder, folder: parent.isEmpty ? nil : parent, mark: $onlyHere, keep: $keep)
                 Section {
                     Button("Delete Folder", role: .destructive) { deleteFolder() }
                 } footer: {
@@ -529,6 +558,7 @@ struct SettingsEditor: View {
                 }
             }
         }
+        .asksToKeepHere($keep, mark: $onlyHere, host: model) { save() }
         .onAppear(perform: load)
         .holdsNotices()
     }
@@ -546,10 +576,16 @@ struct SettingsEditor: View {
         guard let f = draft ?? model.config.folders.first(where: { $0.name == folder }) else { return name = folder }
         name = f.name
         off = f.off ?? false
+        onlyHere = f.onlyHere
         parent = f.parent ?? ""
     }
 
     private func save() {
+        guard keep.isAnswered(model, .folder(folder), name: folder, mark: onlyHere, folder: parent.isEmpty ? nil : parent) else { return }
+        if keep.takes {
+            model.settle(.take, of: .folder(folder))
+            return dismiss()
+        }
         if let changed = model.changedElsewhere(&base, { c in
             var part = ClientConfig()
             part.folders = c.folders.filter { $0.name == folder }
@@ -568,6 +604,7 @@ struct SettingsEditor: View {
         let oldParent = f.parent ?? ""
         f.name = newName
         f.off = off ? true : nil
+        f.onlyHere = onlyHere
         if let i = c.folders.firstIndex(where: { $0.name == folder }) {
             c.folders[i] = f
         } else {
@@ -586,7 +623,10 @@ struct SettingsEditor: View {
             c.move(.folder(newName), toEndOf: parent.isEmpty ? nil : parent)
         }
         f.parent = parent.isEmpty ? nil : parent
+        // With all that is in it.
+        if let choice = keep.choice { model.mark(.folder(newName), choice, in: &c) }
         model.apply(c, what: tr("Saving the folder “\(folder)”"), draft: .folder(folder, f), base: base)
+        model.settle(keep.choice, of: .folder(folder), now: .folder(newName))
         dismiss()
     }
 

@@ -55,6 +55,11 @@ struct StillBlockedTests {
         // An app that it leaves out.
         #expect(with { ($0.policies[1].excludeApps, $0.policies[2].apps) = (["name:Browser"], ["name:Browser"]) } == nil)
         #expect(with { $0.policies[1].excludeApps = ["name:Browser"] } == some)
+        #expect(with { ($0.policies[1].excludeApps, $0.policies[2].apps) = (["name:Browser"], ["[tag=b]:name:Browser"]) } == nil)
+        // One above takes everything, or it does itself.
+        #expect(with { $0.policies[0].allTraffic = true } == nil)
+        #expect(with { ($0.policies[0].allTraffic, $0.policies[0].enabled) = (true, false) } == some)
+        #expect(with { $0.policies[1].allTraffic = true } == some)
         // Off, or without a tunnel.
         #expect(with { $0.policies[1].enabled = false } == nil)
         #expect(with { $0.exits[0].kind = .direct } == nil)

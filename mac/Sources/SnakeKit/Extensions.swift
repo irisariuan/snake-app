@@ -12,6 +12,13 @@ public struct ExtensionCode: Codable, Equatable, Sendable {
     /// Set: it came with the policies of a router that this device follows,
     /// and changes on the router only.
     public var from: Origin?
+    /// Kept on this device (Sync/OnlyHere.swift).
+    public var onlyHere: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case name, code, from
+        case onlyHere = "only_here"
+    }
 
     public init(name: String, code: String, from: Origin? = nil) {
         self.name = name
@@ -26,7 +33,7 @@ public struct ExtensionCode: Codable, Equatable, Sendable {
     /// By its bytes, as the permission for it goes by them: a string is also
     /// the same as one that writes its é another way.
     public static func == (a: ExtensionCode, b: ExtensionCode) -> Bool {
-        a.name.utf8.elementsEqual(b.name.utf8) && a.code.utf8.elementsEqual(b.code.utf8) && a.from == b.from
+        a.name.utf8.elementsEqual(b.name.utf8) && a.code.utf8.elementsEqual(b.code.utf8) && a.from == b.from && a.onlyHere == b.onlyHere
     }
 }
 

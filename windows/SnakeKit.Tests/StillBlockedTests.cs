@@ -62,6 +62,11 @@ public class StillBlockedTests
         // A program that it leaves out.
         Assert.Equal(Some, With(c => c.Policies[1].ExcludeApps = ["name:Browser"]));
         Assert.Null(With(c => (c.Policies[1].ExcludeApps, c.Policies[2].Apps) = (["name:Browser"], ["name:Browser"])));
+        Assert.Null(With(c => (c.Policies[1].ExcludeApps, c.Policies[2].Apps) = (["name:Browser"], ["[tag=b]:name:Browser"])));
+        // One above takes everything, or it does itself.
+        Assert.Null(With(c => c.Policies[0].AllTraffic = true));
+        Assert.Equal(Some, With(c => (c.Policies[0].AllTraffic, c.Policies[0].Enabled) = (true, false)));
+        Assert.Equal(Some, With(c => c.Policies[1].AllTraffic = true));
         // Off, or without a tunnel.
         Assert.Null(With(c => c.Policies[1].Enabled = false));
         Assert.Null(With(c => c.Exits[0].Kind = ExitKind.Direct));

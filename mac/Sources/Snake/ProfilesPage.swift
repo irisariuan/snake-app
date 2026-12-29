@@ -10,6 +10,7 @@ struct ProfilesPage: View {
     /// A new profile's refused draft ("Edit Again").
     @State private var typedNew: Profile?
     @State private var adding = false
+    @State private var asked: KeepHereQuestion?
     @State private var shownForTest = false
 
     var body: some View {
@@ -68,7 +69,10 @@ struct ProfilesPage: View {
                             ProfileRow(profile: p, running: s.profile?.id == p.id, isDefault: c.defaultProfile == p.id)
                                 .contentShape(Rectangle())
                                 .onTapGesture(count: 2) { editing = p }
-                                .contextMenu { Button("Edit…") { editing = p } }
+                                .contextMenu {
+                                    Button("Edit…") { editing = p }
+                                    KeepHereButton(host: model, item: p.synced, name: p.name, asked: $asked)
+                                }
                         }
                     } header: {
                         Text("Profiles")
@@ -90,6 +94,7 @@ struct ProfilesPage: View {
                     .help("New Profile")
             }
         }
+        .asksToKeepHere($asked, host: model)
         .sheet(item: $editing) { p in ProfileEditor(profile: p, isNew: false) }
         .sheet(isPresented: $adding) {
             ProfileEditor(profile: typedNew ?? Profile(id: 0, name: ""), isNew: true)
@@ -156,7 +161,8 @@ private struct ProfileRow: View {
             model.config.routers.first { $0.key == key }.map(RouterPage.title)
         }
         let from = profile.from.map { tr("From “\(model.config.routerName($0))”") + " · " } ?? ""
-        return from + (routers.isEmpty ? policies : policies + tr(", runs on ") + routers.joined(separator: ", "))
+        let tag = model.keepsHere(profile.synced).map { " · " + $0 } ?? ""
+        return from + (routers.isEmpty ? policies : policies + tr(", runs on ") + routers.joined(separator: ", ")) + tag
     }
 }
 
@@ -169,6 +175,7 @@ struct ProfileEditor: View {
     @State private var loaded = false
     @State private var complaint: String?
     @State private var deleting = false
+    @State private var keep = KeepHere()
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
     /// As it was when it opened before the exits were made; nil: they were
@@ -190,6 +197,7 @@ struct ProfileEditor: View {
                 } footer: {
                     Text("The default profile runs away from the routers linked to a profile.")
                 }
+                if profile.from == nil { KeepHereSection(host: model, item: isNew ? nil : profile.synced, name: profile.name, mark: $profile.onlyHere, keep: $keep) }
                 Section {
                     if model.config.routers.isEmpty {
                         Text(model.computer == nil ? tr("No saved routers. Save one on the Devices page to switch profiles by network.") : tr("No saved routers. Save one on the Routers page to switch profiles by network."))
@@ -249,6 +257,7 @@ struct ProfileEditor: View {
             }
         }
         .frame(minWidth: 460, minHeight: 520)
+        .asksToKeepHere($keep, mark: $profile.onlyHere, host: model) { save() }
         .onChange(of: model.config.hasExits) { takeMade() }
         .onAppear {
             guard !loaded else { return }
@@ -279,6 +288,11 @@ struct ProfileEditor: View {
     }
 
     private func save() {
+        guard keep.isAnswered(model, isNew ? nil : profile.synced, name: profile.name, mark: profile.onlyHere) else { return }
+        if keep.takes {
+            model.settle(.take, of: profile.synced)
+            return dismiss()
+        }
         takeMade()
         if !isNew, let changed = model.changedElsewhere(&base, { c in
             var part = ClientConfig()
@@ -294,6 +308,7 @@ struct ProfileEditor: View {
         var c = model.config
         var p = profile
         p.name = p.name.trimmingCharacters(in: .whitespaces)
+        if keep.choice == .both { p.makeTwin() }
         if isNew {
             p.id = c.addProfile(name: p.name).id
         }
@@ -310,6 +325,7 @@ struct ProfileEditor: View {
             c.defaultProfile = nil
         }
         model.apply(c, what: tr("Saving the profile “\(p.name)”"), draft: .profile(profile, isNew: isNew), base: base)
+        model.settle(keep.choice, of: isNew ? nil : profile.synced)
         dismiss()
     }
 

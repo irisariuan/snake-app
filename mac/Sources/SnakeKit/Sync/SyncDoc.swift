@@ -86,6 +86,13 @@ public struct SyncDoc: Codable, Equatable, Sendable {
         d.mitmLists = d.mitmLists.unique("name")
         d.extensions = d.extensions.unique("name")
         d.exits = d.exits.unique("uid")
+        // Marks of a device are its own.
+        for list in [\SyncDoc.policies, \.profiles, \.folders, \.lists, \.mitmLists, \.extensions, \.exits] {
+            for i in d[keyPath: list].indices {
+                d[keyPath: list][i]["only_here"] = nil
+                d[keyPath: list][i]["rules_here"] = nil
+            }
+        }
         return d
     }
 
@@ -144,6 +151,15 @@ public struct SyncState: Codable, Equatable, Sendable {
     /// The tunnels a policy, folder or the global settings used for this
     /// device alone after the last round.
     var own: [OwnTunnels.Item: Set<String>] = [:]
+    /// What was kept on this device then (SyncHere).
+    var here: Set<SyncedItem>?
+    /// Something was, also only some rules.
+    var keeps: Bool?
+    /// Routers (keys) of profiles (uids) on all devices that a profile kept here
+    /// has in their place.
+    var lent: [String: Set<String>]?
+    /// Policies on all devices whose changes here wait.
+    var held: [String: HeldPolicy]?
     /// While the document is from before exits: those after the last round
     /// (ClientConfig.exitsOnly). Those of a
     /// policy whose change is not in iCloud yet are left out: all that differs
@@ -180,6 +196,10 @@ public struct SyncState: Codable, Equatable, Sendable {
         saved = try c.decodeIfPresent(Set<String>.self, forKey: .saved)
         device = try c.decodeIfPresent(String.self, forKey: .device)
         own = try c.decodeIfPresent([OwnTunnels.Item: Set<String>].self, forKey: .own) ?? [:]
+        here = try c.decodeIfPresent(Set<SyncedItem>.self, forKey: .here)
+        keeps = try c.decodeIfPresent(Bool.self, forKey: .keeps)
+        lent = try c.decodeIfPresent([String: Set<String>].self, forKey: .lent)
+        held = try c.decodeIfPresent([String: HeldPolicy].self, forKey: .held)
         exits = try c.decodeIfPresent(ClientConfig.self, forKey: .exits)
         exitsBefore = try c.decodeIfPresent(ClientConfig.self, forKey: .exitsBefore)
     }

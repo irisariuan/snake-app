@@ -97,6 +97,16 @@ switch it on.
 - Everything is locked before it leaves the device. The key for that is in your iCloud
   Keychain, which must be on.
 - **Tunnels stay on their device** unless you save one in iCloud.
+- **Keep something on one device:** a policy, folder, rule list, extension, profile or exit
+  has **Sync** in its settings and in its menu: all devices, or only this one. If your
+  other devices have it already, Snake asks whether they keep their version or lose it.
+  Those that keep it go on with a version of their own, which comes back here when you delete
+  the one here. The list says what is only on this device. Syncing it again asks which
+  version counts, when they differ. The encrypted DNS settings have one switch for all of them.
+- What an extension stores in iCloud goes there also when the extension itself is only on one
+  device, if you allowed that.
+- If a synced policy uses a list, extension or exit that only this device has, Snake asks.
+  Until you choose, your other devices go on with the version of the policy they have.
 - Each device asks before it runs an extension that came from another one.
 - New MITM rules from another device wait for your yes in the **MITM** tab. Until then this
   device goes on with the rules you agreed to before. **Accept Incoming MITM Rules** in the
@@ -126,6 +136,8 @@ An exit can block DNS over TLS, known DNS over HTTPS, QUIC and IPv6. A policy th
 no apps blocks these for every app, before it looks at the site. So they are blocked for
 the policies below it too, also when their own switch is off. The switch then says
 "Still blocked because of a policy higher in the list" and names it.
+An exit can have policies above and below that one. Then it also says which are blocked:
+"Still blocked for “Work” because of …".
 
 ```
   1  Video      Block QUIC off   takes its sites first: QUIC works

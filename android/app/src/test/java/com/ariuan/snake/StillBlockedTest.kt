@@ -51,6 +51,12 @@ class StillBlockedTest {
         val out = with { copy(excludeApps = listOf("name:Browser")) }
         assertEquals(some, out.quic())
         assertNull(out.copy(policies = out.policies.map { if (it.id == 3) it.copy(apps = listOf("name:Browser")) else it }).quic())
+        assertNull(out.copy(policies = out.policies.map { if (it.id == 3) it.copy(apps = listOf("[tag=b]:name:Browser")) else it }).quic())
+        // One above takes everything, or it does itself.
+        fun above(edit: Policy.() -> Policy) = config.copy(policies = config.policies.map { if (it.id == 1) it.edit() else it })
+        assertNull(above { copy(allTraffic = true) }.quic())
+        assertEquals(some, above { copy(allTraffic = true, enabled = false) }.quic())
+        assertEquals(some, with { copy(allTraffic = true) }.quic())
         // Off, or without a tunnel.
         assertNull(with { copy(enabled = false) }.quic())
         assertNull(strict { copy(kind = ExitKind.DIRECT) }.quic())

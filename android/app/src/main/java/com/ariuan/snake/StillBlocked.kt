@@ -36,6 +36,7 @@ fun Config.stillBlocked(option: WideOption, owner: LeakOwner, key: String?): Str
     val by = LinkedHashSet<Policy>()
     val hit = ArrayList<Policy>()
     var own = 0
+    var open = true
     for (p in policies) {
         val isOwn = when (owner) {
             is LeakOwner.OfExit -> owner.id.isNotEmpty() && exitOf(p, profile) == owner.id
@@ -46,9 +47,12 @@ fun Config.stillBlocked(option: WideOption, owner: LeakOwner, key: String?): Str
             val reaching = above.filter { it.reaches(p) }
             if (reaching.isNotEmpty()) hit += p
             by += reaching
-        } else if (blocksForAll(p, option, profile, key)) {
+        } else if (open && blocksForAll(p, option, profile, key)) {
             above += p
+            continue
         }
+        // Nothing gets past this one, so none below it counts.
+        if (p.takesEverything && isOn(p, profile)) open = false
     }
     if (hit.isEmpty()) return null
     fun names(list: Collection<Policy>) = list.joinToString(", ") { "“${it.name}”" }
@@ -73,19 +77,32 @@ private fun Config.coversEveryApp(p: Policy): Boolean {
     if (p.coveredApps.isNotEmpty()) return false
     if (p.allTraffic) return true
     val lists = ruleLists.filter { it.name in p.lists }
-    fun acts(line: String) = line.isNotEmpty() && !line.startsWith("#") && !line.startsWith("!") && !forOneApp.containsMatchIn(line)
+    fun acts(line: String) = line.isNotEmpty() && !line.startsWith("#") && !line.startsWith("!") && !isForOneApp(line)
     if (p.asns.isNotEmpty() || p.domains.any(::acts) || p.cidrs.any(::acts)) return true
     if (lists.any { l -> l.asns.isNotEmpty() || l.domains.any(::acts) || l.cidrs.any(::acts) }) return true
-    return p.apps.isEmpty() && p.domains.none(forOneApp::containsMatchIn) && lists.none { l -> l.domains.any(forOneApp::containsMatchIn) }
+    return p.apps.isEmpty() && p.domains.none(::isForOneApp) && lists.none { l -> l.domains.any(::isForOneApp) }
 }
 
 /** Without those that it only gives a name ([tag=a;route=false]:). */
 private val Policy.coveredApps: List<String> get() = apps.filterNot(onlyNamed::containsMatchIn)
 
+/** Every connection of every app. */
+private val Policy.takesEverything: Boolean get() = allTraffic && !allTrafficRules && coveredApps.isEmpty() && excludeApps.isEmpty()
+
 /** Not when it leaves out all the apps the other one is about. */
-private fun Policy.reaches(other: Policy): Boolean = other.coveredApps.let { it.isEmpty() || !excludeApps.containsAll(it) }
+private fun Policy.reaches(other: Policy): Boolean {
+    val apps = other.coveredApps.map { it.replace(options, "") }
+    return apps.isEmpty() || !excludeApps.map { it.replace(options, "") }.containsAll(apps)
+}
+
+/** The name an app has for rules ([tag=a]:). */
+private val options = Regex("""^\s*\[[^\]]*\]:\s*""")
 
 private val onlyNamed = Regex("""^\s*\[[^\]]*\broute\s*=\s*(false|0)\s*[;,\]]""", RegexOption.IGNORE_CASE)
 
-/** app[tag=a]:SITE or app:(APP):SITE. */
-private val forOneApp = Regex("""^\s*!?app(\[|:\s*\()""", RegexOption.IGNORE_CASE)
+/**
+ * app[tag=a]:SITE or app:(APP):SITE. Most lines are something else, and a list
+ * can have very many.
+ */
+private fun isForOneApp(line: String): Boolean = line.take(2).contains('a', ignoreCase = true) && forOneApp.containsMatchIn(line)
+private val forOneApp = Regex("""^!?app(\[|:\s*\()""", RegexOption.IGNORE_CASE)

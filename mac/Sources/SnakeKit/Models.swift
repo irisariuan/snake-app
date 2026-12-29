@@ -174,6 +174,10 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     public var mitmAgreed: MITMAgreed?
     /// The exit it has where a profile says no other (Exits.swift).
     public var exit: String?
+    /// Kept on this device (Sync/OnlyHere.swift).
+    public var onlyHere: Bool?
+    /// Its lines that are kept so, while the rest is on all devices.
+    public var rulesHere: RulesHere?
 
     /// Blocked connections stay silent (dropMode).
     public var pretends: Bool {
@@ -211,6 +215,8 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case mitmAuto = "mitm_auto"
         case mitmHeld = "mitm_held"
         case mitmAgreed = "mitm_agreed"
+        case onlyHere = "only_here"
+        case rulesHere = "rules_here"
     }
 
     public init(id: Int, name: String, enabled: Bool = true) {
@@ -336,9 +342,12 @@ public struct Folder: Codable, Equatable, Identifiable, Sendable {
     /// The folder of the policies that follow a router: it holds those and
     /// nothing else (Follow.swift).
     public var from: Origin?
+    /// Kept on this device, with all in it (Sync/OnlyHere.swift).
+    public var onlyHere: Bool?
 
     enum CodingKeys: String, CodingKey {
         case name, off, parent, at, tunnels, from
+        case onlyHere = "only_here"
         case killSwitch = "kill_switch"
         case leak, missing
     }
@@ -423,6 +432,13 @@ public struct RuleList: Codable, Equatable, Sendable {
     @NullAsEmpty public var cidrs: [String] = []
     /// The router it is followed from (Follow.swift).
     public var from: Origin?
+    /// Kept on this device (Sync/OnlyHere.swift).
+    public var onlyHere: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case name, description, source, domains, asns, cidrs, from
+        case onlyHere = "only_here"
+    }
 
     public init(name: String) { self.name = name }
 }
@@ -603,6 +619,8 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     public var useExits: Bool?
     /// Sent with a save, never read (asSent).
     var exitsKnown: Bool?
+    /// The same for what is only on this device.
+    var onlyHereKnown: Bool?
     /// What changed here was said in the settings from before exits, as iCloud
     /// has them (asSent). Not part of the settings.
     public var olderWords = false
@@ -635,6 +653,7 @@ public struct ClientConfig: Codable, Equatable, Sendable {
         case exits
         case useExits = "use_exits"
         case exitsKnown = "exits_known"
+        case onlyHereKnown = "only_here_known"
     }
 
     public init() {
@@ -816,6 +835,13 @@ public struct Profile: Codable, Equatable, Identifiable, Sendable {
     /// The profile of a followed router that this one was split from: the
     /// helper keeps the two alike.
     public var beside: Int?
+    /// Kept on this device (Sync/OnlyHere.swift).
+    public var onlyHere: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, routers, policies, from, uid, exits, beside
+        case onlyHere = "only_here"
+    }
 
     public init(id: Int, name: String) {
         self.id = id

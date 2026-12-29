@@ -40,16 +40,19 @@ extension ClientConfig {
             case .policy(let id): p.id == id
             }
         }
-        var above: [Policy] = [], by: [Policy] = [], hit: [Policy] = [], own = 0
+        var above: [Policy] = [], by: [Policy] = [], hit: [Policy] = [], own = 0, open = true
         for p in policies {
             if isOwn(p) {
                 own += 1
                 let reaching = above.filter { $0.reaches(p) }
                 if !reaching.isEmpty { hit.append(p) }
                 for b in reaching where !by.contains(where: { $0.id == b.id }) { by.append(b) }
-            } else if blocksForAll(p, option, in: profile, at: key) {
+            } else if open, blocksForAll(p, option, in: profile, at: key) {
                 above.append(p)
+                continue
             }
+            // Nothing gets past this one, so none below it counts.
+            if p.takesEverything, folderOn(p), isOn(p.id, in: profile) { open = false }
         }
         guard !hit.isEmpty else { return nil }
         func names(_ list: [Policy]) -> String { list.map { "“\($0.name)”" }.joined(separator: ", ") }
@@ -80,6 +83,11 @@ extension ClientConfig {
 }
 
 extension Policy {
+    /// Every connection of every app.
+    fileprivate var takesEverything: Bool {
+        allTraffic == true && allTrafficRules != true && coveredApps.isEmpty && excludeApps.isEmpty
+    }
+
     /// Without those that it only gives a name ([tag=a;route=false]:).
     fileprivate var coveredApps: [String] {
         apps.filter { $0.range(of: #"^\s*\[[^\]]*\broute\s*=\s*(false|0)\s*[;,\]]"#, options: [.regularExpression, .caseInsensitive]) == nil }
@@ -87,14 +95,21 @@ extension Policy {
 
     /// Not when it leaves out all the apps the other one is about.
     fileprivate func reaches(_ other: Policy) -> Bool {
-        let apps = other.coveredApps
-        return apps.isEmpty || !apps.allSatisfy(excludeApps.contains)
+        let apps = other.coveredApps, out = excludeApps.map(\.withoutOptions)
+        return apps.isEmpty || !apps.allSatisfy { out.contains($0.withoutOptions) }
     }
 }
 
 extension String {
     /// app[tag=a]:SITE or app:(APP):SITE.
     fileprivate var isForOneApp: Bool {
-        range(of: #"^\s*!?app(\[|:\s*\()"#, options: [.regularExpression, .caseInsensitive]) != nil
+        // Most lines are something else, and a list can have very many.
+        guard utf8.prefix(2).contains(where: { $0 | 0x20 == UInt8(ascii: "a") }) else { return false }
+        return range(of: #"^!?app(\[|:\s*\()"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// The app without its name for rules ([tag=a]:).
+    fileprivate var withoutOptions: String {
+        replacingOccurrences(of: #"^\s*\[[^\]]*\]:\s*"#, with: "", options: .regularExpression)
     }
 }

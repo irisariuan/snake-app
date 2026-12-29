@@ -43,6 +43,9 @@ extension ClientConfig {
         return a == other
     }
 
+    /// Without what an app says of itself when it sends them.
+    public mutating func forgetSender() { (exitsKnown, onlyHereKnown) = (nil, nil) }
+
     /// These, from the helper, are `sent` as the helper saves it: it leaves
     /// out what is empty and what names a thing that is gone.
     public func holds(_ sent: ClientConfig) -> Bool {
@@ -101,7 +104,7 @@ extension ClientConfig {
         c.profilePick = c.profilePick.flatMap { profiles.contains($0) ? $0 : nil }
         c.profileSwitches = true
         c.quotedSites = nil // the helper sets it by the rules it has
-        c.exitsKnown = nil
+        c.forgetSender()
         if c.mitm?.keepBodies == 0 { c.mitm?.keepBodies = nil }
         if c.mitm?.onlyWatched == false { c.mitm?.onlyWatched = nil }
         if c.mitm?.acceptIncoming == false { c.mitm?.acceptIncoming = nil }

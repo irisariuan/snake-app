@@ -23,6 +23,7 @@ public static partial class StillBlockedText
         var profile = c.ProfileAt(key).profile?.Id;
         List<Policy> above = [], by = [], hit = [];
         var own = 0;
+        var open = true;
         foreach (var p in c.Policies)
         {
             if (isOwn(p, profile))
@@ -32,7 +33,13 @@ public static partial class StillBlockedText
                 if (reaching.Count > 0) hit.Add(p);
                 by.AddRange(reaching.Except(by).ToList());
             }
-            else if (c.BlocksForAll(p, option, profile, key)) above.Add(p);
+            else if (open && c.BlocksForAll(p, option, profile, key))
+            {
+                above.Add(p);
+                continue;
+            }
+            // Nothing gets past this one, so none below it counts.
+            if (TakesEverything(p) && c.IsOn(p, profile)) open = false;
         }
         if (hit.Count == 0) return null;
         static string Names(List<Policy> list) => string.Join(", ", list.Select(p => $"“{p.Name}”"));
@@ -94,15 +101,24 @@ public static partial class StillBlockedText
     /// Without those that it only gives a name ([tag=a;route=false]:).
     private static IEnumerable<string> Covered(Policy p) => p.Apps.Where(a => !OnlyNamed().IsMatch(a));
 
+    /// Every connection of every program.
+    private static bool TakesEverything(Policy p) =>
+        p.AllTraffic == true && p.AllTrafficRules != true && !Covered(p).Any() && p.ExcludeApps.Count == 0;
+
     /// Not when it leaves out all the programs the other one is about.
     private static bool Reaches(Policy p, Policy other)
     {
-        var apps = Covered(other).ToList();
-        return apps.Count == 0 || !apps.TrueForAll(p.ExcludeApps.Contains);
+        static string Bare(string app) => Options().Replace(app, "");
+        var apps = Covered(other).Select(Bare).ToList();
+        return apps.Count == 0 || !apps.TrueForAll(p.ExcludeApps.ConvertAll(Bare).Contains);
     }
 
     [GeneratedRegex(@"^\s*\[[^\]]*\broute\s*=\s*(false|0)\s*[;,\]]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OnlyNamed();
+
+    /// The name a program has for rules ([tag=a]:).
+    [GeneratedRegex(@"^\s*\[[^\]]*\]:\s*")]
+    private static partial Regex Options();
 
     /// app[tag=a]:SITE or app:(PROGRAM):SITE.
     [GeneratedRegex(@"^\s*!?app(\[|:\s*\()", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
