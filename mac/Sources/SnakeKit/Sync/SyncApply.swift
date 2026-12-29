@@ -316,6 +316,8 @@ extension ClientConfig {
     func opensMoreHere(_ p: Policy, after old: Policy, in config: ClientConfig) -> Bool {
         let mine = p.here.mitm
         guard !mine.isEmpty else { return false }
+        // What waited is asked about again: the round decided without them.
+        if old.mitmHeld == true { return true }
         return !Set(redirects(of: p)).isSubset(of: config.redirects(of: old))
             || !p.takesSame(as: old) && (p.takesNothing || !mine.allSatisfy(Policy.isPlain))
     }

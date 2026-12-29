@@ -205,7 +205,9 @@ extension Policy {
     }
 
     private static func routes(_ lines: [String]) -> Bool {
-        RuleLines.grouped(lines).contains { rule in
+        // Long lists mostly begin with a site.
+        if let first = lines.first(where: { !$0.trimmed.isEmpty && !$0.trimmed.hasPrefix("#") }), !first.trimmed.hasPrefix("!"), isPlain(String(first.trimmed)) { return true }
+        return RuleLines.grouped(lines).contains { rule in
             let r = rule.trimmed.lowercased()
             if r.isEmpty || r.hasPrefix("#") || r.hasPrefix("!") || r.hasPrefix("drop:") || r.hasPrefix("drop[") || isOfAnApp(rule) { return false }
             // What follows then:, else: or finally: routes or blocks.

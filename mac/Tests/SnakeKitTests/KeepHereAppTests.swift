@@ -454,7 +454,20 @@ import Testing
             await meet(b, a)
             let p = a.saved.policies[i]
             #expect(p.mitmHeld == (accepts ? nil : true) && p.mitm == ["bank.example"], "\(accepts)")
-            if !accepts { #expect(p.mitmAgreed?.lines == ["bank.example"] && p.mitmAgreed?.redirects == []) }
+            guard !accepts else { continue }
+            #expect(p.mitmAgreed?.lines == ["bank.example"] && p.mitmAgreed?.redirects == [])
+            // Also through later rounds, about other things.
+            b.edit("Two", "other.example")
+            await meet(b, a)
+            #expect(a.sites("Two") == ["other.example"] && a.saved.policies[i].mitmHeld == true && a.saved.policies[i].mitmAgreed?.lines == ["bank.example"])
+            a.edit("Two", "again.example")
+            a.saved.intercepts.acceptsIncoming = true
+            await meet(a, b)
+            #expect(b.sites("Two") == ["again.example"] && a.saved.policies[i].mitmHeld == true)
+            // Until there is nothing to ask any more.
+            b.edit("One", "one.example", "two.example")
+            await meet(b, a)
+            #expect(a.saved.policies[i].mitmHeld == nil && a.saved.policies[i].mitm == ["bank.example"])
         }
     }
 }
