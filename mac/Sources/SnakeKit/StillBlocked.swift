@@ -49,7 +49,6 @@ extension ClientConfig {
                 for b in reaching where !by.contains(where: { $0.id == b.id }) { by.append(b) }
             } else if open, blocksForAll(p, option, in: profile, at: key) {
                 above.append(p)
-                continue
             }
             // Nothing gets past this one, so none below it counts.
             if p.takesEverything, folderOn(p), isOn(p.id, in: profile) { open = false }

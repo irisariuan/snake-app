@@ -49,7 +49,6 @@ fun Config.stillBlocked(option: WideOption, owner: LeakOwner, key: String?): Str
             by += reaching
         } else if (open && blocksForAll(p, option, profile, key)) {
             above += p
-            continue
         }
         // Nothing gets past this one, so none below it counts.
         if (p.takesEverything && isOn(p, profile)) open = false

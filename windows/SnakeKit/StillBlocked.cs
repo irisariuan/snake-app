@@ -33,11 +33,7 @@ public static partial class StillBlockedText
                 if (reaching.Count > 0) hit.Add(p);
                 by.AddRange(reaching.Except(by).ToList());
             }
-            else if (open && c.BlocksForAll(p, option, profile, key))
-            {
-                above.Add(p);
-                continue;
-            }
+            else if (open && c.BlocksForAll(p, option, profile, key)) above.Add(p);
             // Nothing gets past this one, so none below it counts.
             if (TakesEverything(p) && c.IsOn(p, profile)) open = false;
         }
