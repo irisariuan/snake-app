@@ -205,20 +205,8 @@ extension SyncState {
     func history(of doc: SyncDoc, over cloud: SyncDoc?, last: SyncDoc?, newID: () -> String) -> (SyncHistory, counted: Int) {
         // The count of a device begins again in another document, so it is another
         // writer there.
-        var by = "\(device ?? "")@\(doc.id ?? "")"
-        var was = cloud
-        if cloud == nil || doc.id != cloud?.id {
-            was = nil
-        } else if let there = cloud, there.history == nil {
-            // An app that knows no history wrote it. It does not say how far this
-            // device had counted.
-            by = newID()
-            if let last, last.history != nil, last.id == there.id, last.count ?? 0 <= there.count ?? 0 {
-                was?.history = SyncHistory(there, by: .init(by: by, n: 1), from: last)
-            } else {
-                was?.history = SyncHistory(there, new: .init(by: newID(), n: 1))
-            }
-        }
+        let by = "\(device ?? "")@\(doc.id ?? "")"
+        let was = doc.id == cloud?.id ? cloud : nil
         var c = SyncHistory.next(by, was?.history, last?.history)
         c.n = max(c.n, (counted ?? 0) + 1)
         return (was.map { SyncHistory(doc, by: c, from: $0) } ?? SyncHistory(doc, new: .init(by: newID(), n: 1)), c.n)

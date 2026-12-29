@@ -3,7 +3,7 @@ import Foundation
 /// A sample of this Mac as the link between iCloud and a home device.
 extension DemoHelper {
     /// For pictures: SNAKE_TEST_LINK=on, key (another device has to hand over
-    /// its key) or other (another Mac is the link). Else it is off.
+    /// its key) or other (only another Mac can go on). Else it is off.
     static func sampleHomeLink() -> HomeLinkView {
         var v = HomeLinkView()
         guard let state = ProcessInfo.processInfo.environment["SNAKE_TEST_LINK"] else { return v }
