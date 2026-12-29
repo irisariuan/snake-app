@@ -78,7 +78,8 @@
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Change exits on the Exits page." = "出口は、複数のポリシーが共有する通り道です。トンネルまたはルーターに、キルスイッチと漏洩防止が付きます。出口は「出口」ページで変更できます。";
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Double-click one to change it." = "出口は、複数のポリシーが共有する通り道です。トンネルまたはルーターに、キルスイッチと漏洩防止が付きます。ダブルクリックすると変更できます。";
 "An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site." = "拡張機能は、JavaScript で自分で書く小さなスクリプトです。ルールは、ポリシーが接続を引き受けるかどうかを拡張機能に尋ねたり、サイトのリクエストと応答を変更させたりできます。";
-"An older version of Snake changed what is in iCloud, and only that device can go on from there. Update Snake on all your Apple devices." = "古いバージョンの Snake が iCloud の内容を変更しました。そこから続けられるのはそのデバイスだけです。すべての Apple デバイスで Snake をアップデートしてください。";
+"An older version of Snake changed what is in iCloud, and only “%@” can go on from there. Update Snake on all your Apple devices." = "古いバージョンの Snake が iCloud の内容を変更しました。そこから続けられるのは「%1$@」だけです。すべての Apple デバイスで Snake をアップデートしてください。";
+"An older version of Snake changed what is in iCloud, and only “%lld” can go on from there. Update Snake on all your Apple devices." = "古いバージョンの Snake が iCloud の内容を変更しました。そこから続けられるのは「%1$lld」だけです。すべての Apple デバイスで Snake をアップデートしてください。";
 "Another %@ tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "「%2$lld」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$lld トンネルがすでにあります。別の名前を選んでください。";

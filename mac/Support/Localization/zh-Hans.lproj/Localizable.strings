@@ -78,7 +78,8 @@
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Change exits on the Exits page." = "出口是多个策略共用的出路：隧道或路由器，带有断网保护和防泄漏。可在“出口”页面更改出口。";
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Double-click one to change it." = "出口是多个策略共用的出路：隧道或路由器，带有断网保护和防泄漏。双击即可更改。";
 "An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site." = "扩展是你用 JavaScript 编写的小脚本。规则可以询问它某个策略是否接管一个连接，或让它更改某个网站的请求和响应。";
-"An older version of Snake changed what is in iCloud, and only that device can go on from there. Update Snake on all your Apple devices." = "旧版本的 Snake 更改了 iCloud 中的内容，只有那台设备能从那里继续。请在你的所有 Apple 设备上更新 Snake。";
+"An older version of Snake changed what is in iCloud, and only “%@” can go on from there. Update Snake on all your Apple devices." = "旧版本的 Snake 更改了 iCloud 中的内容，只有“%1$@”能从那里继续。请在你的所有 Apple 设备上更新 Snake。";
+"An older version of Snake changed what is in iCloud, and only “%lld” can go on from there. Update Snake on all your Apple devices." = "旧版本的 Snake 更改了 iCloud 中的内容，只有“%1$lld”能从那里继续。请在你的所有 Apple 设备上更新 Snake。";
 "Another %@ tunnel is already called “%@”. Choose another name." = "已有另一个名为“%2$@”的 %1$@ 隧道。请换一个名称。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "已有另一个名为“%2$lld”的 %1$@ 隧道。请换一个名称。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "已有另一个名为“%2$@”的 %1$lld 隧道。请换一个名称。";
@@ -700,7 +701,7 @@
 "Set Up Helper" = "设置辅助程序";
 "Set by Each Exit" = "由各出口决定";
 "Set…" = "设置…";
-"Several Macs can do this. Nothing is passed on while they all sleep or Snake is not open on them. Each gets the key for what your Windows and Android devices share. Tunnels saved in iCloud do not go to those devices." = "多台 Mac 可以同时负责此事。如果它们全部睡眠，或都没有打开 Snake，就不会传递任何内容。每台都会获得 Windows 和 Android 设备共享内容的密钥。存储在 iCloud 中的隧道不会传到那些设备。";
+"Several Macs can do this. Nothing is passed on while they all sleep or Snake is not open on them. Each gets the key for what your Windows and Android devices share. Tunnels saved in iCloud do not go to those devices." = "多台 Mac 可以同时负责此事。如果它们全部睡眠，或都没有打开 Snake，就不会传递任何内容。每台都会获得 Windows 和 Android 设备共享内容的密钥。保存在 iCloud 中的隧道不会传到那些设备。";
 "Show" = "显示";
 "Show All (%@)" = "全部显示（%1$@）";
 "Show All (%lld)" = "全部显示（%1$lld）";

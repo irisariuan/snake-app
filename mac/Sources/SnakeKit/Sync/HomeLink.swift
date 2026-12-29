@@ -159,7 +159,7 @@ extension HomeLinkAPI {
 
     public func clearHomeLinkNotes() async throws -> HomeLinkView { try await ask("POST", "/notes/clear") }
 
-    /// This Mac is the link now.
+    /// This Mac goes on where only one can (`Need.link`).
     /// - Parameter other: the name of the one whose place it takes; "": there is none.
     public func takeHomeLink(over other: String) async throws -> HomeLinkView {
         try await ask("PUT", "/link", body: JSONEncoder().encode(["over": other]), timeout: 40)

@@ -192,7 +192,7 @@ struct HomeLinkSections: View {
                     Button("Use This Mac Instead…") { asking = .instead(other) }
                 } label: {
                     Text("Waiting for “\(other.escapingControls)”")
-                    Text("An older version of Snake changed what is in iCloud, and only that device can go on from there. Update Snake on all your Apple devices.")
+                    Text("An older version of Snake changed what is in iCloud, and only “\(other.escapingControls)” can go on from there. Update Snake on all your Apple devices.")
                 }
             } else {
                 LabeledContent("No device keeps them the same now.") {

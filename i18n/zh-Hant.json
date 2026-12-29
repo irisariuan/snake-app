@@ -3547,7 +3547,7 @@
   "First pair it with “{0}”. Then it needs the key, with which it can read your policies.": "先將它與「{0}」配對。然後它需要金鑰，有了金鑰就能讀取你的策略。",
   "Pair Again…": "重新配對…",
   "Waiting for “{0}”": "正在等待「{0}」",
-  "An older version of Snake changed what is in iCloud, and only that device can go on from there. Update Snake on all your Apple devices.": "舊版本的 Snake 更改了 iCloud 中的內容，只有那部裝置能從那裡繼續。請在你的所有 Apple 裝置上更新 Snake。",
+  "An older version of Snake changed what is in iCloud, and only “{0}” can go on from there. Update Snake on all your Apple devices.": "舊版本的 Snake 更改了 iCloud 中的內容，只有「{0}」能從那裡繼續。請在你的所有 Apple 裝置上更新 Snake。",
   "No device keeps them the same now.": "現在沒有裝置讓它們保持一致。",
   "Address of the Home Device": "家庭裝置的位址",
   "Clearing the notes": "清除提示",

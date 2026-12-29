@@ -78,7 +78,8 @@
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Change exits on the Exits page." = "出口是多個策略共用的出路：通道或路由器，帶有斷網保護和防洩漏。可在「出口」頁面變更出口。";
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Double-click one to change it." = "出口是多個策略共用的出路：通道或路由器，帶有斷網保護和防洩漏。按兩下即可變更。";
 "An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site." = "擴充功能是你用 JavaScript 撰寫的小型指令碼。規則可以詢問它某個策略是否接管一個連線，或讓它更改某個網站的請求和回應。";
-"An older version of Snake changed what is in iCloud, and only that device can go on from there. Update Snake on all your Apple devices." = "舊版本的 Snake 更改了 iCloud 中的內容，只有那部裝置能從那裡繼續。請在你的所有 Apple 裝置上更新 Snake。";
+"An older version of Snake changed what is in iCloud, and only “%@” can go on from there. Update Snake on all your Apple devices." = "舊版本的 Snake 更改了 iCloud 中的內容，只有「%1$@」能從那裡繼續。請在你的所有 Apple 裝置上更新 Snake。";
+"An older version of Snake changed what is in iCloud, and only “%lld” can go on from there. Update Snake on all your Apple devices." = "舊版本的 Snake 更改了 iCloud 中的內容，只有「%1$lld」能從那裡繼續。請在你的所有 Apple 裝置上更新 Snake。";
 "Another %@ tunnel is already called “%@”. Choose another name." = "已有另一個名為「%2$@」的 %1$@ 通道。請換一個名稱。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "已有另一個名為「%2$lld」的 %1$@ 通道。請換一個名稱。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "已有另一個名為「%2$@」的 %1$lld 通道。請換一個名稱。";

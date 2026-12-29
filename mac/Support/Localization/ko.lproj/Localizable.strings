@@ -78,7 +78,8 @@
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Change exits on the Exits page." = "출구는 여러 정책이 함께 쓰는 나가는 길입니다. 터널이나 라우터에 킬 스위치와 유출 방지가 더해집니다. 출구는 “출구” 페이지에서 변경하십시오.";
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Double-click one to change it." = "출구는 여러 정책이 함께 쓰는 나가는 길입니다. 터널이나 라우터에 킬 스위치와 유출 방지가 더해집니다. 이중 클릭하면 변경할 수 있습니다.";
 "An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site." = "확장 기능은 JavaScript로 직접 작성하는 작은 스크립트입니다. 규칙은 정책이 연결을 맡을지 확장 기능에 묻거나, 사이트의 요청과 응답을 바꾸게 할 수 있습니다.";
-"An older version of Snake changed what is in iCloud, and only that device can go on from there. Update Snake on all your Apple devices." = "이전 버전의 Snake가 iCloud의 내용을 변경했으며, 그 기기만 거기서 계속할 수 있습니다. 모든 Apple 기기에서 Snake를 업데이트하세요.";
+"An older version of Snake changed what is in iCloud, and only “%@” can go on from there. Update Snake on all your Apple devices." = "이전 버전의 Snake가 iCloud의 내용을 변경했으며, “%1$@”만 거기서 계속할 수 있습니다. 모든 Apple 기기에서 Snake를 업데이트하십시오.";
+"An older version of Snake changed what is in iCloud, and only “%lld” can go on from there. Update Snake on all your Apple devices." = "이전 버전의 Snake가 iCloud의 내용을 변경했으며, “%1$lld”만 거기서 계속할 수 있습니다. 모든 Apple 기기에서 Snake를 업데이트하십시오.";
 "Another %@ tunnel is already called “%@”. Choose another name." = "“%2$@”(이)라는 다른 %1$@ 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "“%2$lld”(이)라는 다른 %1$@ 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %lld tunnel is already called “%@”. Choose another name." = "“%2$@”(이)라는 다른 %1$lld 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
@@ -243,8 +244,8 @@
 "Do these match the %@’s icons?" = "이 아이콘이 %1$@의 아이콘과 일치합니까?";
 "Do these match the %lld’s icons?" = "이 아이콘이 %1$lld의 아이콘과 일치합니까?";
 "Do these match the device’s icons?" = "이 아이콘이 기기의 아이콘과 일치합니까?";
-"Do this if “%@” stays off. Policies that were removed lately can come back." = "“%1$@”이(가) 계속 꺼져 있는 경우에 사용하세요. 최근에 제거한 정책이 다시 나타날 수 있습니다.";
-"Do this if “%lld” stays off. Policies that were removed lately can come back." = "“%1$lld”이(가) 계속 꺼져 있는 경우에 사용하세요. 최근에 제거한 정책이 다시 나타날 수 있습니다.";
+"Do this if “%@” stays off. Policies that were removed lately can come back." = "“%1$@”이(가) 계속 꺼져 있는 경우에 사용하십시오. 최근에 제거한 정책이 다시 나타날 수 있습니다.";
+"Do this if “%lld” stays off. Policies that were removed lately can come back." = "“%1$lld”이(가) 계속 꺼져 있는 경우에 사용하십시오. 최근에 제거한 정책이 다시 나타날 수 있습니다.";
 "Done" = "완료";
 "Double-click a profile to rename it, to choose its routers, or to delete it." = "프로필을 이중 클릭하여 이름을 변경하거나, 라우터를 선택하거나, 삭제하십시오.";
 "Download" = "다운로드";

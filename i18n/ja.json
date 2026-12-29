@@ -3547,7 +3547,7 @@
   "First pair it with “{0}”. Then it needs the key, with which it can read your policies.": "先に「{0}」とペアリングします。その後、鍵が必要です。鍵があれば、そのデバイスはポリシーを読み取れます。",
   "Pair Again…": "再度ペアリング…",
   "Waiting for “{0}”": "「{0}」を待っています",
-  "An older version of Snake changed what is in iCloud, and only that device can go on from there. Update Snake on all your Apple devices.": "古いバージョンの Snake が iCloud の内容を変更しました。そこから続けられるのはそのデバイスだけです。すべての Apple デバイスで Snake をアップデートしてください。",
+  "An older version of Snake changed what is in iCloud, and only “{0}” can go on from there. Update Snake on all your Apple devices.": "古いバージョンの Snake が iCloud の内容を変更しました。そこから続けられるのは「{0}」だけです。すべての Apple デバイスで Snake をアップデートしてください。",
   "No device keeps them the same now.": "現在、同じに保っているデバイスはありません。",
   "Address of the Home Device": "ホームデバイスのアドレス",
   "Clearing the notes": "お知らせの消去",
