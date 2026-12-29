@@ -287,8 +287,25 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             Header = Tr.T("VPN profile"), IsExpanded = showProfile, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Content = Ui.Stack(8, Ui.Note(Tr.F($"The {kind} holds this tunnel's keys. Change an address, a port or a setting here instead of importing the file again.")), conf),
         });
+        // Whether the person's other devices get it.
+        ToggleSwitch? forAll = null;
+        var savedBefore = Model.Syncing?.Tunnels.IsSaved(id) == true;
+        if (Model.Syncing?.Tunnels is { } shared)
+        {
+            forAll = new ToggleSwitch { Header = Tr.T("Save for all devices"), IsOn = savedBefore, OnContent = Tr.T("On"), OffContent = Tr.T("Off") };
+            form.Children.Add(forAll);
+            form.Children.Add(Ui.Note(shared.On
+                ? Tr.T("Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out, and every device keeps what it has.")
+                : Tr.T("Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved for all devices.")));
+        }
+        async Task<string?> ThenShare(Task<string?> saving)
+        {
+            var refused = await saving;
+            if (refused is null && forAll is not null && forAll.IsOn != savedBefore && Model.Syncing is not null) refused = await Model.SaveTunnels([id], forAll.IsOn);
+            return refused;
+        }
         var dialog = Editors.Dialog(Root, Tr.T("Edit tunnel"), form);
-        Editors.OnSave(dialog, problem, () => Task.FromResult((Taken(name.Text) ?? changed()) is { } why ? why : Saved.Behind(Model, Tr.F($"Saving \u201c{t.Label}\u201d"), Model.Save(c =>
+        Editors.OnSave(dialog, problem, () => Task.FromResult((Taken(name.Text) ?? changed()) is { } why ? why : Saved.Behind(Model, Tr.F($"Saving \u201c{t.Label}\u201d"), ThenShare(Model.Save(c =>
         {
             var x = c.Tunnels.Find(y => y.Id == id);
             // Removed in another app meanwhile: added again.
@@ -308,7 +325,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             if (!x.IsOpenVPN) return;
             x.Username = user.Text.Length > 0 ? user.Text : null;
             x.Password = pass.Password.Length > 0 ? pass.Password : null;
-        }))));
+        })))));
         await Ui.InTurn(dialog);
         Rebuild();
     }
@@ -397,7 +414,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                 + (Model.Config.Policies.Any(p => p.From is not null && p.Tunnels.Contains(id)) ? " " + Tr.T("For a policy that follows a router, choose another tunnel on that router's page.") : ""));
             return;
         }
-        if (!await Ui.Confirm(Root, Tr.F($"Remove \u201c{t.Label}\u201d?"), Tr.F($"Its keys are removed from {Model.Here}."), Tr.T("Remove"))) return;
+        if (!await Ui.Confirm(Root, Tr.F($"Remove \u201c{t.Label}\u201d?"), Tr.F($"Its keys are removed from {Model.Here}.") + (Model.Syncing?.Tunnels.IsSaved(id) == true ? " " + Tr.T("Your other devices keep the tunnel.") : ""), Tr.T("Remove"))) return;
         await Report(await Model.Save(c => c.RemoveTunnel(id)));
     }
 

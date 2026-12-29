@@ -351,7 +351,7 @@ private fun GivesKey(sync: SyncModel, onDone: () -> Unit) {
             SectionTitle(tr("Enter these icons on the other device"))
             Spacer(Modifier.height(8.dp))
             PairingIconRow(p.enter, finding = true)
-            Note(tr("With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, so enter them only on a device of yours."))
+            Note(tr("With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, and read the tunnels that are saved for all devices, so enter them only on a device of yours."))
             Waiting(tr("Waiting for the other device\u2026"))
             Note(tr("There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons."))
         }

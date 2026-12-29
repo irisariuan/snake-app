@@ -32,7 +32,25 @@ public sealed partial class DemoHelper
     }
 
     private static SyncView Synced(params SyncNote[] notes) =>
-        new() { Home = "Home PC", Addr = "192.168.50.20:7447", On = true, HasKey = true, Last = DateTimeOffset.Now.AddMinutes(-4), Notes = [.. notes] };
+        new() { Home = "Home PC", Addr = "192.168.50.20:7447", On = true, HasKey = true, Last = DateTimeOffset.Now.AddMinutes(-4), Notes = [.. notes], Tunnels = new() { On = true, Saved = ["tokyo"] } };
+
+    public Task<SyncView> ShareTunnelsAsync(bool on, bool remove, CancellationToken ct = default) => Change(0, () => (sync.Tunnels.On, sync.Tunnels.Saved) = (on, remove ? [] : sync.Tunnels.Saved));
+    public Task<SyncView> SaveTunnelsAsync(List<string> tunnels, bool on, CancellationToken ct = default) => Change(0, () => sync.Tunnels.Save(tunnels, on));
+    public Task<SyncView> SetTunnelShareAsync(string exit, string share, List<string> save, CancellationToken ct = default) => Change(0, () =>
+    {
+        sync.Tunnels.Save(save, true);
+        sync.Tunnels.SetShare(exit, share);
+    });
+
+    /// A tunnel of another device, to choose one for.
+    private static List<Missing> Lacking => Json.Read<List<Missing>>("""[{"kind":"tunnel","id":"berlin","name":"Berlin","type":"wireguard"}]""");
+
+    /// The exits that lack it take the tunnel.
+    public Task<SyncView> UseTunnelForAsync(string tunnel, string missing, CancellationToken ct = default) => Change(300, () =>
+    {
+        foreach (var e in cfg.Exits.Where(e => e.Missing.RemoveAll(m => m.Id() == missing) > 0 && !e.Tunnels.Contains(tunnel))) e.Tunnels.Add(tunnel);
+        revision++;
+    });
 
     private async Task<SyncView> Change(int wait, Action change)
     {

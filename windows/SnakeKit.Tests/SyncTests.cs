@@ -132,4 +132,55 @@ public class SyncTests
         Assert.Null((await h.KeepHereAsync("policy", "1", true, SyncAsk.Keep)).TakeQuestion());
         Assert.True((await h.SyncKeptAsync()).Find("policy", "1") is { Here: true, There: true });
     }
+
+    [Fact]
+    public async Task SavesTunnelsForAllDevices()
+    {
+        var read = Json.Read<SyncView>("""{"home":"Home PC","on":true,"tunnels":{"on":false,"saved":["t2"],"shares":{"u1":"all"}}}""");
+        Assert.True(read.Syncs);
+        Assert.False(read.Tunnels.IsSaved("t2"));
+        SyncView? shown = null;
+        var answer = new TaskCompletionSource<SyncView>();
+        var line = new EditLine<SyncView>(v => shown = v, () => Task.FromResult(read), e => e.Message);
+        await line.Refresh();
+        var made = line.Add(v => v.Tunnels.Save(["t1"], true), () => answer.Task);
+        Assert.True(shown!.Tunnels.IsSaved("t1"));
+        answer.SetException(new HelperException("no"));
+        Assert.Equal("no", await made);
+        Assert.False(shown.Tunnels.On);
+        // What is as usual is left out, as the helper does: made, though its answer was lost.
+        Assert.Null(await line.Add(v => v.Tunnels.SetShare("u2", SyncTunnels.ShareSaved), () => throw new HelperException("lost")));
+        // Taking one out does not switch it on.
+        read.Tunnels.Save(["t2"], false);
+        Assert.Equal(["t2"], read.Tunnels.Saved);
+    }
+
+    [Fact]
+    public void AsksOnlyForTunnelsThatAreOnlyHere()
+    {
+        var c = Json.Read<ClientConfig>("""
+            {"tunnels":[{"id":"t1","name":"One"},{"id":"t2","name":"Two"},{"id":"t3","name":"Three"}],
+             "exits":[{"id":"e1","uid":"u1","name":"A","tunnels":["t1"]},{"id":"e2","uid":"u2","name":"B","only_here":true,"tunnels":["t1"]},
+             {"id":"e3","uid":"u3","name":"C","missing":[{"kind":"tunnel","id":"m1","name":"Far"},{"kind":"tunnel","id":"own","type":"own"},{"kind":"router","id":"r"}]},
+             {"id":"e4","name":"D","missing":[{"kind":"tunnel","id":"m1","name":"Far"}]}]}
+            """);
+        var t = new SyncTunnels { Saved = ["t2"], Shares = new() { ["u1"] = SyncTunnels.ShareAll } };
+        List<string> all = ["t1", "t2", "t3", "gone"];
+        // It shares its whole list already: only what is added.
+        Assert.Equal(["t3"], t.ToAsk(c.Exits[0], all, SyncTunnels.ShareAll, c));
+        Assert.Empty(t.ToAsk(c.Exits[0], all, SyncTunnels.ShareOwn, c));
+        Assert.Empty(t.ToAsk(c.Exits[1], all, SyncTunnels.ShareAll, c));
+        Assert.Equal(["t1", "t3"], t.ToAsk(c.Exits[2], all, SyncTunnels.ShareAll, c));
+        Assert.Empty(t.ToAsk(c.Exits[3], all, SyncTunnels.ShareAll, c));
+        Assert.Equal(["m1"], c.MissingTunnels().Select(m => m.Id()));
+    }
+
+    [Fact]
+    public async Task TheSampleHelperSharesTunnels()
+    {
+        var h = new DemoHelper();
+        Assert.True((await h.SaveTunnelsAsync(["office"], true)).Tunnels.IsSaved("office"));
+        Assert.Equal(SyncTunnels.ShareAll, (await h.SetTunnelShareAsync("sample-e3", SyncTunnels.ShareAll, [])).Tunnels.Shares["sample-e3"]);
+        Assert.False((await h.ShareTunnelsAsync(false, true)).Tunnels.On);
+    }
 }
