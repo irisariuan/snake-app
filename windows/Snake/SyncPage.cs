@@ -108,7 +108,7 @@ public sealed partial class SyncPage : LivePage
         if (v.On && v.HasKey)
         {
             page.Children.Add(Ui.Row(Ui.Heading(Tr.T("Your other devices")), Ui.Button(Tr.T("Add a device…"), Ui.Glyph.Add, () => _ = SyncDialogs.GiveKey(Model, Root))));
-            page.Children.Add(Ui.Note(Tr.F($"First pair the other device with \u201c{home}\u201d. Then this device hands it the key, with which it can read your policies.")));
+            page.Children.Add(Ui.Note(Tr.F($"First pair the other device with \u201c{home}\u201d. Then this device hands it the key, with which it can read your policies and the tunnels that are saved for all devices.")));
         }
         if (v.On)
         {

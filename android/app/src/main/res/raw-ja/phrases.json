@@ -433,7 +433,7 @@
 "Finding the path…": "経路を調べています…",
 "Firefox and iCloud Private Relay. For the names of its policies, or that their apps look up, with or without a tunnel.": "Firefox と iCloud プライベートリレーが対象です。この出口を使うポリシーが扱う名前、またはそのアプリが検索する名前に適用されます。トンネルを使うかどうかは問いません。",
 "Firefox needs one more step. In its settings, open “About Firefox”, tap the logo five times and go back. Then open “Secret Settings”, turn on “Use third party CA certificates” and restart Firefox. If Activity then lists it under “Not intercepted”, choose “Ask again” there.": "Firefox ではもう 1 つ手順が必要です。Firefox の設定で「Firefox について」を開き、ロゴを 5 回タップして戻ります。次に「Secret Settings」を開き、「Use third party CA certificates」をオンにして Firefox を再起動します。その後「アクティビティ」の「傍受していないもの」に表示されている場合は、そこで「もう一度試す」を選んでください。",
-"First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies.": "まず、もう一方のデバイスを「{0}」とペアリングします。次にこのデバイスが鍵を渡すと、そのデバイスでポリシーを読めるようになります。",
+"First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies and the tunnels that are saved for all devices.": "まず、もう一方のデバイスを「{0}」とペアリングします。次にこのデバイスが鍵を渡すと、そのデバイスでポリシーと、すべてのデバイス用に保存したトンネルを読めるようになります。",
 "Folder": "フォルダ",
 "Folders": "フォルダ",
 "Follow a router": "ルーターをフォロー",

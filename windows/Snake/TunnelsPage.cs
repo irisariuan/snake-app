@@ -298,11 +298,14 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                 ? Tr.T("Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out, and every device keeps what it has.")
                 : Tr.T("Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved for all devices.")));
         }
-        async Task<string?> ThenShare(Task<string?> saving)
+        Task<string?> ThenShare(Task<string?> saving)
         {
-            var refused = await saving;
-            if (refused is null && forAll is not null && forAll.IsOn != savedBefore && Model.Syncing is not null) refused = await Model.SaveTunnels([id], forAll.IsOn);
-            return refused;
+            if (forAll is not null && forAll.IsOn != savedBefore) Share(saving, forAll.IsOn);
+            return saving;
+        }
+        async void Share(Task<string?> saving, bool on)
+        {
+            if (await saving is null && Model.Syncing is not null) await ExitEditor.NotShared(Root, t.Label, await Model.SaveTunnels([id], on));
         }
         var dialog = Editors.Dialog(Root, Tr.T("Edit tunnel"), form);
         Editors.OnSave(dialog, problem, () => Task.FromResult((Taken(name.Text) ?? changed()) is { } why ? why : Saved.Behind(Model, Tr.F($"Saving \u201c{t.Label}\u201d"), ThenShare(Model.Save(c =>

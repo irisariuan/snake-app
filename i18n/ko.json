@@ -3443,7 +3443,6 @@
   "Replace what your devices share?": "기기들이 공유하는 내용을 바꾸시겠습니까?",
   "What this device has takes its place. Your other devices keep their policies, but they need the key of this device before they sync again.": "이 기기의 내용으로 바뀝니다. 다른 기기의 정책은 그대로 남지만, 다시 동기화하려면 이 기기의 키가 필요합니다.",
   "Your other devices": "다른 기기",
-  "First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies.": "먼저 다른 기기를 “{0}”과(와) 페어링하십시오. 그런 다음 이 기기가 키를 넘겨주면 그 기기가 정책을 읽을 수 있습니다.",
   "“{0}” keeps these devices and iCloud the same.": "“{0}”이(가) 이 기기들과 iCloud를 똑같이 유지합니다.",
   "Notes": "알림",
   "Something changed on two devices at the same time. Update Snake to see what.": "두 기기에서 동시에 변경된 내용이 있습니다. 자세히 보려면 Snake를 업데이트하십시오.",
@@ -3616,7 +3615,9 @@
   "Your devices have the same list of tunnels here. One that you remove from this exit is removed on every device. A device that lacks a tunnel shows it on its Sync page.": "여기서는 모든 기기가 같은 터널 목록을 사용합니다. 이 출구에서 제거한 터널은 모든 기기에서 제거됩니다. 터널이 없는 기기에서는 ‘동기화’ 페이지에 표시됩니다.",
   "Your devices use the same tunnels here, of those saved for all devices. A tunnel that is only on one device stays there, and the others do not see it. When you choose “All tunnels”, your other devices take over the list of this device.": "모든 기기용으로 저장된 터널에 한해 모든 기기가 여기서 같은 터널을 사용합니다. 한 기기에만 있는 터널은 그 기기에 남고 다른 기기에는 보이지 않습니다. ‘모든 터널’을 선택하면 다른 기기가 이 기기의 목록을 이어받습니다.",
   "Applies at once.": "바로 적용됩니다.",
-  "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, and read the tunnels that are saved for all devices, so enter them only on a device of yours.": "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 키를 받습니다. 키가 있으면 그 기기가 정책을 읽고 바꿀 수 있고 모든 기기용으로 저장된 터널도 읽을 수 있으므로 내 기기에서만 입력하십시오."
+  "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, and read the tunnels that are saved for all devices, so enter them only on a device of yours.": "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 키를 받습니다. 키가 있으면 그 기기가 정책을 읽고 바꿀 수 있고 모든 기기용으로 저장된 터널도 읽을 수 있으므로 내 기기에서만 입력하십시오.",
+  "First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies and the tunnels that are saved for all devices.": "먼저 다른 기기를 “{0}”과(와) 페어링하십시오. 그런 다음 이 기기가 키를 넘겨주면 그 기기가 정책과 모든 기기용으로 저장된 터널을 읽을 수 있습니다.",
+  "“{0}” is saved, but it is not shared as you chose.": "“{0}”은(는) 저장되었지만 선택한 대로 공유되지 않았습니다."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

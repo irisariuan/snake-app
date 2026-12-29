@@ -71,7 +71,7 @@ public static class ExitEditor
         var firstNote = Ui.Note("");
         var tunnelsTitle = Ui.Heading("");
         var firstPart = Ui.Stack(12, first, knowsSelection ? firstNote : Editors.Older(false));
-        var shares = SharePart.Of(model, original, readTunnels);
+        var shares = SharePart.Of(model, root, original, readTunnels);
         var tunnelPart = Ui.Stack(12, tunnelsTitle, missing, tunnels, firstPart);
         if (shares is not null) tunnelPart.Children.Add(shares.View);
         var kill = new ToggleSwitch { Header = Tr.T("Kill switch"), IsOn = e.BlocksOtherwise };
@@ -174,7 +174,8 @@ public static class ExitEditor
                 if (id is null) x.Id = cfg.NewExit().Id;
                 cfg.PutExit(x);
             });
-            return Saved.Behind(model, Tr.F($"Saving the exit “{called}”"), shares?.Then(saving) ?? saving);
+            if (tunnelPart.Visibility == Visibility.Visible) shares?.Then(saving, called);
+            return Saved.Behind(model, Tr.F($"Saving the exit “{called}”"), saving);
         }
         await Ui.InTurn(dialog);
     }
@@ -207,11 +208,19 @@ public static class ExitEditor
         return box;
     }
 
+    /// Something is saved, but the helper refused to share it: the editor of
+    /// it is closed, and what was typed there stays. why null: it is shared.
+    public static async Task NotShared(XamlRoot root, string name, string? why)
+    {
+        if (why is not null) await Ui.Tell(root, Tr.T("That did not work"), Tr.F($"“{name}” is saved, but it is not shared as you chose.") + " " + why);
+    }
+
     /// Which tunnels of an exit the person's devices share (SnakeKit/SyncTunnels.cs).
     private sealed class SharePart
     {
         public StackPanel View { get; }
         private readonly AppModel model;
+        private readonly XamlRoot root;
         private readonly Exit exit;
         private readonly Func<List<string>> tunnels;
         private readonly RadioButtons which = new() { Header = Tr.T("Tunnels to sync"), MaxColumns = 3 };
@@ -219,15 +228,17 @@ public static class ExitEditor
         private readonly ToggleSwitch saves = new() { Header = Tr.T("Save these tunnels for all devices too?"), OnContent = Tr.T("Save for All"), OffContent = Tr.T("Keep Only on This Device") };
         private readonly StackPanel asks;
         private readonly string before;
+        /// The tunnels that the question names: a yes counts for no other.
+        private List<string> asked = [];
         private static readonly string[] words = [SyncTunnels.ShareOwn, SyncTunnels.ShareSaved, SyncTunnels.ShareAll];
 
         /// null: there is nothing to choose. The exit as it is saved.
-        public static SharePart? Of(AppModel model, Exit? exit, Func<List<string>> tunnels) =>
-            exit is null || model.Syncing is null || exit.Uid().Length == 0 || exit.OnlyHere() ? null : new(model, exit, tunnels);
+        public static SharePart? Of(AppModel model, XamlRoot root, Exit? exit, Func<List<string>> tunnels) =>
+            exit is null || model.Syncing is null || exit.Uid().Length == 0 || exit.OnlyHere() ? null : new(model, root, exit, tunnels);
 
-        private SharePart(AppModel model, Exit exit, Func<List<string>> tunnels)
+        private SharePart(AppModel model, XamlRoot root, Exit exit, Func<List<string>> tunnels)
         {
-            (this.model, this.exit, this.tunnels) = (model, exit, tunnels);
+            (this.model, this.root, this.exit, this.tunnels) = (model, root, exit, tunnels);
             foreach (var word in new[] { Tr.T("None"), Tr.T("Saved tunnels"), Tr.T("All tunnels") }) which.Items.Add(word);
             before = model.Syncing!.Tunnels.ShareOf(exit);
             which.SelectedIndex = Array.IndexOf(words, before);
@@ -236,7 +247,7 @@ public static class ExitEditor
             View = Ui.Stack(8, which, says, asks);
         }
 
-        private string Chosen => which.SelectedIndex >= 0 ? words[which.SelectedIndex] : SyncTunnels.ShareSaved;
+        private string Chosen => which.SelectedIndex >= 0 ? words[which.SelectedIndex] : before;
         private List<string> ToAsk => model.Syncing?.Tunnels.ToAsk(exit, tunnels(), Chosen, model.Config) ?? [];
 
         public void Show()
@@ -248,26 +259,24 @@ public static class ExitEditor
                 _ => Tr.T("Your devices use the same tunnels here, of those saved for all devices. A tunnel that is only on one device stays there, and the others do not see it. When you choose \u201cAll tunnels\u201d, your other devices take over the list of this device."),
             };
             var ask = ToAsk;
+            var others = Chosen == SyncTunnels.ShareAll ? (model.Syncing?.Tunnels.OnlyHere(tunnels(), model.Config) ?? []).Except(ask).ToList() : [];
+            if (others.Count > 0) says.Text += "\n\n" + Tr.F($"Only on this device: {Names(others)}");
             asks.Visibility = Ui.Shown(ask.Count > 0);
-            // A yes counts for the tunnels it was given for.
-            var now = string.Join(", ", ask.Select(t => model.Config.TunnelLabel(t).ControlsShown()));
-            if (names.Text != now) (names.Text, saves.IsOn) = (now, false);
+            if (!asked.SequenceEqual(ask)) saves.IsOn = false;
+            (asked, names.Text) = (ask, Names(ask));
             why.Text = model.Syncing?.Tunnels.On == true
                 ? Tr.T("They are only on this device. Saved, your other devices can get them with their keys, user names and passwords. Otherwise your other devices see only their names.")
                 : Tr.T("They are only on this device. Saved, your other devices can get them with their keys, user names and passwords, and this device gets the tunnels that are saved for all devices. Otherwise your other devices see only their names.");
         }
 
-        /// Once the exit is saved.
-        public Task<string?> Then(Task<string?> saving)
+        private string Names(List<string> ids) => string.Join(", ", ids.Select(t => model.Config.TunnelLabel(t).ControlsShown()));
+
+        /// Shares them once the exit is saved.
+        public async void Then(Task<string?> saving, string name)
         {
-            var (share, save) = (Chosen, saves.IsOn ? ToAsk : []);
-            return After();
-            async Task<string?> After()
-            {
-                if (await saving is { } refused) return refused;
-                if (model.Syncing is null || (share == before && save.Count == 0)) return null;
-                return await model.SetTunnelShare(exit.Uid(), share, save);
-            }
+            var (share, save) = (Chosen, saves.IsOn ? asked : []);
+            if (await saving is not null || model.Syncing is null || (share == before && save.Count == 0)) return;
+            await NotShared(root, name, await model.SetTunnelShare(exit.Uid(), share, save));
         }
     }
 

@@ -159,7 +159,7 @@ private fun Synced(model: AppModel, sync: SyncModel, v: SyncView, name: String, 
     if (v.on && v.hasKey) {
         SectionTitle(tr("Your other devices"))
         FilledTonalButton(onClick = onGive) { Text(tr("Add a device")) }
-        Note(tr("First pair the other device with \u201c{0}\u201d. Then this device hands it the key, with which it can read your policies.", home))
+        Note(tr("First pair the other device with \u201c{0}\u201d. Then this device hands it the key, with which it can read your policies and the tunnels that are saved for all devices.", home))
     }
     if (v.on) {
         ThisDevice(sync, v, onChoose)

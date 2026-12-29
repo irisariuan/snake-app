@@ -3443,7 +3443,6 @@
   "Replace what your devices share?": "要替换你的设备所共享的内容吗？",
   "What this device has takes its place. Your other devices keep their policies, but they need the key of this device before they sync again.": "将改用此设备上的内容。你的其他设备会保留它们的策略，但需要此设备的密钥才能再次同步。",
   "Your other devices": "你的其他设备",
-  "First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies.": "请先将另一台设备与“{0}”配对。然后此设备会把密钥交给它，有了密钥它就能读取你的策略。",
   "“{0}” keeps these devices and iCloud the same.": "“{0}”让这些设备与 iCloud 保持一致。",
   "Notes": "提示",
   "Something changed on two devices at the same time. Update Snake to see what.": "有内容在两台设备上同时被更改。请更新 Snake 以查看详情。",
@@ -3616,7 +3615,9 @@
   "Your devices have the same list of tunnels here. One that you remove from this exit is removed on every device. A device that lacks a tunnel shows it on its Sync page.": "你的各设备在此处使用相同的隧道列表。从此出口中移除的隧道，会在每台设备上一并移除。缺少某条隧道的设备会在其“同步”页面显示它。",
   "Your devices use the same tunnels here, of those saved for all devices. A tunnel that is only on one device stays there, and the others do not see it. When you choose “All tunnels”, your other devices take over the list of this device.": "你的各设备在此处使用相同的隧道（仅限为所有设备保存的隧道）。只在某台设备上的隧道会留在那里，其他设备看不到它。选择“所有隧道”后，你的其他设备会改用此设备的隧道列表。",
   "Applies at once.": "立即生效。",
-  "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, and read the tunnels that are saved for all devices, so enter them only on a device of yours.": "按此顺序，颜色也要相同。只有输入正确图标的设备才会得到密钥。有了密钥，该设备就能读取和更改你的策略，并读取为所有设备保存的隧道，因此请只在你自己的设备上输入。"
+  "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, and read the tunnels that are saved for all devices, so enter them only on a device of yours.": "按此顺序，颜色也要相同。只有输入正确图标的设备才会得到密钥。有了密钥，该设备就能读取和更改你的策略，并读取为所有设备保存的隧道，因此请只在你自己的设备上输入。",
+  "First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies and the tunnels that are saved for all devices.": "请先将另一台设备与“{0}”配对。然后此设备会把密钥交给它，有了密钥它就能读取你的策略，以及为所有设备保存的隧道。",
+  "“{0}” is saved, but it is not shared as you chose.": "“{0}”已保存，但没有按你的选择共享。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

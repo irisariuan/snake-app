@@ -121,6 +121,7 @@ public sealed partial class AppModel
     public async Task<string?> UseTunnelFor(string tunnel, string missing)
     {
         Replaced[missing] = false;
+        Changed?.Invoke();
         // Nothing of it is in the state, so what became of it only its answer says.
         var problem = await Told(SyncLine.Add(_ => { }, () => Helper.UseTunnelForAsync(tunnel, missing), made: _ => false));
         if (problem is null) (Replaced[missing], rereadConfig) = (true, true);

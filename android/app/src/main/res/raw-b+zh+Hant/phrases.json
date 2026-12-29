@@ -433,7 +433,7 @@
 "Finding the path…": "正在尋找路徑…",
 "Firefox and iCloud Private Relay. For the names of its policies, or that their apps look up, with or without a tunnel.": "Firefox 和 iCloud 專用代理。對其策略符合的名稱或這些策略的應用查詢的名稱生效，無論是否使用通道。",
 "Firefox needs one more step. In its settings, open “About Firefox”, tap the logo five times and go back. Then open “Secret Settings”, turn on “Use third party CA certificates” and restart Firefox. If Activity then lists it under “Not intercepted”, choose “Ask again” there.": "Firefox 還需要一個步驟。在其設定中打開「關於 Firefox」，點按標誌五次，然後返回。接著打開「Secret Settings」，開啟「Use third party CA certificates」，再重新啟動 Firefox。如果之後「活動」將它列在「未攔截」下，請在那裡選擇「重新嘗試」。",
-"First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies.": "請先將另一部裝置與「{0}」配對。然後此裝置會把金鑰交給它，有了金鑰它就能讀取你的策略。",
+"First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies and the tunnels that are saved for all devices.": "請先將另一部裝置與「{0}」配對。然後此裝置會把金鑰交給它，有了金鑰它就能讀取你的策略，以及為所有裝置儲存的通道。",
 "Folder": "資料夾",
 "Folders": "資料夾",
 "Follow a router": "跟隨路由器",

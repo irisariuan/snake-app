@@ -3443,7 +3443,6 @@
   "Replace what your devices share?": "デバイスどうしが共有する内容を置き換えますか？",
   "What this device has takes its place. Your other devices keep their policies, but they need the key of this device before they sync again.": "このデバイスの内容に置き換わります。ほかのデバイスのポリシーは残りますが、もう一度同期するにはこのデバイスの鍵が必要です。",
   "Your other devices": "ほかのデバイス",
-  "First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies.": "まず、もう一方のデバイスを「{0}」とペアリングします。次にこのデバイスが鍵を渡すと、そのデバイスでポリシーを読めるようになります。",
   "“{0}” keeps these devices and iCloud the same.": "「{0}」がこれらのデバイスと iCloud を同じ内容に保ちます。",
   "Notes": "お知らせ",
   "Something changed on two devices at the same time. Update Snake to see what.": "2 台のデバイスで同時に変更されたものがあります。内容を見るには Snake をアップデートしてください。",
@@ -3616,7 +3615,9 @@
   "Your devices have the same list of tunnels here. One that you remove from this exit is removed on every device. A device that lacks a tunnel shows it on its Sync page.": "ここではどのデバイスも同じトンネルのリストを使います。この出口から取り除いたトンネルは、すべてのデバイスで取り除かれます。トンネルがないデバイスでは「同期」ページに表示されます。",
   "Your devices use the same tunnels here, of those saved for all devices. A tunnel that is only on one device stays there, and the others do not see it. When you choose “All tunnels”, your other devices take over the list of this device.": "すべてのデバイス用に保存したトンネルについて、どのデバイスもここで同じものを使います。1 台のデバイスにしかないトンネルはそこにとどまり、ほかのデバイスには表示されません。「すべてのトンネル」を選ぶと、ほかのデバイスはこのデバイスのリストを引き継ぎます。",
   "Applies at once.": "すぐに反映されます。",
-  "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, and read the tunnels that are saved for all devices, so enter them only on a device of yours.": "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが鍵を受け取ります。鍵を持つデバイスはポリシーを読んで変更でき、すべてのデバイス用に保存したトンネルも読めるので、自分のデバイスでだけ入力してください。"
+  "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, and read the tunnels that are saved for all devices, so enter them only on a device of yours.": "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが鍵を受け取ります。鍵を持つデバイスはポリシーを読んで変更でき、すべてのデバイス用に保存したトンネルも読めるので、自分のデバイスでだけ入力してください。",
+  "First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies and the tunnels that are saved for all devices.": "まず、もう一方のデバイスを「{0}」とペアリングします。次にこのデバイスが鍵を渡すと、そのデバイスでポリシーと、すべてのデバイス用に保存したトンネルを読めるようになります。",
+  "“{0}” is saved, but it is not shared as you chose.": "「{0}」は保存されましたが、選んだとおりには共有されていません。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
