@@ -3484,8 +3484,8 @@
   "Enter its icons…": "輸入它的圖示…",
   "Disconnect…": "中斷連線…",
   "sync policies": "同步策略",
-  "On the other device, open Sync in Snake and pair with a home device. Both must be on the same network.": "在另一部裝置上，打開 Snake 中的「同步」，然後與家庭裝置配對。兩者必須在同一網絡上。",
-  "“{0}” can sync through this computer now. It still needs the key from a device that syncs already, unless it is the first one.": "「{0}」現在可以透過此電腦同步。除非它是第一部，否則還需要從已在同步的裝置取得密鑰。",
+  "On the other device, open Sync in Snake and pair with a home device. Both must be on the same network.": "在另一部裝置上，開啟 Snake 中的「同步」，然後與家庭裝置配對。兩者必須在同一網路上。",
+  "“{0}” can sync through this computer now. It still needs the key from a device that syncs already, unless it is the first one.": "「{0}」現在可以透過此電腦同步。除非它是第一部，否則還需要從已在同步的裝置取得金鑰。",
   "This computer as the home device": "將此電腦用作家庭裝置",
   "Until it starts on the Overview page, no device can sync through this computer.": "在「概覽」頁面開始路由之前，任何裝置都無法透過此電腦同步。",
   "Let your devices sync through this computer": "允許你的裝置透過此電腦同步",
@@ -3493,7 +3493,6 @@
   "This computer’s own policies are not synced.": "此電腦自己的策略未同步。",
   "Sync this computer too": "也同步此電腦",
   "Devices that sync through it": "透過它同步的裝置",
-  "It can no longer sync through this computer, until you pair it again. It keeps its policies, and the key.": "在你重新配對之前，它無法再透過此電腦同步。它會保留自己的策略和密鑰。",
   "Remove “{0}”": "移除「{0}」",
   "What they keep here": "它們保存在此處的內容",
   "Nothing is synced until you put back an earlier version or begin anew. Your devices keep their policies.": "在你還原較早的版本或重新開始之前，不會同步任何內容。你的裝置會保留各自的策略。",
@@ -3503,13 +3502,14 @@
   "If something went wrong on all your devices, put back a version from before it.": "如果你的所有裝置都出了問題，可還原出問題之前的版本。",
   "Put back…": "還原…",
   "Put back this version?": "要還原此版本嗎？",
-  "It is from {0}. Your devices join it with what they have, so what was deleted since then can come back.": "該版本來自 {0}。你的裝置會將它與現有內容合併，因此此後刪除的內容可能會重新出現。",
   "Put Back": "還原",
   "Earlier versions": "較早的版本",
   "Changed {0} by “{1}”": "由「{1}」更改於 {0}",
   "Changed {0}": "更改於 {0}",
   "Through this computer itself": "透過此電腦自身",
-  "This computer is not on the list of devices that sync through it any more.": "此電腦已不在透過它同步的裝置列表中。"
+  "This computer is not on the list of devices that sync through it any more.": "此電腦已不在透過它同步的裝置列表中。",
+  "It is from {0}. Your devices use its policies again. What was changed since then is kept as a copy, switched off, and what was deleted can come back.": "該版本來自 {0}。你的裝置會重新使用其中的策略。此後更改的內容會保留為已關閉的副本，此後刪除的內容可能會重新出現。",
+  "It can no longer sync through this computer, until it is let in again. It keeps its policies, and the key.": "在重新獲准之前，它無法再透過此電腦同步。它會保留自己的策略和金鑰。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
@@ -4699,6 +4699,12 @@
   "what is kept here is damaged": "保存在此處的內容已損壞",
   "what is kept here is damaged: {0}": "保存在此處的內容已損壞：{0}",
   "there is no such copy": "沒有這樣的副本",
-  "sync home: {0}": "家庭裝置：{0}"
+  "sync home: {0}": "家庭裝置：{0}",
+  "port {0} is where devices manage this computer: choose another": "連接埠 {0} 用於裝置管理此電腦：請選擇其他連接埠",
+  "port {0} is where devices sync: choose another": "連接埠 {0} 用於裝置同步：請選擇其他連接埠",
+  "a device name is one line of up to 40 letters, without control characters": "裝置名稱須為一行，最多 40 個字元，且不含控制字元",
+  "{0} was written by a newer version of Snake": "{0} 由較新版本的 Snake 寫入",
+  "what is kept here is damaged: there is no {0}": "保存在此處的內容已損壞：沒有 {0}",
+  "what is kept here is damaged: {0} says nothing": "保存在此處的內容已損壞：{0} 沒有內容"
  }
 }

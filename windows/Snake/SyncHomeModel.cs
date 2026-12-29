@@ -53,7 +53,8 @@ public sealed partial class AppModel
     public async Task<string?> SyncHere()
     {
         var name = DeviceName;
-        var problem = await Told(SyncLine.Add(v => (v.Home, v.Here, v.On, v.Busy, v.Problem, v.Needs) = (name, true, true, true, "", ""), () => Helper.SyncHereAsync(name)));
+        var problem = await Told(SyncLine.Add(v => (v.Home, v.Here, v.On, v.Busy, v.Problem, v.Needs) = (name, true, true, true, "", ""), () => Helper.SyncHereAsync(name),
+            made: v => v is { Here: true, Needs: not SyncView.NeedsPairing }));
         await RefreshSyncHome();
         return problem;
     }

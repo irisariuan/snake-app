@@ -1242,6 +1242,12 @@ what is kept here is damaged
 what is kept here is damaged: {0}
 there is no such copy
 sync home: {0}
+port {0} is where devices manage this computer: choose another
+port {0} is where devices sync: choose another
+a device name is one line of up to 40 letters, without control characters
+{0} was written by a newer version of Snake
+what is kept here is damaged: there is no {0}
+what is kept here is damaged: {0} says nothing
 the home device broke off: {0}
 the home device sent something that is not an answer
 the home device refused: {0}

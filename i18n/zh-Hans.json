@@ -3493,7 +3493,6 @@
   "This computer’s own policies are not synced.": "此电脑自己的策略未同步。",
   "Sync this computer too": "也同步此电脑",
   "Devices that sync through it": "通过它同步的设备",
-  "It can no longer sync through this computer, until you pair it again. It keeps its policies, and the key.": "在你重新配对之前，它无法再通过此电脑同步。它会保留自己的策略和密钥。",
   "Remove “{0}”": "移除“{0}”",
   "What they keep here": "它们保存在此处的内容",
   "Nothing is synced until you put back an earlier version or begin anew. Your devices keep their policies.": "在你恢复较早的版本或重新开始之前，不会同步任何内容。你的设备会保留各自的策略。",
@@ -3503,13 +3502,14 @@
   "If something went wrong on all your devices, put back a version from before it.": "如果你的所有设备都出了问题，可恢复出问题之前的版本。",
   "Put back…": "恢复…",
   "Put back this version?": "要恢复此版本吗？",
-  "It is from {0}. Your devices join it with what they have, so what was deleted since then can come back.": "该版本来自 {0}。你的设备会将它与现有内容合并，因此此后删除的内容可能会重新出现。",
   "Put Back": "恢复",
   "Earlier versions": "较早的版本",
   "Changed {0} by “{1}”": "由“{1}”更改于 {0}",
   "Changed {0}": "更改于 {0}",
   "Through this computer itself": "通过此电脑自身",
-  "This computer is not on the list of devices that sync through it any more.": "此电脑已不在通过它同步的设备列表中。"
+  "This computer is not on the list of devices that sync through it any more.": "此电脑已不在通过它同步的设备列表中。",
+  "It is from {0}. Your devices use its policies again. What was changed since then is kept as a copy, switched off, and what was deleted can come back.": "该版本来自 {0}。你的设备会重新使用其中的策略。此后更改的内容会保留为已关闭的副本，此后删除的内容可能会重新出现。",
+  "It can no longer sync through this computer, until it is let in again. It keeps its policies, and the key.": "在重新获准之前，它无法再通过此电脑同步。它会保留自己的策略和密钥。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
@@ -4699,6 +4699,12 @@
   "what is kept here is damaged": "保存在此处的内容已损坏",
   "what is kept here is damaged: {0}": "保存在此处的内容已损坏：{0}",
   "there is no such copy": "没有这样的副本",
-  "sync home: {0}": "家庭设备：{0}"
+  "sync home: {0}": "家庭设备：{0}",
+  "port {0} is where devices manage this computer: choose another": "端口 {0} 用于设备管理此电脑：请选择其他端口",
+  "port {0} is where devices sync: choose another": "端口 {0} 用于设备同步：请选择其他端口",
+  "a device name is one line of up to 40 letters, without control characters": "设备名称须为一行，最多 40 个字符，且不含控制字符",
+  "{0} was written by a newer version of Snake": "{0} 由较新版本的 Snake 写入",
+  "what is kept here is damaged: there is no {0}": "保存在此处的内容已损坏：没有 {0}",
+  "what is kept here is damaged: {0} says nothing": "保存在此处的内容已损坏：{0} 没有内容"
  }
 }

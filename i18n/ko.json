@@ -3493,7 +3493,6 @@
   "This computer’s own policies are not synced.": "이 컴퓨터 자체의 정책은 동기화되지 않습니다.",
   "Sync this computer too": "이 컴퓨터도 동기화",
   "Devices that sync through it": "이를 통해 동기화하는 기기",
-  "It can no longer sync through this computer, until you pair it again. It keeps its policies, and the key.": "다시 페어링할 때까지 이 컴퓨터를 통해 동기화할 수 없습니다. 그 기기의 정책과 키는 그대로 남습니다.",
   "Remove “{0}”": "“{0}” 제거",
   "What they keep here": "여기에 보관된 내용",
   "Nothing is synced until you put back an earlier version or begin anew. Your devices keep their policies.": "이전 버전으로 되돌리거나 새로 시작할 때까지 아무것도 동기화되지 않습니다. 기기의 정책은 그대로 남습니다.",
@@ -3503,13 +3502,14 @@
   "If something went wrong on all your devices, put back a version from before it.": "모든 기기에서 문제가 생겼다면 그 이전의 버전으로 되돌리십시오.",
   "Put back…": "되돌리기…",
   "Put back this version?": "이 버전으로 되돌리시겠습니까?",
-  "It is from {0}. Your devices join it with what they have, so what was deleted since then can come back.": "{0}의 버전입니다. 기기는 현재 가지고 있는 내용과 합치므로 그 이후에 삭제한 내용이 다시 나타날 수 있습니다.",
   "Put Back": "되돌리기",
   "Earlier versions": "이전 버전",
   "Changed {0} by “{1}”": "“{1}”이(가) {0}에 변경함",
   "Changed {0}": "{0}에 변경됨",
   "Through this computer itself": "이 컴퓨터 자체를 통해",
-  "This computer is not on the list of devices that sync through it any more.": "이 컴퓨터는 더 이상 이를 통해 동기화하는 기기 목록에 없습니다."
+  "This computer is not on the list of devices that sync through it any more.": "이 컴퓨터는 더 이상 이를 통해 동기화하는 기기 목록에 없습니다.",
+  "It is from {0}. Your devices use its policies again. What was changed since then is kept as a copy, switched off, and what was deleted can come back.": "{0}의 버전입니다. 기기가 이 버전의 정책을 다시 사용합니다. 그 이후에 변경한 내용은 꺼진 상태의 사본으로 남고, 삭제한 내용은 다시 나타날 수 있습니다.",
+  "It can no longer sync through this computer, until it is let in again. It keeps its policies, and the key.": "다시 허용될 때까지 이 컴퓨터를 통해 동기화할 수 없습니다. 그 기기의 정책과 키는 그대로 남습니다."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
@@ -4699,6 +4699,12 @@
   "what is kept here is damaged": "여기에 보관된 내용이 손상됨",
   "what is kept here is damaged: {0}": "여기에 보관된 내용이 손상됨: {0}",
   "there is no such copy": "해당 사본이 없음",
-  "sync home: {0}": "홈 기기: {0}"
+  "sync home: {0}": "홈 기기: {0}",
+  "port {0} is where devices manage this computer: choose another": "포트 {0}은(는) 기기가 이 컴퓨터를 관리하는 데 사용됨: 다른 포트를 선택하십시오",
+  "port {0} is where devices sync: choose another": "포트 {0}은(는) 기기 동기화에 사용됨: 다른 포트를 선택하십시오",
+  "a device name is one line of up to 40 letters, without control characters": "기기 이름은 한 줄, 최대 40자이며 제어 문자를 포함할 수 없음",
+  "{0} was written by a newer version of Snake": "{0}은(는) 더 새로운 버전의 Snake에서 작성됨",
+  "what is kept here is damaged: there is no {0}": "여기에 보관된 내용이 손상됨: {0}이(가) 없음",
+  "what is kept here is damaged: {0} says nothing": "여기에 보관된 내용이 손상됨: {0}에 내용이 없음"
  }
 }

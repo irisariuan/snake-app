@@ -41,7 +41,7 @@ public sealed partial class SyncPage
         var runs = v is { On: true, Status.Running: true };
         if (v.On && v.Status is { On: true, Error: { Length: > 0 } error })
             rows.Children.Add(Ui.Info(InfoBarSeverity.Error, Tr.T("Not running"), Shown(error)));
-        if (runs && own.Home.Length == 0)
+        if (runs && !own.Paired)
             rows.Children.Add(Ui.Row(Ui.Note(Tr.T("This computer\u2019s own policies are not synced.")), Ui.Button(Tr.T("Sync this computer too"), null, () => _ = Change(Model.SyncHere()))));
         if (v.On || v.Devices.Count > 0) Through(page, v, runs);
         if (v.On || v.Doc.Tag.Length > 0 || v.Damaged) Kept(page, v);
@@ -58,7 +58,7 @@ public sealed partial class SyncPage
         {
             var name = d.Name.ControlsShown();
             var remove = Ui.Button(Tr.T("Remove…"), null, () => _ = Asked(Tr.F($"Remove \u201c{name}\u201d?"),
-                Tr.T("It can no longer sync through this computer, until you pair it again. It keeps its policies, and the key."), Tr.T("Remove"), () => Model.RemoveSyncDevice(d)));
+                Tr.T("It can no longer sync through this computer, until it is let in again. It keeps its policies, and the key."), Tr.T("Remove"), () => Model.RemoveSyncDevice(d)));
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(remove, Tr.F($"Remove \u201c{name}\u201d"));
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Devices, 20), Ui.Label(name)), remove)));
         }
@@ -80,12 +80,12 @@ public sealed partial class SyncPage
             page.Children.Add(Ui.Button(Tr.T("Begin anew…"), null, () => _ = Asked(Tr.T("Forget what is kept here?"),
                 Tr.T("The earlier versions go too. Your devices keep their policies and share them again the next time they sync."), Tr.T("Begin Anew"), Model.ClearSyncHome)));
         }
-        else page.Children.Add(Ui.Note(v.Doc.Tag.Length > 0 ? Changed(v.Doc) : Tr.T("Nothing yet.")));
+        else if (v.Doc.Tag.Length > 0 || v.Trouble.Length == 0) page.Children.Add(Ui.Note(v.Doc.Tag.Length > 0 ? Changed(v.Doc) : Tr.T("Nothing yet.")));
         if (v.Copies.Count == 0) return;
         var copies = Ui.Stack(8, Ui.Note(Tr.T("If something went wrong on all your devices, put back a version from before it.")));
         foreach (var c in v.Copies)
             copies.Children.Add(Ui.Row(Ui.Text(Changed(c)), Ui.Button(Tr.T("Put back…"), null, () => _ = Asked(Tr.T("Put back this version?"),
-                Tr.F($"It is from {When(c.At)}. Your devices join it with what they have, so what was deleted since then can come back."), Tr.T("Put Back"), () => Model.RestoreSync(c)))));
+                Tr.F($"It is from {When(c.At)}. Your devices use its policies again. What was changed since then is kept as a copy, switched off, and what was deleted can come back."), Tr.T("Put Back"), () => Model.RestoreSync(c)))));
         var all = new Expander { Header = Tr.T("Earlier versions"), IsExpanded = showsCopies || v.Damaged, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = copies };
         all.Expanding += (_, _) => showsCopies = true;
         all.Collapsed += (_, _) => showsCopies = false;

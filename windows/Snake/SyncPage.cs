@@ -64,9 +64,8 @@ public sealed partial class SyncPage : LivePage
             page.Children.Add(Ui.Info(InfoBarSeverity.Error, Tr.T("Needs attention"), Shown(v.FileError)));
             page.Children.Add(Ui.Note(Tr.T("Nothing is synced until this device is disconnected and paired again. Its policies stay.")));
             page.Children.Add(Disconnect());
-            return;
         }
-        if (v.Home.Length == 0)
+        else if (v.Home.Length == 0)
         {
             page.Children.Add(Ui.Card(Ui.Stack(12,
                 Ui.Text(Tr.T("Keeps your policies the same on this device and your other Windows and Android devices. A home device, such as a computer that is always on, keeps them for all of them. They are locked with a key that only your syncing devices have.")),
@@ -75,7 +74,7 @@ public sealed partial class SyncPage : LivePage
         }
         else Synced(page, v);
         // Each device has one home device: one that syncs through another is seldom one too.
-        if (v.Home.Length == 0 || v.Here || Model.SyncHome is { On: true } or { Devices.Count: > 0 }) HomeOfOthers(page, v);
+        if ((v.Home.Length == 0 && v.FileError.Length == 0) || v.Here || Model.SyncHome is { On: true } or { Devices.Count: > 0 }) HomeOfOthers(page, v);
     }
 
     /// This computer syncs, or would if nothing were in the way.
