@@ -22,6 +22,17 @@ extension View {
         self.formStyle(.grouped).frame(minWidth: 540, minHeight: 460)
         #endif
     }
+
+    /// For the first row of a list that begins with a section header. On
+    /// the Mac that header stays at the top with a line of its own across the
+    /// list. The row's shorter line lay on it and made it brighter there.
+    @ViewBuilder public func underTopHeader(_ isTop: Bool = true) -> some View {
+        #if os(macOS)
+        self.listRowSeparator(isTop ? .hidden : .automatic, edges: .top)
+        #else
+        self
+        #endif
+    }
 }
 
 /// The MITM tab of a policy: what is opened of the connections it takes.

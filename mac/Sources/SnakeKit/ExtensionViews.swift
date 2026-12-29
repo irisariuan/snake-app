@@ -405,7 +405,7 @@ struct ExtensionStorages: View {
                 if all == nil, problem == nil { ProgressView() }
                 ForEach(all ?? []) { s in
                     Section {
-                        Text(s.detail).foregroundStyle(.secondary)
+                        Text(s.detail).foregroundStyle(.secondary).underTopHeader(problem == nil && s.area == all?.first?.area)
                         if !s.holds.isEmpty {
                             Text(verbatim: ([tr("It can hold:")] + s.holds.map { "• " + said($0).escapingControls }).joined(separator: "\n"))
                         }
@@ -696,8 +696,8 @@ struct ExtensionTry: View {
             if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
             if functions.contains("connection") {
                 Section {
-                    if read, records.isEmpty { Text("No connections yet. Open a site, then come back.").foregroundStyle(.secondary) }
-                    ForEach(Array(records.prefix(50).enumerated()), id: \.offset) { _, r in
+                    if read, records.isEmpty { Text("No connections yet. Open a site, then come back.").foregroundStyle(.secondary).underTopHeader(problem == nil) }
+                    ForEach(Array(records.prefix(50).enumerated()), id: \.offset) { i, r in
                         pick(.connection(r)) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: (r.name ?? r.reverseName ?? r.dst).escapingControls).lineLimit(1).truncationMode(.middle)
@@ -705,13 +705,15 @@ struct ExtensionTry: View {
                                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
                         }
+                        .underTopHeader(problem == nil && i == 0)
                     }
                 } header: { Text("Connections") }
             }
             if messages {
+                let top = problem == nil && !functions.contains("connection")
                 Section {
                     if read, requests.isEmpty {
-                        Text("No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back.").foregroundStyle(.secondary)
+                        Text("No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back.").foregroundStyle(.secondary).underTopHeader(top)
                     }
                     ForEach(requests.prefix(50)) { e in
                         if functions.contains("request") {
@@ -719,12 +721,14 @@ struct ExtensionTry: View {
                                 RequestLines(exchange: e)
                                 Text("Try the request").font(.caption)
                             }
+                            .underTopHeader(top && e.id == requests.first?.id)
                         }
                         if functions.contains("answer"), e.status ?? 0 > 0 {
                             pick(.message(e.id, answer: true)) {
                                 RequestLines(exchange: e)
                                 Text("Try the answer").font(.caption)
                             }
+                            .underTopHeader(top && e.id == requests.first?.id && !functions.contains("request"))
                         }
                     }
                 } header: { Text("Requests") }
