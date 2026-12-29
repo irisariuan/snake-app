@@ -69,6 +69,9 @@ class MitmListsTest {
         // Not one that was turned down, nor while one waits from before.
         val no = all.copy(mitmLists = listOf(followed.copy(skipped = "3")))
         assertEquals(RuleListRefresh.Same, no.offerMitmList("Ads", followed.source, read("3", "no.example")))
+        // Also once it comes back.
+        val back = (no.offerMitmList("Ads", followed.source, read("2", "new.example")) as RuleListRefresh.Changed).config
+        assertEquals(RuleListRefresh.Same, back.offerMitmList("Ads", followed.source, read("3", "no.example")))
         val waits = all.copy(mitmLists = listOf(followed.copy(waiting = MitmUpdate(listOf("waits.example"), "4"))))
         val later = (waits.offerMitmList("Ads", followed.source, read("5", "later.example")) as RuleListRefresh.Changed).config
         assertEquals("5", later.mitmList("Ads")!!.waiting?.mark)

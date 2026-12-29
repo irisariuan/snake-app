@@ -107,6 +107,29 @@ import Testing
         #expect(phone.saved.policies[2].mitmHeld == true && phone.saved.policies[2].mitmAgreed?.auto == true)
     }
 
+    /// A version of a list that waits here, or was turned down, does not come in
+    /// through another device that took it.
+    @Test func listVersionsStillAsk() async throws {
+        for no in [false, true] {
+            let cloud = MemoryCloud(), mac = Device(cloud), phone = Device(cloud)
+            mac.add("One")
+            mac.saved.mitmLists = ["Ads", "Other"].map { MITMList(name: $0, lines: ["ads.example"]) }
+            mac.saved.policies[0].mitmLists = ["Ads"]
+            mac.add("Two")
+            mac.saved.policies[1].mitmLists = ["Other"]
+            _ = await mac.sync.turnOn()
+            _ = await phone.sync.turnOn()
+            for i in phone.saved.policies.indices { phone.saved.policies[i].useMITM() }
+            phone.saved.mitmLists[0].offer(MITMUpdate(lines: ["*"], mark: "2"))
+            if no { phone.saved.mitmLists[0].answer(false) }
+            phone.saved.intercepts.acceptsIncoming = true
+            for i in 0 ..< 2 { mac.saved.mitmLists[i].lines = ["*"] }
+            await mac.sync.sync()
+            await phone.sync.sync()
+            #expect(phone.saved.policies.map(\.mitmHeld) == [true, nil] && phone.saved.policies[0].mitmAgreed?.lines == ["ads.example"])
+        }
+    }
+
     /// A copy made of a clash waits as the policy did, and the switch can be
     /// turned off until the rules are saved.
     @Test func acceptedMITMRulesEnd() async throws {

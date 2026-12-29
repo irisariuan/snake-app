@@ -31,7 +31,7 @@ struct InterceptionSettings: View {
             if let problem = state.status?.problem ?? state.problem, known, model.status != nil {
                 Label(said(problem).sentence, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
             }
-            if settings.isOn { InterceptionOptions(config: settings, status: model.status, change: change) }
+            InterceptionOptions(config: settings, status: model.status, change: change)
         } header: {
             Text("HTTPS Interception")
         } footer: {

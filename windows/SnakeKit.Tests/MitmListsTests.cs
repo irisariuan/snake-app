@@ -82,6 +82,9 @@ public class MitmListsTests
         // Not one that was turned down, nor while one waits from before.
         c.MitmLists[0].Skipped = "3";
         Assert.Equal(RuleListRefresh.Same, c.OfferMitmList("Ads", Address, Got("3", "no.example")));
+        // Also once it comes back.
+        Assert.Equal(RuleListRefresh.Same, c.OfferMitmList("Ads", Address, Got("2", "new.example")));
+        Assert.Equal(RuleListRefresh.Same, c.OfferMitmList("Ads", Address, Got("3", "no.example")));
         c.MitmLists[0].Offer(new MitmUpdate { Lines = ["waits.example"], Mark = "4" });
         Assert.Equal(RuleListRefresh.Changed, c.OfferMitmList("Ads", Address, Got("5", "later.example")));
         Assert.Equal("5", c.MitmLists[0].Waiting?.Mark);

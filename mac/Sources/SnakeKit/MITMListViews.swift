@@ -78,7 +78,7 @@ private struct MITMListRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: list.shownName)
                         Text(verbatim: detail).font(.caption).foregroundStyle(.secondary)
-                        if let words = checks.said[list.name] { Text(verbatim: words).font(.caption).foregroundStyle(.secondary) }
+                        if let words = checks.words(for: list) { Text(verbatim: words).font(.caption).foregroundStyle(.secondary) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())

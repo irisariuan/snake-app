@@ -92,6 +92,11 @@ import Testing
         c.mitmLists[0].offer(MITMUpdate(lines: ["waits.example"], mark: "4"))
         let r4 = c.offerMITMList("Ads", from: "https://lists.example/ads", MITMListImport(list: MITMList(name: "Ads", lines: ["later.example"]), mark: "5"))
         #expect(r4 == .changed && c.mitmLists[0].waiting?.mark == "5" && c.mitmLists[0].lines == ["new.example"])
+        // Nor what was turned down once it comes back.
+        (c.mitmLists[0].waiting, c.mitmLists[0].skipped) = (nil, "6")
+        _ = c.offerMITMList("Ads", from: "https://lists.example/ads", read)
+        let r5 = c.offerMITMList("Ads", from: "https://lists.example/ads", MITMListImport(list: MITMList(name: "Ads", lines: ["no.example"]), mark: "6"))
+        #expect(r5 == .same && c.mitmLists[0].lines == ["new.example"])
     }
 
     @Test func savesAndRemoves() {

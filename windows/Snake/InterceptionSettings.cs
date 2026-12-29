@@ -205,10 +205,11 @@ internal sealed class InterceptionSettings : InterceptionPart
             all.Children.Add(Switch(Tr.T("Block apps that refuse the certificate"), Tr.T("Off: their connections to the site go on unopened."), m.BlockRefused == true, on => Change(x => x.BlockRefused = on ? true : null)));
             all.Children.Add(Switch(Tr.T("Capture in background"), Tr.T("Snake notes the newest requests to these sites also while Activity is closed. It keeps their full address, which can hold private codes, the app and the result in memory only. Off: requests are noted only while Activity is open."), m.OnlyWatched != true, on => Change(x => x.OnlyWatched = !on), KnowsUnseen));
             if (!KnowsUnseen) all.Children.Add(Editors.Older(false));
-            all.Children.Add(Switch(Tr.T("Accept incoming MITM rules"), Tr.T("On: new versions of MITM rule lists from their web address, and new redirect: rules from a router that this device follows are used at once. So whoever can change those can have Snake read and change more of your traffic without asking you. Off: they wait for your yes. What waits already needs your yes in any case. This switch counts for this device only."), m.AcceptIncoming == true, on => Change(x => x.AcceptIncoming = on), KnowsAccept));
-            if (!KnowsAccept) all.Children.Add(Editors.Older(false));
             Kept(all, m);
         }
+        // Also while it is off: what comes in then is used once it is on.
+        all.Children.Add(Switch(Tr.T("Accept incoming MITM rules"), Tr.T("On: new versions of MITM rule lists from their web address, and new redirect: rules from a router that this device follows are used at once. So whoever can change those can have Snake read and change more of your traffic without asking you. Off: they wait for your yes. What waits already needs your yes in any case. This switch counts for this device only."), m.AcceptIncoming == true, on => Change(x => x.AcceptIncoming = on), KnowsAccept));
+        if (!KnowsAccept) all.Children.Add(Editors.Older(false));
         // Off, there is only something to do while Windows still trusts it.
         if (State.Authority is { } a && (m.On == true || State.Trusted == true || State.Busy)) Certificate(page, a);
     }

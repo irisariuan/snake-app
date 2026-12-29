@@ -15,8 +15,8 @@ import org.json.JSONObject
 
 // MITM rule lists: named lines for sites, as in a policy's MITM tab, that
 // several policies can use. One can follow a web address. What that has later
-// is not used before the person says so (waiting): such a list decides whose
-// traffic Snake opens, and what it changes in it.
+// waits for the person's yes (waiting), unless they accept all that comes in:
+// such a list decides whose traffic Snake opens, and what it changes in it.
 
 data class MitmList(
     val name: String,
@@ -183,7 +183,11 @@ fun Config.withMitmList(new: MitmList, old: String?): Config {
 fun Config.offerMitmList(name: String, from: String, read: MitmListImport): RuleListRefresh {
     val was = mitmList(name)?.takeIf { it.source == from } ?: return RuleListRefresh.OtherList
     val new = was.offered(MitmUpdate(read.list.lines, read.mark))
-    val now = if (was.waiting == null && mitm?.acceptIncoming == true) new.answered(true) else new
+    val now = when {
+        mitm?.acceptIncoming != true -> new
+        // What was turned down would come back without a question.
+        else -> (if (was.waiting == null) new.answered(true) else new).let { it.copy(skipped = it.skipped.ifEmpty { was.skipped }) }
+    }
     return if (now == was) RuleListRefresh.Same else RuleListRefresh.Changed(copy(mitmLists = mitmLists.map { if (it.name == name) now else it }))
 }
 
