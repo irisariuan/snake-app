@@ -96,10 +96,14 @@ extension SyncRound {
         c.ruleLists = try doc.lists.map { try read($0, RuleList.self) }.filter { !brought.lists.contains($0.name) }
             + c.ruleLists.filter { brought.lists.contains($0.name) }
         let renamed = Self.renamed(config.mitmLists, in: doc)
+        // Lists with other lines now while a version waited here, or with the
+        // version that was turned down here: their policies ask.
+        var undecided = Set<String>()
         c.mitmLists = try doc.mitmLists.map { f in
             var l = try read(f.without(["waiting", "skipped"]), MITMList.self)
             // Another device may have said yes to what waits here.
             let old = renamed.first { $0.value == l.name }?.key ?? l.name
+            if let was = config.mitmLists.first(where: { $0.name == old }), l.isUndecided(after: was) { undecided.insert(l.name) }
             if let was = config.mitmLists.first(where: { $0.name == old && $0.source == l.source }) {
                 l.skipped = was.skipped
                 if let waiting = was.waiting { l.offer(waiting) }
@@ -119,7 +123,7 @@ extension SyncRound {
                 }
             }
             if c.withListLines(c.policies[i]).opensMore(than: config.withListLines(old)) { c.policies[i].mitmHeld = true }
-            if accepts, old.mitmHeld != true { c.policies[i].useMITM() }
+            if accepts, old.mitmHeld != true, undecided.isDisjoint(with: c.policies[i].mitmLists) { c.policies[i].useMITM() }
             if c.policies[i].mitmHeld == true { c.policies[i] = c.goingOn(c.policies[i], from: old, in: config) }
         }
         c.extensions = try doc.extensions.map { f in
@@ -153,7 +157,7 @@ extension SyncRound {
             if c.needsYes(p, after: old, in: config) { p.mitmHeld = true }
             // The person said yes to all that comes in. What waited before that
             // goes on waiting.
-            if accepts, !hasWaited(p.uid) { p.useMITM() }
+            if accepts, !hasWaited(p.uid), undecided.isDisjoint(with: p.mitmLists) { p.useMITM() }
             // What was agreed to before is used until then.
             if p.mitmHeld == true { p = c.goingOn(p, from: old, in: config) }
             if id == next { next += 1 }

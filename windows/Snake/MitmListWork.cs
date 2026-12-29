@@ -64,7 +64,8 @@ public sealed class MitmListWork(AppModel model)
             var how = c.OfferMitmList(name, source, got);
             // The row says that a new version waits.
             said = how == RuleListRefresh.OtherList ? Tr.T("Not refreshed: the list was changed meanwhile")
-                : c.FindMitmList(name)?.Waiting is null ? Tr.T("Nothing new") : got.Note;
+                : c.FindMitmList(name)?.Waiting is not null ? got.Note
+                : c.FindMitmList(name)!.Lines.SequenceEqual(model.Config.FindMitmList(name)?.Lines ?? []) ? Tr.T("Nothing new") : got.Note ?? Tr.T("Refreshed");
             if (how == RuleListRefresh.Changed) refused = await model.Save(x => x.OfferMitmList(name, source, got));
             if (refused is not null) (said, lost) = (null, true); // what it has is not offered yet
             if (refused == AppModel.UndoneWithEarlier) refused = null; // that one's message already said so

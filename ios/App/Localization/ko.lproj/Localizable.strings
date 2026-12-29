@@ -39,7 +39,7 @@
 "A tunnel not on %lld" = "%1$lld에 없는 터널";
 "A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in exits that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has." = "iCloud에 저장하지 않은 터널은 이 기기에만 남습니다. 다른 기기에는 이름만 보이며, 모든 터널을 동기화하는 출구에서만 보입니다. 스위치를 끈 터널은 iCloud에서 제거되고, 각 기기에 있는 터널은 그대로 유지됩니다.";
 "About" = "정보";
-"Accept MITM Rules from My Other Devices" = "내 다른 기기의 MITM 규칙 받아들이기";
+"Accept Incoming MITM Rules" = "들어오는 MITM 규칙 자동으로 받아들이기";
 "Activity" = "활동";
 "Add" = "추가";
 "Add Content Rule…" = "콘텐츠 규칙 추가…";
@@ -437,7 +437,6 @@
 "Now linked to %lld" = "현재 %1$lld에 연결됨";
 "Off" = "끔";
 "Off, or the exit it goes through. A change applies at once." = "꺼짐 또는 통과하는 출구입니다. 변경 사항은 즉시 적용됩니다.";
-"Off: new MITM rules from another device wait for your yes in the MITM tab of the policy, and the ones you agreed to before go on. On: they are used here at once, also those that let Snake read and change more of your traffic. So whoever can change policies on one of your devices can do that here too. A policy whose rules wait already still needs your yes first. This switch counts for this device only." = "끄면: 다른 기기에서 온 새 MITM 규칙은 정책의 MITM 탭에서 허용해야 사용되며, 그때까지는 이전에 동의한 규칙이 계속 사용됩니다. 켜면: Snake가 더 많은 트래픽을 읽고 변경할 수 있게 하는 규칙까지 포함하여 여기서 바로 사용됩니다. 따라서 내 기기 중 하나에서 정책을 변경할 수 있는 사람은 이 기기에서도 그렇게 할 수 있습니다. 이미 규칙이 기다리고 있는 정책은 여전히 먼저 허용해야 합니다. 이 스위치는 이 기기에만 적용됩니다.";
 "Off: their connections to the site go on unopened." = "끔: 해당 앱의 사이트 연결은 열리지 않은 채 그대로 진행됩니다.";
 "Offered by the Router" = "라우터가 제공";
 "On" = "켬";
@@ -445,6 +444,7 @@
 "On or Off" = "켬 또는 끔";
 "On the network of a router with Snake, save it here. Policies can then go through it, also from elsewhere." = "Snake가 설치된 라우터의 네트워크에서 여기에 저장하십시오. 그러면 다른 곳에서도 정책이 그 라우터를 통과할 수 있습니다.";
 "On this device, iCloud changes these:" = "iCloud의 상태를 따르면 이 기기에서 다음이 바뀝니다:";
+"On: new MITM rules from your other devices in iCloud, new versions of MITM rule lists from their web address, and new redirect: rules from a router that this device follows are used at once. So whoever can change those can have Snake read and change more of your traffic without asking you. Off: they wait for your yes. What waits already needs your yes in any case. This switch counts for this device only." = "켜면: iCloud에 있는 내 다른 기기의 새 MITM 규칙, 웹 주소에 있는 MITM 규칙 목록의 새 버전, 이 기기가 따르는 라우터의 새 redirect: 규칙이 바로 사용됩니다. 따라서 이를 변경할 수 있는 사람은 나에게 묻지 않고 Snake가 더 많은 트래픽을 읽고 변경하게 할 수 있습니다. 끄면: 허용해야 사용됩니다. 이미 기다리고 있는 것은 어떤 경우에도 허용해야 합니다. 이 스위치는 이 기기에만 적용됩니다.";
 "Once you save, this device takes the version in iCloud. Other changes made here are not kept." = "저장하면 이 기기는 iCloud에 있는 버전을 사용합니다. 여기에서 변경한 다른 내용은 유지되지 않습니다.";
 "One of the tunnels of %@ that ends at this router (its VPN server). Away from the router's network, exits that go through the router reach it this way." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$@의 터널 중 하나. 라우터의 네트워크 밖에서는 이 라우터를 통과하는 출구가 이 터널로 라우터에 도달합니다.";
 "One of the tunnels of %lld that ends at this router (its VPN server). Away from the router's network, exits that go through the router reach it this way." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$lld의 터널 중 하나. 라우터의 네트워크 밖에서는 이 라우터를 통과하는 출구가 이 터널로 라우터에 도달합니다.";
@@ -568,7 +568,7 @@
 "Rule Lists" = "규칙 목록";
 "Rules" = "규칙";
 "Rules Not Applied" = "적용되지 않은 규칙";
-"Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so." = "여러 정책이 함께 쓸 수 있는 MITM 탭용 규칙입니다. 사용할 목록은 해당 탭에서 고르십시오. 웹 주소가 있는 목록은 이 앱이 열려 있는 동안 하루에 한 번쯤 확인합니다. 새 버전은 허용하기 전까지 사용되지 않습니다.";
+"Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings." = "여러 정책이 함께 쓸 수 있는 MITM 탭용 규칙입니다. 사용할 목록은 해당 탭에서 고르십시오. 웹 주소가 있는 목록은 이 앱이 열려 있는 동안 하루에 한 번쯤 확인합니다. 새 버전은 설정에서 들어오는 MITM 규칙을 자동으로 받아들이도록 하지 않은 한 허용하기 전까지 사용되지 않습니다.";
 "Rules in Use Now" = "지금 사용 중인 규칙";
 "Running" = "실행 중";
 "Running Now" = "지금 실행 중";
@@ -886,7 +886,7 @@
 "WireGuard Server" = "WireGuard 서버";
 "With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it." = "경로를 쓰면 그 아래 주소만 해당합니다. 메서드는 GET, POST 등입니다. 텍스트를 쓰면 그 텍스트가 들어 있는 요청만 해당합니다.";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "웹 주소가 있으면 ‘새로 고침’이 목록을 다시 다운로드해 아래 규칙을 바꿉니다.";
-"With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "웹 주소가 있으면 Snake가 하루에 한 번쯤 새 버전을 확인합니다. 새 버전은 허용하기 전까지 사용되지 않습니다.";
+"With a web address, Snake looks for a new version about once a day. It waits for your yes, unless you accept incoming MITM rules in the settings." = "웹 주소가 있으면 Snake가 하루에 한 번쯤 새 버전을 확인합니다. 새 버전은 설정에서 들어오는 MITM 규칙을 자동으로 받아들이도록 하지 않은 한 허용하기 전까지 사용되지 않습니다.";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 추가됩니다. 틀리면 대기가 끝나고 새 아이콘이 필요합니다.";
 "Without one, exits go through it only on its own network" = "터널이 없으면 출구는 이 라우터의 네트워크에서만 이를 통과합니다";
 "You can do that on the Exits page." = "“출구” 페이지에서 할 수 있습니다.";

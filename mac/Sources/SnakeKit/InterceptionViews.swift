@@ -761,6 +761,17 @@ public struct InterceptionOptions: View {
     private func knows(_ word: String) -> Bool { status?.knows(word) ?? true }
 
     public var body: some View {
+        if config.isOn { options }
+        // Also while it is off: what comes in then is used once it is on.
+        Toggle(isOn: toggle(tr("Accept Incoming MITM Rules"), \.acceptsIncoming)) {
+            Text("Accept Incoming MITM Rules")
+            Text("On: new MITM rules from your other devices in iCloud, new versions of MITM rule lists from their web address, and new redirect: rules from a router that this device follows are used at once. So whoever can change those can have Snake read and change more of your traffic without asking you. Off: they wait for your yes. What waits already needs your yes in any case. This switch counts for this device only.")
+            if !knows("mitm_accept") { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
+        }
+        .disabled(!knows("mitm_accept"))
+    }
+
+    @ViewBuilder private var options: some View {
         let (knowsECH, knowsOpenECH, knowsKept, knowsUnseen) = (knows("mitm_ech"), knows("open_ech"), knows("keep_bodies"), knows("mitm_requests"))
         if config.hiddenOnly {
             Label(tr("Snake opens only sites whose name can be hidden, because of an earlier setting. All listed sites can be opened now."), systemImage: "info.circle")

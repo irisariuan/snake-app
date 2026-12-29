@@ -5,8 +5,8 @@ namespace SnakeKit;
 
 /// MITM rule lists: named lines for sites, as in a policy's MITM tab, that
 /// several policies can use. One can follow a web address. What that has later
-/// is not used before the person says so (Waiting): such a list decides whose
-/// traffic Snake opens, and what it changes in it.
+/// waits for the person's yes (Waiting), unless they accept all that comes in:
+/// such a list decides whose traffic Snake opens, and what it changes in it.
 public sealed class MitmList
 {
     [JsonPropertyName("name")] public string Name { get; set; } = "";
@@ -144,12 +144,21 @@ public static class MitmLists
         return null;
     }
 
-    /// Offers what was downloaded from the address of a list.
+    /// Offers what was downloaded from the address of a list, or uses it at
+    /// once where the person said so for all that comes in. Not while an
+    /// earlier version waits: that one is still theirs to look at.
     public static RuleListRefresh OfferMitmList(this ClientConfig c, string name, string source, MitmListImport got)
     {
         if (c.FindMitmList(name) is not { } l || l.Source != source) return RuleListRefresh.OtherList;
         var was = Json.Write(l);
+        var (waited, no) = (l.Waiting is not null, l.Skipped);
         l.Offer(new MitmUpdate { Lines = [.. got.List.Lines], Mark = got.Mark });
+        if (c.Mitm?.AcceptIncoming == true)
+        {
+            if (!waited) l.Answer(true);
+            // What was turned down would come back without a question.
+            l.Skipped ??= no;
+        }
         return Json.Write(l) == was ? RuleListRefresh.Same : RuleListRefresh.Changed;
     }
 

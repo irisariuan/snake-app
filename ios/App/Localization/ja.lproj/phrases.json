@@ -62,6 +62,7 @@
 "A redirect: rule shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate.": "redirect: のルールは、別のサイトを元の名前で表示します。Snake が元のサイトを傍受して自分の証明書を渡さないかぎり、ブラウザはそのページを安全でないと警告します。",
 "A tunnel known to come out in another country is not used, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used.": "別の国に出ると分かっているトンネルは使いません。使えるものがなくなると、キルスイッチが決めます。Snake は各トンネルを通して ipinfo.io にどこへ出るかを問い合わせます。最初の回答があるまでは、そのトンネルを使います。",
 "A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash.": "空白、コロン、セミコロン、引用符を含む値は、replace:example.com;text:old;to:\"new text\" のように引用符で囲みます。バックスラッシュは後ろの文字の特別な意味をなくします。引用符は \\\"、バックスラッシュは \\\\ と書きます。",
+"Accept Incoming MITM Rules": "届いた MITM ルールを自動で受け入れる",
 "Activity": "アクティビティ",
 "Add a Profile": "プロファイルを追加",
 "Add a WireGuard Device": "WireGuard デバイスを追加",

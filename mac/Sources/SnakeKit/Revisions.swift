@@ -107,6 +107,7 @@ extension ClientConfig {
         c.forgetSender()
         if c.mitm?.keepBodies == 0 { c.mitm?.keepBodies = nil }
         if c.mitm?.onlyWatched == false { c.mitm?.onlyWatched = nil }
+        if c.mitm?.acceptIncoming == false { c.mitm?.acceptIncoming = nil }
         guard let json = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(c)) else { return nil }
         return try? JSONSerialization.data(withJSONObject: Self.filled(json), options: .sortedKeys)
     }

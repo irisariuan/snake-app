@@ -53,9 +53,6 @@ public final class PolicySync {
     private var shares: [String: PolicyTunnels]
     /// Which policies are on is the same as on the other devices.
     public private(set) var withSwitches: Bool
-    /// MITM rules from the other devices are used here without a question. Only
-    /// this device says so: it is not among what is synced.
-    public private(set) var acceptsMITM: Bool
     /// The encrypted DNS settings are the same as on the other devices.
     public private(set) var withDNS: Bool
     /// On all devices again, as soon as iCloud's version is here.
@@ -101,7 +98,6 @@ public final class PolicySync {
 
         /// Which policies are on is up to this device.
         var ownSwitches: Bool? = nil
-        var acceptsMITM: Bool? = nil
         /// So are the encrypted DNS settings.
         var ownDNS: Bool? = nil
         /// What is only on this device from now on and is to go from the others,
@@ -178,7 +174,6 @@ public final class PolicySync {
         isOn = k.on
         withTunnels = k.state.vault != nil
         withSwitches = k.ownSwitches != true
-        acceptsMITM = k.acceptsMITM == true
         withDNS = k.ownDNS != true
         taking = k.taking ?? []
         there = k.state.local
@@ -486,15 +481,6 @@ public final class PolicySync {
         return nil
     }
 
-    /// The person's yes, from now on, to MITM rules that come from the other
-    /// devices; false: each time they are asked again. What waits already goes
-    /// on waiting.
-    public func setAcceptsMITM(_ on: Bool) {
-        acceptsMITM = on
-        kept.acceptsMITM = on ? true : nil
-        save()
-    }
-
     // MARK: What is only on this device
 
     /// Whether things can be kept here: they are marked in the settings, which
@@ -727,7 +713,7 @@ public final class PolicySync {
             let removing = kept.removing, taking = kept.taking, staying = kept.staying, dns = withDNS
             let config = try await settings.read()
             if let settled, kept.removeTunnels != true, copy != nil, copy?.tag == kept.tag, config.same(as: settled) { return await watch() }
-            let state = kept.state, data = copy?.data, picked = picks, wished = wishes, chosen = kept.shares, remove = kept.removeTunnels == true, switches = withSwitches, accepts = acceptsMITM, over = startsAnew
+            let state = kept.state, data = copy?.data, picked = picks, wished = wishes, chosen = kept.shares, remove = kept.removeTunnels == true, switches = withSwitches, over = startsAnew
             /// The person chose something else since.
             func moved() -> Bool { removing != kept.removing || taking != kept.taking || staying != kept.staying || dns != withDNS }
             let byExits = upgrades && copy?.tag == kept.tag ? true : nil
@@ -751,7 +737,7 @@ public final class PolicySync {
                 if remove, had { theirs?.vault = .removed }
                 if let staying { state.here = (state.here ?? []).union(staying) }
                 let r = try SyncRound(config, state: state, cloud: theirs, wished: Set(wished.filter(\.value).keys), shares: chosen ?? [:],
-                                      switches: switches, dns: dns, removing: removing ?? [], taking: taking ?? [], accepts: accepts, byExits: byExits, key: there?.key, safe: safe)
+                                      switches: switches, dns: dns, removing: removing ?? [], taking: taking ?? [], byExits: byExits, key: there?.key, safe: safe)
                 var doc = r.doc
                 // For the devices that did not hear of it.
                 if erased || remove && data != nil && there == nil { doc.vault = .removed }
@@ -761,7 +747,7 @@ public final class PolicySync {
             }.value
             // Switched off meanwhile.
             guard isOn else { return }
-            guard withTunnels == (state.vault != nil), remove == (kept.removeTunnels == true), wished == wishes, chosen == kept.shares, switches == withSwitches, accepts == acceptsMITM, !moved() else { continue }
+            guard withTunnels == (state.vault != nil), remove == (kept.removeTunnels == true), wished == wishes, chosen == kept.shares, switches == withSwitches, !moved() else { continue }
             var pulled = round.pulled, done = round.done
             if !round.config.same(as: config) {
                 if let refused, refused.tag == copy?.tag, refused.config.same(as: config), Date() < refused.until { throw refused.why }
@@ -769,7 +755,7 @@ public final class PolicySync {
                 do {
                     let why = try await settings.change { [settings] c in
                         // Another change was faster: with that one, again.
-                        guard c.same(as: config), accepts == acceptsMITM, !moved() else { throw Moved() }
+                        guard c.same(as: config), !moved() else { throw Moved() }
                         let (revision, newer) = (c.revision, c.newer)
                         c = round.config
                         (c.revision, c.newer) = (revision, newer)
@@ -807,7 +793,7 @@ public final class PolicySync {
             await writing?.value
             guard isOn else { return }
             guard withTunnels == (state.vault != nil && !removed), remove == (kept.removeTunnels == true), removed || wished == wishes,
-                  chosen == kept.shares, switches == withSwitches, accepts == acceptsMITM, !moved() else { continue }
+                  chosen == kept.shares, switches == withSwitches, !moved() else { continue }
             if let new, copy != nil || !round.doc.isEmpty || erased {
                 do {
                     kept.tag = try await cloud.write(new, over: copy?.tag)
@@ -884,7 +870,6 @@ public final class PolicySync {
         kept.state = SyncState()
         kept.state.saved = []
         (kept.shares, shares) = (nil, [:])
-        (kept.acceptsMITM, acceptsMITM) = (nil, false)
         (kept.ownDNS, withDNS) = (nil, true)
         (kept.removing, kept.taking, kept.staying, taking, there) = (nil, nil, nil, [], SyncLocal())
         picks = [:]

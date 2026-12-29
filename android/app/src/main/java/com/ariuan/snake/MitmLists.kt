@@ -15,8 +15,8 @@ import org.json.JSONObject
 
 // MITM rule lists: named lines for sites, as in a policy's MITM tab, that
 // several policies can use. One can follow a web address. What that has later
-// is not used before the person says so (waiting): such a list decides whose
-// traffic Snake opens, and what it changes in it.
+// waits for the person's yes (waiting), unless they accept all that comes in:
+// such a list decides whose traffic Snake opens, and what it changes in it.
 
 data class MitmList(
     val name: String,
@@ -175,10 +175,19 @@ fun Config.withMitmList(new: MitmList, old: String?): Config {
     )
 }
 
-/** Offers what was downloaded from the address of a list. */
+/**
+ * Offers what was downloaded from the address of a list, or uses it at once
+ * where the person said so for all that comes in. Not while an earlier
+ * version waits: that one is still theirs to look at.
+ */
 fun Config.offerMitmList(name: String, from: String, read: MitmListImport): RuleListRefresh {
     val was = mitmList(name)?.takeIf { it.source == from } ?: return RuleListRefresh.OtherList
-    val now = was.offered(MitmUpdate(read.list.lines, read.mark))
+    val new = was.offered(MitmUpdate(read.list.lines, read.mark))
+    val now = when {
+        mitm?.acceptIncoming != true -> new
+        // What was turned down would come back without a question.
+        else -> (if (was.waiting == null) new.answered(true) else new).let { it.copy(skipped = it.skipped.ifEmpty { was.skipped }) }
+    }
     return if (now == was) RuleListRefresh.Same else RuleListRefresh.Changed(copy(mitmLists = mitmLists.map { if (it.name == name) now else it }))
 }
 
@@ -335,8 +344,9 @@ class MitmListWork(private val model: AppModel) {
                     when (val r = model.config.value.offerMitmList(name, list.source, got)) {
                         is RuleListRefresh.Changed -> {
                             changed = r.config
+                            val now = r.config.mitmList(name)
                             // The row says that a new version waits.
-                            if (r.config.mitmList(name)?.waiting != null) got.note else tr("Nothing new")
+                            if (now?.waiting != null) got.note else if (now?.lines != model.config.value.mitmList(name)?.lines) got.note ?: tr("Refreshed") else tr("Nothing new")
                         }
                         RuleListRefresh.OtherList -> tr("Not refreshed: the list was changed meanwhile")
                         else -> if (model.config.value.mitmList(name)?.waiting != null) got.note else tr("Nothing new")

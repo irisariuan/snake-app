@@ -46,7 +46,7 @@
 "A tunnel of %@ that ends at this router, such as its Snakey server. Away from the router's network, exits that go through the router reach it this way." = "%1$@上終點為此路由器的通道，例如連線其 Snakey 伺服器的通道。離開此路由器的網路時，經過它的出口透過這條通道到達它。";
 "A tunnel of %lld that ends at this router, such as its Snakey server. Away from the router's network, exits that go through the router reach it this way." = "%1$lld上終點為此路由器的通道，例如連線其 Snakey 伺服器的通道。離開此路由器的網路時，經過它的出口透過這條通道到達它。";
 "A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in exits that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has." = "未儲存到 iCloud 的通道只留在此裝置上。你的其他裝置只能看到它的名稱，而且只在同步所有通道的出口中看到。關閉某條通道的開關後，它會從 iCloud 中移除，各裝置保留已有的通道。";
-"Accept MITM Rules from My Other Devices" = "接受來自我其他裝置的 MITM 規則";
+"Accept Incoming MITM Rules" = "自動接受傳入的 MITM 規則";
 "Action" = "動作";
 "Add" = "新增";
 "Add App…" = "新增 App…";
@@ -480,7 +480,6 @@
 "Now linked to %lld" = "當前關聯到%1$lld";
 "Off" = "關閉";
 "Off, or the exit it goes through. A change applies at once." = "關閉，或它經過的出口。變更立即生效。";
-"Off: new MITM rules from another device wait for your yes in the MITM tab of the policy, and the ones you agreed to before go on. On: they are used here at once, also those that let Snake read and change more of your traffic. So whoever can change policies on one of your devices can do that here too. A policy whose rules wait already still needs your yes first. This switch counts for this device only." = "關閉時：來自另一台裝置的新 MITM 規則需要你在該策略的 MITM 分頁中同意後才會使用，在此之前，你之前同意的規則繼續生效。開啟時：它們會立即在此使用，包括讓 Snake 讀取和更改你更多流量的規則。因此，任何能在你的某台裝置上更改策略的人，也能在此裝置上這樣做。規則已在等待的策略仍需要你先同意。此開關僅對此裝置有效。";
 "Off: their connections to the site go on unopened." = "關閉時：它們與該網站的連線照常進行，不會被開啟。";
 "Offered by the Router" = "由路由器提供";
 "On" = "開啟";
@@ -490,6 +489,7 @@
 "On this device, iCloud changes these:" = "使用 iCloud 中的狀態後，此裝置上會有以下變更：";
 "On this network it finds %@ by itself. A phone can scan the code too." = "在此網路中，裝置會自動找到%1$@。手機也可以掃描 QR Code。";
 "On this network it finds %lld by itself. A phone can scan the code too." = "在此網路中，裝置會自動找到%1$lld。手機也可以掃描 QR Code。";
+"On: new MITM rules from your other devices in iCloud, new versions of MITM rule lists from their web address, and new redirect: rules from a router that this device follows are used at once. So whoever can change those can have Snake read and change more of your traffic without asking you. Off: they wait for your yes. What waits already needs your yes in any case. This switch counts for this device only." = "開啟時：來自 iCloud 中你其他裝置的新 MITM 規則、MITM 規則列表網址上的新版本，以及此裝置所跟隨的路由器的新 redirect: 規則會立即使用。因此，任何能更改這些內容的人，都能讓 Snake 在不詢問你的情況下讀取和更改你更多的流量。關閉時：它們需要你同意後才會使用。已在等待的內容無論如何都需要你同意。此開關僅對此裝置有效。";
 "Once a day Snake asks GitHub for a newer version, downloads it and checks that it comes from the same developer. GitHub sees your address. It is installed when Snake restarts or quits. When the helper changed too, the Helper page offers the new one." = "Snake 每天向 GitHub 詢問一次是否有新版本，下載後會檢查它是否來自同一開發者。GitHub 會看到你的位址。新版本會在 Snake 重新啟動或結束時安裝。如果輔助程式也有變更，「輔助程式」頁面會提供新的輔助程式。";
 "Once you save, this device takes the version in iCloud. Other changes made here are not kept." = "儲存後，此裝置會採用 iCloud 中的版本。在這裡所做的其他變更不會保留。";
 "One app per line, as in a policy. Empty: every app." = "每行一個 App，寫法與策略中相同。留空：所有 App。";
@@ -628,7 +628,7 @@
 "Rule Lists" = "規則列表";
 "Rules" = "規則";
 "Rules Not Applied" = "未應用的規則";
-"Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so." = "供多個策略共用的 MITM 分頁規則。請在該分頁中選用。有網址的列表會在本應用程式開啟期間大約每天檢查一次。在你同意之前，新版本不會被使用。";
+"Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings." = "供多個策略共用的 MITM 分頁規則。請在該分頁中選用。有網址的列表會在本應用程式開啟期間大約每天檢查一次。新版本需要你同意後才會使用，除非你在設定中選擇自動接受傳入的 MITM 規則。";
 "Rules in Use Now" = "目前使用的規則";
 "Running" = "正在執行";
 "Running Apps" = "正在執行的 App";
@@ -965,7 +965,7 @@
 "WireGuard Server" = "WireGuard 伺服器";
 "With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it." = "寫了路徑，就只針對該路徑之下的網址。方法如 GET、POST。寫了文字，就只針對包含該文字的請求。";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
-"With a web address, Snake looks for a new version about once a day. It is not used until you say so." = "填寫網址後，Snake 大約每天檢查一次有沒有新版本。在你同意之前，新版本不會被使用。";
+"With a web address, Snake looks for a new version about once a day. It waits for your yes, unless you accept incoming MITM rules in the settings." = "填寫網址後，Snake 大約每天檢查一次有沒有新版本。新版本需要你同意後才會使用，除非你在設定中選擇自動接受傳入的 MITM 規則。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "顯示選單欄圖示時，關閉視窗會讓 Snake 從Dock消失並留在選單欄。不顯示時，關閉視窗會結束 Snake。結束 Snake 會停止路由，直到再次打開 Snake。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會被加入；輸錯會結束等待，並需要新的圖示。";
 "Without one, exits go through it only on its own network" = "沒有通道時，出口僅在它自己的網路中經過它";

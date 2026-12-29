@@ -50,7 +50,7 @@ public struct MITMListsSection: View {
                 } else if elsewhere {
                     Text("These rules can be changed only on \(host.here) itself.")
                 }
-                Text("Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so.")
+                Text("Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings.")
             }
         }
         .disabled(!known || elsewhere)
@@ -79,7 +79,7 @@ private struct MITMListRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: list.shownName)
                         Text(verbatim: detail).font(.caption).foregroundStyle(.secondary)
-                        if let words = checks.said[list.name] { Text(verbatim: words).font(.caption).foregroundStyle(.secondary) }
+                        if let words = checks.words(for: list) { Text(verbatim: words).font(.caption).foregroundStyle(.secondary) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -295,7 +295,7 @@ public struct MITMListEditor<Editor: View>: View {
                     TextField("Name", text: $draft.list.name)
                     TextField("Web Address (Optional)", text: Binding(get: { draft.list.source ?? "" }, set: { draft.list.source = $0 })).asTyped()
                 } footer: {
-                    Text("With a web address, Snake looks for a new version about once a day. It is not used until you say so.")
+                    Text("With a web address, Snake looks for a new version about once a day. It waits for your yes, unless you accept incoming MITM rules in the settings.")
                 }
                 KeepHereSection(host: host, item: draft.old.map(SyncedItem.mitmList), name: draft.old ?? "", mark: $draft.list.onlyHere, keep: $keep)
                 Section {

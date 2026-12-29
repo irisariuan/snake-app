@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 #if canImport(Observation)
@@ -6,8 +7,8 @@ import Observation
 
 /// MITM rule lists: named lines for sites, as in a policy's MITM tab, that
 /// several policies can use. One can follow a web address. What that has later
-/// is not used before the person says so (`waiting`): such a list decides
-/// whose traffic Snake opens, and what it changes in it.
+/// waits for the person's yes (`waiting`), unless they accept all that comes in:
+/// such a list decides whose traffic Snake opens, and what it changes in it.
 public struct MITMList: Codable, Equatable, Sendable {
     public var name: String
     public var description: String?
@@ -76,6 +77,11 @@ public struct MITMUpdate: Codable, Equatable, Sendable {
     public init(lines: [String], mark: String) {
         self.lines = lines
         self.mark = mark
+    }
+
+    /// The mark of these lines, as the core makes it (config.LinesMark).
+    static func mark(of lines: [String]) -> String {
+        SHA256.hash(data: Data(lines.joined(separator: "\n").utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
     }
 }
 
@@ -158,6 +164,15 @@ extension HelperAPI {
     }
 }
 
+extension MITMList {
+    /// It came with other lines while a version waited in `was`, or with the
+    /// version that was turned down there: accepting all that comes in is no yes
+    /// to these.
+    func isUndecided(after was: MITMList) -> Bool {
+        was.waiting != nil && was.lines != lines || was.skipped == MITMUpdate.mark(of: lines)
+    }
+}
+
 extension ClientConfig {
     public func policies(usingMITMList name: String) -> [Policy] { policies.filter { $0.mitmLists.contains(name) } }
 
@@ -209,11 +224,18 @@ extension ClientConfig {
         return nil
     }
 
-    /// Offers what was downloaded from the address of the list `name`.
+    /// Offers what was downloaded from the address of the list `name`, or uses
+    /// it at once where the person said so for all that comes in. Not while an
+    /// earlier version waits: that one is still theirs to look at.
     public mutating func offerMITMList(_ name: String, from source: String, _ read: MITMListImport) -> RuleListRefresh {
         guard let i = mitmLists.firstIndex(where: { $0.name == name && $0.source == source }) else { return .otherList }
         let was = mitmLists[i]
         let waits = mitmLists[i].offer(MITMUpdate(lines: read.list.lines, mark: read.mark))
+        if intercepts.acceptsIncoming {
+            if waits, was.waiting == nil { mitmLists[i].answer(true) }
+            // It would come back without a question.
+            if mitmLists[i].skipped == nil { mitmLists[i].skipped = was.skipped }
+        }
         return waits && was != mitmLists[i] ? .changed : .same
     }
 
@@ -300,12 +322,20 @@ public final class MITMListChecks {
     /// The lists that are being looked at, and how the last look went.
     public private(set) var working: Set<String> = []
     public var said: [String: String] = [:]
+    /// The lines that were taken at once; other ones: that was refused.
+    private var taken: [String: [String]] = [:]
     @ObservationIgnored private var times: MITMListTimes
     @ObservationIgnored private var round: Task<Void, Never>?
     private static let kept = "MITMListTimes"
 
     public init() {
         times = UserDefaults.standard.data(forKey: Self.kept).flatMap { try? JSONDecoder().decode(MITMListTimes.self, from: $0) } ?? MITMListTimes()
+    }
+
+    /// How the last look at the list went.
+    func words(for list: MITMList) -> String? {
+        if let lines = taken[list.name], lines != list.lines { return nil }
+        return said[list.name]
     }
 
     /// Looks at what is due, while connections go by the policies: a look
@@ -324,7 +354,7 @@ public final class MITMListChecks {
     public func look(at list: MITMList, _ host: any FollowHost) async {
         guard let source = list.source, let url = RuleListDownload.address(source), working.insert(list.name).inserted else { return }
         let name = list.name
-        said[name] = nil
+        (said[name], taken[name]) = (nil, nil)
         defer { working.remove(name) }
         var answered = false
         do {
@@ -334,7 +364,11 @@ public final class MITMListChecks {
             var c = host.config
             let before = c
             switch c.offerMITMList(name, from: source, got) {
-            case .changed: said[name] = got.note // the row says that it waits
+            case .changed:
+                // The row says when it waits.
+                let now = c.mitmLists.first { $0.name == name }
+                if now?.waiting == nil { taken[name] = now?.lines }
+                said[name] = got.note ?? (now?.waiting != nil ? nil : tr("Refreshed"))
             case .same: said[name] = tr("Nothing new")
             case .otherList: said[name] = tr("Not refreshed: the list was changed meanwhile")
             }

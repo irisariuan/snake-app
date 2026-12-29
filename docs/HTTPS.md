@@ -55,6 +55,23 @@ green with + is what was passed on.
 
 `http://` pages of the same sites follow the same rules. They need no certificate.
 
+## Rules from elsewhere
+
+New MITM rules that somebody else can write wait for your yes. These are rules from your
+other devices in iCloud, a new version of a rule list from its web address, and a
+`redirect:` rule that a router you follow has changed.
+
+**Accept Incoming MITM Rules** in the settings, under HTTPS Interception, uses them at once
+instead. It is off at first and counts for one device only. Whoever can change those rules
+can then have Snake read and change more of your traffic without asking you. These still
+wait:
+
+- What waited before.
+- A `redirect:` rule from a device that manages this one, or from a router which that
+  device had this one follow or whose policies it changed. Follow the router anew on this
+  device to trust it again.
+- The MITM rules of a followed policy, when the router uses its number for another policy.
+
 ## Where the requests stay
 
 Snake notes the newest 200 requests in memory, also while Activity is closed. Their full

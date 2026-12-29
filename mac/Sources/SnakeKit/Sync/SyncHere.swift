@@ -275,7 +275,7 @@ struct SyncHere {
     /// The round's settings with what is kept here.
     /// - Parameter names: folders, rule lists and MITM lists (in this order)
     ///   that got another name on another device: old to new.
-    mutating func joined(_ round: ClientConfig, names: [[String: String]], accepts: Bool = false, newID: () -> String) throws -> ClientConfig {
+    mutating func joined(_ round: ClientConfig, names: [[String: String]], newID: () -> String) throws -> ClientConfig {
         guard !syncsDNS || !movedIn.isEmpty || !items.isEmpty || !held.isEmpty || whole.policies.contains(where: { $0.rulesHere != nil }) else { return round }
         var c = round
         leaveThere(&c)
@@ -328,22 +328,24 @@ struct SyncHere {
         if !syncsDNS { (c.blockDoT, c.blockDoH, c.dohCanary, c.dnsLists, c.sniffSNI) = (whole.blockDoT, whole.blockDoH, whole.dohCanary, whole.dnsLists, whole.sniffSNI) }
         placeFolders(&c, round)
         c.groupFolders()
-        askAgain(&c, accepts, names[2])
+        askAgain(&c, names[2])
         return c
     }
 
     /// The round compared with what the others had, not with what this device
     /// used: MITM rules that come with their version, or with a list that a
     /// policy kept here uses, wait for a yes too.
-    private func askAgain(_ c: inout ClientConfig, _ accepts: Bool, _ renamed: [String: String]) {
+    private func askAgain(_ c: inout ClientConfig, _ renamed: [String: String]) {
         let old = Dictionary(whole.policies.compactMap { p in p.uid.map { ($0, p) } }, uniquingKeysWith: { a, _ in a })
-        let had = Dictionary(whole.mitmLists.map { (renamed[$0.name] ?? $0.name, $0.lines) }, uniquingKeysWith: { a, _ in a })
-        let lists = Set(c.mitmLists.filter { had[$0.name] != $0.lines }.map(\.name))
+        let had = Dictionary(whole.mitmLists.map { (renamed[$0.name] ?? $0.name, $0) }, uniquingKeysWith: { a, _ in a })
+        let new = c.mitmLists.filter { had[$0.name]?.lines != $0.lines }, lists = Set(new.map(\.name))
+        let accepts = whole.intercepts.acceptsIncoming
+        let undecided = Set(new.filter { l in had[l.name].map(l.isUndecided) ?? false }.map(\.name))
         let sites = Set(c.ruleLists.filter { l in !whole.ruleLists.contains { $0.domains == l.domains } }.map(\.name))
         for i in c.policies.indices where c.policies[i].from == nil && c.policies[i].mitmHeld != true {
             let p = c.policies[i]
             guard let u = p.uid, movedIn.contains(.policy(u)) || p.mitmLists.contains(where: lists.contains) || p.lists.contains(where: sites.contains) else { continue }
-            guard !accepts || old[u]?.mitmHeld == true, c.needsYes(p, after: old[u], in: whole) else { continue }
+            guard !accepts || old[u]?.mitmHeld == true || !undecided.isDisjoint(with: p.mitmLists), c.needsYes(p, after: old[u], in: whole) else { continue }
             c.policies[i].mitmHeld = true
             c.policies[i] = c.goingOn(c.policies[i], from: old[u], in: whole)
         }

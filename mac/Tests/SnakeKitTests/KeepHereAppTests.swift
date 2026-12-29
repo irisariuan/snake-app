@@ -395,4 +395,26 @@ import Testing
         await meet(a, b)
         #expect(a.saved.profiles[0].routers.isEmpty && b.saved.profiles[0].routers.isEmpty)
     }
+
+    /// Accepting all that comes in is no yes to a version of a list that was
+    /// turned down here, also for a policy that is only here.
+    @Test func turnedDownListStaysSo() async {
+        for keeps in [false, true] {
+            let (a, b, _) = await pair { d in
+                d.saved.mitmLists = ["M", "N"].map { MITMList(name: $0, lines: ["a.example"]) }
+                d.saved.policies[0].mitmLists = ["M"]
+                d.saved.policies[1].mitmLists = ["N"]
+            }
+            if keeps { for n in ["One", "Two"] { a.keep(a.item(n)) } }
+            a.saved.mitmLists[0].offer(MITMUpdate(lines: ["*"], mark: MITMUpdate.mark(of: ["*"])))
+            a.saved.mitmLists[0].answer(false)
+            a.saved.intercepts.acceptsIncoming = true
+            await meet(a, b)
+            for i in 0..<2 { b.saved.mitmLists[i].lines = ["*"] }
+            await meet(b, a)
+            #expect(a.saved.mitmLists.map(\.lines) == [["*"], ["*"]])
+            func held(_ n: String) -> Bool? { a.saved.policies.first { $0.name == n }?.mitmHeld }
+            #expect(held("One") == true && held("Two") == nil, "keeps: \(keeps)")
+        }
+    }
 }

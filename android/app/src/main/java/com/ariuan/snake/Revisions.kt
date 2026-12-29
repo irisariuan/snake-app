@@ -88,7 +88,13 @@ private fun Config.tidiedAlone(): Any? {
         defaultProfile = defaultProfile.takeIf { it in hasProfile } ?: 0,
         profilePick = profilePick.takeIf { it in hasProfile } ?: 0,
         profileSwitches = true,
-        mitm = mitm?.let { it.copy(keepBodies = it.keepBodies.takeIf { most -> most != 0L }, onlyWatched = it.onlyWatched.takeIf { only -> only == true }) },
+        mitm = mitm?.let {
+            it.copy(
+                keepBodies = it.keepBodies.takeIf { most -> most != 0L },
+                onlyWatched = it.onlyWatched.takeIf { only -> only == true },
+                acceptIncoming = it.acceptIncoming.takeIf { all -> all == true },
+            )
+        },
     )
     return plain(c.toJson())
 }

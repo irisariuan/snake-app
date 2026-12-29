@@ -30,7 +30,6 @@ public struct SyncRound: Sendable {
     ///   - shares: policies (uids) for which the person chose since then
     ///     which tunnels are shared.
     ///   - switches: whether it syncs which policies are on.
-    ///   - accepts: MITM rules from other devices are used at once.
     ///   - dns: whether it syncs the encrypted DNS settings.
     ///   - removing: what is kept on this device from now on and is to go from
     ///     the others.
@@ -44,7 +43,7 @@ public struct SyncRound: Sendable {
     ///     them (as without `state.vault`), and leaves what is there.
     /// Throws when `cloud` cannot be used here (SyncError).
     init(_ settings: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], shares: [String: PolicyTunnels] = [:],
-                switches: Bool = true, dns: Bool = true, removing: Set<SyncedItem> = [], taking: Set<SyncedItem> = [], accepts: Bool = false, byExits wanted: Bool? = nil, key: String? = nil,
+                switches: Bool = true, dns: Bool = true, removing: Set<SyncedItem> = [], taking: Set<SyncedItem> = [], byExits wanted: Bool? = nil, key: String? = nil,
                 safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
         var settings = settings
@@ -220,7 +219,7 @@ public struct SyncRound: Sendable {
         if byExits, uploads { doc.count = max(cloud?.count ?? 0, before.base?.count ?? 0) + 1 }
         var called = names(doc, since: mine)
         for (copy, of) in copies { called[.policy(copy)] = .policy(of) }
-        let result = try Self.applied(doc, to: c, links: all, own: own, taken: taken, names: called, accepts: accepts)
+        let result = try Self.applied(doc, to: c, links: all, own: own, taken: taken, names: called, accepts: config.intercepts.acceptsIncoming)
         self.config = switches ? result : result.keepingSwitches(of: kept, names: called)
         if !switches {
             let had = Set(kept.policies.map(\.id)), on = result.uidsOn
@@ -277,7 +276,7 @@ public struct SyncRound: Sendable {
 
         // Only now what is kept here: the state is about the rest.
         let renames = theirs == nil ? [[:], [:], [:]] : [\SyncDoc.folders, \.lists, \.mitmLists].map { doc.renamed($0, since: mine) }
-        self.config = try here.joined(self.config, names: renames, accepts: accepts, newID: newID)
+        self.config = try here.joined(self.config, names: renames, newID: newID)
         notices += here.notices
         if let d = settings.defaultProfile, self.config.defaultProfile == d { notices.removeAll { if case .defaultProfileDeleted = $0 { true } else { false } } }
         let keeps: Bool? = self.config.keepsSomething ? true : nil

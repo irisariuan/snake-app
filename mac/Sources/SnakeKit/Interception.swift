@@ -25,6 +25,9 @@ public struct Interception: Codable, Equatable, Sendable {
     /// Requests are noted only while an app shows them. Sent also as false:
     /// without the field the helper keeps the one it has.
     public var onlyWatched: Bool?
+    /// Rules that come from elsewhere are used without the person's yes. Sent
+    /// also as false: without the field the helper keeps the one it has.
+    public var acceptIncoming: Bool?
 
     enum CodingKeys: String, CodingKey {
         case on
@@ -34,6 +37,7 @@ public struct Interception: Codable, Equatable, Sendable {
         case blockRefused = "block_refused"
         case keepBodies = "keep_bodies"
         case onlyWatched = "only_watched"
+        case acceptIncoming = "accept_incoming"
     }
 
     public init() {}
@@ -73,6 +77,13 @@ public struct Interception: Codable, Equatable, Sendable {
     public var capturesUnseen: Bool {
         get { onlyWatched != true }
         set { onlyWatched = !newValue }
+    }
+
+    /// MITM rules from the other devices, a followed router or the web address
+    /// of a list are used at once. What waits already goes on waiting.
+    public var acceptsIncoming: Bool {
+        get { acceptIncoming == true }
+        set { acceptIncoming = newValue }
     }
 
     /// The choices for `kept`, and one that is none of them.
