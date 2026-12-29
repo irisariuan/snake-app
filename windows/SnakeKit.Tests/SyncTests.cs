@@ -67,4 +67,31 @@ public class SyncTests
         Assert.Equal(5, (await h.GiveSyncKeyAsync()).Enter.Count);
         Assert.False((await h.EndSyncAsync()).Paired);
     }
+
+    [Fact]
+    public void ReadsTheHomeDevicesPart()
+    {
+        var v = Json.Read<SyncHomeView>("""
+            {"on":true,"port":7447,"devices":[{"name":"Pixel","pin":"sha256:a","added":"2026-12-29T07:00:00Z"}],"status":{"on":true,"running":true},
+             "doc":{"tag":"t2","line":"l","at":"2026-12-29T08:00:00Z","by":"Pixel","size":9},"copies":[{"tag":"t1","at":"2026-12-28T08:00:00Z","size":8}],"link":"Studio"}
+            """);
+        Assert.True(v is { On: true, Status.Running: true, Damaged: false, FileError: "", Trouble: "", Doc: { Tag: "t2", By: "Pixel" } });
+        Assert.Equal("Pixel", Assert.Single(v.Devices).Name);
+        Assert.Equal("t1", Assert.Single(v.Copies).Tag);
+        // One that was never on.
+        v = Json.Read<SyncHomeView>("""{"on":false,"port":7447,"devices":null,"status":{"on":false,"running":false},"doc":{"tag":"","at":"0001-01-01T00:00:00Z","size":0},"copies":[]}""");
+        Assert.True(v is { On: false, Devices.Count: 0, Copies.Count: 0, Doc.Tag: "" });
+        Assert.True(Json.Read<SyncView>("""{"home":"Desk","here":true}""").Here);
+    }
+
+    [Fact]
+    public async Task TheSampleHelperIsAHomeDevice()
+    {
+        var h = new DemoHelper();
+        Assert.True((await h.SetSyncHomeAsync(true, 7447)).Status.Running);
+        Assert.StartsWith(Snakey.SyncPrefix, (await h.SyncHomePairAsync()).Qr);
+        Assert.True((await h.SyncHereAsync("Desk")).Here);
+        Assert.Equal("Desk", Assert.Single((await h.SyncHomeAsync()).Devices).Name);
+        Assert.Empty((await h.RemoveSyncDeviceAsync("Desk")).Devices);
+    }
 }

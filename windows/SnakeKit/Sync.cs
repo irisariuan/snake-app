@@ -56,6 +56,8 @@ public sealed class SyncView
     /// The home device's name; "": this computer does not sync.
     [JsonPropertyName("home")] public string Home { get; set => field = value ?? ""; } = "";
     [JsonPropertyName("addr")] public string Addr { get; set => field = value ?? ""; } = "";
+    /// This computer is the home device itself (SyncHome.cs).
+    [JsonPropertyName("here")] public bool Here { get; set; }
     [JsonPropertyName("on")] public bool On { get; set; }
     [JsonPropertyName("busy")] public bool Busy { get; set; }
     /// This computer can read what the devices share, and hand the key for

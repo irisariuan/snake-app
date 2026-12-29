@@ -4,10 +4,10 @@ using SnakeKit;
 
 namespace Snake;
 
-/// The dialogs of the Sync page: pairing with a home device, and handing the
-/// key on from one device to another. Their icons are always entered, never
-/// compared, so the steps are fewer than those of PairingDialog and
-/// ServerDialogs.Pair.
+/// The dialogs of the Sync page: pairing with a home device, on both sides,
+/// and handing the key on from one device to another. Their icons are always
+/// entered, never compared, so the steps are fewer than those of
+/// PairingDialog and ServerDialogs.Pair.
 public static class SyncDialogs
 {
     private enum Step { Choose, Connecting, Icons, Checking }
@@ -235,7 +235,39 @@ public static class SyncDialogs
     }
 
     /// Shows the icons to enter on the device that gets this computer's key.
-    public static async Task GiveKey(AppModel model, XamlRoot root)
+    public static Task GiveKey(AppModel model, XamlRoot root) => Wait(model, root, Tr.T("Add a device"), Tr.T("The key was not handed over. "),
+        model.StartGivingKey, () => model.Helper.GiveSyncKeyStatusAsync(),
+        (body, p) =>
+        {
+            body.Children.Add(Ui.Note(Tr.T("With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, so enter them only on a device of yours.")));
+            body.Children.Add(Busy(Tr.T("Waiting for the other device…")));
+            body.Children.Add(Ui.Note(Tr.T("There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons.")));
+        },
+        device => Tr.F($"\u201c{device}\u201d has the key now and syncs your policies."));
+
+    /// Shows the icons to enter on a device that is to sync through this computer.
+    public static async Task PairHere(AppModel model, XamlRoot root)
+    {
+        await Wait(model, root, Tr.T("Pair a device"), Tr.T("Not paired. "),
+            model.StartSyncHomePairing, () => model.Helper.SyncHomePairStatusAsync(),
+            (body, p) =>
+            {
+                body.Children.Add(Ui.Note(Tr.T("With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed.")));
+                var says = Ui.Stack(10, Busy(Tr.T("Waiting for a device…")), Ui.Text(Tr.T("On the other device, open Sync in Snake and pair with a home device. Both must be on the same network.")));
+                if (p.Nearby) says.Children.Add(Ui.Note(Tr.F($"On this network it finds {model.Here} by itself. A phone can scan the code too.")));
+                body.Children.Add(string.IsNullOrEmpty(p.Qr) ? says : Ui.Lead(ServerDialogs.QrCode(p.Qr, Tr.F($"QR code with the address of {model.Here}")), says));
+                if (p.Addresses.Count == 0) return;
+                body.Children.Add(Ui.Heading(Tr.T("Or enter this address there")));
+                foreach (var a in p.Addresses) body.Children.Add(new TextBlock { Text = a, IsTextSelectionEnabled = true });
+            },
+            device => Tr.F($"\u201c{device}\u201d can sync through this computer now. It still needs the key from a device that syncs already, unless it is the first one."));
+        await model.RefreshSyncHome();
+    }
+
+    /// Shows icons that another device has to enter, until it did. waits
+    /// draws what is below them, and done says how it ended.
+    private static async Task Wait(AppModel model, XamlRoot root, string title, string failed,
+        Func<Task<ServerPairing>> start, Func<Task<ServerPairing>> look, Action<StackPanel, ServerPairing> waits, Func<string, string> done)
     {
         ServerPairing? pairing = null;
         string? complaint = null, drawn = null;
@@ -243,7 +275,7 @@ public static class SyncDialogs
         // Which wait is the current one (Try again starts another).
         var round = 0;
         var body = new StackPanel { Spacing = 12 };
-        var dialog = Editors.Dialog(root, Tr.T("Add a device"), body);
+        var dialog = Editors.Dialog(root, title, body);
 
         void Show()
         {
@@ -260,31 +292,29 @@ public static class SyncDialogs
             {
                 dialog.CloseButtonText = Tr.T("Done");
                 var device = pairing.Device is { Length: > 0 } d ? d.ControlsShown() : Tr.T("The device");
-                body.Children.Add(Ui.Info(InfoBarSeverity.Success, "", Tr.F($"\u201c{device}\u201d has the key now and syncs your policies.")));
+                body.Children.Add(Ui.Info(InfoBarSeverity.Success, "", done(device)));
             }
             else
             {
                 body.Children.Add(Ui.Heading(Tr.T("Enter these icons on the other device")));
                 body.Children.Add(PairingDialog.IconRow(pairing.Enter, finding: true));
-                body.Children.Add(Ui.Note(Tr.T("With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, so enter them only on a device of yours.")));
-                body.Children.Add(Busy(Tr.T("Waiting for the other device…")));
-                body.Children.Add(Ui.Note(Tr.T("There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons.")));
+                waits(body, pairing);
             }
         }
 
         void Stop(string why)
         {
-            complaint ??= Tr.T("The key was not handed over. ") + Format.Sentence(why).ControlsShown();
+            complaint ??= failed + Format.Sentence(why).ControlsShown();
             Show();
         }
 
         // Starts waiting and follows it until it is over or the dialog
         // closes; then the helper stops waiting too.
-        async Task Wait(int mine)
+        async Task Follow(int mine)
         {
             bool Going() => !closed && mine == round && complaint is null;
             ServerPairing first;
-            try { first = await model.StartGivingKey(); }
+            try { first = await start(); }
             catch (Exception e)
             {
                 if (Going()) Stop(e.Message);
@@ -307,7 +337,7 @@ public static class SyncDialogs
                 }
                 await Task.Delay(1000);
                 if (!Going()) return;
-                try { p = await model.Helper.GiveSyncKeyStatusAsync(); }
+                try { p = await look(); }
                 catch (Exception e)
                 {
                     if (!Going()) return;
@@ -321,7 +351,7 @@ public static class SyncDialogs
         {
             (pairing, complaint) = (null, null);
             Show();
-            _ = Wait(++round);
+            _ = Follow(++round);
         }
 
         dialog.PrimaryButtonClick += (_, args) =>

@@ -1233,6 +1233,15 @@ what the devices share is damaged
 this device refused the policies of the others
 the file with what this device knows of the sync could not be read: {0}
 cannot reach the home device: {0}
+syncing through this computer is switched off
+syncing through this computer was switched off
+let devices sync through this computer first
+no such device syncs through this computer
+the file with the devices that sync through this computer could not be read ({0}): fix or remove it and restart the helper
+what is kept here is damaged
+what is kept here is damaged: {0}
+there is no such copy
+sync home: {0}
 the home device broke off: {0}
 the home device sent something that is not an answer
 the home device refused: {0}

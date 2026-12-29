@@ -5,10 +5,27 @@ using SnakeKit;
 namespace Snake;
 
 /// Keeping this computer's policies the same as those of the person's other
-/// Windows and Android devices, through a home device (SyncModel.cs).
-public sealed class SyncPage : LivePage
+/// Windows and Android devices, through a home device (SyncModel.cs), which
+/// can be this computer (SyncHomeModel.cs).
+public sealed partial class SyncPage : LivePage
 {
-    public SyncPage(AppModel model) : base(model) { }
+    /// Counts the times it came on screen: the loop of an earlier one ends.
+    private int round;
+
+    public SyncPage(AppModel model) : base(model)
+    {
+        Loaded += async (_, _) =>
+        {
+            var mine = ++round;
+            while (mine == round)
+            {
+                // Closed to the tray, nobody looks at it.
+                if (MainWindow.Main.AppWindow.IsVisible) await Model.RefreshSyncHome();
+                await Task.Delay(2000);
+            }
+        };
+        Unloaded += (_, _) => round++;
+    }
 
     public override bool NeedsSettings => false;
 
@@ -16,11 +33,11 @@ public sealed class SyncPage : LivePage
     protected override string Key() => Json.Write(new
     {
         Model.Problem, Known = Model.Status is not null, Model.SyncProblem, Unread = Model.Sync is null,
-        Model.Sync?.Home, Model.Sync?.Addr, Model.Sync?.On, Model.Sync?.Busy, Model.Sync?.HasKey, Model.Sync?.Last, Model.Sync?.Needs, Model.Sync?.KeyFrom, Model.Sync?.LinkName, Model.Sync?.Notes, Model.Sync?.FileError,
-        Trouble = Model.Sync?.Problem,
+        Model.Sync?.Home, Model.Sync?.Here, Model.Sync?.Addr, Model.Sync?.On, Model.Sync?.Busy, Model.Sync?.HasKey, Model.Sync?.Last, Model.Sync?.Needs, Model.Sync?.KeyFrom, Model.Sync?.LinkName, Model.Sync?.Notes, Model.Sync?.FileError,
+        Trouble = Model.Sync?.Problem, Model.SyncHome, Model.SyncHomeProblem, Stopped,
     });
 
-    /// sync-pair, sync-take, sync-give.
+    /// sync-pair, sync-take, sync-give, sync-home-pair.
     protected override void Open(string[] what)
     {
         _ = what[0] switch
@@ -28,6 +45,7 @@ public sealed class SyncPage : LivePage
             "sync-pair" => SyncDialogs.Pair(Model, Root),
             "sync-take" => SyncDialogs.TakeKey(Model, Root),
             "sync-give" => SyncDialogs.GiveKey(Model, Root),
+            "sync-home-pair" => SyncDialogs.PairHere(Model, Root),
             _ => Task.CompletedTask,
         };
     }
@@ -54,9 +72,10 @@ public sealed class SyncPage : LivePage
                 Ui.Text(Tr.T("Keeps your policies the same on this device and your other Windows and Android devices. A home device, such as a computer that is always on, keeps them for all of them. They are locked with a key that only your syncing devices have.")),
                 Ui.Button(Tr.T("Pair with a home device…"), Ui.Glyph.Link, () => _ = SyncDialogs.Pair(Model, Root), accent: true))));
             page.Children.Add(What());
-            return;
         }
-        Synced(page, v);
+        else Synced(page, v);
+        // Each device has one home device: one that syncs through another is seldom one too.
+        if (v.Home.Length == 0 || v.Here || Model.SyncHome is { On: true } or { Devices.Count: > 0 }) HomeOfOthers(page, v);
     }
 
     /// This computer syncs, or would if nothing were in the way.
@@ -69,7 +88,7 @@ public sealed class SyncPage : LivePage
         {
             if (toggle.IsOn != Model.Sync?.On) _ = Change(Model.SwitchSync(toggle.IsOn));
         };
-        var card = Ui.Card(Ui.Row(Ui.Label(Tr.T("Sync policies"), Tr.F($"Through \u201c{home}\u201d")), toggle));
+        var card = Ui.Card(Ui.Row(Ui.Label(Tr.T("Sync policies"), v.Here ? Tr.T("Through this computer itself") : Tr.F($"Through \u201c{home}\u201d")), toggle));
         var rows = (StackPanel)card.Child;
         page.Children.Add(card);
         if (v.On)
@@ -93,9 +112,10 @@ public sealed class SyncPage : LivePage
                 page.Children.Add(Ui.Card(Ui.Label(n.Text ?? Tr.T("Something changed on two devices at the same time. Update Snake to see what."), n.At is { } at ? When(at) : null)));
         }
         page.Children.Add(Ui.Heading(Tr.T("Home device")));
-        page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Computer, 20), Ui.Label(home, v.Addr.ControlsShown())),
+        if (v.Here) page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Computer, 20), Ui.Label(home, Tr.T("This computer"))), Disconnect())));
+        else page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Computer, 20), Ui.Label(home, v.Addr.ControlsShown())),
             Ui.Across(8, Ui.Button(Tr.T("Change address…"), null, () => _ = SyncDialogs.Move(Model, Root)), Disconnect()))));
-        page.Children.Add(Ui.Note(Tr.F($"While \u201c{home}\u201d sleeps or its routing is off, nothing is synced. Changes wait on each device. Away from home, this device reaches it only while Snake is on, through a Snakey or WireGuard tunnel to it that a policy uses.")));
+        if (!v.Here) page.Children.Add(Ui.Note(Tr.F($"While \u201c{home}\u201d sleeps or its routing is off, nothing is synced. Changes wait on each device. Away from home, this device reaches it only while Snake is on, through a Snakey or WireGuard tunnel to it that a policy uses.")));
         page.Children.Add(What());
     }
 
@@ -115,6 +135,10 @@ public sealed class SyncPage : LivePage
                 break;
             case SyncView.NeedsNew:
                 rows.Children.Add(anew);
+                break;
+            case SyncView.NeedsPairing when v.Here:
+                rows.Children.Add(Ui.Note(Tr.T("This computer is not on the list of devices that sync through it any more.")));
+                rows.Children.Add(Ui.Button(Tr.T("Sync this computer too"), null, () => _ = Change(Model.SyncHere()), accent: true));
                 break;
             case SyncView.NeedsPairing:
                 rows.Children.Add(Ui.Note(Tr.F($"\u201c{home}\u201d does not let this device in any more. Pair with it again to go on. For another home device, disconnect first.")));
