@@ -9,7 +9,13 @@ struct ExchangeContents: View {
     let exchange: Exchange
     /// `exchange` is more than the list's.
     let read: Bool
+    /// What of it to show: the iPhone shows all in one form, the Mac's panel a part.
+    var part = Part.all
     @AppStorage("liveTrafficRaw") private var raw = false
+
+    enum Part { case all, request, answer, messages }
+    private var request: Bool { part == .all || part == .request }
+    private var answer: Bool { part == .all || part == .answer }
 
     var body: some View {
         if let parsed = exchange.parsed {
@@ -22,29 +28,41 @@ struct ExchangeContents: View {
             }
             messages
             if raw {
-                rawText(tr("Request Headers"), lines(exchange.requestHeaders))
-                rawBody(tr("Request Body"), parsed.requestBody, exchange.wholeRequest, sent: true)
-                rawText(tr("Answer Headers"), lines(exchange.answerHeaders))
-                rawBody(tr("Answer Body"), parsed.answerBody, exchange.wholeAnswer, sent: false)
+                if request {
+                    rawText(tr("Request Headers"), lines(exchange.requestHeaders))
+                    rawBody(tr("Request Body"), parsed.requestBody, exchange.wholeRequest, sent: true)
+                }
+                if answer {
+                    rawText(tr("Answer Headers"), lines(exchange.answerHeaders))
+                    rawBody(tr("Answer Body"), parsed.answerBody, exchange.wholeAnswer, sent: false)
+                }
             } else {
-                fields(tr("Parameters in the Address"), parsed.query)
-                fields(tr("Request Headers"), parsed.requestHeaders)
-                parsedBody(tr("Request Body"), parsed.requestBody, exchange.wholeRequest, sent: true)
-                fields(tr("Answer Headers"), parsed.answerHeaders)
-                parsedBody(tr("Answer Body"), parsed.answerBody, exchange.wholeAnswer, sent: false)
+                if request {
+                    fields(tr("Parameters in the Address"), parsed.query)
+                    fields(tr("Request Headers"), parsed.requestHeaders)
+                    parsedBody(tr("Request Body"), parsed.requestBody, exchange.wholeRequest, sent: true)
+                }
+                if answer {
+                    fields(tr("Answer Headers"), parsed.answerHeaders)
+                    parsedBody(tr("Answer Body"), parsed.answerBody, exchange.wholeAnswer, sent: false)
+                }
             }
         } else {
             messages
             // The list has no contents, and an older helper does not parse.
-            rawText(tr("Request Headers"), lines(exchange.requestHeaders))
-            rawText(tr("Request Body"), [exchange.requestBody ?? ""])
-            rawText(tr("Answer Headers"), lines(exchange.answerHeaders))
-            rawText(tr("Answer Body"), [exchange.answerBody ?? ""])
+            if request {
+                rawText(tr("Request Headers"), lines(exchange.requestHeaders))
+                rawText(tr("Request Body"), [exchange.requestBody ?? ""])
+            }
+            if answer {
+                rawText(tr("Answer Headers"), lines(exchange.answerHeaders))
+                rawText(tr("Answer Body"), [exchange.answerBody ?? ""])
+            }
         }
     }
 
     @ViewBuilder private var messages: some View {
-        if exchange.webSocket == true { SocketMessages(helper: helper, exchange: exchange, read: read, raw: raw) }
+        if exchange.webSocket == true, part == .all || part == .messages { SocketMessages(helper: helper, exchange: exchange, read: read, raw: raw) }
     }
 
     private func lines(_ headers: [String]) -> [String] { [headers.map(\.escapingControls).joined(separator: "\n")] }

@@ -98,24 +98,39 @@ public struct RequestLines: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: exchange.shownMethod)
+                Text(verbatim: String(exchange.shownMethod.prefix(16))) // a page can make one up
                     .font(.caption2.weight(.semibold))
+                    .fixedSize() // in a narrow list the rest wraps
                     .padding(.horizontal, 4)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 3))
                 Text(verbatim: exchange.place)
                     .lineLimit(2)
                     .truncationMode(.middle)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Label(exchange.outcome, systemImage: exchange.symbol)
-                    .foregroundStyle(exchange.isWaiting ? .orange : exchange.failed ? .red : .secondary)
-                if !exchange.detail.isEmpty {
-                    Text("·").foregroundStyle(.tertiary)
-                    Text(exchange.detail).foregroundStyle(.secondary)
+            Group {
+                if exchange.detail.isEmpty {
+                    outcome
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            outcome
+                            Text("·").foregroundStyle(.tertiary)
+                            Text(exchange.detail).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            outcome
+                            Text(exchange.detail).foregroundStyle(.secondary)
+                        }
+                    }
                 }
             }
             .font(.caption)
         }
+    }
+
+    private var outcome: some View {
+        Label(exchange.outcome, systemImage: exchange.symbol)
+            .foregroundStyle(exchange.isWaiting ? .orange : exchange.failed ? .red : .secondary)
     }
 }
 
@@ -156,26 +171,6 @@ public struct ExchangeForm<Connection: View>: View {
                        unable: !again ? RequestActions.older : kept ? nil : tr("Switch live traffic on to use this request.")) { turn += 1 }
     }
 
-    @ViewBuilder private var newRule: some View {
-        let known = host.status?.canTryRules ?? true
-        Section {
-            NewRuleButton(host: host, exchange: exchange, policy: policy, enabled: known && kept)
-        } header: {
-            Text("Rules")
-        } footer: {
-            if !known {
-                Text("The Snake that runs the policies is older and cannot make rules from requests. Update it first.")
-            } else if !kept {
-                Text("Switch live traffic on to use this request.")
-            }
-        }
-    }
-
-    private struct Reading: Equatable {
-        var kept: Bool
-        var turn: Int
-    }
-
     public var body: some View {
         Form {
             if waited { actions }
@@ -198,15 +193,9 @@ public struct ExchangeForm<Connection: View>: View {
             }
             if exchange.browser == nil {
                 if !waited { actions }
-                newRule
+                NewRuleSection(host: host, exchange: exchange, policy: policy, kept: kept)
             }
-            if !exchange.matches.isEmpty {
-                Section("Content Rules") {
-                    ForEach(Array(exchange.matches.enumerated()), id: \.offset) { _, m in
-                        LabeledContent(m.rule, value: m.count == 1 ? tr("1 match") : tr("\(m.count) matches"))
-                    }
-                }
-            }
+            MatchedRules(exchange: exchange)
             if read, !exchange.missing.isEmpty {
                 Section { ForEach(exchange.missing, id: \.self) { Text($0).foregroundStyle(.secondary) } }
             }
@@ -216,6 +205,70 @@ public struct ExchangeForm<Connection: View>: View {
             if exchange.browser == nil { connection }
         }
         .formStyle(.grouped)
+        .readsExchange($exchange, read: $read, problem: $problem, kept: kept, turn: turn, helper: helper)
+    }
+}
+
+/// Makes a rule from a request: a section of a form.
+struct NewRuleSection: View {
+    let host: any FollowHost
+    let exchange: Exchange
+    let policy: Int?
+    let kept: Bool
+
+    var body: some View {
+        let known = host.status?.canTryRules ?? true
+        Section {
+            NewRuleButton(host: host, exchange: exchange, policy: policy, enabled: known && kept)
+        } header: {
+            Text("Rules")
+        } footer: {
+            if !known {
+                Text("The Snake that runs the policies is older and cannot make rules from requests. Update it first.")
+            } else if !kept {
+                Text("Switch live traffic on to use this request.")
+            }
+        }
+    }
+}
+
+/// The content rules that found something in a request: a section of a form.
+struct MatchedRules: View {
+    let exchange: Exchange
+
+    var body: some View {
+        if !exchange.matches.isEmpty {
+            Section("Content Rules") {
+                ForEach(Array(exchange.matches.enumerated()), id: \.offset) { _, m in
+                    LabeledContent(m.rule, value: m.count == 1 ? tr("1 match") : tr("\(m.count) matches"))
+                }
+            }
+        }
+    }
+}
+
+extension View {
+    /// Reads all of a request while it is shown, until it is over.
+    func readsExchange(_ exchange: Binding<Exchange>, read: Binding<Bool>, problem: Binding<String?>, kept: Bool, turn: Int, helper: any HelperAPI) -> some View {
+        modifier(ReadsExchange(exchange: exchange, read: read, problem: problem, kept: kept, turn: turn, helper: helper))
+    }
+}
+
+private struct ReadsExchange: ViewModifier {
+    @Binding var exchange: Exchange
+    @Binding var read: Bool
+    @Binding var problem: String?
+    let kept: Bool
+    let turn: Int
+    let helper: any HelperAPI
+
+    private struct Reading: Equatable {
+        var kept: Bool
+        var turn: Int
+    }
+
+    func body(content: Content) -> some View {
+        content
         .task(id: Reading(kept: kept, turn: turn)) {
             // The list has no headers and bodies; and it may not be over.
             var last = exchange.done // the last of an answer is there shortly after its end

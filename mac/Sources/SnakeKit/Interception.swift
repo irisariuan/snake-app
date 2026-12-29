@@ -567,7 +567,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         if webSocket == true { parts.append(messageCount == 1 ? tr("1 message") : tr("\(messageCount) messages")) }
         if stream == true, !isWaiting, held != "stopped", heldAnswer != "stopped" { parts.append(done ? tr("Streamed") : tr("Streaming")) }
         if let browser {
-            if let page = browser.page, !page.isEmpty { parts.append(tr("for \(page)")) }
+            if let page = browser.page, !page.isEmpty { parts.append(tr("for \(page.escapingControls)")) }
         } else if done || webSocket != true && received > 0 { parts.append(Self.size(received)) }
         if again == true { parts.append(tr("sent by you")) }
         if held == "changed" || heldAnswer == "changed" { parts.append(tr("changed by you")) } else if edited == true { parts.append(tr("changed by a rule")) }

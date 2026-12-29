@@ -47,7 +47,6 @@
 "A tunnel of %lld that ends at this router, such as its Snakey server. Away from the router's network, exits that go through the router reach it this way." = "%1$lld上终点为此路由器的隧道，例如连接其 Snakey 服务器的隧道。离开此路由器的网络时，经过它的出口通过这条隧道到达它。";
 "A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in exits that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has." = "未保存到 iCloud 的隧道只留在此设备上。你的其他设备只能看到它的名称，而且只在同步所有隧道的出口中看到。关闭某条隧道的开关后，它会从 iCloud 中移除，各设备保留已有的隧道。";
 "Accept Incoming MITM Rules" = "自动接受传入的 MITM 规则";
-"Action" = "动作";
 "Add" = "添加";
 "Add App…" = "添加 App…";
 "Add Content Rule…" = "添加内容规则…";
@@ -84,7 +83,6 @@
 "Another exit is already called that. Choose another name." = "已有另一个出口使用此名称。请选择其他名称。";
 "Another policy, or none, took the connection of this request. A rule counts only for the connections that its policy takes." = "此请求的连接由另一条策略接管，或没有策略接管。规则只对其策略接管的连接有效。";
 "Answer" = "应答";
-"Answered In" = "应答用时";
 "Answers %@ with \"no such name\"." = "对%1$@应答“没有这个名称”。";
 "Answers %lld with \"no such name\"." = "对%1$lld应答“没有这个名称”。";
 "Any Country" = "任何国家/地区";
@@ -315,7 +313,6 @@
 "Helper Version" = "辅助程序版本";
 "Home" = "家";
 "How to Write Commands" = "如何编写命令";
-"Identifier" = "标识符";
 "Import File…" = "导入文件…";
 "Import WireGuard or OpenVPN File…" = "导入 WireGuard 或 OpenVPN 文件…";
 "Import a File…" = "导入文件…";
@@ -410,7 +407,6 @@
 "Mamba Key" = "Mamba 密钥";
 "Mamba Port (UDP)" = "Mamba 端口（UDP）";
 "Managed from This Mac" = "由这台 Mac 管理";
-"Matched Rule" = "匹配的规则";
 "Meeting Point" = "会合点";
 "Messages" = "消息";
 "Method" = "方法";
@@ -564,7 +560,6 @@
 "Port (UDP)" = "端口（UDP）";
 "Privacy" = "隐私";
 "Problem" = "问题";
-"Process ID" = "进程 ID";
 "Profile" = "方案";
 "Profile: %@, %@" = "方案：%1$@，%2$@";
 "Profile: %@, %lld" = "方案：%1$@，%2$lld";
@@ -617,7 +612,6 @@
 "Resume Snake" = "恢复 Snake";
 "Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "返回策略在运行的方案中是否已开启，且 Snake 已开启并未暂停。开启不代表已连接：它的隧道可能已断开。";
 "Returns whether a tunnel is connected now." = "返回隧道当前是否已连接。";
-"Reverse DNS Name" = "反向 DNS 名称";
 "Review…" = "查看…";
 "Room at the Meeting Point" = "会合点中的房间";
 "Route All Traffic" = "路由所有流量";
@@ -895,7 +889,6 @@
 "Tunnels" = "隧道";
 "Tunnels Not on This Device" = "此设备上没有的隧道";
 "Tunnels to Sync" = "要同步的隧道";
-"Tunnels, in Order" = "隧道（按顺序）";
 "Turn" = "切换为";
 "Turn Off" = "关闭";
 "Turn Off Snake" = "关闭 Snake";
@@ -942,7 +935,6 @@
 "Waiting for a device…" = "正在等待设备…";
 "Web Address" = "网址";
 "Web Address (Optional)" = "网址（可选）";
-"Went" = "去向";
 "What Each Policy Does" = "各策略的作用";
 "What Happens" = "会发生什么";
 "What It Does" = "作用";
@@ -969,7 +961,6 @@
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "显示菜单栏图标时，关闭窗口会让 Snake 从程序坞消失并留在菜单栏。不显示时，关闭窗口会退出 Snake。退出 Snake 会停止路由，直到再次打开 Snake。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此顺序，颜色也要相同。只有输入正确图标的设备才会被添加；输错会结束等待，并需要新的图标。";
 "Without one, exits go through it only on its own network" = "没有隧道时，出口仅在它自己的网络中经过它";
-"Works For" = "代表";
 "You can do that on the Exits page." = "可在“出口”页面进行。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "你可以编辑和移动自己的策略，它不再随路由器变化。如果用它替换路由器的策略，之后可以在路由器文件夹的设置中恢复那一个。如果两个都保留，路由器的那一个会在此关闭。在路由器自己的网络上，仍由路由器决定，直到你为它选择另一个出口。";
 "Your browser's extension adds its own requests, without contents." = "浏览器扩展会加入它自己看到的请求，但不含内容。";

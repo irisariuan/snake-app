@@ -47,7 +47,6 @@
 "A tunnel of %lld that ends at this router, such as its Snakey server. Away from the router's network, exits that go through the router reach it this way." = "%1$lldのトンネルのうち、このルーターにつながるもの（ルーターの Snakey サーバーなど）。ルーターのネットワークの外では、このルーターを通る出口はこのトンネルで到達します。";
 "A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in exits that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has." = "iCloud に保存していないトンネルはこのデバイスにとどまります。ほかのデバイスに表示されるのは名前だけで、すべてのトンネルを同期する出口に限られます。オフにしたトンネルは iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。";
 "Accept Incoming MITM Rules" = "届いた MITM ルールを自動で受け入れる";
-"Action" = "動作";
 "Add" = "追加";
 "Add App…" = "アプリを追加…";
 "Add Content Rule…" = "コンテンツルールを追加…";
@@ -84,7 +83,6 @@
 "Another exit is already called that. Choose another name." = "その名前の出口はすでにあります。別の名前にしてください。";
 "Another policy, or none, took the connection of this request. A rule counts only for the connections that its policy takes." = "このリクエストの接続は、別のポリシーが扱ったか、どのポリシーも扱っていません。ルールは、そのポリシーが扱う接続にだけ使われます。";
 "Answer" = "応答";
-"Answered In" = "応答時間";
 "Answers %@ with \"no such name\"." = "%1$@に「その名前は存在しない」と応答します。";
 "Answers %lld with \"no such name\"." = "%1$lldに「その名前は存在しない」と応答します。";
 "Any Country" = "指定なし";
@@ -315,7 +313,6 @@
 "Helper Version" = "ヘルパーのバージョン";
 "Home" = "自宅";
 "How to Write Commands" = "コマンドの書き方";
-"Identifier" = "識別子";
 "Import File…" = "ファイルを読み込む…";
 "Import WireGuard or OpenVPN File…" = "WireGuard または OpenVPN ファイルを読み込む…";
 "Import a File…" = "ファイルを読み込む…";
@@ -410,7 +407,6 @@
 "Mamba Key" = "Mamba の鍵";
 "Mamba Port (UDP)" = "Mamba ポート（UDP）";
 "Managed from This Mac" = "この Mac から管理";
-"Matched Rule" = "一致したルール";
 "Meeting Point" = "待ち合わせポイント";
 "Messages" = "メッセージ";
 "Method" = "メソッド";
@@ -564,7 +560,6 @@
 "Port (UDP)" = "ポート（UDP）";
 "Privacy" = "プライバシー";
 "Problem" = "問題";
-"Process ID" = "プロセス ID";
 "Profile" = "プロファイル";
 "Profile: %@, %@" = "プロファイル：%1$@、%2$@";
 "Profile: %@, %lld" = "プロファイル：%1$@、%2$lld";
@@ -617,7 +612,6 @@
 "Resume Snake" = "Snake を再開";
 "Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "ポリシーが実行中のプロファイルでオンで、Snake がオンかつ一時停止中でないかどうかを返します。オンでも接続中とは限りません。トンネルが切れていることがあります。";
 "Returns whether a tunnel is connected now." = "トンネルが今接続されているかどうかを返します。";
-"Reverse DNS Name" = "逆引き DNS の名前";
 "Review…" = "確認…";
 "Room at the Meeting Point" = "待ち合わせポイントのルーム";
 "Route All Traffic" = "すべての通信をルーティング";
@@ -895,7 +889,6 @@
 "Tunnels" = "トンネル";
 "Tunnels Not on This Device" = "このデバイスにないトンネル";
 "Tunnels to Sync" = "同期するトンネル";
-"Tunnels, in Order" = "トンネル（順番どおり）";
 "Turn" = "切り替え先";
 "Turn Off" = "オフにする";
 "Turn Off Snake" = "Snake をオフにする";
@@ -942,7 +935,6 @@
 "Waiting for a device…" = "デバイスを待っています…";
 "Web Address" = "ウェブアドレス";
 "Web Address (Optional)" = "ウェブアドレス（任意）";
-"Went" = "経路";
 "What Each Policy Does" = "各ポリシーの動作";
 "What Happens" = "どうなるか";
 "What It Does" = "動作";
@@ -969,7 +961,6 @@
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "メニューバー項目を表示している場合、ウインドウを閉じると Snake は Dock から消え、メニューバーに残ります。表示していない場合、ウインドウを閉じると Snake は終了します。Snake を終了すると、再び開くまでルーティングが停止します。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
 "Without one, exits go through it only on its own network" = "ない場合、出口がこれを経由するのはこのルーター自身のネットワークだけです";
-"Works For" = "代理元";
 "You can do that on the Exits page." = "「出口」ページで作成できます。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "自分のポリシーは編集や移動ができ、ルーターの変更は反映されなくなります。ルーターのものを置き換えた場合は、ルーターのフォルダの設定で元に戻せます。両方を残した場合、ルーターのものはここではオフになります。ルーター自身のネットワークでは、別の出口を選ぶまで引き続きルーターが決めます。";
 "Your browser's extension adds its own requests, without contents." = "ブラウザの拡張機能も、内容を除いたリクエストをここに加えます。";

@@ -10,6 +10,10 @@ import SwiftUI
 /// the content of the split view's detail column, so it takes its room
 /// from the list and leaves the sidebar alone.
 ///
+/// The selection alone decides about the panel; no button in the toolbar
+/// does. Selecting a row opens it, another row changes what is in it, and it
+/// closes with its own button, Escape or a click beside the rows.
+///
 /// On macOS 27 the page's smallest size is set on the list itself,
 /// inside the inspector. Around the inspector (or around the whole
 /// split view) a smallest size makes macOS 27 lay the window's content
@@ -19,12 +23,13 @@ struct ActivityPage: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
     @AppStorage("activityShowsLookups") private var showsLookups = true
-    /// Off when the person closed the details; rows can still be selected.
-    @AppStorage("activityShowsDetails") private var showsDetails = true
     @State private var selected: ActivityItem.ID?
-    /// What is in the inspector, kept as it was when clicked: its row can
-    /// leave the list (a search, or the helper dropping old records) while
-    /// the details stay.
+    /// The panel is open. It stays so when its row leaves the list (a
+    /// search, or the helper dropping old records).
+    @State private var showsDetails = false
+    /// When the panel began to close, until macOS says that it has closed.
+    @State private var closing: Date?
+    /// What is in the panel, also while it closes.
     @State private var shown: ActivityItem?
     /// A policy opened with a connection's rule added.
     @State private var using: RuleUse?
@@ -71,14 +76,12 @@ struct ActivityPage: View {
         return ActivityItem.list(rows, requests.filter { ActivityItem.found($0, needle) })
     }
 
-    private var detailsOpen: Bool { showsDetails && selected != nil }
-
     /// The list's smallest width. With the sidebar (200) that is the
     /// window's smallest width, 760, both ways: 560 alone, or 240 next
     /// to the details (320). It grows back only once the details have
     /// closed; earlier, the window would have to grow to fit both.
     private var listMinimum: CGFloat {
-        detailsOpen || !detailsAway ? PageMinimum.besideDetails : PageMinimum.width
+        showsDetails || !detailsAway ? PageMinimum.besideDetails : PageMinimum.width
     }
 
     /// Why the list is empty.
@@ -129,8 +132,7 @@ struct ActivityPage: View {
                     ForEach(items) { item in
                         switch item {
                         case .connection(let row):
-                            ActivityRowView(record: row.record, went: went(row.record), symbol: symbol(row.record))
-                                .contextMenu { RuleButtons(record: row.record, using: $using) }
+                            ActivityRowView(record: row.record, went: model.went(row.record), symbol: model.symbol(row.record))
                         case .request(let e):
                             RequestRowView(exchange: e)
                         }
@@ -149,41 +151,45 @@ struct ActivityPage: View {
                           let first = items.first else { return }
                     selected = first.id
                 }
-                .onChange(of: selected) {
-                    if let id = selected, let item = items.first(where: { $0.id == id }) { shown = item }
+                .contextMenu(forSelectionType: ActivityItem.ID.self) { ids in
+                    if let item = items.first(where: { ids.contains($0.id) }) { commands(item) }
                 }
+                .onChange(of: selected) { old, new in
+                    if let new {
+                        if let item = items.first(where: { $0.id == new }) { open(item) }
+                    } else if items.contains(where: { $0.id == old }) {
+                        close()
+                    } // else its row left the list: nobody deselected it
+                }
+                .onChange(of: model.records) { renew() }
                 .onChange(of: traffic.live.content) { closeGone() }
                 .onChange(of: requests.isEmpty) { closeGone() }
-                .onChange(of: detailsOpen, initial: true) {
-                    if detailsOpen { detailsAway = false }
+                .onChange(of: showsDetails, initial: true) {
+                    if showsDetails { detailsAway = false }
                 }
                 .inspector(isPresented: Binding(
-                    get: { detailsOpen },
+                    get: { showsDetails },
                     set: { open in
-                        // macOS reports here once the inspector has
-                        // closed. With a row still selected, it was the
-                        // person who closed it (by dragging its edge).
+                        // macOS reports here once the panel has closed,
+                        // also when its edge was dragged.
                         guard !open else { return }
-                        if selected != nil { showsDetails = false }
+                        let ordered = closing != nil
+                        closing = nil
+                        if ordered, selected != nil { // a row was selected meanwhile
+                            showsDetails = true
+                            return
+                        }
+                        (selected, showsDetails, shown) = (nil, false, nil)
                         detailsAway = true
                     })) {
-                    Group {
-                        switch shown {
-                        case .connection(let row)?:
-                            let r = row.record
-                            ActivityDetail(record: r, went: went(r), symbol: symbol(r), tunnels: r.verdict.tunnels.map(model.tunnelName),
-                                           requests: ActivityItem.requests(on: r, in: requests), using: $using, open: { open(.request($0)) })
-                        case .request(let e)?:
-                            ExchangeForm(host: model, exchange: e, policy: policy(of: e), kept: traffic.live.content, again: again) { connection(of: e) }
-                                .id(e.id)
-                        case nil:
-                            EmptyView()
-                        }
-                    }
-                    .inspectorColumnWidth(min: 260, ideal: 320, max: 480)
+                    ActivityPanel(shown: shown, requests: requests, kept: traffic.live.content, again: again, using: $using, open: open, close: close)
+                        .inspectorColumnWidth(min: 260, ideal: 320, max: 480)
                 }
             }
         }
+        // Not a shortcut of the close button: that would take Escape from the
+        // search field.
+        .onExitCommand(perform: showsDetails ? { close() } : nil)
         .navigationTitle(model.title(.activity))
         .sheet(item: $using) { PolicyEditor(policy: $0.policy, isNew: $0.isNew, before: $0.before, refused: true) }
         .sheet(isPresented: $showingPages) { PagesSheet(pages: pages) }
@@ -206,10 +212,6 @@ struct ActivityPage: View {
                 Toggle("Show DNS Lookups", systemImage: "text.magnifyingglass", isOn: $showsLookups)
                     .help(showsLookups ? tr("Hide DNS lookups") : tr("Show DNS lookups"))
             }
-            ToolbarItem {
-                Toggle("Show Details", systemImage: "sidebar.trailing", isOn: $showsDetails)
-                    .help(showsDetails ? tr("Hide the details of the selected connection") : tr("Show the details of the selected connection"))
-            }
         }
     }
 
@@ -217,86 +219,39 @@ struct ActivityPage: View {
     /// what they hold.
     private func closeGone() {
         guard case .request(let e)? = shown, requests.isEmpty || !traffic.live.content, !requests.contains(where: { $0.id == e.id }) else { return }
+        close()
+        shown = nil // now, not once the panel has closed
+    }
+
+    /// A connection goes on after it was clicked: it is answered, or fails.
+    private func renew() {
+        guard case .connection(let old)? = shown,
+              let new = ActivityRow.rows(for: model.records).first(where: { $0.id == old.id }), new != old else { return }
+        shown = .connection(new)
+    }
+
+    private func close() {
         selected = nil
-        shown = nil
+        if showsDetails { closing = .now }
+        showsDetails = false
+    }
+
+    @ViewBuilder private func commands(_ item: ActivityItem) -> some View {
+        if !showsDetails || selected != item.id {
+            Button("Show Details", systemImage: "sidebar.trailing") { open(item) }
+        }
+        if case .connection(let row) = item { RuleButtons(record: row.record, using: $using) }
     }
 
     /// Its row may be hidden by the search.
     private func open(_ item: ActivityItem) {
         shown = item
         selected = item.id
-    }
-
-    private func policy(of e: Exchange) -> Int? {
-        guard let conn = e.conn else { return nil }
-        return model.records.last { $0.conn == conn }?.verdict.policy
-    }
-
-    @ViewBuilder private func connection(of e: Exchange) -> some View {
-        Section("Connection") {
-            if let row = ActivityItem.row(of: e, in: ActivityRow.rows(for: model.records)) {
-                LabeledContent("Went") { Label(went(row.record), systemImage: symbol(row.record)) }
-                LabeledContent("Policy", value: row.record.verdict.policyName ?? tr("None"))
-                Button("Show the Connection") { open(.connection(row)) }
-            } else {
-                Text("It is no longer in the list.").foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func went(_ r: FlowRecord) -> String {
-        if let error = r.error, !error.isEmpty { return tr("Failed: \(said(error))") }
-        // Apps try several addresses at once and drop the slower tries
-        // (Happy Eyeballs, RFC 8305): not a failure.
-        if r.isAbandoned { return tr("Not Used: the App Connected Another Way") }
-        if r.isLookup {
-            switch r.via {
-            case "direct":
-                // At home the router resolves for a policy it carries;
-                // for a blocked app the connection is what gets refused.
-                switch r.verdict.action {
-                case "router":
-                    // The lookup goes out as usual; the router carries the
-                    // app's connections through its policy's tunnel.
-                    let carrier = r.verdict.routerPolicy.map { tr("the Router’s “\($0)”") } ?? tr("the Router")
-                    return tr("Asked Directly · App Protected by \(carrier)")
-                case "block": return tr("Asked Directly, Connections Blocked")
-                default: return tr("Asked Directly")
-                }
-            case "block": return tr("Answered \"No Such Name\"")
-            default: return tr("Asked Through \(model.tunnelName(r.via))")
-            }
-        }
-        // Opened, asked, and nothing came back: said first, with the way
-        // it went, because a row that only names its way reads as "worked".
-        let silent = r.hasNoAnswer ? tr("No Answer · ") : ""
-        // The helper's phrase, the same as the policy list's.
-        if let way = PolicyWayText.went(r) { return r.via == "block" ? way : silent + way }
-        switch r.via {
-        case "direct": return silent + tr("Directly")
-        case "block": return tr("Blocked")
-        default:
-            // At home: handed to a policy of the router ("router:<name>").
-            if r.via.hasPrefix("router:") { return silent + tr("By the Router's \(r.via.dropFirst(7))") }
-            return silent + tr("Through \(model.tunnelName(r.via))")
-        }
-    }
-
-    private func symbol(_ r: FlowRecord) -> String {
-        if let error = r.error, !error.isEmpty { return "exclamationmark.triangle" }
-        if r.isAbandoned { return "arrow.uturn.backward" }
-        if r.hasNoAnswer { return "hourglass" }
-        if r.isLookup {
-            if r.via == "block" { return "nosign" }
-            // Protected by the router: the same lock as a tunnel.
-            if r.verdict.action == "router" { return "lock.shield" }
-            return "text.magnifyingglass"
-        }
-        switch r.via {
-        case "direct": return "arrow.right"
-        case "block": return "nosign"
-        default: return "lock.shield"
-        }
+        // One that closes goes on closing whatever it is told, and opens again
+        // once it has closed. Should macOS not say so, the next row opens it.
+        if let since = closing, since.timeIntervalSinceNow > -3 { return } // a busy Mac takes over a second
+        closing = nil
+        showsDetails = true
     }
 }
 
@@ -396,7 +351,7 @@ private struct RequestRowView: View {
 
 /// What can be done with a connection's rules. On another computer they
 /// change that computer's policies.
-private struct RuleButtons: View {
+struct RuleButtons: View {
     @Environment(AppModel.self) private var model
     let record: FlowRecord
     @Binding var using: RuleUse?
@@ -420,92 +375,5 @@ private struct PagesSheet: View {
     var body: some View {
         BrowserPagesView(state: pages, helper: model.helper) { RuleButtons(record: $0, using: $using) }
             .sheet(item: $using) { PolicyEditor(policy: $0.policy, isNew: $0.isNew, before: $0.before, refused: true) }
-    }
-}
-
-/// Everything the helper knows about one connection.
-private struct ActivityDetail: View {
-    let record: FlowRecord
-    let went: String
-    let symbol: String
-    let tunnels: [String]
-    let requests: [Exchange]
-    @Binding var using: RuleUse?
-    let open: (Exchange) -> Void
-
-    var body: some View {
-        Form {
-            Section(record.isLookup ? tr("Lookup") : tr("Connection")) {
-                LabeledContent("Time") {
-                    Text(record.time, format: .dateTime.year().month().day().hour().minute().second())
-                }
-                LabeledContent("Protocol", value: record.network.uppercased())
-                if let name = record.name { LabeledContent("Name", value: name) }
-                LabeledContent(record.isLookup ? tr("Server Asked") : tr("Address"), value: record.dst)
-                if let name = record.shownReverseName { LabeledContent("Reverse DNS Name", value: name) }
-                if let answers = record.answers, !answers.isEmpty {
-                    LabeledContent("Answer", value: answers.joined(separator: "\n"))
-                }
-                LabeledContent("Went") { Label(went, systemImage: symbol) }
-                if let took = record.tookText { LabeledContent("Answered In", value: took) }
-                if record.intercepted == true { LabeledContent(record.dst.hasSuffix(":80") ? "HTTP" : "HTTPS", value: tr("Opened by Snake")) }
-                if let error = record.error, !error.isEmpty {
-                    LabeledContent("Problem", value: said(error))
-                }
-            }
-            if !requests.isEmpty {
-                Section("Requests") {
-                    ForEach(requests) { e in
-                        Button { open(e) } label: {
-                            RequestLines(exchange: e)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-            Section("Program") {
-                LabeledContent("Name", value: record.app.shownName.isEmpty ? tr("Unknown") : record.app.shownName)
-                LabeledContent("Process ID", value: record.app.pid.map(String.init) ?? tr("Unknown"))
-                if let path = record.app.path, !path.isEmpty { LabeledContent("Program", value: path) }
-                if let id = record.app.id, !id.isEmpty { LabeledContent("Identifier", value: id) }
-                ForEach(Array(record.app.parents.enumerated()), id: \.offset) { i, parent in
-                    let pid = i < record.app.parentPIDs.count ? " (\(record.app.parentPIDs[i]))" : ""
-                    LabeledContent(i == 0 ? tr("Started By") : tr("Then By"), value: parent + pid)
-                }
-                ForEach(record.app.owners, id: \.self) { owner in
-                    LabeledContent("Works For", value: owner)
-                }
-            }
-            Section("Decision") {
-                LabeledContent("Policy", value: record.verdict.policyName ?? tr("None"))
-                LabeledContent("Action", value: action(record.verdict.action))
-                if let rule = record.verdict.rule, !rule.isEmpty { LabeledContent("Matched Rule", value: rule) }
-                if !tunnels.isEmpty { LabeledContent("Tunnels, in Order", value: tunnels.joined(separator: ", ")) }
-                if let kill = record.verdict.killSwitch { LabeledContent("Kill Switch", value: kill ? tr("On") : tr("Off")) }
-            }
-            if !record.rules.isEmpty {
-                Section {
-                    RuleButtons(record: record, using: $using)
-                } header: {
-                    Text("Use in a Policy")
-                } footer: {
-                    UseInPolicyNote(record: record)
-                }
-            }
-        }
-        .formStyle(.grouped)
-        .textSelection(.enabled)
-    }
-
-    private func action(_ a: String) -> String {
-        switch a {
-        case "direct": tr("Direct")
-        case "block": tr("Block")
-        case "tunnel": tr("Tunnel")
-        case "router": tr("Router")
-        default: a.capitalized
-        }
     }
 }
