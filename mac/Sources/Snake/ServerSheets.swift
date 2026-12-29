@@ -130,9 +130,10 @@ struct ServerPairSheet: View {
 
     /// "Other Ways…": the invite sheet.
     var otherWay: () -> Void = {}
-    /// The device may manage this Mac afterwards, rather than connect
-    /// through it.
-    var toManage = false
+    /// What the device may do afterwards: connect through this Mac, manage
+    /// it, or sync through it.
+    enum Purpose { case connect, manage, sync }
+    var to = Purpose.connect
 
     @State private var pairing: ServerPairing?
     @State private var complaint: String?
@@ -162,7 +163,11 @@ struct ServerPairSheet: View {
                     case .other: icons(p, p.icons, answered: true)
                     case .done:
                         Section {
-                            Label("“\(p.device ?? tr("The device"))” can now \(toManage ? tr("manage") : tr("connect to")) \(model.here).", systemImage: "checkmark.circle")
+                            if to == .sync {
+                                Label("“\(p.device?.escapingControls ?? tr("The device"))” can sync through this Mac now. It still needs the key from a device that syncs already, unless it is the first one.", systemImage: "checkmark.circle")
+                            } else {
+                                Label("“\(p.device ?? tr("The device"))” can now \(to == .manage ? tr("manage") : tr("connect to")) \(model.here).", systemImage: "checkmark.circle")
+                            }
                         }
                     case .failed, .canceled: EmptyView()
                     }
@@ -186,7 +191,7 @@ struct ServerPairSheet: View {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }
                     }
-                    if !toManage {
+                    if to == .connect {
                         ToolbarItem(placement: .automatic) {
                             Button("Other Ways…") {
                                 otherWay()
@@ -243,9 +248,7 @@ struct ServerPairSheet: View {
                         ProgressView().controlSize(.small)
                         Text("Waiting for a device…")
                     }
-                    Text(toManage
-                        ? tr("On the other device, open Snake, go to Devices (Computers in an older one) and pair a device there.")
-                        : tr("On the other device, open Snake, add a Snakey tunnel and choose to pair."))
+                    Text(there)
                     if p.nearby {
                         Text("On this network it finds \(model.here) by itself. A phone can scan the code too.")
                             .foregroundStyle(.secondary)
@@ -260,6 +263,15 @@ struct ServerPairSheet: View {
                     Text(a).font(.callout.monospaced()).textSelection(.enabled)
                 }
             }
+        }
+    }
+
+    /// Where to begin on the other device.
+    private var there: String {
+        switch to {
+        case .connect: tr("On the other device, open Snake, add a Snakey tunnel and choose to pair.")
+        case .manage: tr("On the other device, open Snake, go to Devices (Computers in an older one) and pair a device there.")
+        case .sync: tr("On the other device, open Sync in Snake and pair with a home device. Both must be on the same network.")
         }
     }
 
@@ -329,7 +341,13 @@ struct ServerPairSheet: View {
                 }
                 pairing = p
                 over = p.state.isOver
-                if p.state == .done { await toManage ? model.refreshControl() : model.refreshServer() }
+                if p.state == .done {
+                    switch to {
+                    case .connect: await model.refreshServer()
+                    case .manage: await model.refreshControl()
+                    case .sync: await model.refreshSyncHome()
+                    }
+                }
                 if p.state == .failed || p.state == .canceled {
                     stop(p.error.map(said) ?? tr("Pairing was stopped."))
                 }
@@ -353,11 +371,18 @@ struct ServerPairSheet: View {
 
     private var calls: Calls {
         let h = model.helper
-        return toManage
-            ? Calls(start: { try await h.controlPairStart() }, status: { try await h.controlPairStatus() },
-                    answer: { try await h.controlPairAnswer(id: $0, match: $1) }, cancel: { try await h.controlPairCancel(id: $0) })
-            : Calls(start: { try await h.serverPairStart(name: "") }, status: { try await h.serverPairStatus() },
-                    answer: { try await h.serverPairAnswer(id: $0, match: $1) }, cancel: { try await h.serverPairCancel(id: $0) })
+        return switch to {
+        case .connect:
+            Calls(start: { try await h.serverPairStart(name: "") }, status: { try await h.serverPairStatus() },
+                  answer: { try await h.serverPairAnswer(id: $0, match: $1) }, cancel: { try await h.serverPairCancel(id: $0) })
+        case .manage:
+            Calls(start: { try await h.controlPairStart() }, status: { try await h.controlPairStatus() },
+                  answer: { try await h.controlPairAnswer(id: $0, match: $1) }, cancel: { try await h.controlPairCancel(id: $0) })
+        case .sync:
+            // Its icons are always entered, so there is nothing to answer.
+            Calls(start: { try await h.syncHomePairStart() }, status: { try await h.syncHomePairStatus() },
+                  answer: { _, _ in try await h.syncHomePairStatus() }, cancel: { try await h.syncHomePairCancel(id: $0) })
+        }
     }
 
     private func stop(_ why: String) {

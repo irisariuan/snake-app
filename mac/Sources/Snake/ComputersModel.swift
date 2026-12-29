@@ -6,6 +6,8 @@ enum ComputerPlace: Hashable {
     /// A device, by its card's id; a page of a computer, by the computer's id;
     /// and a page of this Mac.
     case card(String), page(String, Page), here(Page)
+    /// This Mac as the home device of Windows and Android devices.
+    case syncHome
 }
 
 /// The computers this Mac manages, and the devices that manage this Mac.
@@ -178,7 +180,7 @@ extension AppModel {
         refused: { [weak self] in self?.undone(tr("Turning “\(p.name)” \(on ? tr("on") : tr("off"))"), $0, $1) })
     }
 
-    private func undone(_ what: String, _ error: Error, _ known: Bool) {
+    func undone(_ what: String, _ error: Error, _ known: Bool) {
         let why = ServerView.sentence(error.localizedDescription)
         tell(known ? tr("\(what) was undone. \(why)") : tr("\(what) may not have worked. \(why)"))
     }
@@ -203,7 +205,7 @@ extension AppModel {
 
     /// Changes besides the settings that no helper has answered yet.
     var othersWaiting: Bool {
-        serverEdits.waiting > 0 || computersLine.waiting > 0 || controlLine.waiting > 0 || policyLine.waiting > 0 || !farActions.isEmpty || settingsWaiting
+        serverEdits.waiting > 0 || computersLine.waiting > 0 || controlLine.waiting > 0 || syncHomeLine.waiting > 0 || policyLine.waiting > 0 || !farActions.isEmpty || settingsWaiting
             || remotes.values.contains { $0.othersWaiting }
     }
 
@@ -222,6 +224,7 @@ extension AppModel {
         await serverEdits.last?.value
         await computersLine.last?.value
         await controlLine.last?.value
+        await syncHomeLine.last?.value
         await policyLine.last?.value
         if computer != nil { for a in actions { await a.task.value } }
         for m in remotes.values { await m.waitForOthers() }
@@ -231,6 +234,7 @@ extension AppModel {
     func sendOthersHeld(until end: DispatchTime) -> QuitSave {
         var all = serverEdits.saveHeld(until: end, helper: helper)
             .and(controlLine.sendHeld(until: end))
+            .and(syncHomeLine.sendHeld(until: end))
             .and(computersLine.sendHeld(until: end))
             .and(policyLine.sendHeld(until: end))
             .and(.sending(farActions, until: end))
