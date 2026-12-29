@@ -342,10 +342,11 @@ extension ClientConfig {
     func needsYes(_ p: Policy, after old: Policy?, in config: ClientConfig) -> Bool {
         let all = withListLines(p)
         if p.hasMITMRules, old.map({ $0.mitmHeld == true || opensMore(p, than: $0, in: config) }) ?? true { return true }
+        guard !all.mitm.isEmpty || p.mitmAuto else { return false }
         // Nor where a redirect: rule leads a site that it opens, or what
         // it opens by itself because of such a rule.
         let leads = Set(redirects(of: p)), led = Set(old.map { config.redirects(of: $0) } ?? [])
-        if !all.mitm.isEmpty || p.mitmAuto, !leads.isSubset(of: led) { return true }
+        if !leads.isSubset(of: led) { return true }
         return p.mitmAuto && !leads.isEmpty && (old?.mitmAuto != true || old?.mitmHeld == true)
     }
 }

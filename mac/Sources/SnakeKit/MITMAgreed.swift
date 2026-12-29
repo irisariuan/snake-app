@@ -47,15 +47,18 @@ extension ClientConfig {
         return a
     }
 
-    /// The rules in a rule list.
-    func rules(inList name: String) -> [String] {
-        ruleLists.first { $0.name == name }.map { $0.domains + $0.cidrs + $0.asns.map(String.init) } ?? []
+    /// The rules in a rule list; nil: there is none of that name.
+    func rules(inList name: String) -> [String]? {
+        ruleLists.first { $0.name == name }.map { $0.domains + $0.cidrs + $0.asns.map(String.init) }
     }
 
     /// The policy `p` of these settings is for the same traffic as `old` in the
-    /// settings `was`, also by what is in its rule lists.
+    /// settings `was`, also by what is in its rule lists, whatever they are called.
     func takesSame(_ p: Policy, as old: Policy, in was: ClientConfig) -> Bool {
-        p.takesSame(as: old) && p.lists.allSatisfy { rules(inList: $0) == was.rules(inList: $0) }
+        p.takesSame(as: old) && p.lists.count == old.lists.count && zip(p.lists, old.lists).allSatisfy { new, before in
+            guard let now = rules(inList: new), let then = was.rules(inList: before) else { return new == before && rules(inList: new) == was.rules(inList: before) }
+            return now == then
+        }
     }
 
     /// The policy `p` of these settings may open or change something that `old`,

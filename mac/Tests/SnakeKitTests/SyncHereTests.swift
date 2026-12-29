@@ -443,7 +443,7 @@ import Testing
         b.add("Own") { $0.lists = ["Ads"] }
         try b.sync(&cloud)
         try a.sync(&cloud)
-        func rules(_ name: String) -> [String] { a[name].lists.flatMap { a.config.rules(inList: $0) } }
+        func rules(_ name: String) -> [String] { a[name].lists.flatMap { a.config.rules(inList: $0) ?? [] } }
         #expect(rules("Own") == ["own.example"] && rules("Theirs") == ["router.example"])
         #expect(a.config.profiles.map(\.name).sorted() == ["Home 2", "home"])
     }
@@ -492,6 +492,45 @@ import Testing
         a.add("One", exit: "Way")
         try a.sync(&cloud)
         #expect(cloud?.exits.first?[OwnTunnels.field] != nil)
+    }
+
+    /// An older app kept the empty parts of content rules: they are no change of
+    /// this device, or what the others deleted meanwhile would come back.
+    @Test func whatAnOlderAppKept() throws {
+        var (a, b, cloud) = try pair { d in
+            var rule = ContentRule()
+            (rule.name, rule.pattern) = ("x", "y")
+            d["Two"].content = [rule]
+        }
+        func empty(_ f: SyncFields) -> SyncFields {
+            var f = f
+            if case .array(let rules)? = f["content"] {
+                f["content"] = .array(rules.map { .object(($0.fields ?? [:]).merging(["sites": .array([]), "apps": .array([])]) { old, _ in old }) })
+            }
+            return f
+        }
+        let kept = a.state
+        #expect(kept.base?.policies.contains { $0["content"] != nil } == true)
+        a.state.base?.policies = kept.base?.policies.map(empty) ?? []
+        a.state.local.policies = kept.local.policies.map(empty)
+        a.state = try JSONDecoder().decode(SyncState.self, from: JSONEncoder().encode(a.state))
+        b.config.policies.removeAll { $0.name == "Two" }
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.names == ["One", "Three"] && cloud?.policies.count == 2)
+    }
+
+    /// The helper refuses settings with a used exit that has no way at all.
+    @Test func aUsedExitWithoutAWayWaits() throws {
+        var a = Device("Work"), cloud: SyncDoc?
+        a.addExit("Way", "Work")
+        a.add("One", exit: "Way")
+        a.add("Mine")
+        a.keep("Mine")
+        try a.sync(&cloud)
+        a.config.exits[0].tunnels = []
+        try a.sync(&cloud)
+        #expect(a.config.exits[0].missing?.isEmpty == false)
     }
 
     @Test func whatNoAppWritesIsRefused() throws {

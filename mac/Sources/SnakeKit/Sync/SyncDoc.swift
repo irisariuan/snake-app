@@ -80,7 +80,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
         }
         guard whole(d.policies, "uid"), whole(d.profiles, "uid", "name"), whole(d.folders, "name"), whole(d.lists, "name"), whole(d.mitmLists, "name"), whole(d.extensions, "name"), whole(d.exits, "uid") else { throw SyncError.unreadable }
         // No device counts so far, and these exits are there without being in it.
-        guard (0...1 << 53).contains(d.count ?? 0), !d.exits.contains(where: { [Exit.directID, Exit.blockID].contains($0.text("uid")) }) else { throw SyncError.unreadable }
+        guard (0...Self.mostCounted).contains(d.count ?? 0), !d.exits.contains(where: { [Exit.directID, Exit.blockID].contains($0.text("uid")) }) else { throw SyncError.unreadable }
         d.policies = d.policies.unique("uid")
         d.profiles = d.profiles.unique("uid")
         d.folders = d.folders.unique("name")
@@ -88,14 +88,23 @@ public struct SyncDoc: Codable, Equatable, Sendable {
         d.mitmLists = d.mitmLists.unique("name")
         d.extensions = d.extensions.unique("name")
         d.exits = d.exits.unique("uid")
-        // Marks of a device are its own, and what is empty says nothing.
+        // Marks of a device are its own.
         for list in [\SyncDoc.policies, \.profiles, \.folders, \.lists, \.mitmLists, \.extensions, \.exits] {
             for i in d[keyPath: list].indices {
                 d[keyPath: list][i]["only_here"] = nil
                 d[keyPath: list][i]["rules_here"] = nil
-                d[keyPath: list][i] = d[keyPath: list][i].tidied
             }
         }
+        return d.tidied
+    }
+
+    /// The highest count: one more begins a new document.
+    static let mostCounted = 1 << 53
+
+    /// What is empty says nothing.
+    var tidied: SyncDoc {
+        var d = self
+        for list in [\SyncDoc.policies, \.profiles, \.folders, \.lists, \.mitmLists, \.extensions, \.exits] { d[keyPath: list] = d[keyPath: list].map(\.tidied) }
         return d
     }
 
@@ -188,11 +197,12 @@ public struct SyncState: Codable, Equatable, Sendable {
     }
 
     /// Also what an older app kept, which lacks the newer parts: a sync that
-    /// forgets where it was goes off.
+    /// forgets where it was goes off. It also wrote empty parts of content rules,
+    /// which would look like changes of this device.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        base = try c.decodeIfPresent(SyncDoc.self, forKey: .base)
-        local = try c.decode(SyncLocal.self, forKey: .local)
+        base = try c.decodeIfPresent(SyncDoc.self, forKey: .base)?.tidied
+        local = try c.decode(SyncLocal.self, forKey: .local).tidied
         links = try c.decode([String: String].self, forKey: .links)
         picked = try c.decodeIfPresent([String: String].self, forKey: .picked) ?? [:]
         vault = try c.decodeIfPresent(VaultState.self, forKey: .vault)
@@ -202,7 +212,7 @@ public struct SyncState: Codable, Equatable, Sendable {
         here = try c.decodeIfPresent(Set<SyncedItem>.self, forKey: .here)
         keeps = try c.decodeIfPresent(Bool.self, forKey: .keeps)
         lent = try c.decodeIfPresent([String: Set<String>].self, forKey: .lent)
-        held = try c.decodeIfPresent([String: HeldPolicy].self, forKey: .held)
+        held = try c.decodeIfPresent([String: HeldPolicy].self, forKey: .held)?.mapValues { HeldPolicy(doc: $0.doc.tidied, local: $0.local.tidied) }
         exits = try c.decodeIfPresent(ClientConfig.self, forKey: .exits)
         exitsBefore = try c.decodeIfPresent(ClientConfig.self, forKey: .exitsBefore)
     }
@@ -223,6 +233,12 @@ struct SyncLocal: Codable, Equatable, Sendable {
     var defaultProfile: String?
     /// The saved routers' keys.
     var routers: Set<String> = []
+
+    var tidied: SyncLocal {
+        var l = self
+        for list in [\SyncLocal.policies, \.profiles, \.folders, \.lists, \.mitmLists, \.extensions, \.exits] { l[keyPath: list] = l[keyPath: list].map(\.tidied) }
+        return l
+    }
 
     init() {}
 

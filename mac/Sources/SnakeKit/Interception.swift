@@ -122,10 +122,11 @@ extension Policy {
         if !hasMITM { useMITM() }
     }
 
-    /// It names the same traffic (ClientConfig.takesSame).
+    /// It names the same traffic, but for its rule lists
+    /// (ClientConfig.takesSame).
     func takesSame(as old: Policy) -> Bool {
         allTraffic == old.allTraffic && apps == old.apps && excludeApps == old.excludeApps
-            && domains == old.domains && asns == old.asns && cidrs == old.cidrs && lists == old.lists
+            && domains == old.domains && asns == old.asns && cidrs == old.cidrs
     }
 
     /// It names no traffic: its MITM tab counts for what no policy takes.

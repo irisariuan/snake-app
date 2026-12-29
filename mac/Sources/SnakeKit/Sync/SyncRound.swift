@@ -221,6 +221,7 @@ public struct SyncRound: Sendable {
         }
         uploads = found != doc
         if byExits, uploads { doc.count = max(cloud?.count ?? 0, before.base?.count ?? 0) + 1 }
+        if doc.count ?? 0 > SyncDoc.mostCounted { (doc.id, doc.count) = (newID(), 1) }
         var called = names(doc, since: mine)
         for (copy, of) in copies { called[.policy(copy)] = .policy(of) }
         let result = try Self.applied(doc, to: c, links: all, own: own, taken: taken, names: called, accepts: config.intercepts.acceptsIncoming)
