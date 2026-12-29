@@ -187,7 +187,7 @@ struct SyncHere {
                 let now = Set(shared.profiles[i].routers), gone = Set(old).intersection(away)
                 let back = (wasLent[u] ?? []).subtracting(has).intersection(saved)
                 shared.profiles[i].routers = old.filter { now.contains($0) || gone.contains($0) || back.contains($0) } + shared.profiles[i].routers.filter { !old.contains($0) }
-                if !gone.isEmpty { lent = (lent ?? [:]).merging([u: gone]) { $0.union($1) } }
+                if !gone.isEmpty, !items.contains(.profile(u)) { lent = (lent ?? [:]).merging([u: gone]) { $0.union($1) } }
             }
         }
         // A router belongs to one profile.

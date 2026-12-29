@@ -377,4 +377,22 @@ import Testing
         await meet(b, a)
         #expect(b.names == ["One", "Two"] && a.names == b.names && b.sites("One") == ["second.example"])
     }
+
+    @Test func aRouterTakenFromItsOwnVersion() async {
+        let (a, b, _) = await pair { d in
+            d.saved.addProfile(name: "Home")
+            d.saved.routers = [RouterLink(key: "r", name: "R")]
+            d.saved.profiles[0].routers = ["r"]
+        }
+        b.saved.routers = a.saved.routers
+        await meet(b, a)
+        let home = SyncedItem.profile(a.saved.profiles[0].uid ?? "")
+        a.keep(home)
+        await meet(a, b)
+        a.saved.profiles[0].routers = []
+        a.saved.setOnlyHere(home, false)
+        a.sync.shared(home, in: a.saved)
+        await meet(a, b)
+        #expect(a.saved.profiles[0].routers.isEmpty && b.saved.profiles[0].routers.isEmpty)
+    }
 }
