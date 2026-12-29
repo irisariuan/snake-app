@@ -316,7 +316,9 @@ internal fun summary(p: Policy, config: Config, status: Status, shown: Int?): St
         if (p.lists.isNotEmpty()) add(if (p.lists.size == 1) tr("1 list") else tr("{0} lists", p.lists.size))
     }.joinToString(", ").ifEmpty { tr("Nothing chosen yet") }.replaceFirstChar { it.uppercase() }
     val from = p.from?.let { tr("From \u201c{0}\u201d", config.routerName(it)) }
-    return listOfNotNull(from, what, policyWayLine(p, config, status, shown)).joinToString(" · ")
+    // Marked by the core (Sync.kt).
+    val here = if (p.rest["only_here"] == "true") tr("only on this device") else null
+    return listOfNotNull(from, here, what, policyWayLine(p, config, status, shown)).joinToString(" · ")
 }
 
 /** What else can be done with a policy than open it and switch it. */

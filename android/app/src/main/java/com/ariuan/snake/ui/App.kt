@@ -146,6 +146,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.screen.startsWith("computers-") -> Editing.OfComputers
             open.screen == "settings" -> Editing.OfSettings
             open.screen == "sync" -> Editing.OfSync
+            open.screen == "sync-items" -> Editing.OfSyncItems
             open.screen == "path" -> {
                 path = config.policies.firstOrNull()?.let { ShownPath.of(it) }
                 null
@@ -248,6 +249,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                         e is Editing.OfList || e is Editing.OfMitmList || e is Editing.OfMitmUpdate -> Editing.OfLists
                         e is Editing.OfExtension || e is Editing.OfExtensionYes -> Editing.OfExtensions
                         e is Editing.OfFolder && e.fromSettings || e == Editing.OfDnsLists || e == Editing.OfSync -> Editing.OfSettings
+                        e == Editing.OfSyncItems -> Editing.OfSync
                         else -> null
                     },
                 )
@@ -432,6 +434,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             Editing.OfSettings -> listOf("settings")
             Editing.OfDnsLists -> listOf("dns-lists")
             Editing.OfSync -> listOf("sync")
+            Editing.OfSyncItems -> listOf("sync-items")
             is Editing.OfFolder -> listOfNotNull("folder", e.fromSettings.toString(), e.name)
             is Editing.OfRouter -> listOf("router", e.key)
             is Editing.OfFollow -> listOf("follow", e.key)
@@ -456,6 +459,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             "settings" -> Editing.OfSettings
             "dns-lists" -> Editing.OfDnsLists
             "sync" -> Editing.OfSync
+            "sync-items" -> Editing.OfSyncItems
             "folder" -> Editing.OfFolder(l.getOrNull(2), fromSettings = l.getOrNull(1) == "true")
             "router" -> l.getOrNull(1)?.let { Editing.OfRouter(it) }
             "follow" -> l.getOrNull(1)?.let { Editing.OfFollow(it) }

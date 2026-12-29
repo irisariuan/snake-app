@@ -2,13 +2,16 @@ package com.ariuan.snake.ui
 
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -16,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,8 +31,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,6 +45,8 @@ import com.ariuan.snake.AppModel
 import com.ariuan.snake.PairServer
 import com.ariuan.snake.SNAKE_SYNC_PREFIX
 import com.ariuan.snake.ServerPairing
+import com.ariuan.snake.SyncAsk
+import com.ariuan.snake.SyncItem
 import com.ariuan.snake.SyncJoin
 import com.ariuan.snake.SyncModel
 import com.ariuan.snake.SyncView
@@ -46,11 +55,11 @@ import com.ariuan.snake.reason
 import com.ariuan.snake.sentence
 import com.ariuan.snake.snakeSyncTarget
 import com.ariuan.snake.tr
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.launch
 
 // Keeping this phone's policies the same as those of the person's other
 // Windows and Android devices (Sync.kt).
@@ -63,7 +72,7 @@ internal fun SyncView.line(): String = when {
 }
 
 @Composable
-internal fun SyncPage(model: AppModel, sync: SyncModel, snackbar: SnackbarHostState, onDone: () -> Unit) {
+internal fun SyncPage(model: AppModel, sync: SyncModel, snackbar: SnackbarHostState, onChoose: () -> Unit, onDone: () -> Unit) {
     val view by sync.view.collectAsStateWithLifecycle()
     val join by sync.join.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -100,14 +109,15 @@ internal fun SyncPage(model: AppModel, sync: SyncModel, snackbar: SnackbarHostSt
                 Disconnect(sync, v)
             }
             v.home.isEmpty() -> FindHome(sync, name, null) { name = it }
-            else -> Synced(sync, v, name, onName = { name = it }) { giving = true }
+            else -> Synced(sync, v, name, onName = { name = it }, onChoose = onChoose) { giving = true }
         }
+        SyncQuestion(sync)
     }
 }
 
 /** This phone syncs, or would if nothing were in the way. */
 @Composable
-private fun Synced(sync: SyncModel, v: SyncView, name: String, onName: (String) -> Unit, onGive: () -> Unit) {
+private fun Synced(sync: SyncModel, v: SyncView, name: String, onName: (String) -> Unit, onChoose: () -> Unit, onGive: () -> Unit) {
     val complaint by sync.complaint.collectAsStateWithLifecycle()
     var anew by rememberSaveable { mutableStateOf(false) }
     val home = v.home.controlsShown()
@@ -151,6 +161,7 @@ private fun Synced(sync: SyncModel, v: SyncView, name: String, onName: (String) 
         FilledTonalButton(onClick = onGive) { Text(tr("Add a device")) }
         Note(tr("First pair the other device with \u201c{0}\u201d. Then this device hands it the key, with which it can read your policies.", home))
     }
+    if (v.on) ThisDevice(sync, v, onChoose)
     if (v.linkName.isNotEmpty()) Note(tr("\u201c{0}\u201d keeps these devices and iCloud the same.", v.linkName.controlsShown()))
     if (v.notes.isNotEmpty()) {
         SectionTitle(tr("Notes"))
@@ -342,6 +353,148 @@ private fun GivesKey(sync: SyncModel, onDone: () -> Unit) {
             Note(tr("There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons."))
         }
     }
+}
+
+/** What is up to this phone. */
+@Composable
+private fun ThisDevice(sync: SyncModel, v: SyncView, onChoose: () -> Unit) {
+    SectionTitle(tr("This device"))
+    SwitchRow(tr("Sync which policies are on"), tr("Off: this device switches its policies by itself."), !v.ownSwitches) { sync.syncSwitches(it) }
+    SwitchRow(tr("Sync the settings for encrypted DNS"), tr("Those for the whole device. Off: this device has its own."), !v.ownDns) { sync.syncDns(it) }
+    Spacer(Modifier.height(12.dp))
+    Group {
+        GroupItem(index = 0, count = 1, title = tr("Only on this device"), supporting = tr("Choose what your other devices do not get"), onClick = onChoose)
+    }
+}
+
+/** Everything that can be only on this phone. */
+@Composable
+internal fun SyncItemsPage(sync: SyncModel, snackbar: SnackbarHostState, onDone: () -> Unit) {
+    EditorPage(title = tr("Only on this device"), snackbar = snackbar, canSave = false, onSave = null, onBack = onDone) {
+        val view by sync.view.collectAsStateWithLifecycle()
+        val v = view
+        if (v == null) Waiting(tr("Getting ready\u2026")) else if (v.paired) Items(sync, v) else Note(tr("This device does not sync."))
+        SyncQuestion(sync)
+    }
+}
+
+@Composable
+private fun Items(sync: SyncModel, view: SyncView) {
+    val all by sync.items.collectAsStateWithLifecycle()
+    // The settings changed, here or by the sync.
+    LaunchedEffect(view.revision, view.last) { sync.refreshItems() }
+    val shown = all ?: return Waiting(tr("Getting ready\u2026"))
+    Note(tr("What you switch on stays on this device: your other devices do not see it, or go on with a version of their own. A folder counts with all that is in it."))
+    Note(tr("A new policy goes to your other devices within seconds. To keep it here from the start, make it in a folder that is only on this device."))
+    if (shown.waits.isNotEmpty()) {
+        SectionTitle(tr("Changes that stay here for now"))
+        shown.waits.forEach { p ->
+            Text(p.name.controlsShown(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp))
+            p.why.forEach { why ->
+                WarningLine(why.text)
+                why.uses?.let { used -> TextButton(onClick = { sync.keepHere(used, false) }, modifier = Modifier.padding(horizontal = 4.dp)) { Text(tr("Sync \u201c{0}\u201d Too", used.name.controlsShown())) } }
+            }
+        }
+    }
+    listOf(
+        "folder" to tr("Folders"), "policy" to tr("Policies"), "profile" to tr("Profiles"), "exit" to tr("Exits"),
+        "list" to tr("Rule lists"), "mitm_list" to tr("MITM rule lists"), "extension" to tr("Extensions"),
+    ).forEach { (kind, title) ->
+        val these = shown.items.filter { it.kind == kind }
+        if (these.isEmpty()) return@forEach
+        SectionTitle(title)
+        Group {
+            these.forEachIndexed { i, item ->
+                val on = item.here && !item.taking
+                GroupItem(
+                    index = i, count = these.size, title = item.name.controlsShown().ifEmpty { item.id }, supporting = item.line(),
+                    trailing = {
+                        Switch(checked = on, onCheckedChange = { sync.keepHere(item, it) }, enabled = item.folder.isEmpty() || item.taking, modifier = Modifier.semantics { contentDescription = tr("Only on this device") })
+                    },
+                )
+            }
+        }
+    }
+}
+
+private fun SyncItem.line(): String? = when {
+    taking -> tr("The version of your other devices comes with the next sync. What you change here until then is not kept.")
+    folder.isNotEmpty() -> tr("Its folder \u201c{0}\u201d is only on this device.", folder.controlsShown())
+    here && there -> tr("Your other devices go on with a version of their own.")
+    here -> tr("Your other devices do not have it.")
+    else -> null
+}
+
+/** What the person has to say before their choice is made. */
+@Composable
+private fun SyncQuestion(sync: SyncModel) {
+    val asked by sync.ask.collectAsStateWithLifecycle()
+    val names = { all: List<String> -> all.take(10).joinToString(", ") { "\u201c" + it.controlsShown() + "\u201d" } + if (all.size > 10) "\u2026" else "" }
+    when (val q = asked) {
+        null -> Unit
+        is SyncAsk.Switches -> Question(
+            sync,
+            tr("Switch these as on your other devices?"),
+            q.changes.take(12).joinToString("\n") { it.text } + if (q.changes.size > 12) "\n" + tr("And {0} more", q.changes.size - 12) else "",
+            tr("Switch Them") to { sync.syncSwitches(true, q.changes) },
+        )
+        SyncAsk.Dns -> Question(
+            sync,
+            tr("Which settings for encrypted DNS should all devices have?"),
+            tr("They are not the same here and on your other devices."),
+            tr("Use This Device\u2019s Everywhere") to { sync.syncDns(true, SyncAsk.HERE) },
+            tr("Use Those of the Others") to { sync.syncDns(true, SyncAsk.THERE) },
+        )
+        is SyncAsk.Item -> {
+            val name = q.item.name.controlsShown()
+            val answer = { here: Boolean, word: String -> { sync.keepHere(q.item, here, word) } }
+            when (q.asks) {
+                SyncAsk.ASK_KEEP -> Question(
+                    sync,
+                    tr("Keep \u201c{0}\u201d only on this device?", name),
+                    tr("Your other devices have it too. They can keep their version and go on sharing it, and what you change here stays here.") +
+                        if (q.usedBy.isEmpty()) "" else "\n\n" + tr("It cannot be removed there: {0} use it.", names(q.usedBy)),
+                    *listOfNotNull(
+                        tr("Keep It There Too") to answer(true, SyncAsk.KEEP),
+                        (tr("Remove It There") to answer(true, SyncAsk.REMOVE)).takeIf { q.usedBy.isEmpty() },
+                    ).toTypedArray(),
+                )
+                SyncAsk.ASK_WHICH -> Question(
+                    sync,
+                    tr("Which \u201c{0}\u201d should all devices have?", name),
+                    tr("It is not the same here and on your other devices. If you use theirs, what you changed here is lost.") +
+                        if (q.alone.isEmpty()) "" else "\n\n" + tr("Only this device has {0}. That stays so.", names(q.alone)),
+                    *listOfNotNull(
+                        tr("Use This Device\u2019s Everywhere") to answer(false, SyncAsk.SHARE),
+                        tr("Use the One of the Others") to answer(false, SyncAsk.TAKE),
+                        (tr("Keep Both") to answer(false, SyncAsk.BOTH)).takeIf { q.both },
+                    ).toTypedArray(),
+                )
+                else -> Question(
+                    sync,
+                    tr("Sync all that is in \u201c{0}\u201d too?", name),
+                    tr("Only this device has {0}.", names(q.alone)),
+                    tr("Sync Them Too") to answer(false, SyncAsk.SHARE_ALL),
+                    tr("Keep Them Only Here") to answer(false, SyncAsk.SHARE),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Question(sync: SyncModel, title: String, text: String, vararg answers: Pair<String, () -> Unit>) {
+    AlertDialog(
+        onDismissRequest = { sync.ask.value = null },
+        title = { Text(title) },
+        text = { Text(text, modifier = Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                answers.forEach { (label, act) -> TextButton(onClick = act) { Text(label) } }
+                TextButton(onClick = { sync.ask.value = null }) { Text(tr("Cancel")) }
+            }
+        },
+    )
 }
 
 private fun Instant.dayAndTime(): String = atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))

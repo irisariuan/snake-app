@@ -9,6 +9,12 @@ internal class DemoSync {
     private var view = off()
     private var asked = 0L
 
+    /** What is only on this phone, and the answer that is still to be asked for. */
+    private val items = listOf(
+        Triple("folder", "Office", "Office"), Triple("policy", "1", "Work"), Triple("policy", "2", "Streaming"), Triple("policy", "3", "Bank"),
+        Triple("exit", "e1", "Work VPN"), Triple("list", "Ads", "Ads"),
+    ).map { (kind, id, name) -> JSONObject().put("kind", kind).put("id", id).put("name", name) }.onEach { if (it.optString("name") == "Bank") it.put("here", true).put("there", true) }
+
     private fun off() = JSONObject().put("home", "").put("on", false).put("busy", false).put("has_key", false).put("notes", JSONArray())
 
     private fun on() = JSONObject().put("home", "Home PC").put("addr", "192.168.50.20:7447").put("on", true).put("busy", false).put("has_key", true)
@@ -53,6 +59,35 @@ internal class DemoSync {
                 // Any five icons are right.
                 if (!body.has("entered")) return ApiResult(200, """{"error":"stopped"}""")
                 view = on()
+            }
+            path == "/items" -> {
+                if (method == "GET") {
+                    val waits = if (items.any { it.optString("kind") == "list" && it.optBoolean("here") }) {
+                        """[{"kind":"policy","id":"2","name":"Streaming","why":[{"kind":"uses","item":{"kind":"list","id":"Ads"},"name":"Ads"}]}]"""
+                    } else {
+                        "[]"
+                    }
+                    return ApiResult(200, JSONObject().put("items", JSONArray(items)).put("waits", JSONArray(waits)).toString())
+                }
+                val item = items.firstOrNull { it.optString("kind") == body.optString("kind") && it.optString("id") == body.optString("id") } ?: return ApiResult(400, """{"error":"gone"}""")
+                if (body.optString("answer").isEmpty() && item.optString("kind") != "list") {
+                    val asks = if (body.optBoolean("here")) JSONObject().put("asks", "keep") else JSONObject().put("asks", "which").put("both", item.optString("kind") == "policy")
+                    return ApiResult(200, JSONObject(view.toString()).put("ask", asks).toString())
+                }
+                item.put("here", body.optBoolean("here")).put("there", body.optBoolean("here") && body.optString("answer") == "keep")
+            }
+            path == "/switches" -> {
+                val own = body.optBoolean("own")
+                if (!own && view.optBoolean("own_switches") && (body.optJSONArray("agreed")?.length() ?: 0) == 0) {
+                    val changes = """[{"name":"Streaming","on":false,"id":"0/2"},{"name":"Bank","profile":"Travel","on":true,"id":"1/3"}]"""
+                    return ApiResult(200, JSONObject(view.toString()).put("changes", JSONArray(changes)).toString())
+                }
+                view.put("own_switches", own)
+            }
+            path == "/dns" -> {
+                val own = body.optBoolean("own")
+                if (!own && view.optBoolean("own_dns") && body.optString("which").isEmpty()) return ApiResult(200, JSONObject(view.toString()).put("differs", true).toString())
+                view.put("own_dns", own)
             }
             method == "DELETE" -> view = off()
             method == "PUT" -> {
