@@ -5,10 +5,12 @@ public sealed partial class DemoHelper
 {
     /// For pictures, SNAKE_OPEN=sync-on (sync-give) starts with a sync that
     /// goes, =sync-key (sync-take) with one that has no key yet, =sync-home
-    /// (sync-home-pair) with this computer as the home device.
+    /// (sync-home-pair) with this computer as the home device. sync-kept,
+    /// sync-keep and sync-switches show what is only on this computer and
+    /// what is asked about it.
     private SyncView sync = Environment.GetEnvironmentVariable("SNAKE_OPEN") switch
     {
-        "sync-on" or "sync-give" => Synced(new SyncNote { Id = "1", At = DateTimeOffset.Now.AddHours(-1), Kind = "policy_twice", Name = "Work", Copy = "Work (Laptop)" }),
+        "sync-on" or "sync-give" or "sync-kept" or "sync-keep" or "sync-switches" => Synced(new SyncNote { Id = "1", At = DateTimeOffset.Now.AddHours(-1), Kind = "policy_twice", Name = "Work", Copy = "Work (Laptop)" }),
         "sync-key" or "sync-take" => new() { Home = "Home PC", Addr = "192.168.50.20:7447", On = true, Problem = "this device does not have the key for what your devices share", Needs = SyncView.NeedsKey, KeyFrom = "Pixel" },
         _ => new(),
     };
@@ -46,6 +48,46 @@ public sealed partial class DemoHelper
     public Task<SyncView> SyncAnewAsync(CancellationToken ct = default) => Change(700, () => sync = Synced());
     public Task<SyncView> ClearSyncNotesAsync(CancellationToken ct = default) => Change(0, () => sync.Notes = []);
     public Task<SyncView> EndSyncAsync(CancellationToken ct = default) => Change(0, () => sync = new());
+
+    private readonly SyncKept kept = new()
+    {
+        Items =
+        [
+            new() { Kind = "folder", Id = "Office", Name = "Office" }, new() { Kind = "policy", Id = "1", Name = "Work" }, new() { Kind = "policy", Id = "2", Name = "Streaming" },
+            new() { Kind = "policy", Id = "3", Name = "Bank", Here = true, There = true }, new() { Kind = "exit", Id = "e1", Name = "Tokyo" }, new() { Kind = "list", Id = "Ads", Name = "Ads" },
+        ],
+    };
+
+    /// The first try asks, as the real one does when something is at stake.
+    private async Task<SyncView> Ask(Action<SyncView> asks)
+    {
+        var v = await Copy(sync);
+        asks(v);
+        return v;
+    }
+
+    public Task<SyncView> OwnSwitchesAsync(bool own, List<SwitchChange> agreed, CancellationToken ct = default) => !own && sync.OwnSwitches && agreed.Count == 0
+        ? Ask(v => v.Changes = [new() { Name = "Streaming", Id = "0/2" }, new() { Name = "Bank", Profile = "Travel", On = true, Id = "1/3" }])
+        : Change(0, () => sync.OwnSwitches = own);
+
+    public Task<SyncView> OwnDnsAsync(bool own, string which, CancellationToken ct = default) => !own && sync.OwnDns && which.Length == 0
+        ? Ask(v => v.Differs = true)
+        : Change(0, () => sync.OwnDns = own);
+
+    public Task<SyncKept> SyncKeptAsync(CancellationToken ct = default)
+    {
+        kept.Waits = kept.Find("list", "Ads") is { Here: true } ads
+            ? [new() { Id = "2", Name = "Streaming", Why = [new() { Kind = "uses", Name = ads.Name, Uses = new() { Kind = ads.Kind, Id = ads.Id } }] }]
+            : [];
+        return Copy(kept);
+    }
+
+    public Task<SyncView> KeepHereAsync(string kind, string id, bool here, string answer, CancellationToken ct = default)
+    {
+        if (kept.Find(kind, id) is not { } item) throw new HelperException("it is gone");
+        if (answer.Length == 0 && kind != "list") return Ask(v => v.Ask = new() { Asks = here ? SyncAsk.AsksKeep : SyncAsk.AsksWhich, Both = kind == "policy" });
+        return Change(0, () => (item.Here, item.There) = (here, here && answer == SyncAsk.Keep));
+    }
 
     public async Task<List<PairServer>> SyncNearbyAsync(CancellationToken ct = default)
     {

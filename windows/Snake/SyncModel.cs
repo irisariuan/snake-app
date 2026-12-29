@@ -81,8 +81,84 @@ public sealed partial class AppModel
 
     /// Waits for a round under way, and until then the computer still syncs.
     public Task<string?> EndSync() => Told(SyncLine.Add(
-        v => (v.Home, v.Addr, v.On, v.Busy, v.HasKey, v.Last, v.Problem, v.Needs, v.KeyFrom, v.LinkName, v.Notes, v.FileError) = ("", "", false, false, false, null, "", "", "", "", [], ""),
+        v => (v.Home, v.Addr, v.On, v.Busy, v.HasKey, v.Last, v.Problem, v.Needs, v.KeyFrom, v.LinkName, v.OwnSwitches, v.OwnDns, v.Notes, v.FileError) = ("", "", false, false, false, null, "", "", "", "", false, false, [], ""),
         () => Helper.EndSyncAsync()));
+
+    /// What can be only on this computer, with the changes the helper has
+    /// not answered yet. Null: not known (yet).
+    public SyncKept? Kept { get; private set; }
+    /// Why it is not known.
+    public string? KeptProblem { get; private set; }
+    /// What it was last read for.
+    private string? keptAt;
+
+    private EditLine<SyncKept> KeptLine => keptLine ??= new(v =>
+    {
+        var same = Json.Write(v) == Json.Write(Kept);
+        Kept = v;
+        if (!same) Changed?.Invoke();
+    }, () => Helper.SyncKeptAsync(), e => Why(e, Said(e).ControlsShown()), patience: 2);
+    private EditLine<SyncKept>? keptLine;
+
+    /// Reads it again when the settings changed, here or by the sync.
+    public async Task RefreshKept()
+    {
+        if (Sync is not { Home.Length: > 0 } v) return;
+        var at = $"{v.Revision} {v.Last:O}";
+        if (at == keptAt && Kept is not null) return;
+        var was = KeptProblem;
+        try
+        {
+            await KeptLine.Refresh();
+            (KeptProblem, keptAt) = (null, at);
+        }
+        catch (Exception e) { KeptProblem = Said(e).ControlsShown(); }
+        if (was != KeptProblem) Changed?.Invoke();
+    }
+
+    /// How a choice ended. Asks: the helper wants to know more first, and
+    /// what is on screen went back. Still: no newer choice about the same thing was made.
+    public sealed record Choice(string? Problem, SyncQuestion? Asks, Func<bool> Still);
+
+    private readonly Dictionary<string, int> choices = [];
+
+    /// make gets where to put what the helper asks.
+    private async Task<Choice> Choose(string about, Func<Action<SyncQuestion?>, Task<string?>> make)
+    {
+        var mine = choices[about] = choices.GetValueOrDefault(about) + 1;
+        SyncQuestion? asks = null;
+        var problem = await Told(make(q => asks = q));
+        return new(problem, asks, () => choices[about] == mine);
+    }
+
+    /// Whether this computer has its own switches of policies. agreed: what the person saw that syncing them changes here.
+    public Task<Choice> OwnSwitches(bool own, List<SwitchChange>? agreed = null) => Choose("switches", asks => SyncLine.Add(v => v.OwnSwitches = own, async () =>
+    {
+        var v = await Helper.OwnSwitchesAsync(own, agreed ?? []);
+        asks(v.TakeQuestion());
+        return v;
+    }));
+
+    /// Whether it has its own settings for encrypted DNS. which: those that count, SyncAsk.Here or There.
+    public Task<Choice> OwnDns(bool own, string which = "") => Choose("dns", asks => SyncLine.Add(v => v.OwnDns = own, async () =>
+    {
+        var v = await Helper.OwnDnsAsync(own, which);
+        asks(v.TakeQuestion());
+        return v;
+    }));
+
+    /// Has something be only on this computer, or on all devices again. answer: one of SyncAsk's.
+    public Task<Choice> KeepHere(SyncItem item, bool here, string answer = "") => Choose($"{item.Kind} {item.Id}", asks => KeptLine.Add(all =>
+    {
+        // Theirs comes with the next round: until then it is still this computer's.
+        if (all.Find(item.Kind, item.Id) is { } i) (i.Here, i.Taking) = (here || answer == SyncAsk.Take, answer == SyncAsk.Take);
+    }, async () =>
+    {
+        var v = await Helper.KeepHereAsync(item.Kind, item.Id, here, answer);
+        asks(v.TakeQuestion());
+        TookSync(v);
+        return await Helper.SyncKeptAsync();
+    }));
 
     /// Waits to hand this computer's key over to another device.
     public Task<ServerPairing> StartGivingKey() => StartPairing(() => Helper.GiveSyncKeyAsync(), id => Helper.GiveSyncKeyCancelAsync(id));
