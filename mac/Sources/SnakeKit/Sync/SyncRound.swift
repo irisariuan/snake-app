@@ -1,6 +1,10 @@
 import Foundation
 
 /// One round: this device's settings and what iCloud holds become the same.
+///
+/// snake-core has the same in Go, for other places than iCloud
+/// (shared/policysync): a change of what a round or a merge does belongs there
+/// too, and its tests compare the two.
 public struct SyncRound: Sendable {
     /// The settings this device should have now.
     public private(set) var config: ClientConfig
@@ -217,6 +221,7 @@ public struct SyncRound: Sendable {
         }
         uploads = found != doc
         if byExits, uploads { doc.count = max(cloud?.count ?? 0, before.base?.count ?? 0) + 1 }
+        if doc.count ?? 0 > SyncDoc.mostCounted { (doc.id, doc.count) = (newID(), 1) }
         var called = names(doc, since: mine)
         for (copy, of) in copies { called[.policy(copy)] = .policy(of) }
         let result = try Self.applied(doc, to: c, links: all, own: own, taken: taken, names: called, accepts: config.intercepts.acceptsIncoming)

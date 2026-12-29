@@ -65,7 +65,9 @@ public enum SyncValue: Codable, Equatable, Sendable {
         switch self {
         case .null: return nil
         case .string(let s): return s.isEmpty ? nil : self
-        case .array(let a): return a.isEmpty ? nil : self
+        case .array(let a):
+            // A content rule with no sites is one that does not say any.
+            return a.isEmpty ? nil : .array(a.map { v in v.fields.map { .object($0.tidied) } ?? v })
         case .object(let o):
             let o = o.tidied
             return o.isEmpty ? nil : .object(o)

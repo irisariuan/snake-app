@@ -329,6 +329,12 @@ struct SyncHere {
         placeFolders(&c, round)
         c.groupFolders()
         askAgain(&c, names[2])
+        // An exit without a way was in no use, here or there, until a policy of
+        // the other side came to use it. It blocks until the person chooses.
+        let used = Set(c.policies.compactMap(\.exit) + c.profiles.flatMap { ($0.exits ?? [:]).values })
+        for i in c.exits.indices where used.contains(c.exits[i].id) && c.exits[i].kind == .tunnels && c.exits[i].tunnels.isEmpty && (c.exits[i].missing ?? []).isEmpty {
+            c.exits[i].missing = [Missing(kind: Missing.choice)]
+        }
         return c
     }
 
@@ -341,7 +347,7 @@ struct SyncHere {
         let new = c.mitmLists.filter { had[$0.name]?.lines != $0.lines }, lists = Set(new.map(\.name))
         let accepts = whole.intercepts.acceptsIncoming
         let undecided = Set(new.filter { l in had[l.name].map(l.isUndecided) ?? false }.map(\.name))
-        let sites = Set(c.ruleLists.filter { l in !whole.ruleLists.contains { $0.domains == l.domains } }.map(\.name))
+        let sites = Set(c.ruleLists.map(\.name).filter { c.rules(inList: $0) != whole.rules(inList: $0) })
         for i in c.policies.indices where c.policies[i].from == nil && c.policies[i].mitmHeld != true {
             let p = c.policies[i]
             guard let u = p.uid, movedIn.contains(.policy(u)) || old[u].map({ c.opensMoreHere(p, after: $0, in: whole) }) == true || p.mitmLists.contains(where: lists.contains) || p.lists.contains(where: sites.contains) else { continue }

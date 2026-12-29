@@ -122,19 +122,11 @@ extension Policy {
         if !hasMITM { useMITM() }
     }
 
-    /// It may open or change something that `old`, the same policy, did not: it
-    /// has other rules, or it is for other traffic and they are not only names
-    /// (content rules would change that traffic too). Both are given with the
-    /// lines of their lists (withListLines).
-    func opensMore(than old: Policy) -> Bool {
-        if mitm != old.mitm || content != old.content { return true }
-        return !takesSame(as: old) && (takesNothing || !content.isEmpty || !mitm.allSatisfy(Self.isPlain))
-    }
-
-    /// It is for the same traffic.
+    /// It names the same traffic, but for its rule lists
+    /// (ClientConfig.takesSame).
     func takesSame(as old: Policy) -> Bool {
         allTraffic == old.allTraffic && apps == old.apps && excludeApps == old.excludeApps
-            && domains == old.domains && asns == old.asns && cidrs == old.cidrs && lists == old.lists
+            && domains == old.domains && asns == old.asns && cidrs == old.cidrs
     }
 
     /// It names no traffic: its MITM tab counts for what no policy takes.

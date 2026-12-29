@@ -11,6 +11,10 @@ extension SyncRound {
                         taken: TakenIDs = TakenIDs(), names: [OwnTunnels.Item: OwnTunnels.Item] = [:], accepts: Bool = false) throws -> ClientConfig {
         var c = config
         c.renameRoutersFolders(but: Set(doc.folders.compactMap { $0.text("name") }))
+        c.renameRoutersLists(but: Set(doc.lists.compactMap { $0.text("name") }))
+        /// As before, with these names.
+        var was = config
+        was.ruleLists = c.ruleLists
         let brought = FromRouters(c)
         let tunnels = Set(c.tunnels.map(\.id)), routers = Set(c.routers.map(\.key))
 
@@ -117,14 +121,16 @@ extension SyncRound {
             for (k, name) in old.mitmLists.enumerated() {
                 if let new = renamed[name] {
                     c.policies[i].mitmLists[k] = new
-                } else if !c.mitmLists.contains(where: { $0.name == name }), let gone = config.mitmLists.first(where: { $0.name == name }) {
-                    // Deleted elsewhere, but in use here: it stays.
+                } else if !c.mitmLists.contains(where: { $0.name == name }), var gone = config.mitmLists.first(where: { $0.name == name }) {
+                    // Deleted elsewhere, but in use here: it stays, for this
+                    // device.
+                    gone.onlyHere = true
                     c.mitmLists.append(gone)
                 }
             }
-            if c.withListLines(c.policies[i]).opensMore(than: config.withListLines(old)) { c.policies[i].mitmHeld = true }
+            if c.opensMore(c.policies[i], than: old, in: was) { c.policies[i].mitmHeld = true }
             if accepts, old.mitmHeld != true, undecided.isDisjoint(with: c.policies[i].mitmLists) { c.policies[i].useMITM() }
-            if c.policies[i].mitmHeld == true { c.policies[i] = c.goingOn(c.policies[i], from: old, in: config) }
+            if c.policies[i].mitmHeld == true { c.policies[i] = c.goingOn(c.policies[i], from: old, in: was) }
         }
         c.extensions = try doc.extensions.map { f in
             var f = f
@@ -225,8 +231,17 @@ extension SyncRound {
             }
         }
         let alive = Set(c.exits.map(\.id) + [Exit.directID, Exit.blockID])
+        var called = Set(profiles.map { Tunnel.nameKey($0.name) })
         c.profiles = profiles + routersProfiles.map { p in
             var p = p
+            // It gives way to one of this name that came from another device:
+            // the helper refuses two.
+            let name = p.name
+            var n = 1
+            while !called.insert(Tunnel.nameKey(p.name)).inserted {
+                n += 1
+                p.name = "\(name) \(n)"
+            }
             p.routers.removeAll(where: theirLinks.contains)
             // A router's profile is this device's, but its exits are shared.
             if byExits { p.exits = p.exits?.mapValues { alive.contains($0) ? $0 : Exit.blockID } }
@@ -319,18 +334,19 @@ extension ClientConfig {
         // What waited is asked about again: the round decided without them.
         if old.mitmHeld == true { return true }
         return !Set(redirects(of: p)).isSubset(of: config.redirects(of: old))
-            || !p.takesSame(as: old) && (p.takesNothing || !mine.allSatisfy(Policy.isPlain))
+            || !takesSame(p, as: old, in: config) && (p.takesNothing || !mine.allSatisfy(Policy.isPlain))
     }
 
     /// Whether the person has to agree to the MITM rules of `p`, which is of
     /// these settings, when it was `old` in `config`.
     func needsYes(_ p: Policy, after old: Policy?, in config: ClientConfig) -> Bool {
         let all = withListLines(p)
-        if p.hasMITMRules, old.map({ $0.mitmHeld == true || all.opensMore(than: config.withListLines($0)) }) ?? true { return true }
+        if p.hasMITMRules, old.map({ $0.mitmHeld == true || opensMore(p, than: $0, in: config) }) ?? true { return true }
+        guard !all.mitm.isEmpty || p.mitmAuto else { return false }
         // Nor where a redirect: rule leads a site that it opens, or what
         // it opens by itself because of such a rule.
         let leads = Set(redirects(of: p)), led = Set(old.map { config.redirects(of: $0) } ?? [])
-        if !all.mitm.isEmpty || p.mitmAuto, !leads.isSubset(of: led) { return true }
+        if !leads.isSubset(of: led) { return true }
         return p.mitmAuto && !leads.isEmpty && (old?.mitmAuto != true || old?.mitmHeld == true)
     }
 }

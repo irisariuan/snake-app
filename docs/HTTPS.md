@@ -59,7 +59,8 @@ green with + is what was passed on.
 
 New MITM rules that somebody else can write wait for your yes. These are rules from your
 other devices in iCloud, a new version of a rule list from its web address, and a
-`redirect:` rule that a router you follow has changed.
+`redirect:` rule that a router you follow has changed. Rules such as `*` also wait when
+another device gives their policy other sites, in the policy or in its rule lists.
 
 **Accept Incoming MITM Rules** in the settings, under HTTPS Interception, uses them at once
 instead. It is off at first and counts for one device only. Whoever can change those rules
