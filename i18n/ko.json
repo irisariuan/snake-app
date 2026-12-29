@@ -3354,7 +3354,9 @@
   "Remove its {0} profile…": "{0} 프로필 제거…",
   "Until it starts on the Overview page, no router is looked for and no device can manage this computer.": "개요 페이지에서 라우팅을 시작할 때까지 라우터를 찾지 않으며 어떤 기기도 이 컴퓨터를 관리할 수 없습니다.",
   "{0} requests": "요청 {0}개",
-  "{0} servers": "서버 {0}개"
+  "{0} servers": "서버 {0}개",
+  "Still blocked because of a policy higher in the list: {0}": "목록에서 위에 있는 정책 때문에 계속 차단됩니다: {0}",
+  "Still blocked for {0} because of a policy higher in the list: {1}": "목록에서 위에 있는 정책 때문에 {0}에서 계속 차단됩니다: {1}"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

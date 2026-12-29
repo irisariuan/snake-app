@@ -173,7 +173,7 @@ public struct ExitEditor: View {
                     SharedTunnelsSection(sync: sync, exit: uid, tunnels: host.config.tunnels.filter { saved.tunnels.contains($0.id) })
                 }
                 if exit.kind == .tunnels || exit.kind == .router { safety }
-                if exit.kind != .block { LeakSections(host: host, leak: leak, draft: $dns, chooses: true) }
+                if exit.kind != .block { LeakSections(host: host, leak: leak, draft: $dns, chooses: true, owner: .exit(exit.id)) }
                 if let complaint {
                     Section {
                         Label(complaint, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
@@ -417,12 +417,14 @@ public struct LeakSections: View {
     /// A value picked for encrypted DNS wins over "for all apps". Not one of
     /// a policy that follows a router, which has the router's words.
     private let chooses: Bool
+    private let owner: LeakOwner
 
-    public init(host: any FollowHost, leak: Binding<Leak>, draft: Binding<DNSDraft>, chooses: Bool) {
+    public init(host: any FollowHost, leak: Binding<Leak>, draft: Binding<DNSDraft>, chooses: Bool, owner: LeakOwner) {
         self.host = host
         _leak = leak
         _draft = draft
         self.chooses = chooses
+        self.owner = owner
     }
 
     private func knows(_ feature: String) -> Bool { host.status?.knows(feature) ?? true }
@@ -448,22 +450,25 @@ public struct LeakSections: View {
             row(tr("Block DNS over TLS"), tr("Port 853, also DNS over QUIC."),
                 Binding(get: { chooses ? now.blockDoT ?? usual.dot : leak.blockDoT == true },
                         set: { if chooses { leak.choose(dot: $0) } else { leak.blockDoT = $0 } }),
-                known: !chooses || knows("own_dns") || host.config.dotMode == .policy)
+                known: !chooses || knows("own_dns") || host.config.dotMode == .policy, wide: .dnsOverTLS)
             row(tr("Block Known DNS over HTTPS"), tr("Google, Cloudflare, Quad9 and other public resolvers, as on the router."),
                 Binding(get: { chooses ? now.blockDoH ?? usual.doh : leak.blockDoH == true },
                         set: { if chooses { leak.choose(doh: $0) } else { leak.blockDoH = $0 } }),
-                known: !chooses || knows("own_dns") || host.config.dohMode == .policy)
+                known: !chooses || knows("own_dns") || host.config.dohMode == .policy, wide: .dnsOverHTTPS)
             if chooses {
                 row(tr("Ask Firefox and iCloud Private Relay to Use Plain DNS"), tr("For the names of its policies, or that their apps look up."),
                     Binding(get: { leak.dohCanary ?? usual.canary }, set: { leak.dohCanary = $0 }), known: knows("own_dns"))
             }
             row(tr("Block QUIC"), tr("UDP 443. Browsers fall back to ordinary HTTPS."),
-                Binding(get: { leak.blockQUIC == true }, set: { leak.blockQUIC = $0 }))
+                Binding(get: { leak.blockQUIC == true }, set: { leak.blockQUIC = $0 }), wide: .quic)
             row(tr("Calls Follow the Policy"), tr("WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it."),
                 Binding(get: { leak.webRTC == true }, set: { leak.webRTC = $0 }), known: knows("webrtc"))
-            Picker("IPv6", selection: Binding(get: { leak.ipv6 == "block" ? "block" : "tunnel" }, set: { leak.ipv6 = $0 })) {
+            Picker(selection: Binding(get: { leak.ipv6 == "block" ? "block" : "tunnel" }, set: { leak.ipv6 = $0 })) {
                 Text("Through the Tunnel").tag("tunnel")
                 Text("Block").tag("block")
+            } label: {
+                Text(verbatim: "IPv6")
+                if leak.ipv6 != "block", let why = elsewhere(.ipv6) { Text(verbatim: why) }
             }
         } header: {
             Text("Privacy")
@@ -472,12 +477,20 @@ public struct LeakSections: View {
         }
     }
 
-    private func row(_ title: String, _ detail: String, _ on: Binding<Bool>, known: Bool = true) -> some View {
-        Toggle(isOn: on) {
+    /// - Parameter wide: the option, where another policy's can count here too.
+    private func row(_ title: String, _ detail: String, _ on: Binding<Bool>, known: Bool = true, wide: WideOption? = nil) -> some View {
+        let why = on.wrappedValue ? nil : wide.flatMap(elsewhere)
+        return Toggle(isOn: on) {
             Text(verbatim: title)
-            Text(verbatim: known ? detail : tooOld)
+            Text(verbatim: [known ? detail : tooOld, why].compactMap { $0 }.joined(separator: "\n"))
         }
         .disabled(!known)
+    }
+
+    /// Why an option that is off here is blocked all the same.
+    private func elsewhere(_ option: WideOption) -> String? {
+        let home = host.status?.home
+        return host.config.stillBlocked(option, for: owner, at: home?.state == HomeStatus.home ? home?.key : nil)
     }
 
     /// How a server of one's own is asked.

@@ -130,7 +130,7 @@ public static class ExitEditor
         show = ShowParts;
         show();
 
-        var (leak, readLeak) = Editors.LeakEditor(c, model.Status, e.Leak, chooses: true);
+        var (leak, readLeak) = Editors.LeakEditor(c, model.Status, e.Leak, chooses: true, (o, at) => c.StillBlockedForExit(o, e.Id, at));
         if (e.Kind != ExitKind.Block)
         {
             form.Children.Add(Ui.Heading(Tr.T("Leak protection")));

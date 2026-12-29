@@ -603,7 +603,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         country.Items.Add(Tr.T("Any country"));
         foreach (var (_, called) in countries) country.Items.Add(called);
         country.SelectedIndex = countries.FindIndex(x => x.Code == p.Country) + 1;
-        var (leak, readLeak) = Editors.FollowedLeak(c, Model.Status, p.Leak);
+        var (leak, readLeak) = Editors.FollowedLeak(c, Model.Status, p);
         var options = Ui.Stack(12, Ui.Heading(Tr.T("Tunnels")), kill, Ui.Note(Tr.T("When none of the tunnels works, block these connections instead of letting them out directly.")), first, firstNote, country,
             Ui.Note(Tr.T("Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device.")),
             Ui.Heading(Tr.T("Leak protection")), leak);

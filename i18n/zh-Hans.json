@@ -3354,7 +3354,9 @@
   "Remove its {0} profile…": "移除它的 {0} 配置文件…",
   "Until it starts on the Overview page, no router is looked for and no device can manage this computer.": "在“概览”页面开始路由之前，不会查找路由器，也没有设备可以管理此电脑。",
   "{0} requests": "{0} 个请求",
-  "{0} servers": "{0} 个服务器"
+  "{0} servers": "{0} 个服务器",
+  "Still blocked because of a policy higher in the list: {0}": "仍被拦截，因为列表中排在前面的策略：{0}",
+  "Still blocked for {0} because of a policy higher in the list: {1}": "{0} 仍被拦截，因为列表中排在前面的策略：{1}"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

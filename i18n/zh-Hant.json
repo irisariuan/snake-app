@@ -3354,7 +3354,9 @@
   "Remove its {0} profile…": "移除它的 {0} 設定檔…",
   "Until it starts on the Overview page, no router is looked for and no device can manage this computer.": "在「概覽」頁面開始路由之前，不會尋找路由器，也沒有裝置可以管理此電腦。",
   "{0} requests": "{0} 個請求",
-  "{0} servers": "{0} 個伺服器"
+  "{0} servers": "{0} 個伺服器",
+  "Still blocked because of a policy higher in the list: {0}": "仍被阻擋，因為列表中排在前面的策略：{0}",
+  "Still blocked for {0} because of a policy higher in the list: {1}": "{0} 仍被阻擋，因為列表中排在前面的策略：{1}"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

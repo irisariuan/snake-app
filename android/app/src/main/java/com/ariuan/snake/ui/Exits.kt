@@ -51,6 +51,7 @@ import com.ariuan.snake.Exit
 import com.ariuan.snake.ExitKind
 import com.ariuan.snake.FALLBACK_BLOCK
 import com.ariuan.snake.FALLBACK_TUNNELS
+import com.ariuan.snake.LeakOwner
 import com.ariuan.snake.Missing
 import com.ariuan.snake.Policy
 import com.ariuan.snake.PolicyExits
@@ -208,7 +209,7 @@ internal fun ExitEditor(model: AppModel, config: Config, status: Status, id: Str
         if (e.kind != ExitKind.BLOCK) {
             SectionTitle(tr("Leak protection"))
             Note(tr("Closes ways around the tunnel. It counts while the traffic goes through a tunnel or router."))
-            LeakFields(model, config, e.leak, chooses = true, dns, { dns = it }) { e = e.copy(leak = it) }
+            LeakFields(model, config, status, e.leak, chooses = true, LeakOwner.OfExit(e.id), dns, { dns = it }) { e = e.copy(leak = it) }
         }
         SectionTitle(tr("Used by"))
         val users = original?.let { config.policiesWithExit(it.id) }.orEmpty()

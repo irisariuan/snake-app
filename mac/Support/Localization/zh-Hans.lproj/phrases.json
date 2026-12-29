@@ -608,6 +608,8 @@
 "Started By": "启动者",
 "Starting…": "正在启动…",
 "Status": "状态",
+"Still blocked because of a policy higher in the list: {0}": "仍被拦截，因为列表中排在前面的策略：{0}",
+"Still blocked for {0} because of a policy higher in the list: {1}": "{0} 仍被拦截，因为列表中排在前面的策略：{1}",
 "Stop Asking": "停止请求",
 "Stop Following…": "停止跟随…",
 "Stop Managing It…": "停止管理它…",

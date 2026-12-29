@@ -3354,7 +3354,9 @@
   "Remove its {0} profile…": "その {0} プロファイルを削除…",
   "Until it starts on the Overview page, no router is looked for and no device can manage this computer.": "「概要」ページでルーティングを開始するまで、ルーターは検出されず、どのデバイスもこのコンピュータを管理できません。",
   "{0} requests": "{0} 件のリクエスト",
-  "{0} servers": "{0} 台のサーバー"
+  "{0} servers": "{0} 台のサーバー",
+  "Still blocked because of a policy higher in the list: {0}": "リストで上にあるポリシーにより、引き続きブロックされます：{0}",
+  "Still blocked for {0} because of a policy higher in the list: {1}": "リストで上にあるポリシーにより、{0} では引き続きブロックされます：{1}"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
