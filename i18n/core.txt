@@ -1270,3 +1270,7 @@ the settings of this device cannot be read
 the extensions of all devices together are too many or too large
 no tunnel of this device leads to the home device
 the other device sent something that is not a key
+this is not in the settings of this device any more
+its folder is only on this device, with all in it
+the other devices do not have it any more
+this comes from a router: it is not synced

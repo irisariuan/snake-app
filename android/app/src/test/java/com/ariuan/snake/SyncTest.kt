@@ -154,4 +154,99 @@ class SyncTest {
             assertEquals("Cannot write.", problems[0].text)
         }
     }
+
+    @Test
+    fun asksBeforeSwitchesChange() {
+        var own = true
+        val core = SyncCore { call, body ->
+            if (call == "PUT /switches" && body.optJSONArray("agreed")?.length() == 1) own = false
+            val o = JSONObject(paired).put("own_switches", own)
+            if (call == "PUT /switches" && own) o.put("changes", org.json.JSONArray("""[{"name":"Work","profile":"Trip","on":true,"id":"1/2"}]"""))
+            ApiResult(200, o.toString())
+        }
+        run(core) { sync, _ ->
+            sync.refresh()
+            assertEquals(true, sync.view.value?.ownSwitches)
+            sync.syncSwitches(true)
+            assertEquals(false, sync.view.value?.ownSwitches) // at once
+            until { sync.ask.value != null }
+            until { sync.view.value?.ownSwitches == true } // back
+            val changes = (sync.ask.value as SyncAsk.Switches).changes
+            assertTrue(changes[0].text.contains("Trip"))
+            sync.syncSwitches(true, changes)
+            assertNull(sync.ask.value)
+            until { !own }
+            assertEquals(false, sync.view.value?.ownSwitches)
+        }
+    }
+
+    @Test
+    fun keepsAThingHere() {
+        var here = false
+        val core = SyncCore { call, body ->
+            when (call) {
+                "GET /items" -> ApiResult(200, """{"items":[{"kind":"policy","id":"1","name":"Work","here":$here,"there":true}],"waits":[{"id":"2","name":"B","why":[{"kind":"uses","item":{"kind":"list","id":"L"},"name":"L"},{"kind":"later"}]}]}""")
+                "PUT /items" -> {
+                    val asks = body.optString("answer").isEmpty()
+                    if (!asks) here = body.optBoolean("here")
+                    ApiResult(200, JSONObject(paired).apply { if (asks) put("ask", JSONObject("""{"asks":"keep","used_by":["C"]}""")) }.toString())
+                }
+                else -> ApiResult(200, paired)
+            }
+        }
+        run(core) { sync, problems ->
+            sync.refreshItems()
+            val all = sync.items.value!!
+            assertEquals(SyncItem("list", "L", "L", here = true), all.waits[0].why[0].uses)
+            assertNull(all.waits[0].why[1].uses)
+            sync.keepHere(all.items[0], true)
+            assertTrue(sync.items.value!!.items[0].here) // at once
+            until { sync.ask.value != null }
+            until { !sync.items.value!!.items[0].here } // back
+            val ask = sync.ask.value as SyncAsk.Item
+            assertEquals(listOf("C"), ask.usedBy)
+            sync.keepHere(ask.item, true, SyncAsk.KEEP)
+            until { here }
+            until { sync.known?.home == "Home PC" }
+            assertTrue(sync.items.value!!.items[0].here)
+            assertTrue(problems.isEmpty())
+        }
+    }
+
+    @Test
+    fun asksOneAfterAnother() {
+        val core = SyncCore { call, _ ->
+            val o = JSONObject(paired).put("own_switches", true).put("own_dns", true)
+            if (call == "PUT /switches") o.put("changes", org.json.JSONArray("""[{"name":"Work","on":true,"id":"0/2"}]"""))
+            if (call == "PUT /dns") o.put("differs", true)
+            ApiResult(200, o.toString())
+        }
+        run(core) { sync, _ ->
+            sync.refresh()
+            sync.syncSwitches(true)
+            sync.syncDns(true)
+            until { sync.view.value?.ownDns == true }
+            // The first question stays until it is answered.
+            assertTrue(sync.ask.value is SyncAsk.Switches)
+            sync.dismiss(sync.ask.value!!)
+            assertEquals(SyncAsk.Dns, sync.ask.value)
+            sync.dismiss(SyncAsk.Dns)
+            assertNull(sync.ask.value)
+            // Another choice about the same thing: the older one asks no more.
+            sync.syncDns(true)
+            sync.syncSwitches(true)
+            sync.syncDns(true, SyncAsk.HERE)
+            until { sync.ask.value != null }
+            assertTrue(sync.ask.value is SyncAsk.Switches)
+        }
+    }
+
+    @Test
+    fun saysWhatIsOnlyHere() {
+        val c = Config.parse(
+            """{"folders":[{"name":"Office","only_here":true},{"name":"Team","parent":"Office"}],
+            "policies":[{"id":1,"name":"A","only_here":true},{"id":2,"name":"B","folder":"Team"},{"id":3,"name":"C"}]}""",
+        )
+        assertEquals(listOf(true, true, false), c.policies.map(c::onlyHere))
+    }
 }

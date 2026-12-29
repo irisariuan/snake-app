@@ -74,7 +74,9 @@ internal fun EditorOf(
 
             Editing.OfSettings -> SettingsEditor(model, config, snackbar, atInterception = atInterception, onFolder = { open(Editing.OfFolder(it, true)) }, onDnsLists = { open(Editing.OfDnsLists) }, onSync = { open(Editing.OfSync) }, onDone = back)
 
-            Editing.OfSync -> model.sync?.let { SyncPage(model, it, snackbar, onDone = back) }
+            Editing.OfSync -> model.sync?.let { SyncPage(model, it, snackbar, onChoose = { open(Editing.OfSyncItems) }, onDone = back) }
+
+            Editing.OfSyncItems -> model.sync?.let { SyncItemsPage(it, snackbar, onDone = back) }
 
             Editing.OfDnsLists -> DnsListsEditor(model, config, snackbar, onDone = back)
 

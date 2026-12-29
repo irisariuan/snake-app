@@ -3559,7 +3559,35 @@
   "“{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”, switched off.": "“{0}”이(가) iCloud와 Windows 또는 Android 기기에서 동시에 변경되었습니다. iCloud의 버전이 사용되며, 다른 버전은 꺼진 상태로 “{1}”(으)로 보관됩니다.",
   "The rule list “{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”.": "규칙 목록 “{0}”이(가) iCloud와 Windows 또는 Android 기기에서 동시에 변경되었습니다. iCloud의 버전이 사용되며, 다른 버전은 “{1}”(으)로 보관됩니다.",
   "The extension “{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”.": "확장 기능 “{0}”이(가) iCloud와 Windows 또는 Android 기기에서 동시에 변경되었습니다. iCloud의 버전이 사용되며, 다른 버전은 “{1}”(으)로 보관됩니다.",
-  "Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced.": "항상 켜져 있는 Mac에 가장 적합합니다. 잠자기 중이거나 Snake가 꺼져 있는 동안에는 아무것도 동기화되지 않습니다."
+  "Best for a Mac that is always on: while it sleeps or Snake is off, nothing is synced.": "항상 켜져 있는 Mac에 가장 적합합니다. 잠자기 중이거나 Snake가 꺼져 있는 동안에는 아무것도 동기화되지 않습니다.",
+  "Your other devices keep the version of the policy that they have.": "다른 기기는 가지고 있는 정책 버전을 그대로 유지합니다.",
+  "The folder “{0}”: on": "폴더 “{0}”: 켬",
+  "The folder “{0}”: off": "폴더 “{0}”: 끔",
+  "“{0}” in the profile “{1}”: on": "프로필 “{1}”의 “{0}”: 켬",
+  "“{0}” in the profile “{1}”: off": "프로필 “{1}”의 “{0}”: 끔",
+  "“{0}”: on": "“{0}”: 켬",
+  "“{0}”: off": "“{0}”: 끔",
+  "only on this device": "이 기기에만 있음",
+  "Only on this device": "이 기기에만 있음",
+  "Sync which policies are on": "어떤 정책이 켜져 있는지 동기화",
+  "Sync the settings for encrypted DNS": "암호화된 DNS 설정 동기화",
+  "Those for the whole device. Off: this device has its own.": "기기 전체에 적용되는 설정입니다. 끔: 이 기기는 자체 설정을 사용합니다.",
+  "Choose what your other devices do not get": "다른 기기로 보내지 않을 항목 선택",
+  "This device does not sync.": "이 기기는 동기화하지 않습니다.",
+  "What you switch on stays on this device: your other devices do not see it, or go on with a version of their own. A folder counts with all that is in it.": "여기서 켠 항목은 이 기기에만 남습니다. 다른 기기에는 보이지 않거나, 다른 기기는 자체 버전을 계속 사용합니다. 폴더는 그 안의 모든 항목을 포함합니다.",
+  "A new policy goes to your other devices within seconds. To keep it here from the start, make it in a folder that is only on this device.": "새 정책은 몇 초 안에 다른 기기로 전달됩니다. 처음부터 이 기기에만 두려면 이 기기에만 있는 폴더 안에 만드세요.",
+  "Changes that stay here for now": "당분간 여기에만 남는 변경 사항",
+  "The version of your other devices comes with the next sync. What you change here until then is not kept.": "다른 기기의 버전은 다음 동기화 때 옵니다. 그때까지 여기서 변경한 내용은 유지되지 않습니다.",
+  "Its folder “{0}” is only on this device.": "이 항목이 든 폴더 “{0}”은(는) 이 기기에만 있습니다.",
+  "Your other devices go on with a version of their own.": "다른 기기는 자체 버전을 계속 사용합니다.",
+  "Your other devices do not have it.": "다른 기기에는 없습니다.",
+  "Switch these as on your other devices?": "다른 기기에 맞춰 다음과 같이 바꿀까요?",
+  "Switch Them": "바꾸기",
+  "Which settings for encrypted DNS should all devices have?": "모든 기기에서 어느 쪽의 암호화된 DNS 설정을 사용할까요?",
+  "They are not the same here and on your other devices.": "이 기기와 다른 기기의 설정이 서로 다릅니다.",
+  "Use Those of the Others": "다른 기기의 설정 사용",
+  "It is not the same here and on your other devices. If you use theirs, what you changed here is lost.": "이 기기와 다른 기기의 내용이 서로 다릅니다. 다른 기기의 것을 사용하면 여기서 변경한 내용은 사라집니다.",
+  "Use the One of the Others": "다른 기기의 것 사용"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
@@ -4758,6 +4786,10 @@
   "what is kept here is damaged: {0} says nothing": "여기에 보관된 내용이 손상됨: {0}에 내용이 없음",
   "no device is the link to iCloud yet": "아직 iCloud와 연결하는 기기가 없습니다",
   "another device is the link to iCloud": "다른 기기가 iCloud와 연결하고 있습니다",
-  "this device is not a link to iCloud": "이 기기는 iCloud와 연결하는 기기가 아닙니다"
+  "this device is not a link to iCloud": "이 기기는 iCloud와 연결하는 기기가 아닙니다",
+  "this is not in the settings of this device any more": "이 항목은 더 이상 이 기기의 설정에 없습니다",
+  "its folder is only on this device, with all in it": "이 항목이 든 폴더는 그 안의 모든 항목과 함께 이 기기에만 있습니다",
+  "the other devices do not have it any more": "다른 기기에는 더 이상 없습니다",
+  "this comes from a router: it is not synced": "이 항목은 라우터에서 온 것이라 동기화되지 않습니다"
  }
 }

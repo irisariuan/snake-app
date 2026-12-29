@@ -62,6 +62,7 @@ shot policy-content-rule --es page policies --ez on true --ei policy 1 --es tab 
 shot settings --es page policies --ez on true --es screen settings
 shot sync --es page policies --ez on true --es sync on --es screen sync
 shot sync-pair --es page policies --ez on true --es screen sync
+shot sync-items --es page policies --ez on true --es sync on --es screen sync-items
 shot sync-key --es page policies --ez on true --es sync key --es screen sync
 shot folder --es page policies --ez on true --es folder Office
 shot folder-nested --es page policies --ez on true --es folder Chat
