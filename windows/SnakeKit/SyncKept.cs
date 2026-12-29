@@ -182,5 +182,8 @@ public static class OnlyHereMarks
     public static bool OnlyHere(this ClientConfig c, Policy p) =>
         p.From is null && (Marked(p.Extra) || c.FolderChain(p.Folder).Any(f => f.From is null && Marked(f.Extra)));
 
+    /// The same for an exit, by its own mark.
+    public static bool OnlyHere(this Exit e) => Marked(e.Extra);
+
     private static bool Marked(Dictionary<string, JsonElement>? extra) => extra is not null && extra.TryGetValue("only_here", out var mark) && mark.ValueKind == JsonValueKind.True;
 }

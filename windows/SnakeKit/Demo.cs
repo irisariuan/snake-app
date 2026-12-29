@@ -42,7 +42,7 @@ public sealed partial class DemoHelper : IHelperApi
             [
                 new Exit { Id = "e1", Name = "Tokyo first", Tunnels = ["tokyo", "home"], KillSwitch = true, Leak = new Leak { BlockDot = true, BlockDoh = true, BlockQuic = true, WebRtc = true } },
                 new Exit { Id = "e2", Name = "Home: Tokyo Apps", Kind = ExitKind.Router, Router = RouterKey, RouterPolicy = "Tokyo Apps", Tunnels = ["tokyo"], KillSwitch = true, Leak = new Leak { BlockDot = true } },
-                new Exit { Id = "e3", Name = "Office", Tunnels = ["office"], Leak = new Leak { DnsServer = "10.20.0.53" } },
+                new Exit { Id = "e3", Name = "Office", Tunnels = ["office"], Leak = new Leak { DnsServer = "10.20.0.53" }, Extra = new() { ["uid"] = System.Text.Json.JsonSerializer.SerializeToElement("sample-e3") }, Missing = Environment.GetEnvironmentVariable("SNAKE_OPEN") == "sync-on" ? Lacking : [] },
                 new Exit { Id = "e4", Name = "Home router", Kind = ExitKind.Router, Router = RouterKey, Fallback = Words.FallbackBlock, KillSwitch = true },
             ],
             Profiles =

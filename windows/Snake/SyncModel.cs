@@ -85,8 +85,49 @@ public sealed partial class AppModel
     {
         // What was still to be asked is over.
         foreach (var about in choices.Keys.ToList()) choices[about]++;
-        return Told(SyncLine.Add(v => (v.Home, v.Addr, v.On, v.Busy, v.HasKey, v.Last, v.Problem, v.Needs, v.KeyFrom, v.LinkName, v.OwnSwitches, v.OwnDns, v.Notes, v.FileError) = ("", "", false, false, false, null, "", "", "", "", false, false, [], ""),
+        return Told(SyncLine.Add(v => (v.Home, v.Addr, v.On, v.Busy, v.HasKey, v.Last, v.Problem, v.Needs, v.KeyFrom, v.LinkName, v.OwnSwitches, v.OwnDns, v.Tunnels, v.Notes, v.FileError) = ("", "", false, false, false, null, "", "", "", "", false, false, new(), [], ""),
             () => Helper.EndSyncAsync()));
+    }
+
+    /// Its sync, when it syncs and the pages about it are shown; else null.
+    public SyncView? Syncing => ShowsSync && Sync is { Syncs: true } v ? v : null;
+
+    /// Whether this computer has the tunnels that are saved for all devices.
+    /// remove, with off: nobody shares them any more.
+    public Task<string?> ShareTunnels(bool on, bool remove = false) => Told(SyncLine.Add(v =>
+    {
+        v.Tunnels.On = on;
+        if (remove) v.Tunnels.Saved = [];
+    }, () => Helper.ShareTunnelsAsync(on, remove)));
+
+    /// Saves tunnels of this computer for all devices, with their keys, or
+    /// takes them out.
+    public Task<string?> SaveTunnels(List<string> tunnels, bool on) => Told(SyncLine.Add(v => v.Tunnels.Save(tunnels, on), () => Helper.SaveTunnelsAsync(tunnels, on)));
+
+    /// Which tunnels of an exit (its uid) the devices share. save: those that
+    /// the person also wants saved for all devices.
+    public Task<string?> SetTunnelShare(string exit, string share, List<string> save) => Told(SyncLine.Add(v =>
+    {
+        v.Tunnels.Save(save, true);
+        v.Tunnels.SetShare(exit, share);
+    }, () => Helper.SetTunnelShareAsync(exit, share, save)));
+
+    /// Missing tunnels (their ids) that got one of this computer in their
+    /// place. True: the helper has it, and the settings on screen are still
+    /// to be read (Refresh).
+    public Dictionary<string, bool> Replaced { get; } = [];
+
+    /// Uses a tunnel of this computer in the place of one that its exits lack.
+    public async Task<string?> UseTunnelFor(string tunnel, string missing)
+    {
+        Replaced[missing] = false;
+        Changed?.Invoke();
+        // Nothing of it is in the state, so what became of it only its answer says.
+        var problem = await Told(SyncLine.Add(_ => { }, () => Helper.UseTunnelForAsync(tunnel, missing), made: _ => false));
+        if (problem is null) (Replaced[missing], rereadConfig) = (true, true);
+        else Replaced.Remove(missing);
+        Changed?.Invoke();
+        return problem;
     }
 
     /// What can be only on this computer, with the changes the helper has

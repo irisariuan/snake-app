@@ -159,7 +159,7 @@ private fun Synced(model: AppModel, sync: SyncModel, v: SyncView, name: String, 
     if (v.on && v.hasKey) {
         SectionTitle(tr("Your other devices"))
         FilledTonalButton(onClick = onGive) { Text(tr("Add a device")) }
-        Note(tr("First pair the other device with \u201c{0}\u201d. Then this device hands it the key, with which it can read your policies.", home))
+        Note(tr("First pair the other device with \u201c{0}\u201d. Then this device hands it the key, with which it can read your policies and the tunnels that are saved for all devices.", home))
     }
     if (v.on) {
         ThisDevice(sync, v, onChoose)
@@ -351,7 +351,7 @@ private fun GivesKey(sync: SyncModel, onDone: () -> Unit) {
             SectionTitle(tr("Enter these icons on the other device"))
             Spacer(Modifier.height(8.dp))
             PairingIconRow(p.enter, finding = true)
-            Note(tr("With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, so enter them only on a device of yours."))
+            Note(tr("With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, and read the tunnels that are saved for all devices, so enter them only on a device of yours."))
             Waiting(tr("Waiting for the other device\u2026"))
             Note(tr("There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons."))
         }

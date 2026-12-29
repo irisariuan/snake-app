@@ -38,7 +38,7 @@ public sealed partial class SyncPage : LivePage
     {
         Model.Problem, Known = Model.Status is not null, Model.SyncProblem, Unread = Model.Sync is null,
         Model.Sync?.Home, Model.Sync?.Here, Model.Sync?.Addr, Model.Sync?.On, Model.Sync?.Busy, Model.Sync?.HasKey, Model.Sync?.Last, Model.Sync?.Needs, Model.Sync?.KeyFrom, Model.Sync?.LinkName, Model.Sync?.Notes, Model.Sync?.FileError,
-        Trouble = Model.Sync?.Problem, Model.Sync?.OwnSwitches, Model.Sync?.OwnDns, Model.Kept, Model.KeptProblem, Model.SyncHome, Model.SyncHomeProblem, Stopped,
+        Trouble = Model.Sync?.Problem, Model.Sync?.OwnSwitches, Model.Sync?.OwnDns, Model.Sync?.Tunnels, OwnTunnels = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }), Lacks = Lacks.Select(m => new { Id = m.Id(), m.Name }), Model.Kept, Model.KeptProblem, Model.SyncHome, Model.SyncHomeProblem, Stopped,
     });
 
     /// sync-pair, sync-take, sync-give, sync-home-pair, sync-kept, sync-keep, sync-switches.
@@ -108,9 +108,13 @@ public sealed partial class SyncPage : LivePage
         if (v.On && v.HasKey)
         {
             page.Children.Add(Ui.Row(Ui.Heading(Tr.T("Your other devices")), Ui.Button(Tr.T("Add a device…"), Ui.Glyph.Add, () => _ = SyncDialogs.GiveKey(Model, Root))));
-            page.Children.Add(Ui.Note(Tr.F($"First pair the other device with \u201c{home}\u201d. Then this device hands it the key, with which it can read your policies.")));
+            page.Children.Add(Ui.Note(Tr.F($"First pair the other device with \u201c{home}\u201d. Then this device hands it the key, with which it can read your policies and the tunnels that are saved for all devices.")));
         }
-        if (v.On) ThisDevice(page, v);
+        if (v.On)
+        {
+            ThisDevice(page, v);
+            Tunnels(page, v);
+        }
         if (v.LinkName.Length > 0) page.Children.Add(Ui.Note(Tr.F($"\u201c{v.LinkName.ControlsShown()}\u201d keeps these devices and iCloud the same.")));
         if (v.Notes.Count > 0)
         {
@@ -165,7 +169,7 @@ public sealed partial class SyncPage : LivePage
             Header = Tr.T("What is synced"), IsExpanded = showsWhat, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
             Content = Ui.Stack(8,
                 Ui.Text(Tr.T("Policies, exits, folders, rule lists, extensions, profiles, which policies are on, and the settings for encrypted DNS. Each device asks before it runs an extension that came from another one. Which profile runs, and which one is the default, is up to each device.")),
-                Ui.Text(Tr.T("Tunnels and saved routers stay on the device that has them. An exit from another device blocks its traffic here until you choose a tunnel for it. It never goes out directly instead."))),
+                Ui.Text(Tr.T("Saved routers stay on the device that has them, and so do tunnels, unless you save them for all devices. An exit from another device blocks its traffic here until this device has one of its tunnels, or you choose one for it. It never goes out directly instead."))),
         };
         what.Expanding += (_, _) => showsWhat = true;
         what.Collapsed += (_, _) => showsWhat = false;

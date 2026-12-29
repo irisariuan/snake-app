@@ -239,7 +239,7 @@ public static class SyncDialogs
         model.StartGivingKey, () => model.Helper.GiveSyncKeyStatusAsync(),
         (body, p) =>
         {
-            body.Children.Add(Ui.Note(Tr.T("With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, so enter them only on a device of yours.")));
+            body.Children.Add(Ui.Note(Tr.T("With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, and read the tunnels that are saved for all devices, so enter them only on a device of yours.")));
             body.Children.Add(Busy(Tr.T("Waiting for the other device…")));
             body.Children.Add(Ui.Note(Tr.T("There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons.")));
         },

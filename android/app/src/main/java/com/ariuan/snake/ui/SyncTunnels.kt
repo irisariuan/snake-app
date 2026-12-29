@@ -110,8 +110,8 @@ internal fun SavedTunnel(model: AppModel, tunnel: Tunnel) {
     val saved = t.isSaved(tunnel.id)
     SwitchRow(
         tr("Save for all devices"),
-        if (t.on) tr("Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out, and every device keeps what it has.")
-        else tr("Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved for all devices."),
+        if (t.on) tr("Applies at once.") + " " + tr("Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out, and every device keeps what it has.")
+        else tr("Applies at once.") + " " + tr("Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved for all devices."),
         saved,
     ) { model.sync?.saveTunnels(listOf(tunnel.id), it) }
     if (saved && t.problem.isNotEmpty()) WarningLine(sentence(t.problem).controlsShown())
@@ -138,9 +138,9 @@ internal fun SharedTunnels(model: AppModel, config: Config, exit: Exit) {
     }
     Note(
         when (shared) {
-            SyncTunnels.OWN -> tr("Applies at once. Each device chooses its own tunnels here, and the rest of the exit is synced. When you choose another option, your other devices take over the tunnels of this device that it covers.")
-            SyncTunnels.ALL -> tr("Applies at once. Your devices have the same list of tunnels here. One that you remove from this exit is removed on every device. A device that lacks a tunnel shows it on its Sync page.")
-            else -> tr("Applies at once. Your devices use the same tunnels here, of those saved for all devices. A tunnel that is only on one device stays there, and the others do not see it. When you choose \u201cAll tunnels\u201d, your other devices take over the list of this device.")
+            SyncTunnels.OWN -> tr("Applies at once.") + " " + tr("Each device chooses its own tunnels here, and the rest of the exit is synced. When you choose another option, your other devices take over the tunnels of this device that it covers.")
+            SyncTunnels.ALL -> tr("Applies at once.") + " " + tr("Your devices have the same list of tunnels here. One that you remove from this exit is removed on every device. A device that lacks a tunnel shows it on its Sync page.")
+            else -> tr("Applies at once.") + " " + tr("Your devices use the same tunnels here, of those saved for all devices. A tunnel that is only on one device stays there, and the others do not see it. When you choose \u201cAll tunnels\u201d, your other devices take over the list of this device.")
         },
     )
 }

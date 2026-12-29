@@ -118,6 +118,8 @@ public sealed partial class AppModel
             return;
         }
         busy = true;
+        // What a reading begun now shows.
+        var replaced = Replaced.Where(r => r.Value).Select(r => r.Key).ToList();
         var missing = await RefreshSync();
         var mark = Line.Mark;
         try
@@ -140,6 +142,7 @@ public sealed partial class AppModel
                 try
                 {
                     if (!await Saves.Reread()) rereadConfig = true;
+                    else foreach (var id in replaced) Replaced.Remove(id);
                 }
                 catch
                 {
