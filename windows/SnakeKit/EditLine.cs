@@ -24,6 +24,9 @@ public sealed class EditLine<T>(Action<T?> show, Func<Task<T>> read, Func<Except
     private int asks, newestRead, misses;
     private Task last = Task.CompletedTask;
 
+    /// The helper's last word, without them.
+    public T? Known => has;
+
     /// Changes the helper has not answered yet.
     public int Waiting => pending.Count;
 

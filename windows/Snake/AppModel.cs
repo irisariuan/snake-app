@@ -118,6 +118,7 @@ public sealed partial class AppModel
             return;
         }
         busy = true;
+        await RefreshSync();
         var mark = Line.Mark;
         try
         {
@@ -244,14 +245,17 @@ public sealed partial class AppModel
     private readonly Revisions revisions = new();
 
     /// The revision that settings are saved on. This computer's helper has
-    /// none while it routes nothing.
+    /// none while it routes nothing, unless the computer syncs: then what
+    /// came from other devices would be lost without it.
     private string? Based(ClientConfig c) =>
-        Computer is null && Status is { ConfigRevision: null } ? null : revisions.Newest(c.Revision);
+        Computer is null && Status is { ConfigRevision: null } && !MaySync ? null : revisions.Newest(c.Revision);
 
     /// The helper has other settings than the screen. While it routes nothing
-    /// it names no revision, and neither do the settings read from it: it may
-    /// have changed a followed router's policies just before it stopped.
-    private bool Outdated(HelperStatus now) => now.ConfigRevision != revisions.Newest(Config.Revision);
+    /// its state names no revision, and neither do the settings read from it,
+    /// unless the computer syncs: it may have changed a followed router's
+    /// policies just before it stopped.
+    private bool Outdated(HelperStatus now) =>
+        (now.ConfigRevision ?? (Computer is null ? SyncLine.Known?.Revision : null)) != revisions.Newest(Config.Revision);
 
     /// After a refusal the helper could not say what it has: the next
     /// refresh reads its configuration again.
@@ -441,7 +445,7 @@ public sealed partial class AppModel
             },
             async () => on ? await Helper.StartAsync() : await Helper.StopAsync());
         // The settings have another revision since.
-        if (on && problem is null) await Refresh(withConfig: true);
+        if (problem is null) await Refresh(withConfig: true);
         return problem;
     }
 

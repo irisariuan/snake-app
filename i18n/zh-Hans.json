@@ -3475,7 +3475,15 @@
   "There, open Sync. If it is not paired with the home device yet, do that first. Then it offers to enter these icons.": "在那台设备上打开“同步”。如果它还没有与家庭设备配对，请先配对。然后它会让你输入这些图标。",
   "While “{0}” sleeps or its routing is off, nothing is synced. Changes wait on each device. Away from home, this device reaches it only while Snake is on, through a Snakey or WireGuard tunnel to it that a policy uses.": "当“{0}”睡眠或其路由关闭时，不会同步任何内容。更改会在每台设备上等待。不在家时，此设备只能在 Snake 开启时通过某个策略所使用的、通往它的 Snakey 或 WireGuard 隧道连接到它。",
   "“{0}” does not let this device in any more. Pair with it again to go on. For another home device, disconnect first.": "“{0}”不再允许此设备连接。请重新与它配对以继续。要使用其他家庭设备，请先断开。",
-  "The key was not handed over. ": "密钥未交出。"
+  "The key was not handed over. ": "密钥未交出。",
+  "Pair with a home device": "与家庭设备配对",
+  "Pair with a home device…": "与家庭设备配对…",
+  "Changing the address of “{0}”": "更改“{0}”的地址",
+  "Enter an address.": "请输入地址。",
+  "Change address…": "更改地址…",
+  "Enter its icons…": "输入它的图标…",
+  "Disconnect…": "断开…",
+  "sync policies": "同步策略"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

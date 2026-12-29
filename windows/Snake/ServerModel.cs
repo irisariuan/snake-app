@@ -90,10 +90,10 @@ public sealed partial class AppModel
 
     /// Changes no helper has answered yet: of the server, of the lists on
     /// the Devices page, and everything on another computer. Of what
-    /// goes to this computer's helper besides, only what did not reach it
-    /// yet (a change waits while the one before it is saved, which can
+    /// goes to this computer's helper besides (the sync too), only what did
+    /// not reach it yet (a change waits while the one before it is saved, which can
     /// take long): with the rest the helper goes on without this app.
-    private int Unanswered => Edits.Waiting + ComputersLine.Waiting + ControlLine.Waiting + PolicyLine.Waiting + Joining.Count + (Computer is null ? Saves.Unsent : Line.Waiting);
+    private int Unanswered => Edits.Waiting + ComputersLine.Waiting + ControlLine.Waiting + PolicyLine.Waiting + Math.Max(0, SyncLine.Waiting - 1) + Joining.Count + (Computer is null ? Saves.Unsent : Line.Waiting);
 
     /// A change, or a client's profile, that would be lost if the app ended now.
     public bool Holds => All.Any(m => m.ProfileUnsaved || m.Unanswered > 0);
@@ -122,10 +122,14 @@ public sealed partial class AppModel
 
     /// toManage: the device may manage this computer afterwards, rather
     /// than connect through it.
-    public Task<ServerPairing> StartPairing(bool toManage)
+    public Task<ServerPairing> StartPairing(bool toManage) => toManage
+        ? StartPairing(() => Helper.ControlPairStartAsync(), id => Helper.ControlPairCancelAsync(id))
+        : StartPairing(() => Helper.ServerPairStartAsync(), id => Helper.ServerPairCancelAsync(id));
+
+    private Task<ServerPairing> StartPairing(Func<Task<ServerPairing>> start, Func<string, Task> end)
     {
-        cancel = toManage ? id => Helper.ControlPairCancelAsync(id) : id => Helper.ServerPairCancelAsync(id);
-        return pairing = toManage ? Helper.ControlPairStartAsync() : Helper.ServerPairStartAsync();
+        cancel = end;
+        return pairing = start();
     }
 
     /// The wait ended by itself.

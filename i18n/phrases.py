@@ -72,11 +72,11 @@ NOT_TEXTS = {
     "%.1f s", "%.1f GB", "%.1f MB", "%.0f KB", "folder arrow", "Library/Application Support/Snake", "Library/Application Support/",
     'do shell script "{0}" with administrator privileges', "Snake on this Mac", "Change Snake on another computer", "Make a tunnel to another computer",
     "Add a device", "Pair with a computer", "Save Default settings", "Sync policies", "Office Files", "Hand the certificate to Safari", "Snake tunnels in iCloud", ", such as ", "routing is stopped",
-    "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC",
+    "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC", "Home PC", "Work (Laptop)",
     "settings changed meanwhile",  # looked for in an answer
     "start: {0} (not told: another switch followed)", "DNS over TLS", "DNS over HTTPS",
     "the tunnel does not lead to the internet", "this can only be done on the computer itself", "no such policy", "this is no longer kept",  # compared with an answer
-    "The core did not answer.", "no routing core",  # looked up in core.txt when shown
+    "The core did not answer.", "no routing core", "this device does not have the key for what your devices share",  # looked up in core.txt when shown
     # What a signature must be (AppUpdater.swift).
     "anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists", ' and identifier "{0}"',
     ' and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "{0}"',
