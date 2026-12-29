@@ -202,11 +202,14 @@ extension ClientConfig {
         return nil
     }
 
-    /// Offers what was downloaded from the address of the list `name`.
+    /// Offers what was downloaded from the address of the list `name`, or uses
+    /// it at once where the person said so for all that comes in. Not while an
+    /// earlier version waits: that one is still theirs to look at.
     public mutating func offerMITMList(_ name: String, from source: String, _ read: MITMListImport) -> RuleListRefresh {
         guard let i = mitmLists.firstIndex(where: { $0.name == name && $0.source == source }) else { return .otherList }
         let was = mitmLists[i]
         let waits = mitmLists[i].offer(MITMUpdate(lines: read.list.lines, mark: read.mark))
+        if waits, was.waiting == nil, intercepts.acceptsIncoming { mitmLists[i].answer(true) }
         return waits && was != mitmLists[i] ? .changed : .same
     }
 
@@ -327,7 +330,10 @@ public final class MITMListChecks {
             var c = host.config
             let before = c
             switch c.offerMITMList(name, from: source, got) {
-            case .changed: said[name] = got.note // the row says that it waits
+            case .changed:
+                // The row says when it waits.
+                let waits = c.mitmLists.contains { $0.name == name && $0.waiting != nil }
+                said[name] = got.note ?? (waits ? nil : tr("Refreshed"))
             case .same: said[name] = tr("Nothing new")
             case .otherList: said[name] = tr("Not refreshed: the list was changed meanwhile")
             }

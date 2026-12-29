@@ -77,6 +77,23 @@ import Testing
         #expect(now && c.mitmLists[0].lines == ["new.example"] && c.mitmLists[0].name == "Ads")
     }
 
+    @Test func acceptsNewVersions() {
+        var c = config()
+        c.intercepts.acceptsIncoming = true
+        let read = MITMListImport(list: MITMList(name: "Ads", lines: ["new.example"]), mark: "2")
+        let r1 = c.offerMITMList("Ads", from: "https://lists.example/ads", read)
+        #expect(r1 == .changed && c.updatesWaiting.isEmpty && c.mitmLists[0].lines == ["new.example"])
+        let r2 = c.offerMITMList("Ads", from: "https://lists.example/ads", read)
+        #expect(r2 == .same)
+        // Not one that was turned down, nor while one waits from before.
+        c.mitmLists[0].skipped = "3"
+        let r3 = c.offerMITMList("Ads", from: "https://lists.example/ads", MITMListImport(list: MITMList(name: "Ads", lines: ["no.example"]), mark: "3"))
+        #expect(r3 == .same && c.mitmLists[0].lines == ["new.example"])
+        c.mitmLists[0].offer(MITMUpdate(lines: ["waits.example"], mark: "4"))
+        let r4 = c.offerMITMList("Ads", from: "https://lists.example/ads", MITMListImport(list: MITMList(name: "Ads", lines: ["later.example"]), mark: "5"))
+        #expect(r4 == .changed && c.mitmLists[0].waiting?.mark == "5" && c.mitmLists[0].lines == ["new.example"])
+    }
+
     @Test func savesAndRemoves() {
         var c = config()
         let used = c.removeMITMList("Ads")

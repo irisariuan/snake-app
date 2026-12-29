@@ -144,12 +144,16 @@ public static class MitmLists
         return null;
     }
 
-    /// Offers what was downloaded from the address of a list.
+    /// Offers what was downloaded from the address of a list, or uses it at
+    /// once where the person said so for all that comes in. Not while an
+    /// earlier version waits: that one is still theirs to look at.
     public static RuleListRefresh OfferMitmList(this ClientConfig c, string name, string source, MitmListImport got)
     {
         if (c.FindMitmList(name) is not { } l || l.Source != source) return RuleListRefresh.OtherList;
         var was = Json.Write(l);
+        var waited = l.Waiting is not null;
         l.Offer(new MitmUpdate { Lines = [.. got.List.Lines], Mark = got.Mark });
+        if (!waited && c.Mitm?.AcceptIncoming == true) l.Answer(true);
         return Json.Write(l) == was ? RuleListRefresh.Same : RuleListRefresh.Changed;
     }
 

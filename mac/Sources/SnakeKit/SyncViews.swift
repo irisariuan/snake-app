@@ -71,11 +71,6 @@ public struct PolicySyncSections: View {
         if sync.isOn {
             SwitchesSection(sync: sync)
             Section {
-                Toggle("Accept MITM Rules from My Other Devices", isOn: Binding(get: { sync.acceptsMITM }, set: { sync.setAcceptsMITM($0) }))
-            } footer: {
-                Text("Off: new MITM rules from another device wait for your yes in the MITM tab of the policy, and the ones you agreed to before go on. On: they are used here at once, also those that let Snake read and change more of your traffic. So whoever can change policies on one of your devices can do that here too. A policy whose rules wait already still needs your yes first. This switch counts for this device only.")
-            }
-            Section {
                 Toggle("Sync Tunnels Saved in iCloud", isOn: Binding(
                     get: { sync.withTunnels },
                     set: { on in

@@ -60,6 +60,22 @@ class MitmListsTest {
     }
 
     @Test
+    fun acceptsNewVersions() {
+        fun read(mark: String, line: String) = MitmListImport(MitmList(name = "Ads", lines = listOf(line)), mark)
+        val all = config.copy(mitm = Interception(acceptIncoming = true))
+        val c = (all.offerMitmList("Ads", followed.source, read("2", "new.example")) as RuleListRefresh.Changed).config
+        assertEquals(followed.copy(lines = listOf("new.example")), c.mitmList("Ads"))
+        assertEquals(RuleListRefresh.Same, c.offerMitmList("Ads", followed.source, read("2", "new.example")))
+        // Not one that was turned down, nor while one waits from before.
+        val no = all.copy(mitmLists = listOf(followed.copy(skipped = "3")))
+        assertEquals(RuleListRefresh.Same, no.offerMitmList("Ads", followed.source, read("3", "no.example")))
+        val waits = all.copy(mitmLists = listOf(followed.copy(waiting = MitmUpdate(listOf("waits.example"), "4"))))
+        val later = (waits.offerMitmList("Ads", followed.source, read("5", "later.example")) as RuleListRefresh.Changed).config
+        assertEquals("5", later.mitmList("Ads")!!.waiting?.mark)
+        assertEquals(followed.lines, later.mitmList("Ads")!!.lines)
+    }
+
+    @Test
     fun answersOnlyWhatWasShown() {
         val read = MitmListImport(MitmList(name = "Other Name", lines = listOf("new.example")), "2")
         val c = (config.offerMitmList("Ads", followed.source, read) as RuleListRefresh.Changed).config

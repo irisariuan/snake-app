@@ -200,6 +200,8 @@ internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifi
         SwitchRow(tr("Block apps that refuse the certificate"), tr("Off: their connections to the site go on unopened."), m.blockRefused) { on -> change { it.copy(blockRefused = on) } }
         val knowsUnseen = knows(model, "mitm_requests")
         SwitchRow(tr("Capture in background"), if (knowsUnseen) tr("Snake notes the newest requests to these sites also while Activity is closed. It keeps their full address, which can hold private codes, the app and the result in memory only. Off: requests are noted only while Activity is open.") else olderText(), m.onlyWatched != true, enabled = knowsUnseen) { on -> change { it.copy(onlyWatched = !on) } }
+        val knowsAccept = knows(model, "mitm_accept")
+        SwitchRow(tr("Accept incoming MITM rules"), if (knowsAccept) tr("On: new versions of MITM rule lists from their web address, and new redirect: rules from a router that this device follows are used at once. So whoever can change those can have Snake read and change more of your traffic without asking you. Off: they wait for your yes. What waits already needs your yes in any case. This switch counts for this device only.") else olderText(), m.acceptIncoming == true, enabled = knowsAccept) { on -> change { it.copy(acceptIncoming = on) } }
         val knowsKept = knows(model, "keep_bodies")
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(tr("Keep of each body"), style = MaterialTheme.typography.titleMedium)

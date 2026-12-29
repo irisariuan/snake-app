@@ -70,6 +70,25 @@ public class MitmListsTests
     }
 
     [Fact]
+    public void AcceptsNewVersions()
+    {
+        static MitmListImport Got(string mark, string line) => new() { List = new() { Name = "Ads", Lines = [line] }, Mark = mark };
+        var c = Config();
+        c.Intercept(m => m.AcceptIncoming = true);
+        Assert.Equal(RuleListRefresh.Changed, c.OfferMitmList("Ads", Address, Got("2", "new.example")));
+        Assert.Empty(c.UpdatesWaiting());
+        Assert.Equal(["new.example"], c.MitmLists[0].Lines);
+        Assert.Equal(RuleListRefresh.Same, c.OfferMitmList("Ads", Address, Got("2", "new.example")));
+        // Not one that was turned down, nor while one waits from before.
+        c.MitmLists[0].Skipped = "3";
+        Assert.Equal(RuleListRefresh.Same, c.OfferMitmList("Ads", Address, Got("3", "no.example")));
+        c.MitmLists[0].Offer(new MitmUpdate { Lines = ["waits.example"], Mark = "4" });
+        Assert.Equal(RuleListRefresh.Changed, c.OfferMitmList("Ads", Address, Got("5", "later.example")));
+        Assert.Equal("5", c.MitmLists[0].Waiting?.Mark);
+        Assert.Equal(["new.example"], c.MitmLists[0].Lines);
+    }
+
+    [Fact]
     public void AnswersOnlyWhatWasShown()
     {
         var c = Config();

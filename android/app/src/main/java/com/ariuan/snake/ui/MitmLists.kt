@@ -100,7 +100,7 @@ internal fun MitmListsSection(model: AppModel, config: Config, open: (Editing) -
             GroupItem(index = config.mitmLists.size + i, count = count, title = tr("Reading {0}\u2026", what))
         }
     }
-    Note(tr("Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so."))
+    Note(tr("Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings."))
     FlowRow(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilledTonalButton(enabled = may, onClick = {
             work.open(null)
@@ -265,7 +265,7 @@ internal fun MitmListEditor(model: AppModel, config: Config, name: String?, snac
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         )
-        Note(tr("With a web address, Snake looks for a new version about once a day. It is not used until you say so."))
+        Note(tr("With a web address, Snake looks for a new version about once a day. It waits for your yes, unless you accept incoming MITM rules in the settings."))
 
         SectionTitle(tr("Rules"))
         val text = rules

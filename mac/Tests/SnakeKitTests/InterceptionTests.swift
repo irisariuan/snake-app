@@ -44,6 +44,24 @@ import Testing
         #expect(has.holds(sent))
     }
 
+    @Test func acceptsIncoming() throws {
+        var m = Interception()
+        #expect(!m.acceptsIncoming)
+        m.acceptsIncoming = true
+        #expect(try String(decoding: JSONEncoder().encode(m), as: UTF8.self).contains(#""accept_incoming":true"#))
+        // Off again: the helper has to be told, and answers without it.
+        m.acceptsIncoming = false
+        #expect(try String(decoding: JSONEncoder().encode(m), as: UTF8.self).contains(#""accept_incoming":false"#))
+        var sent = ClientConfig(), has = ClientConfig()
+        m.isOn = true
+        sent.mitm = m
+        m.acceptIncoming = nil
+        has.mitm = m
+        #expect(has.holds(sent))
+        sent.mitm?.acceptsIncoming = true
+        #expect(!has.holds(sent))
+    }
+
     @Test func capturesUnseen() throws {
         var m = Interception()
         #expect(m.capturesUnseen)

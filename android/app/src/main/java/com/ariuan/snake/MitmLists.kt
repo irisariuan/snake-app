@@ -175,10 +175,15 @@ fun Config.withMitmList(new: MitmList, old: String?): Config {
     )
 }
 
-/** Offers what was downloaded from the address of a list. */
+/**
+ * Offers what was downloaded from the address of a list, or uses it at once
+ * where the person said so for all that comes in. Not while an earlier
+ * version waits: that one is still theirs to look at.
+ */
 fun Config.offerMitmList(name: String, from: String, read: MitmListImport): RuleListRefresh {
     val was = mitmList(name)?.takeIf { it.source == from } ?: return RuleListRefresh.OtherList
-    val now = was.offered(MitmUpdate(read.list.lines, read.mark))
+    val new = was.offered(MitmUpdate(read.list.lines, read.mark))
+    val now = if (was.waiting == null && mitm?.acceptIncoming == true) new.answered(true) else new
     return if (now == was) RuleListRefresh.Same else RuleListRefresh.Changed(copy(mitmLists = mitmLists.map { if (it.name == name) now else it }))
 }
 
@@ -335,8 +340,9 @@ class MitmListWork(private val model: AppModel) {
                     when (val r = model.config.value.offerMitmList(name, list.source, got)) {
                         is RuleListRefresh.Changed -> {
                             changed = r.config
+                            val now = r.config.mitmList(name)
                             // The row says that a new version waits.
-                            if (r.config.mitmList(name)?.waiting != null) got.note else tr("Nothing new")
+                            if (now?.waiting != null) got.note else if (now?.lines != model.config.value.mitmList(name)?.lines) got.note ?: tr("Refreshed") else tr("Nothing new")
                         }
                         RuleListRefresh.OtherList -> tr("Not refreshed: the list was changed meanwhile")
                         else -> if (model.config.value.mitmList(name)?.waiting != null) got.note else tr("Nothing new")

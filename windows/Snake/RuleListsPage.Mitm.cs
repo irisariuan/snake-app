@@ -39,7 +39,7 @@ public sealed partial class RuleListsPage
             ForMitm(Ui.Button(Tr.T("New MITM rule list"), Ui.Glyph.Add, () => _ = EditMitm(new MitmList(), null))))));
         if (!KnowsMitm) page.Children.Add(Editors.Older(false));
         else if (Model.Computer is not null) page.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {Model.Computer.Name} itself.")));
-        page.Children.Add(Ui.Note(Tr.T("Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version is not used until you say so.")));
+        page.Children.Add(Ui.Note(Tr.T("Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings.")));
         foreach (var l in Model.Config.MitmLists)
         {
             var name = l.Name;
@@ -151,7 +151,7 @@ public sealed partial class RuleListsPage
         var address = new TextBox { Header = Tr.T("Web address (optional)"), Text = list.Source ?? "", IsSpellCheckEnabled = false };
         var problem = Editors.Problem();
         var form = Ui.Stack(12, problem, name, address,
-            Ui.Note(Tr.T("With a web address, Snake looks for a new version about once a day. It is not used until you say so.")),
+            Ui.Note(Tr.T("With a web address, Snake looks for a new version about once a day. It waits for your yes, unless you accept incoming MITM rules in the settings.")),
             Ui.Heading(Tr.T("Rules")));
         // Too many rules to edit here stay as they are, but can be seen before the yes.
         var rules = list.TooLongToEdit ? null : new RuleEditor(Model.Helper, RulesText.ModeIntercept, Tr.T("Rules"), list.Text, "example.com");
