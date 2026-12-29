@@ -80,6 +80,27 @@ import Testing
         return (a, b, cloud)
     }
 
+    /// Each change is written down with its writer. snake-core compares the rest
+    /// with its own (TestRoundsAsSwift).
+    @Test func historyIsWritten() throws {
+        var (a, b, cloud) = try pair()
+        let before = try #require(cloud?.history)
+        b.add("Fresh", "Work")
+        _ = try b.sync(&cloud)
+        let after = try #require(cloud?.history), uid = try #require(b.policy("Fresh").uid)
+        let change = try #require(after.change(of: ["policies", uid, "name"]))
+        #expect(change.n > before.seen[change.by] ?? 0)
+        #expect(try SyncDoc.read(#require(cloud).data()).history == after)
+        // An app that knows none wrote it: it begins again, and nothing is lost.
+        cloud?.history = nil
+        a.config.policies.removeAll { $0.name != "Fresh" }
+        _ = try a.sync(&cloud)
+        #expect(cloud?.history != nil)
+        for bad in [#"{"writers":["a"],"seen":[],"at":{}}"#, #"{"writers":["a"],"seen":[1],"at":{"tunnels":{"x":"0.2"}}}"#, #"{"writers":["a"],"seen":[1],"at":{},"gone":{"tunnels":{"x":"0.1"}}}"#] {
+            #expect(throws: SyncError.unreadable) { try JSONDecoder().decode(SyncHistory.self, from: Data(bad.utf8)) }
+        }
+    }
+
     @Test func namesAndProfilesComeAlong() throws {
         var (a, b, cloud) = try pair()
         #expect(cloud?.format == 9)
