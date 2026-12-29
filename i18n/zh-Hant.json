@@ -3401,7 +3401,9 @@
   "Sync Them Too": "也同步它們",
   "Keep Them Only Here": "僅保留在這裡",
   "Only this device has {0}.": "只有此裝置上有{0}。",
-  "Only this device has {0}. That stays so.": "只有此裝置上有{0}，並將保持如此。"
+  "Only this device has {0}. That stays so.": "只有此裝置上有{0}，並將保持如此。",
+  "Still blocked because of a policy higher in the list: {0}": "仍被阻擋，因為列表中排在前面的策略：{0}",
+  "Still blocked for {0} because of a policy higher in the list: {1}": "{0} 仍被阻擋，因為列表中排在前面的策略：{1}"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

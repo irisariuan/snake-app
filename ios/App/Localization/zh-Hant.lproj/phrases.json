@@ -592,6 +592,8 @@
 "Starting": "正在啟動",
 "Starting…": "正在啟動…",
 "Status": "狀態",
+"Still blocked because of a policy higher in the list: {0}": "仍被阻擋，因為列表中排在前面的策略：{0}",
+"Still blocked for {0} because of a policy higher in the list: {1}": "{0} 仍被阻擋，因為列表中排在前面的策略：{1}",
 "Stop Asking": "停止請求",
 "Stop Following…": "停止跟隨…",
 "Stop Managing It…": "停止管理它…",

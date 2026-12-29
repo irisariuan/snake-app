@@ -2,6 +2,7 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.LeakOwner
 import com.ariuan.snake.FEATURE_TRY
 import com.ariuan.snake.RuleUse
 import com.ariuan.snake.adding
@@ -333,7 +334,7 @@ fun PolicyEditor(
                         // Only of a followed policy: another has its exit's.
                         else -> {
                             FollowedOptions(model, p, asFollowed?.killForced != false) { p = it }
-                            LeakTab(model, config, p, dns, { dns = it }) { p = it }
+                            LeakTab(model, config, status, p, dns, { dns = it }) { p = it }
                         }
                     }
                 }
@@ -777,12 +778,12 @@ internal fun CountryPart(model: AppModel, country: String, set: (String) -> Unit
 
 /** Leak protection of a followed policy's traffic, as its router has it. */
 @Composable
-private fun LeakTab(model: AppModel, config: Config, p: Policy, dns: DnsDraft, setDns: (DnsDraft) -> Unit, set: (Policy) -> Unit) {
+private fun LeakTab(model: AppModel, config: Config, status: Status, p: Policy, dns: DnsDraft, setDns: (DnsDraft) -> Unit, set: (Policy) -> Unit) {
     Note(
         tr("Covers this policy's apps (every app when it names none) while the policy sends traffic through a tunnel."),
         Modifier.padding(bottom = 4.dp),
     )
-    LeakFields(model, config, p.leak.withoutAnnounced(), chooses = false, dns, setDns) {
+    LeakFields(model, config, status, p.leak.withoutAnnounced(), chooses = false, LeakOwner.OfPolicy(p.id), dns, setDns) {
         // Every option is set, also "the tunnel's own" server.
         set(p.copy(leak = if (it.dnsServer.isEmpty()) it.copy(dnsServer = DNS_ANNOUNCED) else it))
     }

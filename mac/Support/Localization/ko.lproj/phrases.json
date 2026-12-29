@@ -618,6 +618,8 @@
 "Started By": "시작한 프로그램",
 "Starting…": "시작 중…",
 "Status": "상태",
+"Still blocked because of a policy higher in the list: {0}": "목록에서 위에 있는 정책 때문에 계속 차단됩니다: {0}",
+"Still blocked for {0} because of a policy higher in the list: {1}": "목록에서 위에 있는 정책 때문에 {0}에서 계속 차단됩니다: {1}",
 "Stop Asking": "요청 중지",
 "Stop Following…": "따르기 중지…",
 "Stop Managing It…": "관리 중단…",

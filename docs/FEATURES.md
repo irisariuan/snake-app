@@ -130,6 +130,25 @@ gets no tunnel keys and no activity.
 It can also tell Activity what a page loads. That is off
 until you switch it on in the extension. [More about it](../browser/README.md).
 
+## Privacy options that reach other policies
+
+An exit can block DNS over TLS, known DNS over HTTPS, QUIC and IPv6. A policy that names
+no apps blocks these for every app, before it looks at the site. So they are blocked for
+the policies below it too, also when their own switch is off. The switch then says
+"Still blocked because of a policy higher in the list" and names it.
+An exit can have policies above and below that one. Then it also says which are blocked:
+"Still blocked for “Work” because of …".
+
+```
+  1  Video      Block QUIC off   takes its sites first: QUIC works
+  2  Streaming  Block QUIC on    names no app: blocks QUIC from here on
+  3  Work       Block QUIC off   still blocked, because of Streaming
+```
+
+A policy that names apps blocks them only for those apps, and nothing is said elsewhere.
+The other privacy options are only about a policy's own traffic. All of this counts while
+the policy is on and its traffic goes through a tunnel.
+
 ## Lookups of names (DNS)
 
 Snake answers the lookups of the device's apps. That is how it knows which site an
