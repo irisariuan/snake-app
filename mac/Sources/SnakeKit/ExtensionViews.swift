@@ -711,6 +711,8 @@ struct ExtensionTry: View {
             }
             if messages {
                 let top = problem == nil && !functions.contains("connection")
+                // One without an answer yet has no row when only answers are tried.
+                let first = requests.prefix(50).first { functions.contains("request") || $0.status ?? 0 > 0 }?.id
                 Section {
                     if read, requests.isEmpty {
                         Text("No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back.").foregroundStyle(.secondary).underTopHeader(top)
@@ -721,14 +723,14 @@ struct ExtensionTry: View {
                                 RequestLines(exchange: e)
                                 Text("Try the request").font(.caption)
                             }
-                            .underTopHeader(top && e.id == requests.first?.id)
+                            .underTopHeader(top && e.id == first)
                         }
                         if functions.contains("answer"), e.status ?? 0 > 0 {
                             pick(.message(e.id, answer: true)) {
                                 RequestLines(exchange: e)
                                 Text("Try the answer").font(.caption)
                             }
-                            .underTopHeader(top && e.id == requests.first?.id && !functions.contains("request"))
+                            .underTopHeader(top && e.id == first && !functions.contains("request"))
                         }
                     }
                 } header: { Text("Requests") }
