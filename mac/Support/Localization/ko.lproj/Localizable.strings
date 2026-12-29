@@ -47,7 +47,6 @@
 "A tunnel of %lld that ends at this router, such as its Snakey server. Away from the router's network, exits that go through the router reach it this way." = "이 라우터에서 끝나는 %1$lld의 터널(예: 라우터의 Snakey 서버). 라우터의 네트워크 밖에서는 이 라우터를 통과하는 출구가 이 터널로 라우터에 도달합니다.";
 "A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in exits that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has." = "iCloud에 저장하지 않은 터널은 이 기기에만 남습니다. 다른 기기에는 이름만 보이며, 모든 터널을 동기화하는 출구에서만 보입니다. 스위치를 끈 터널은 iCloud에서 제거되고, 각 기기에 있는 터널은 그대로 유지됩니다.";
 "Accept Incoming MITM Rules" = "들어오는 MITM 규칙 자동으로 받아들이기";
-"Action" = "동작";
 "Add" = "추가";
 "Add App…" = "앱 추가…";
 "Add Content Rule…" = "콘텐츠 규칙 추가…";
@@ -84,7 +83,6 @@
 "Another exit is already called that. Choose another name." = "이미 그 이름을 쓰는 출구가 있습니다. 다른 이름을 선택하십시오.";
 "Another policy, or none, took the connection of this request. A rule counts only for the connections that its policy takes." = "이 요청의 연결은 다른 정책이 맡았거나 어떤 정책도 맡지 않았습니다. 규칙은 해당 정책이 맡는 연결에만 적용됩니다.";
 "Answer" = "응답";
-"Answered In" = "응답 시간";
 "Answers %@ with \"no such name\"." = "%1$@에 “해당 이름 없음”으로 응답합니다.";
 "Answers %lld with \"no such name\"." = "%1$lld에 “해당 이름 없음”으로 응답합니다.";
 "Any Country" = "모든 국가";
@@ -315,7 +313,6 @@
 "Helper Version" = "도우미 버전";
 "Home" = "집";
 "How to Write Commands" = "명령 작성 방법";
-"Identifier" = "식별자";
 "Import File…" = "파일 가져오기…";
 "Import WireGuard or OpenVPN File…" = "WireGuard 또는 OpenVPN 파일 가져오기…";
 "Import a File…" = "파일 가져오기…";
@@ -410,7 +407,6 @@
 "Mamba Key" = "Mamba 키";
 "Mamba Port (UDP)" = "Mamba 포트(UDP)";
 "Managed from This Mac" = "이 Mac에서 관리";
-"Matched Rule" = "일치한 규칙";
 "Meeting Point" = "만남 지점";
 "Messages" = "메시지";
 "Method" = "메서드";
@@ -564,7 +560,6 @@
 "Port (UDP)" = "포트(UDP)";
 "Privacy" = "개인정보 보호";
 "Problem" = "문제";
-"Process ID" = "프로세스 ID";
 "Profile" = "프로필";
 "Profile: %@, %@" = "프로필: %1$@, %2$@";
 "Profile: %@, %lld" = "프로필: %1$@, %2$lld";
@@ -617,7 +612,6 @@
 "Resume Snake" = "Snake 재개";
 "Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "정책이 실행 중인 프로필에서 켜져 있고, Snake가 켜져 있으며 일시 정지되지 않았는지를 반환합니다. 켜져 있다고 연결된 것은 아닙니다. 터널이 끊겨 있을 수 있습니다.";
 "Returns whether a tunnel is connected now." = "터널이 지금 연결되어 있는지를 반환합니다.";
-"Reverse DNS Name" = "역방향 DNS 이름";
 "Review…" = "검토…";
 "Room at the Meeting Point" = "만남 지점의 방";
 "Route All Traffic" = "모든 트래픽 라우팅";
@@ -895,7 +889,6 @@
 "Tunnels" = "터널";
 "Tunnels Not on This Device" = "이 기기에 없는 터널";
 "Tunnels to Sync" = "동기화할 터널";
-"Tunnels, in Order" = "터널(순서대로)";
 "Turn" = "전환";
 "Turn Off" = "끄기";
 "Turn Off Snake" = "Snake 끄기";
@@ -942,7 +935,6 @@
 "Waiting for a device…" = "기기를 기다리는 중…";
 "Web Address" = "웹 주소";
 "Web Address (Optional)" = "웹 주소(선택 사항)";
-"Went" = "경로";
 "What Each Policy Does" = "각 정책의 동작";
 "What Happens" = "어떻게 되나요";
 "What It Does" = "동작";
@@ -969,7 +961,6 @@
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "메뉴 막대 항목을 표시하면 윈도우를 닫을 때 Snake가 Dock에서 사라지고 메뉴 막대에 남습니다. 표시하지 않으면 윈도우를 닫을 때 Snake가 종료됩니다. Snake를 종료하면 다시 열 때까지 라우팅이 중지됩니다.";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 추가됩니다. 틀리면 대기가 끝나고 새 아이콘이 필요합니다.";
 "Without one, exits go through it only on its own network" = "터널이 없으면 출구는 이 라우터의 네트워크에서만 이를 통과합니다";
-"Works For" = "대신하는 앱";
 "You can do that on the Exits page." = "“출구” 페이지에서 할 수 있습니다.";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "내 정책은 편집하고 옮길 수 있으며, 더 이상 라우터를 따라 바뀌지 않습니다. 라우터의 정책을 대체한 경우 라우터 폴더의 설정에서 되돌릴 수 있습니다. 둘 다 유지하면 라우터의 정책은 여기에서 꺼집니다. 라우터 자체 네트워크에서는 다른 출구를 선택하기 전까지 계속 라우터가 결정합니다.";
 "Your browser's extension adds its own requests, without contents." = "브라우저의 확장 프로그램도 내용 없이 요청을 여기에 추가합니다.";

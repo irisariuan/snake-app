@@ -129,7 +129,7 @@ private struct PathRow: View {
     }
 }
 
-private struct DownLine: Shape {
+struct DownLine: Shape {
     func path(in rect: CGRect) -> Path {
         Path { p in
             p.move(to: CGPoint(x: rect.midX, y: rect.minY))

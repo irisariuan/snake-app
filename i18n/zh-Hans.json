@@ -807,7 +807,6 @@
   "Hide": "隐藏",
   "Hide DNS lookups": "隐藏 DNS 查询",
   "Hide servers": "隐藏服务器",
-  "Hide the details of the selected connection": "隐藏所选连接的详细信息",
   "Home": "家",
   "Home server": "家庭服务器",
   "Home, Office, Parents…": "家、办公室、父母家…",
@@ -1688,7 +1687,6 @@
   "Show servers": "显示服务器",
   "Show Snake in the Menu Bar": "在菜单栏中显示 Snake",
   "Show Snake in the notification area": "在通知区域显示 Snake",
-  "Show the details of the selected connection": "显示所选连接的详细信息",
   "Shown while Snake routes this device's traffic": "Snake 路由此设备的流量时显示",
   "Shows how the site you are on goes through Snake, and adds it to a policy.": "显示你所在的网站如何经过 Snake，并可将其添加到策略。",
   "Sign-In": "登录",
@@ -3413,7 +3411,12 @@
   "Only on {0}": "仅在{0}上",
   "Added to the rules above on {0} only.": "仅在{0}上添加到上面的规则中。",
   "Still blocked because of a policy higher in the list: {0}": "仍被拦截，因为列表中排在前面的策略：{0}",
-  "Still blocked for {0} because of a policy higher in the list: {1}": "{0} 仍被拦截，因为列表中排在前面的策略：{1}"
+  "Still blocked for {0} because of a policy higher in the list: {1}": "{0} 仍被拦截，因为列表中排在前面的策略：{1}",
+  "Answered in {0}": "{0} 内应答",
+  "Matches the app": "与 App 匹配",
+  "Takes all traffic": "接管所有流量",
+  "Rule: {0}": "规则：{0}",
+  "No headers and no body were kept.": "没有保留标头和正文。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

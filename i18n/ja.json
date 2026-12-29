@@ -807,7 +807,6 @@
   "Hide": "隠す",
   "Hide DNS lookups": "DNS 検索を隠す",
   "Hide servers": "サーバーを隠す",
-  "Hide the details of the selected connection": "選択した接続の詳細を隠す",
   "Home": "自宅",
   "Home server": "自宅サーバー",
   "Home, Office, Parents…": "自宅、オフィス、実家…",
@@ -1688,7 +1687,6 @@
   "Show servers": "サーバーを表示",
   "Show Snake in the Menu Bar": "メニューバーに Snake を表示",
   "Show Snake in the notification area": "通知領域に Snake を表示",
-  "Show the details of the selected connection": "選択した接続の詳細を表示",
   "Shown while Snake routes this device's traffic": "Snake がこのデバイスの通信をルーティングしている間に表示されます",
   "Shows how the site you are on goes through Snake, and adds it to a policy.": "開いているサイトが Snake をどのように通るかを表示し、ポリシーに追加します。",
   "Sign-In": "サインイン",
@@ -3413,7 +3411,12 @@
   "Only on {0}": "{0}のみ",
   "Added to the rules above on {0} only.": "{0}でのみ、上のルールに追加されます。",
   "Still blocked because of a policy higher in the list: {0}": "リストで上にあるポリシーにより、引き続きブロックされます：{0}",
-  "Still blocked for {0} because of a policy higher in the list: {1}": "リストで上にあるポリシーにより、{0} では引き続きブロックされます：{1}"
+  "Still blocked for {0} because of a policy higher in the list: {1}": "リストで上にあるポリシーにより、{0} では引き続きブロックされます：{1}",
+  "Answered in {0}": "{0}で応答",
+  "Matches the app": "アプリに一致",
+  "Takes all traffic": "すべての通信が対象",
+  "Rule: {0}": "ルール: {0}",
+  "No headers and no body were kept.": "ヘッダも本文も保存されていません。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
