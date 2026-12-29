@@ -101,7 +101,7 @@ extension ClientConfig {
         c.profilePick = c.profilePick.flatMap { profiles.contains($0) ? $0 : nil }
         c.profileSwitches = true
         c.quotedSites = nil // the helper sets it by the rules it has
-        c.exitsKnown = nil
+        (c.exitsKnown, c.onlyHereKnown) = (nil, nil)
         if c.mitm?.keepBodies == 0 { c.mitm?.keepBodies = nil }
         if c.mitm?.onlyWatched == false { c.mitm?.onlyWatched = nil }
         guard let json = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(c)) else { return nil }

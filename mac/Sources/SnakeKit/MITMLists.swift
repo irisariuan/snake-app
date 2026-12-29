@@ -17,6 +17,13 @@ public struct MITMList: Codable, Equatable, Sendable {
     public var waiting: MITMUpdate?
     /// The mark of what the person did not want: it is not offered again.
     public var skipped: String?
+    /// Kept on this device (Sync/OnlyHere.swift).
+    public var onlyHere: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case name, description, source, lines, waiting, skipped
+        case onlyHere = "only_here"
+    }
 
     public init(name: String, lines: [String] = []) {
         self.name = name

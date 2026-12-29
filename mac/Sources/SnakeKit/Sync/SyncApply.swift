@@ -8,7 +8,7 @@ extension SyncRound {
     ///   something else.
     /// - Parameter accepts: MITM rules that would wait for the person are used.
     static func applied(_ doc: SyncDoc, to config: ClientConfig, links: [String: String], own mine: OwnTunnels,
-                        names: [OwnTunnels.Item: OwnTunnels.Item] = [:], accepts: Bool = false) throws -> ClientConfig {
+                        taken: TakenIDs = TakenIDs(), names: [OwnTunnels.Item: OwnTunnels.Item] = [:], accepts: Bool = false) throws -> ClientConfig {
         var c = config
         c.renameRoutersFolders(but: Set(doc.folders.compactMap { $0.text("name") }))
         let brought = FromRouters(c)
@@ -67,7 +67,7 @@ extension SyncRound {
             c.global = global.isEmpty ? nil : global
         }
         if byExits { try (doc.dns ?? [:]).putDNS(in: &c) }
-        let exits = byExits ? try Self.exits(doc, in: c, here: here) : (c.exits, [:])
+        let exits = byExits ? try Self.exits(doc, in: c, taken: taken.exits, here: here) : (c.exits, [:])
         /// What the document says of a policy's exit, here. One it does not
         /// explain lets nothing out.
         func exit(_ ref: String?) -> String { ref.flatMap { exits.ids[$0] } ?? Exit.blockID }
@@ -134,7 +134,7 @@ extension SyncRound {
         // Policies keep their number here, and the places among those of a router.
         let before = Dictionary(c.policies.compactMap { p in p.uid.map { ($0, p) } }, uniquingKeysWith: { a, _ in a })
         let ids = Dictionary(c.policies.compactMap { p in p.uid.map { ($0, p.id) } }, uniquingKeysWith: { a, _ in a })
-        var next = c.nextPolicyID
+        var next = max(c.nextPolicyID, taken.policy + 1)
         var list = try doc.policies.map { f -> Policy in
             let said = f
             var f = byExits ? f.without(SyncFields.older.union(["exits"])) : here(f, .policy(f.text("uid") ?? ""))
@@ -195,7 +195,7 @@ extension SyncRound {
         // Profiles, with the switches of a router's policies as they are.
         let numbers = Dictionary(c.policies.compactMap { p in p.uid.map { ($0, p.id) } }, uniquingKeysWith: { a, _ in a })
         let had = c.profiles
-        var nextProfile = (had.map(\.id).max() ?? 0) + 1
+        var nextProfile = max(had.map(\.id).max() ?? 0, taken.profile) + 1
         var profiles: [Profile] = []
         for f in doc.profiles {
             guard let uid = f.text("uid") else { continue }

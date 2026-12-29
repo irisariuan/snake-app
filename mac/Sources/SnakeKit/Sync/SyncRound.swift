@@ -3,15 +3,15 @@ import Foundation
 /// One round: this device's settings and what iCloud holds become the same.
 public struct SyncRound: Sendable {
     /// The settings this device should have now.
-    public let config: ClientConfig
+    public private(set) var config: ClientConfig
     /// What iCloud should hold now.
     public let doc: SyncDoc
-    public let notices: [SyncNotice]
+    public private(set) var notices: [SyncNotice]
     /// iCloud lacks something of `doc`.
     public let uploads: Bool
     /// What to keep once `config` is saved, and once `doc` is in iCloud.
-    public let pulled: SyncState
-    public let done: SyncState
+    public private(set) var pulled: SyncState
+    public private(set) var done: SyncState
     /// Policies (uids) whose change is only in `doc`: with `pulled` it is still
     /// to be said.
     let waiting: Set<String>
@@ -31,6 +31,10 @@ public struct SyncRound: Sendable {
     ///     which tunnels are shared.
     ///   - switches: whether it syncs which policies are on.
     ///   - accepts: MITM rules from other devices are used at once.
+    ///   - dns: whether it syncs the encrypted DNS settings.
+    ///   - removing: what is kept on this device from now on and is to go from
+    ///     the others.
+    ///   - taking: what is on all devices again, as the others have it.
     ///   - byExits: nil: exits are synced as such, unless what is there is
     ///     from before them. true: also then, so it is written anew; only when
     ///     there is nothing left to sync the old way.
@@ -39,10 +43,15 @@ public struct SyncRound: Sendable {
     ///   - safe: opens the tunnels in iCloud; nil: this device does not share
     ///     them (as without `state.vault`), and leaves what is there.
     /// Throws when `cloud` cannot be used here (SyncError).
-    init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], shares: [String: PolicyTunnels] = [:],
-                switches: Bool = true, accepts: Bool = false, byExits wanted: Bool? = nil, key: String? = nil,
+    init(_ settings: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], shares: [String: PolicyTunnels] = [:],
+                switches: Bool = true, dns: Bool = true, removing: Set<SyncedItem> = [], taking: Set<SyncedItem> = [], accepts: Bool = false, byExits wanted: Bool? = nil, key: String? = nil,
                 safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
+        var settings = settings
+        settings.adoptProfileSwitches()
+        settings.fillUIDs(newID)
+        var here = try SyncHere(settings, local: state.local, before: state.here ?? [], removing: removing, taking: taking, dns: dns)
+        let config = here.shared, taken = here.taken
         var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
         // Said again in a document that lacks it: tunnels saved from now on are
         // new ones.
@@ -160,7 +169,7 @@ public struct SyncRound: Sendable {
         }
 
         func export() throws -> (SyncDoc, [String: String]) {
-            let there = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: links, own: own, names: names($0, since: state.base)), byExits: byExits) } ?? SyncLocal()
+            let there = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: links, own: own, taken: taken, names: names($0, since: state.base)), byExits: byExits) } ?? SyncLocal()
             var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, own: own, wereNamed: wereNamed, shares: shares, byExits: byExits, newID: newID)
             let d = e.doc()
             own = e.own
@@ -208,7 +217,7 @@ public struct SyncRound: Sendable {
         if byExits, uploads { doc.count = max(cloud?.count ?? 0, before.base?.count ?? 0) + 1 }
         var called = names(doc, since: mine)
         for (copy, of) in copies { called[.policy(copy)] = .policy(of) }
-        let result = try Self.applied(doc, to: c, links: all, own: own, names: called, accepts: accepts)
+        let result = try Self.applied(doc, to: c, links: all, own: own, taken: taken, names: called, accepts: accepts)
         self.config = switches ? result : result.keepingSwitches(of: kept, names: called)
         if !switches {
             let had = Set(kept.policies.map(\.id)), on = result.uidsOn
@@ -235,7 +244,7 @@ public struct SyncRound: Sendable {
             s.exitsBefore = waiting.isEmpty ? nil : state.exitsBefore ?? state.exits
         }
         s.base = theirs
-        s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all, own: own, names: names($0, since: state.base)), byExits: byExits) } ?? SyncLocal()
+        s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all, own: own, taken: taken, names: names($0, since: state.base)), byExits: byExits) } ?? SyncLocal()
         if let theirs {
             // A name given here to an exit that has none there is still to be said.
             let named = theirs.exits.byKey("uid").mapValues { $0["name"] != nil }, was = state.local.exits.byKey("uid")
@@ -262,6 +271,13 @@ public struct SyncRound: Sendable {
         s.local = SyncLocal(result, byExits: byExits)
         s.vault = vault?.done ?? state.vault
         done = s
+
+        // Only now what is kept here: the state is about the rest.
+        let renames = theirs == nil ? [[:], [:], [:]] : [\SyncDoc.folders, \.lists, \.mitmLists].map { doc.renamed($0, since: mine) }
+        self.config = try here.joined(self.config, names: renames, newID: newID)
+        notices += here.notices
+        if let d = settings.defaultProfile, self.config.defaultProfile == d { notices.removeAll { if case .defaultProfileDeleted = $0 { true } else { false } } }
+        (pulled.here, done.here) = (here.items, here.items)
     }
 
     /// The tunnels the document names that this device has: linked before,

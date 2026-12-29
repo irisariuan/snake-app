@@ -156,7 +156,7 @@ extension ClientConfig {
     /// yes to its MITM rules Snake shows where these lead under the old name.
     public func redirects(of p: Policy) -> [String] {
         (p.domains + p.lists.flatMap { name in ruleLists.first { $0.name == name }?.domains ?? [] })
-            .filter { $0.range(of: #"redirect\s*[:\[]"#, options: [.regularExpression, .caseInsensitive]) != nil }
+            .filter(Self.isRedirect)
     }
 }
 
