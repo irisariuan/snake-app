@@ -66,8 +66,8 @@ public sealed partial class AppModel
     // Changes, shown at once. Each returns why it was not made, null when it was.
 
     public Task<string?> SwitchSync(bool on) => Told(SyncLine.Add(v => v.On = on, () => Helper.SwitchSyncAsync(on)));
-    /// The helper adds the port when there is none.
-    public Task<string?> MoveSync(string addr) => Told(SyncLine.Add(v => v.Addr = addr.Contains(':') ? addr : addr + ":7447", () => Helper.MoveSyncAsync(addr)));
+    /// The helper keeps the port when there is none.
+    public Task<string?> MoveSync(string addr) => Told(SyncLine.Add(v => v.Addr = addr.Contains(':') ? addr : addr + v.Addr[Math.Max(0, v.Addr.LastIndexOf(':'))..], () => Helper.MoveSyncAsync(addr)));
     public Task<string?> SyncNow() => Told(SyncLine.Add(v => v.Busy = true, () => Helper.SyncNowAsync()));
 
     public async Task<string?> SyncAnew()
