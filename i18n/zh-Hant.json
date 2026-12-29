@@ -4790,6 +4790,11 @@
   "this is not in the settings of this device any more": "它已不在此裝置的設定中",
   "its folder is only on this device, with all in it": "它所在的資料夾及其中的所有內容僅在此裝置上",
   "the other devices do not have it any more": "其他裝置上已沒有它",
-  "this comes from a router: it is not synced": "它來自路由器：不會同步"
+  "this comes from a router: it is not synced": "它來自路由器：不會同步",
+  "the app could not say which tunnels are saved in iCloud": "App 無法說明哪些通道儲存在 iCloud 中",
+  "the tunnels at the home device cannot be opened: {0}": "無法打開家庭裝置上的通道：{0}",
+  "this device has no such tunnel": "此裝置沒有這樣的通道",
+  "no exit lacks this tunnel any more": "已沒有出口缺少此通道",
+  "this exit has not been synced yet": "此出口尚未同步"
  }
 }
