@@ -259,7 +259,7 @@ public final class HomeLink {
             while !Task.isCancelled {
                 await self?.refresh()
                 if self?.isDue != true {
-                    tries = 0
+                    (tries, next) = (0, .now)
                 } else if .now >= next {
                     await sync()
                     tries += 1

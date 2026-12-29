@@ -198,6 +198,7 @@ import Testing
         await helper.add("Home")
         await helper.set(meanwhile: { @MainActor in
             link.line.add({ $0.on = false }, send: { try await helper.setHomeLink(on: false) }, refused: { _, _ in })
+            await link.line.last?.value
         })
         #expect(await mac.sync.turnOn() == nil)
         await mac.sync.sync()
