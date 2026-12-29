@@ -178,22 +178,45 @@ data class SwitchChange(val name: String, val folder: Boolean, val profile: Stri
     }
 }
 
+/**
+ * It is only on this phone, by its own mark (made by the core) or that of a
+ * folder it is in. As config.OnlyHere in snake-core; the marks stay when the
+ * phone no longer syncs.
+ */
+fun Config.onlyHere(p: Policy): Boolean =
+    p.from == null && (p.rest.marked() || folderChain(p.folder).any { it.from == null && it.settings.rest.marked() })
+
+private fun Map<String, String>.marked() = this["only_here"]?.let { JSONObject(it).optBoolean("v") } == true
+
 /** What the core asks before it makes a choice of the person. */
 sealed interface SyncAsk {
+    /** What it is about: a newer choice about the same thing takes its place. */
+    val about: String
+
     /** These switches change here when this phone syncs them again. */
-    data class Switches(val changes: List<SwitchChange>) : SyncAsk
+    data class Switches(val changes: List<SwitchChange>) : SyncAsk {
+        override val about: String get() = SWITCHES
+    }
 
     /** The settings for encrypted DNS are not the same here and there. */
-    data object Dns : SyncAsk
+    data object Dns : SyncAsk {
+        override val about: String get() = DNS
+    }
 
     /** snake-core policysync.Ask. */
     data class Item(val item: SyncItem, val asks: String, val usedBy: List<String>, val alone: List<String>, val both: Boolean) : SyncAsk {
+        override val about: String get() = aboutItem(item)
+
         companion object {
             fun from(item: SyncItem, o: JSONObject) = Item(item, o.optString("asks"), o.strings("used_by"), o.strings("alone"), o.optBoolean("both"))
         }
     }
 
     companion object {
+        const val SWITCHES = "/sync/switches"
+        const val DNS = "/sync/dns"
+        fun aboutItem(item: SyncItem) = item.kind + " " + item.id
+
         const val HERE = "here"
         const val THERE = "there"
 
@@ -259,8 +282,33 @@ class SyncModel(
 
     private val itemLine = EditLine(scope, { items.value = it }, { SyncItems.parse(calls.call("GET", "/sync/items")) }, PATIENCE)
 
-    /** What the person has to say before their last choice is made. */
+    /** Why they could not be read. */
+    val itemTrouble = MutableStateFlow<String?>(null)
+
+    /** What the person has to say before a choice is made; more of them wait in asks. */
     val ask = MutableStateFlow<SyncAsk?>(null)
+    private val asks = mutableListOf<SyncAsk>()
+
+    /** How often something was chosen, by SyncAsk.about: only the last choice may still ask. */
+    private val choices = HashMap<String, Int>()
+
+    /** A new choice about it: a question about an older one is over. */
+    private fun chosen(about: String): Int {
+        asks.removeAll { it.about == about }
+        ask.value = asks.firstOrNull()
+        return (choices[about] ?: 0).plus(1).also { choices[about] = it }
+    }
+
+    private fun asked(q: SyncAsk, choice: Int) {
+        if (choices[q.about] != choice) return
+        asks += q
+        ask.value = asks.first()
+    }
+
+    /** The person leaves it as it was. */
+    fun dismiss(q: SyncAsk) {
+        chosen(q.about)
+    }
 
     val join = MutableStateFlow<SyncJoin?>(null)
 
@@ -317,25 +365,25 @@ class SyncModel(
     /** Whether this phone syncs which policies are on. agreed: what the person saw that this changes here. */
     fun syncSwitches(on: Boolean, agreed: List<SwitchChange> = emptyList()) = choose(
         { it.copy(ownSwitches = !on) },
-        "/sync/switches",
+        SyncAsk.SWITCHES,
         JSONObject().put("own", !on).put("agreed", JSONArray(agreed.map { it.toJson() })),
     ) { o -> o.objects("changes").map(SwitchChange::from).takeIf { it.isNotEmpty() }?.let { SyncAsk.Switches(it) } }
 
     /** Whether it syncs the settings for encrypted DNS. which: those that count, SyncAsk.HERE or THERE. */
     fun syncDns(on: Boolean, which: String = "") = choose(
         { it.copy(ownDns = !on) },
-        "/sync/dns",
+        SyncAsk.DNS,
         JSONObject().put("own", !on).put("which", which),
     ) { o -> if (o.optBoolean("differs")) SyncAsk.Dns else null }
 
     private fun choose(edit: (SyncView) -> SyncView, path: String, body: JSONObject, asks: (JSONObject) -> SyncAsk?) {
-        ask.value = null
+        val choice = chosen(path)
         line.add(
             edit,
             send = {
                 val text = calls.call("PUT", path, body)
                 // The switch goes back until the person said more.
-                asks(JSONObject(text))?.let { ask.value = it }
+                asks(JSONObject(text))?.let { asked(it, choice) }
                 SyncView.parse(text)
             },
             done = ::told,
@@ -343,18 +391,19 @@ class SyncModel(
     }
 
     suspend fun refreshItems() {
-        itemLine.refresh()
+        itemTrouble.value = itemLine.refresh()?.reason?.controlsShown()
     }
 
     /** Has it be only on this phone, or on all devices again. answer: one of SyncAsk's. */
     fun keepHere(item: SyncItem, here: Boolean, answer: String = "") {
-        ask.value = null
+        val choice = chosen(SyncAsk.aboutItem(item))
         itemLine.add(
-            edit = { all -> all.with(item.copy(here = here && answer != SyncAsk.TAKE, taking = answer == SyncAsk.TAKE)) },
+            // Theirs comes with the next round: until then it is still this phone's.
+            edit = { all -> all.with(item.copy(here = here || answer == SyncAsk.TAKE, taking = answer == SyncAsk.TAKE)) },
             send = {
                 val body = JSONObject().put("kind", item.kind).put("id", item.id).put("here", here).put("answer", answer)
                 val text = calls.call("PUT", "/sync/items", body)
-                JSONObject(text).optJSONObject("ask")?.let { ask.value = SyncAsk.Item.from(item, it) }
+                JSONObject(text).optJSONObject("ask")?.let { asked(SyncAsk.Item.from(item, it), choice) }
                 line.took(SyncView.parse(text))
                 SyncItems.parse(calls.call("GET", "/sync/items"))
             },

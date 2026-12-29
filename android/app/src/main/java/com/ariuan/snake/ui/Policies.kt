@@ -85,11 +85,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Folder
 import com.ariuan.snake.R
 import com.ariuan.snake.depthOf
+import com.ariuan.snake.onlyHere
 import com.ariuan.snake.parentOf
 import com.ariuan.snake.folderIsIn
 import com.ariuan.snake.Policy
@@ -136,13 +138,15 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
         TextButton(onClick = { testing = true }) { Text(tr("Test a connection")) }
         // Each profile keeps its own switches: the rows show the running one's.
         val shown = config.shownProfile(status)
+        val sync = model.sync?.view?.collectAsStateWithLifecycle()?.value
+        val syncs = sync != null && sync.paired && sync.on
         @Composable
         fun row(p: Policy, number: Int, index: Int, count: Int) {
             GroupItem(
                 index = index,
                 count = count,
                 title = p.name.ifEmpty { tr("Policy {0}", p.id) },
-                supporting = summary(p, config, status, shown),
+                supporting = summary(p, config, status, shown, syncs),
                 leading = {
                     Text("$number", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
@@ -306,7 +310,7 @@ private fun FolderHeader(
 }
 
 /** What a policy covers, then how its connections go right now (the core's phrases, the same on every app). */
-internal fun summary(p: Policy, config: Config, status: Status, shown: Int?): String {
+internal fun summary(p: Policy, config: Config, status: Status, shown: Int?, syncs: Boolean): String {
     val what = buildList {
         if (p.allTraffic) add(tr("all traffic"))
         if (p.apps.isNotEmpty()) add(if (p.apps.size == 1) tr("1 app") else tr("{0} apps", p.apps.size))
@@ -316,8 +320,7 @@ internal fun summary(p: Policy, config: Config, status: Status, shown: Int?): St
         if (p.lists.isNotEmpty()) add(if (p.lists.size == 1) tr("1 list") else tr("{0} lists", p.lists.size))
     }.joinToString(", ").ifEmpty { tr("Nothing chosen yet") }.replaceFirstChar { it.uppercase() }
     val from = p.from?.let { tr("From \u201c{0}\u201d", config.routerName(it)) }
-    // Marked by the core (Sync.kt).
-    val here = if (p.rest["only_here"] == "true") tr("only on this device") else null
+    val here = if (syncs && config.onlyHere(p)) tr("only on this device") else null
     return listOfNotNull(from, here, what, policyWayLine(p, config, status, shown)).joinToString(" · ")
 }
 

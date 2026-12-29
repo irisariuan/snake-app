@@ -359,7 +359,7 @@ private fun GivesKey(sync: SyncModel, onDone: () -> Unit) {
 @Composable
 private fun ThisDevice(sync: SyncModel, v: SyncView, onChoose: () -> Unit) {
     SectionTitle(tr("This device"))
-    SwitchRow(tr("Sync which policies are on"), tr("Off: this device switches its policies by itself."), !v.ownSwitches) { sync.syncSwitches(it) }
+    SwitchRow(tr("Sync which policies are on"), tr("When this is off, this device has its own switches for policies and folders, also in profiles. A policy that is new from another device is switched off here, and one that you make here is switched off on your other devices."), !v.ownSwitches) { sync.syncSwitches(it) }
     SwitchRow(tr("Sync the settings for encrypted DNS"), tr("Those for the whole device. Off: this device has its own."), !v.ownDns) { sync.syncDns(it) }
     Spacer(Modifier.height(12.dp))
     Group {
@@ -383,7 +383,8 @@ private fun Items(sync: SyncModel, view: SyncView) {
     val all by sync.items.collectAsStateWithLifecycle()
     // The settings changed, here or by the sync.
     LaunchedEffect(view.revision, view.last) { sync.refreshItems() }
-    val shown = all ?: return Waiting(tr("Getting ready\u2026"))
+    val trouble by sync.itemTrouble.collectAsStateWithLifecycle()
+    val shown = all ?: return trouble.let { if (it == null) Waiting(tr("Getting ready\u2026")) else WarningLine(it) }
     Note(tr("What you switch on stays on this device: your other devices do not see it, or go on with a version of their own. A folder counts with all that is in it."))
     Note(tr("A new policy goes to your other devices within seconds. To keep it here from the start, make it in a folder that is only on this device."))
     if (shown.waits.isNotEmpty()) {
@@ -409,7 +410,7 @@ private fun Items(sync: SyncModel, view: SyncView) {
                 GroupItem(
                     index = i, count = these.size, title = item.name.controlsShown().ifEmpty { item.id }, supporting = item.line(),
                     trailing = {
-                        Switch(checked = on, onCheckedChange = { sync.keepHere(item, it) }, enabled = item.folder.isEmpty() || item.taking, modifier = Modifier.semantics { contentDescription = tr("Only on this device") })
+                        Switch(checked = on, onCheckedChange = { sync.keepHere(item, it) }, enabled = item.folder.isEmpty() || item.taking, modifier = Modifier.semantics { contentDescription = tr("Only on this device") + ": " + item.name.controlsShown() })
                     },
                 )
             }
@@ -434,12 +435,14 @@ private fun SyncQuestion(sync: SyncModel) {
         null -> Unit
         is SyncAsk.Switches -> Question(
             sync,
+            q,
             tr("Switch these as on your other devices?"),
-            q.changes.take(12).joinToString("\n") { it.text } + if (q.changes.size > 12) "\n" + tr("And {0} more", q.changes.size - 12) else "",
+            q.changes.joinToString("\n") { it.text },
             tr("Switch Them") to { sync.syncSwitches(true, q.changes) },
         )
         SyncAsk.Dns -> Question(
             sync,
+            q,
             tr("Which settings for encrypted DNS should all devices have?"),
             tr("They are not the same here and on your other devices."),
             tr("Use This Device\u2019s Everywhere") to { sync.syncDns(true, SyncAsk.HERE) },
@@ -451,6 +454,7 @@ private fun SyncQuestion(sync: SyncModel) {
             when (q.asks) {
                 SyncAsk.ASK_KEEP -> Question(
                     sync,
+                    q,
                     tr("Keep \u201c{0}\u201d only on this device?", name),
                     tr("Your other devices have it too. They can keep their version and go on sharing it, and what you change here stays here.") +
                         if (q.usedBy.isEmpty()) "" else "\n\n" + tr("It cannot be removed there: {0} use it.", names(q.usedBy)),
@@ -461,6 +465,7 @@ private fun SyncQuestion(sync: SyncModel) {
                 )
                 SyncAsk.ASK_WHICH -> Question(
                     sync,
+                    q,
                     tr("Which \u201c{0}\u201d should all devices have?", name),
                     tr("It is not the same here and on your other devices. If you use theirs, what you changed here is lost.") +
                         if (q.alone.isEmpty()) "" else "\n\n" + tr("Only this device has {0}. That stays so.", names(q.alone)),
@@ -472,6 +477,7 @@ private fun SyncQuestion(sync: SyncModel) {
                 )
                 else -> Question(
                     sync,
+                    q,
                     tr("Sync all that is in \u201c{0}\u201d too?", name),
                     tr("Only this device has {0}.", names(q.alone)),
                     tr("Sync Them Too") to answer(false, SyncAsk.SHARE_ALL),
@@ -483,15 +489,15 @@ private fun SyncQuestion(sync: SyncModel) {
 }
 
 @Composable
-private fun Question(sync: SyncModel, title: String, text: String, vararg answers: Pair<String, () -> Unit>) {
+private fun Question(sync: SyncModel, q: SyncAsk, title: String, text: String, vararg answers: Pair<String, () -> Unit>) {
     AlertDialog(
-        onDismissRequest = { sync.ask.value = null },
+        onDismissRequest = { sync.dismiss(q) },
         title = { Text(title) },
         text = { Text(text, modifier = Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
                 answers.forEach { (label, act) -> TextButton(onClick = act) { Text(label) } }
-                TextButton(onClick = { sync.ask.value = null }) { Text(tr("Cancel")) }
+                TextButton(onClick = { sync.dismiss(q) }) { Text(tr("Cancel")) }
             }
         },
     )

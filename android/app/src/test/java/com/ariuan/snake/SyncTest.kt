@@ -212,4 +212,41 @@ class SyncTest {
             assertTrue(problems.isEmpty())
         }
     }
+
+    @Test
+    fun asksOneAfterAnother() {
+        val core = SyncCore { call, _ ->
+            val o = JSONObject(paired).put("own_switches", true).put("own_dns", true)
+            if (call == "PUT /switches") o.put("changes", org.json.JSONArray("""[{"name":"Work","on":true,"id":"0/2"}]"""))
+            if (call == "PUT /dns") o.put("differs", true)
+            ApiResult(200, o.toString())
+        }
+        run(core) { sync, _ ->
+            sync.refresh()
+            sync.syncSwitches(true)
+            sync.syncDns(true)
+            until { sync.view.value?.ownDns == true }
+            // The first question stays until it is answered.
+            assertTrue(sync.ask.value is SyncAsk.Switches)
+            sync.dismiss(sync.ask.value!!)
+            assertEquals(SyncAsk.Dns, sync.ask.value)
+            sync.dismiss(SyncAsk.Dns)
+            assertNull(sync.ask.value)
+            // Another choice about the same thing: the older one asks no more.
+            sync.syncDns(true)
+            sync.syncSwitches(true)
+            sync.syncDns(true, SyncAsk.HERE)
+            until { sync.ask.value != null }
+            assertTrue(sync.ask.value is SyncAsk.Switches)
+        }
+    }
+
+    @Test
+    fun saysWhatIsOnlyHere() {
+        val c = Config.parse(
+            """{"folders":[{"name":"Office","only_here":true},{"name":"Team","parent":"Office"}],
+            "policies":[{"id":1,"name":"A","only_here":true},{"id":2,"name":"B","folder":"Team"},{"id":3,"name":"C"}]}""",
+        )
+        assertEquals(listOf(true, true, false), c.policies.map(c::onlyHere))
+    }
 }
