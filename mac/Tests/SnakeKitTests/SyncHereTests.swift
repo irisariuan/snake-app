@@ -417,6 +417,98 @@ import Testing
         #expect(c == new, "\(at)")
     }
 
+    private func listOf(_ name: String, _ sites: [String]) -> RuleList {
+        var l = RuleList(name: name)
+        l.domains = sites
+        return l
+    }
+
+    /// What a router brought is only on this device, and gives way to things of
+    /// its name that come from the others: the helper refuses two profiles with
+    /// one name, and their policies would use the router's list.
+    @Test func whatARouterBroughtGivesWay() throws {
+        var a = Device(routers: ["r"]), b = Device(), cloud: SyncDoc?
+        let from = Origin(router: "r", name: "Ads")
+        a.config.ruleLists = [listOf("Ads", ["router.example"])]
+        a.config.ruleLists[0].from = from
+        var home = Profile(id: 1, name: "Home")
+        home.from = Origin(router: "r")
+        a.config.profiles = [home]
+        a.add("Theirs") { p in
+            p.lists = ["Ads"]
+            p.from = Origin(router: "r", id: 1)
+        }
+        b.config.ruleLists = [listOf("Ads", ["own.example"])]
+        b.config.profiles = [Profile(id: 1, name: "home")]
+        b.add("Own") { $0.lists = ["Ads"] }
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        func rules(_ name: String) -> [String] { a[name].lists.flatMap { a.config.rules(inList: $0) } }
+        #expect(rules("Own") == ["own.example"] && rules("Theirs") == ["router.example"])
+        #expect(a.config.profiles.map(\.name).sorted() == ["Home 2", "home"])
+    }
+
+    /// A MITM list that a router's policy uses stays when another device deletes
+    /// it, and does not go back to the others.
+    @Test func aDeletedMITMListStaysAway() throws {
+        var a = Device(routers: ["r"]), b = Device(), cloud: SyncDoc?
+        a.config.mitmLists = [MITMList(name: "M", lines: ["a.example"])]
+        a.add("Theirs") { p in
+            p.mitmLists = ["M"]
+            p.from = Origin(router: "r", id: 1)
+        }
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        b.config.mitmLists = []
+        try b.sync(&cloud)
+        for _ in 0..<3 {
+            try a.sync(&cloud)
+            #expect(cloud?.mitmLists.isEmpty == true && a.config.mitmLists.first?.onlyHere == true)
+        }
+    }
+
+    /// A site that another device puts in a rule list is new traffic for the MITM
+    /// rules of the policies that use the list.
+    @Test func aChangedListWaits() throws {
+        var a = Device(), b = Device(), cloud: SyncDoc?
+        a.config.ruleLists = [listOf("L", ["a.example"])]
+        a.add("All") { ($0.lists, $0.mitm) = (["L"], ["*"]) }
+        a.add("Names") { ($0.lists, $0.mitm) = (["L"], ["a.example"]) }
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        b.config.ruleLists[0].domains.append("bank.example")
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a["All"].mitmHeld == true && a["All"].mitmAgreed?.lines.contains("*") != true)
+        #expect(a["Names"].mitmHeld == nil)
+    }
+
+    /// An exit that waits for a tunnel of this device says so, also where no
+    /// exit has one: without that another device would let its traffic out.
+    @Test func anExitThatWaitsSaysSo() throws {
+        var a = Device(), cloud: SyncDoc?
+        a.addExit("Way")
+        a.config.exits[0].missing = [.elsewhere]
+        a.add("One", exit: "Way")
+        try a.sync(&cloud)
+        #expect(cloud?.exits.first?[OwnTunnels.field] != nil)
+    }
+
+    @Test func whatNoAppWritesIsRefused() throws {
+        var d = SyncDoc()
+        d.exits = [["uid": .string(Exit.blockID), "kind": .string("direct")]]
+        #expect(throws: SyncError.unreadable) { try SyncDoc.read(d.data()) }
+        d.exits = []
+        for n in [-1, Int.max] {
+            d.count = n
+            #expect(throws: SyncError.unreadable) { try SyncDoc.read(d.data()) }
+        }
+        d.count = 7
+        // What is empty says nothing.
+        d.policies = [["uid": .string("u"), "content": .array([.object(["name": .string("x"), "sites": .array([])])])]]
+        #expect(try SyncDoc.read(d.data()).policies[0]["content"] == .array([.object(["name": .string("x")])]))
+    }
+
     /// The marks survive the loss of the sync's own file.
     @Test func withoutItsState() throws {
         var (a, b, cloud) = try pair()

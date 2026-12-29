@@ -47,6 +47,27 @@ extension ClientConfig {
         return a
     }
 
+    /// The rules in a rule list.
+    func rules(inList name: String) -> [String] {
+        ruleLists.first { $0.name == name }.map { $0.domains + $0.cidrs + $0.asns.map(String.init) } ?? []
+    }
+
+    /// The policy `p` of these settings is for the same traffic as `old` in the
+    /// settings `was`, also by what is in its rule lists.
+    func takesSame(_ p: Policy, as old: Policy, in was: ClientConfig) -> Bool {
+        p.takesSame(as: old) && p.lists.allSatisfy { rules(inList: $0) == was.rules(inList: $0) }
+    }
+
+    /// The policy `p` of these settings may open or change something that `old`,
+    /// the same policy in the settings `was`, did not: it has other rules, or it
+    /// is for other traffic and they are not only names (content rules would
+    /// change that traffic too).
+    func opensMore(_ p: Policy, than old: Policy, in was: ClientConfig) -> Bool {
+        let lines = withListLines(p).mitm
+        if lines != was.withListLines(old).mitm || p.content != old.content { return true }
+        return !takesSame(p, as: old, in: was) && (p.takesNothing || !p.content.isEmpty || !lines.allSatisfy(Policy.isPlain))
+    }
+
     /// The policy `p` of these settings, whose rules wait, with what it goes on
     /// with: what it used as `old` in the settings `was`. nil: it is new here.
     /// Where that is all it says now, nothing has to wait any more.
@@ -54,11 +75,7 @@ extension ClientConfig {
         var p = p
         guard let old else { return p }
         var a = old.mitmHeld == true ? old.mitmAgreed ?? MITMAgreed() : was.agreed(old)
-        // What is in its rule lists is traffic too.
-        func lists(_ c: ClientConfig) -> [[String]] {
-            p.lists.map { name in c.ruleLists.first { $0.name == name }.map { $0.domains + $0.cidrs + $0.asns.map(String.init) } ?? [] }
-        }
-        if !p.takesSame(as: old) || lists(self) != lists(was) { a.takesOthers(p) }
+        if !takesSame(p, as: old, in: was) { a.takesOthers(p) }
         let new = agreed(p)
         if !a.isEmpty, new.lines == a.lines, new.content == a.content, a.auto || !new.auto, Set(new.redirects).isSubset(of: a.redirects) {
             p.useMITM()

@@ -79,6 +79,8 @@ public struct SyncDoc: Codable, Equatable, Sendable {
             list.allSatisfy { f in keys.allSatisfy { f.text($0)?.trimmingCharacters(in: .whitespaces).isEmpty == false } }
         }
         guard whole(d.policies, "uid"), whole(d.profiles, "uid", "name"), whole(d.folders, "name"), whole(d.lists, "name"), whole(d.mitmLists, "name"), whole(d.extensions, "name"), whole(d.exits, "uid") else { throw SyncError.unreadable }
+        // No device counts so far, and these exits are there without being in it.
+        guard (0...1 << 53).contains(d.count ?? 0), !d.exits.contains(where: { [Exit.directID, Exit.blockID].contains($0.text("uid")) }) else { throw SyncError.unreadable }
         d.policies = d.policies.unique("uid")
         d.profiles = d.profiles.unique("uid")
         d.folders = d.folders.unique("name")
@@ -86,11 +88,12 @@ public struct SyncDoc: Codable, Equatable, Sendable {
         d.mitmLists = d.mitmLists.unique("name")
         d.extensions = d.extensions.unique("name")
         d.exits = d.exits.unique("uid")
-        // Marks of a device are its own.
+        // Marks of a device are its own, and what is empty says nothing.
         for list in [\SyncDoc.policies, \.profiles, \.folders, \.lists, \.mitmLists, \.extensions, \.exits] {
             for i in d[keyPath: list].indices {
                 d[keyPath: list][i]["only_here"] = nil
                 d[keyPath: list][i]["rules_here"] = nil
+                d[keyPath: list][i] = d[keyPath: list][i].tidied
             }
         }
         return d
@@ -243,8 +246,9 @@ struct SyncLocal: Codable, Equatable, Sendable {
             exits = c.exits.filter { $0.uid != nil }.map(SyncFields.init(exit:))
         }
         lists = c.ruleLists.filter { !brought.lists.contains($0.name) }.map(SyncFields.init(of:))
-        // What waits for a yes, or got a no, is about this device alone.
-        mitmLists = c.mitmLists.map { SyncFields(of: $0).without(["waiting", "skipped"]) }
+        // What waits for a yes, or got a no, is about this device alone, and so
+        // is a list that stays for a router's policy (SyncApply).
+        mitmLists = c.mitmLists.filter { $0.onlyHere != true }.map { SyncFields(of: $0).without(["waiting", "skipped"]) }
         extensions = c.extensions.filter { $0.from == nil }.map(SyncFields.init(of:))
         // Of an exit's policy it says nothing, and a router's keeps to its own.
         global = byExits ? [:] : c.global.map(SyncFields.init(of:)) ?? [:]
@@ -328,6 +332,24 @@ extension ClientConfig {
             while names.contains("\(old) \(n)") || folders.contains(where: { $0.name == "\(old) \(n)" }) { n += 1 }
             folders[i].name = "\(old) \(n)"
             for j in policies.indices where policies[j].folder == old && policies[j].from != nil { policies[j].folder = folders[i].name }
+        }
+    }
+
+    /// The same for a router's rule lists, or the policies from other devices
+    /// would use the router's list instead of their own.
+    mutating func renameRoutersLists(but names: Set<String>) {
+        var taken = names.union(ruleLists.map(\.name))
+        for i in ruleLists.indices where names.contains(ruleLists[i].name) {
+            guard let router = ruleLists[i].from?.router else { continue }
+            let old = ruleLists[i].name
+            var n = 1
+            while !taken.insert(ruleLists[i].name).inserted {
+                n += 1
+                ruleLists[i].name = "\(old) \(n)"
+            }
+            for j in policies.indices where policies[j].from?.router == router {
+                policies[j].lists = policies[j].lists.map { $0 == old ? ruleLists[i].name : $0 }
+            }
         }
     }
 

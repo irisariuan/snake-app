@@ -171,7 +171,7 @@ struct SyncExport {
         }
         func at(_ k: String) -> OwnTunnels.Item { exits ? .exit(k) : key == "uid" ? .policy(k) : .folder(k) }
         // Only exits, or policies and folders, have tunnels.
-        let uses = [now, base, theirs].joined().contains { $0["tunnels"] != nil || $0[OwnTunnels.field] != nil }
+        let uses = [now, base, theirs].joined().contains { $0["tunnels"] != nil || $0["missing"] != nil || $0[OwnTunnels.field] != nil }
         func marked(_ f: SyncFields, _ n: SyncFields, _ k: String) -> SyncFields { uses ? self.marked(f, n, at(k)) : f }
         var out: [SyncFields] = []
         for b in base {
