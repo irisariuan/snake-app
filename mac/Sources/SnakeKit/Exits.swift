@@ -32,8 +32,11 @@ public struct Exit: Codable, Equatable, Identifiable, Sendable {
     public var fallback: String?
     public var missing: [Missing]?
     public var uid: String?
+    /// Kept on this device (Sync/OnlyHere.swift).
+    public var onlyHere: Bool?
 
     enum CodingKeys: String, CodingKey {
+        case onlyHere = "only_here"
         case id, name, tunnels, selection, leak, router, fallback, missing, uid
         case kindWord = "kind"
         case country = "expected_country"
@@ -115,6 +118,7 @@ extension ClientConfig {
     public var asSent: ClientConfig {
         var c = self
         c.exitsKnown = useExits == true && !olderWords ? true : nil
+        c.onlyHereKnown = true
         return c
     }
 

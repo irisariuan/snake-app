@@ -70,6 +70,7 @@ public struct PolicySyncSections: View {
         }
         if sync.isOn {
             SwitchesSection(sync: sync)
+            DNSSection(sync: sync, config: config)
             Section {
                 Toggle("Sync Tunnels Saved in iCloud", isOn: Binding(
                     get: { sync.withTunnels },
@@ -136,6 +137,36 @@ public struct PolicySyncSections: View {
             } header: {
                 Text("Sync Notes")
             }
+        }
+    }
+}
+
+/// Whether this device syncs the settings for encrypted DNS. Of anything else,
+/// each thing has its own choice (KeepHereSection).
+private struct DNSSection: View {
+    let sync: PolicySync
+    let config: ClientConfig
+    @State private var asking = false
+    @State private var problem: String?
+
+    var body: some View {
+        Section {
+            Toggle("Sync the Encrypted DNS Settings", isOn: Binding(
+                get: { sync.withDNS || asking },
+                set: { on in
+                    problem = nil
+                    if on, sync.differsInDNS(config) { asking = true } else { sync.setSyncsDNS(on) }
+                }))
+                .confirmationDialog("Which encrypted DNS settings should all devices have?", isPresented: $asking, titleVisibility: .visible) {
+                    Button("Use This Device’s Everywhere") { sync.setSyncsDNS(true) }
+                    Button("Use the Ones in iCloud") { Task { problem = await sync.takeDNS() } }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("They are not the same here and in iCloud.")
+                }
+            if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+        } footer: {
+            Text("When this is off, this device has its own settings for encrypted DNS. To keep a policy, an exit, a list or something else only on this device, use “Sync” in its settings.")
         }
     }
 }

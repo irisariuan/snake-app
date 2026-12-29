@@ -11,6 +11,7 @@ struct PoliciesPage: View {
     /// The router whose policies a folder holds.
     @State private var following: RouterLink?
     @State private var making: Policy?
+    @State private var asked: KeepHereQuestion?
     /// The policy to delete, while the question about it shows.
     @State private var deleting: Policy?
     @State private var copying = false
@@ -171,7 +172,13 @@ struct PoliciesPage: View {
                     editFolder: { name in
                         if let router = model.config.followedRouter(of: name) { following = router } else { editingFolder = FolderDraft(name: name) }
                     },
-                    makeOwn: model.status?.knows("follow_own") == true ? { making = $0 } : nil)
+                    makeOwn: model.status?.knows("follow_own") == true ? { making = $0 } : nil,
+                    folderNote: { model.keepsHere(.folder($0)) },
+                    keepHere: { item in
+                        guard let item, let title = model.keepHereTitle(item) else { return nil }
+                        return (title, { asked = model.keepHere(item, name: model.config.name(of: item)) })
+                    })
+                .asksToKeepHere($asked, host: model)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -242,8 +249,9 @@ enum PolicySummary {
         var line = what.joined(separator: tr(" and "))
         line = line.prefix(1).uppercased() + line.dropFirst()
         if let from = policy.from { line = tr("From “\(model.config.routerName(from))”") + " · " + line }
-        guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return line }
-        return line + " · " + way
+        let tag = model.keepsHere(policy.synced).map { " · " + $0 } ?? ""
+        guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return line + tag }
+        return line + " · " + way + tag
     }
 }
 

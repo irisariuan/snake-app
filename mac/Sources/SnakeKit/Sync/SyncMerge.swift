@@ -21,6 +21,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
     case tunnelApart(name: String)
     /// Another device took the tunnels out of iCloud.
     case tunnelsRemoved
+    /// Another device deleted a policy that had rules of this device.
+    case rulesKept(name: String, copy: String)
     /// On elsewhere, but this device does not sync that.
     case arrivedOff(names: [String])
 
@@ -48,6 +50,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
             tr("The tunnel “\(name)” is not the same on this device and in iCloud, so this device keeps its own and does not share it.")
         case .tunnelsRemoved:
             tr("Another device removed the tunnels from iCloud, so they are no longer synced. The tunnels on this device stay.")
+        case .rulesKept(let name, let copy):
+            tr("“\(name)” was deleted on another device. The rules that you added to it on this device are kept as “\(copy)”, switched off.")
         case .arrivedOff(let names):
             names.count == 1
                 ? tr("“\(names[0])” is a new policy from another device. It is switched off here, because this device does not sync which policies are on.")

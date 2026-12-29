@@ -18,6 +18,13 @@ public struct MITMList: Codable, Equatable, Sendable {
     public var waiting: MITMUpdate?
     /// The mark of what the person did not want: it is not offered again.
     public var skipped: String?
+    /// Kept on this device (Sync/OnlyHere.swift).
+    public var onlyHere: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case name, description, source, lines, waiting, skipped
+        case onlyHere = "only_here"
+    }
 
     public init(name: String, lines: [String] = []) {
         self.name = name
@@ -154,6 +161,15 @@ extension HelperAPI {
         } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(RuleList.olderHelper)
         }
+    }
+}
+
+extension MITMList {
+    /// It came with other lines while a version waited in `was`, or with the
+    /// version that was turned down there: accepting all that comes in is no yes
+    /// to these.
+    func isUndecided(after was: MITMList) -> Bool {
+        was.waiting != nil && was.lines != lines || was.skipped == MITMUpdate.mark(of: lines)
     }
 }
 

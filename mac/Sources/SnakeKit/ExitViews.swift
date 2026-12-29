@@ -68,7 +68,7 @@ public struct ExitRow: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: exit.name).foregroundStyle(.primary)
-                    Text(verbatim: host.config.detail(of: exit, here: host.here)).font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: [host.config.detail(of: exit, here: host.here), host.keepsHere(exit.synced)].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
                 }
             } icon: {
                 Image(systemName: exit.symbol).foregroundStyle(blocked ? .orange : .accentColor)
@@ -137,6 +137,7 @@ public struct ExitEditor: View {
     @State private var leaving = false
     /// Tunnels that come to exits that share their whole list.
     @State private var asking: [Tunnel] = []
+    @State private var keep = KeepHere()
     @Environment(\.dismiss) private var dismiss
 
     public init(host: any FollowHost, draft: ExitDraft) {
@@ -145,7 +146,7 @@ public struct ExitEditor: View {
         _exit = State(initialValue: draft.exit)
     }
 
-    private var changed: Bool { first.refused || exit != first.exit || dns.shown(exit.leak ?? Leak()).missing != nil }
+    private var changed: Bool { first.refused || exit != first.exit || keep.takes || dns.shown(exit.leak ?? Leak()).missing != nil }
     private func knows(_ feature: String) -> Bool { host.status?.knows(feature) ?? true }
 
     public var body: some View {
@@ -168,7 +169,8 @@ public struct ExitEditor: View {
                 }
                 if exit.kind == .router { router }
                 if exit.kind == .tunnels || exit.kind == .router && exit.fallback != "block" { tunnels }
-                if !first.isNew, let sync = host.sync, sync.sharesByExit, exit.kind == .tunnels || exit.kind == .router && exit.fallback != "block",
+                KeepHereSection(host: host, item: first.isNew ? nil : first.exit.synced, name: first.exit.name, mark: $exit.onlyHere, keep: $keep)
+                if !first.isNew, exit.onlyHere != true, let sync = host.sync, sync.sharesByExit, exit.kind == .tunnels || exit.kind == .router && exit.fallback != "block",
                    let saved = host.config.exits.first(where: { $0.id == exit.id }), let uid = saved.uid {
                     SharedTunnelsSection(sync: sync, exit: uid, tunnels: host.config.tunnels.filter { saved.tunnels.contains($0.id) })
                 }
@@ -203,6 +205,7 @@ public struct ExitEditor: View {
         #if os(macOS)
         .frame(minWidth: 540, idealWidth: 560, minHeight: 460, idealHeight: 640)
         #endif
+        .asksToKeepHere($keep, mark: $exit.onlyHere, host: host) { save() }
         .asksToDiscard(changed, asking: $leaving) { dismiss() }
         .asksToSave($asking, sync: host.sync) { save(saving: $0) }
         .onAppear { if base == nil { base = host.editorBase() } }
@@ -321,6 +324,11 @@ public struct ExitEditor: View {
     /// - Parameter saving: the tunnels to save in iCloud too; nil: not asked.
     private func save(saving: Set<String>? = nil) {
         complaint = nil
+        guard keep.isAnswered(host, first.isNew ? nil : first.exit.synced, name: first.exit.name, mark: exit.onlyHere) else { return }
+        if keep.takes {
+            host.settle(.take, of: first.exit.synced)
+            return dismiss()
+        }
         var e = exit
         e.name = e.name.trimmingCharacters(in: .whitespaces)
         if host.config.exitNameTaken(e.name, except: e.id) {
@@ -356,6 +364,7 @@ public struct ExitEditor: View {
             return
         }
         host.save(c, exit: ExitDraft(e, isNew: first.isNew), base: base)
+        host.settle(keep.choice, of: first.isNew ? nil : first.exit.synced)
         if let saving, let sync = host.sync { Task { await sync.saveInICloud(saving) } }
         dismiss()
     }

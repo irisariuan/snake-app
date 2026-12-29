@@ -107,6 +107,21 @@ extension ClientConfig {
         return c
     }
 
+    /// With the switches of `old` for what is only on this device.
+    func keepingSwitchesHere(of old: ClientConfig) -> ClientConfig {
+        guard old.keepsSomething else { return self }
+        var c = self
+        let mine = Set(old.policies.filter(old.isOnlyHere).map(\.id))
+        for (i, p) in old.policies.enumerated() where mine.contains(p.id) { c.policies[i].enabled = p.enabled }
+        for (i, f) in old.folders.enumerated() where old.isOnlyHere(f) { c.folders[i].off = f.off }
+        for (i, p) in old.profiles.enumerated() {
+            let all = p.onlyHere == true && p.from == nil, had = Set(p.policies), on = Set(c.profiles[i].policies)
+            guard all || !mine.isEmpty else { continue }
+            c.profiles[i].policies = all ? p.policies : policies.map(\.id).filter { mine.contains($0) ? had.contains($0) : on.contains($0) }
+        }
+        return c
+    }
+
     private func runsSomewhere(_ id: Int) -> Bool {
         policies.contains { $0.id == id && $0.enabled } || profiles.contains { $0.policies.contains(id) }
     }

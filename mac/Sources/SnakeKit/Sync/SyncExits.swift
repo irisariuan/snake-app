@@ -97,13 +97,13 @@ extension ClientConfig {
 
 extension SyncRound {
     /// The exits of the document, and this device's ids for them.
-    static func exits(_ doc: SyncDoc, in c: ClientConfig, here: (SyncFields, OwnTunnels.Item) -> SyncFields) throws -> (exits: [Exit], ids: [String: String]) {
+    static func exits(_ doc: SyncDoc, in c: ClientConfig, taken others: Set<String> = [], here: (SyncFields, OwnTunnels.Item) -> SyncFields) throws -> (exits: [Exit], ids: [String: String]) {
         let had = Dictionary(c.exits.compactMap { e in e.uid.map { ($0, e) } }, uniquingKeysWith: { a, _ in a })
         // A router's profile is only here, and so is which exits it uses.
         let routers = Set(c.profiles.filter { $0.from != nil }.flatMap { ($0.exits ?? [:]).values })
         let used = Set(doc.policies.flatMap(\.exitsNamed)).union(c.exits.filter { routers.contains($0.id) }.compactMap(\.uid))
         var names = Set(doc.exits.keys("name").map(Tunnel.nameKey))
-        var ids = [Exit.directID: Exit.directID, Exit.blockID: Exit.blockID], taken = Set(c.exits.map(\.id)), next = 1
+        var ids = [Exit.directID: Exit.directID, Exit.blockID: Exit.blockID], taken = Set(c.exits.map(\.id)).union(others), next = 1
         let exits = try doc.exits.map { f -> Exit in
             let uid = f.text("uid") ?? "", old = had[uid]
             var g = here(f, .exit(uid))

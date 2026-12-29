@@ -181,6 +181,7 @@ extension ClientConfig {
         var list = read.list
         list.name = was.name
         list.source = was.source
+        list.onlyHere = was.onlyHere
         if (list.description ?? "").isEmpty { list.description = was.description }
         // As text: a rule of several lines is one entry or several.
         guard list.text != was.text || list.description != was.description else { return .same }
