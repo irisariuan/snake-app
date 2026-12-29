@@ -629,6 +629,9 @@ class ModelsTest {
         r.saved("r3", "r3")
         assertEquals("r3", r.newest("r1"))
         assertNull(r.newest(null))
+        // One that comes back does not lead round in circles.
+        r.saved("r3", "r1")
+        assertEquals("r1", r.newest("r2"))
     }
 
     @Test

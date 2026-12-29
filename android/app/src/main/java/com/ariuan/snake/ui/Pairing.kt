@@ -1,6 +1,7 @@
 package com.ariuan.snake.ui
 
 import android.app.Activity
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -332,6 +333,17 @@ internal fun IconEntry(prompt: String, entry: PairEntry, action: String, sent: S
     }
 }
 
+/**
+ * Reads a QR code with the camera. Google code scanner: Google Play services
+ * does the camera work, so the app asks for no camera permission.
+ */
+internal fun scanQr(context: Context, onFailed: (String) -> Unit, onCode: (String?) -> Unit) {
+    val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+    GmsBarcodeScanning.getClient(context, options).startScan()
+        .addOnSuccessListener { onCode(it.rawValue) }
+        .addOnFailureListener { onFailed(tr("Could not scan: {0}", it.message ?: it)) }
+}
+
 /** Which join is the current one, and whether the form is gone. */
 private class Attempts {
     @Volatile var current = 0
@@ -499,20 +511,13 @@ internal fun SnakeyPairForm(
         }
     }
 
-    fun scan() {
-        // Google code scanner: Google Play services does the camera work, so
-        // the app asks for no camera permission.
-        val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
-        GmsBarcodeScanning.getClient(context, options).startScan()
-            .addOnSuccessListener { code ->
-                val target = code.rawValue?.let(::targetOf)
-                if (target != null && target.startsWith(prefix)) {
-                    connect(target)
-                } else {
-                    complaint = if (toManage) tr("That QR code is not the code of a device that waits to be managed.") else tr("That QR code is not a Snakey server's pairing code.")
-                }
-            }
-            .addOnFailureListener { complaint = tr("Could not scan: {0}", it.message ?: it) }
+    fun scan() = scanQr(context, onFailed = { complaint = it }) { text ->
+        val target = text?.let(::targetOf)
+        if (target != null && target.startsWith(prefix)) {
+            connect(target)
+        } else {
+            complaint = if (toManage) tr("That QR code is not the code of a device that waits to be managed.") else tr("That QR code is not a Snakey server's pairing code.")
+        }
     }
 
     LaunchedEffect(Unit) {

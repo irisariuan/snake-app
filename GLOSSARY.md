@@ -56,6 +56,7 @@ with WireGuard or OpenVPN, or use it as their gateway.
 | Snake router | snake router, home router | A router with Snake on it. Once saved in the app it is a **saved router**. |
 | Alone, With My Router | isolated, connected | How a Snake Client works on the network of a saved router: with its own tunnels, or leaving the traffic to the router. This is a setting of the Snake Client, not a mode. |
 | computer you manage | server, client | Managing Snake on another computer is apart from both modes. |
+| home device | server, hub | The computer (later also a router) through which Windows and Android devices sync their policies. It only keeps them, locked, and cannot read them unless it syncs too. Not finished yet: no app offers it. |
 
 In code, settings files and the helper's API the older words stay
 (`isolated`, `connected`, `clients`), so that older and newer versions

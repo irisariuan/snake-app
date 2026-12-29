@@ -14,6 +14,9 @@ sealed interface Editing {
     /** The global settings and the list of folders. */
     data object OfSettings : Editing
 
+    /** Syncing this phone's policies with other devices. Nothing waits to be saved there. */
+    data object OfSync : Editing
+
     /** The lists of encrypted DNS servers. */
     data object OfDnsLists : Editing
 
@@ -66,7 +69,7 @@ fun Editing.existsIn(config: Config): Boolean = when (this) {
     is Editing.OfTunnel -> id == null || config.tunnel(id) != null
     is Editing.OfExit -> id == null || config.exits.any { it.id == id }
     Editing.OfSettings, Editing.OfProfiles, Editing.OfLists, Editing.OfDiagnostics, Editing.OfComputers,
-    Editing.OfExtensions, Editing.OfDnsLists -> true
+    Editing.OfExtensions, Editing.OfDnsLists, Editing.OfSync -> true
     is Editing.OfExtension -> name == null || config.extension(name) != null
     is Editing.OfExtensionYes -> config.extension(name) != null
     is Editing.OfFolder -> name == null || config.folder(name) != null

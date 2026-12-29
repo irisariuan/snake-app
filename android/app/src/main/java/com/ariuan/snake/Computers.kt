@@ -495,7 +495,7 @@ class ComputerModel(
     }
 
     /** The computer waiting for a device to pair with its server. */
-    val pairing = PairWait(calls, scope) { refreshServer() }
+    val pairing = PairWait(calls, scope, "/server/pair") { refreshServer() }
 
     private companion object {
         const val PATIENCE = 2
@@ -505,8 +505,12 @@ class ComputerModel(
     }
 }
 
-/** One wait of a computer's server for a device, from the page's opening to its closing. */
-class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, private val paired: suspend () -> Unit) {
+/**
+ * One wait for a device, from the page's opening to its closing: of a
+ * computer's server, or of this phone that hands over its key. path: the
+ * calls about it. failed: what came of it when it ended without a device.
+ */
+class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, private val path: String, private val failed: () -> String = { tr("Not paired. ") }, private val paired: suspend () -> Unit) {
     val state = MutableStateFlow<ServerPairing?>(null)
     val complaint = MutableStateFlow<String?>(null)
 
@@ -544,7 +548,7 @@ class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, 
         fun going() = round == mine && complaint.value == null
         // Also when the page closes meanwhile: a wait that starts then must
         // be stopped again, which needs its id.
-        val first = outcomeOf { ServerPairing.parse(calls.call("POST", "/server/pair", JSONObject().put("name", "").put("colors", true))) }.getOrElse {
+        val first = outcomeOf { ServerPairing.parse(calls.call("POST", path, JSONObject().put("name", "").put("colors", true))) }.getOrElse {
             if (going()) stop(it.reason)
             return
         }
@@ -555,7 +559,7 @@ class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, 
         while (!over && going()) {
             delay(1000)
             if (!going()) break
-            val look = outcomeOf { ServerPairing.parse(calls.call("GET", "/server/pair")) }
+            val look = outcomeOf { ServerPairing.parse(calls.call("GET", path)) }
             if (!going()) break
             look.onSuccess { p ->
                 misses = 0
@@ -571,11 +575,11 @@ class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, 
                 }
             }.onFailure { if (++misses > 3) stop(it.reason) }
         }
-        if (!over) outcomeOf { calls.call("POST", "/server/pair/${pathPart(first.id)}/cancel") }
+        if (!over) outcomeOf { calls.call("POST", "$path/${pathPart(first.id)}/cancel") }
     }
 
     private fun stop(why: String) {
-        if (complaint.value == null) complaint.value = tr("Not paired. ") + sentence(why)
+        if (complaint.value == null) complaint.value = failed() + sentence(why).controlsShown()
     }
 
     /** The answer to icons that are compared; entered ones need none here. */
@@ -585,7 +589,7 @@ class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, 
         // At once; the computer's state follows.
         if (match) matched.value = true else stop(tr("The icons differed, so nothing was shared."))
         scope.launch {
-            outcomeOf { calls.call("POST", "/server/pair/${pathPart(p.id)}/answer", (if (match) PairAnswer.Match else PairAnswer.Stop).json()) }
+            outcomeOf { calls.call("POST", "$path/${pathPart(p.id)}/answer", (if (match) PairAnswer.Match else PairAnswer.Stop).json()) }
                 // It may have arrived there all the same: the next look says
                 // so, and until then it can be given again.
                 .onFailure { if (match && round == mine) matched.value = false }

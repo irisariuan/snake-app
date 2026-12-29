@@ -145,6 +145,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.folder.isNotEmpty() -> Editing.OfFolder(open.folder, false)
             open.screen.startsWith("computers-") -> Editing.OfComputers
             open.screen == "settings" -> Editing.OfSettings
+            open.screen == "sync" -> Editing.OfSync
             open.screen == "path" -> {
                 path = config.policies.firstOrNull()?.let { ShownPath.of(it) }
                 null
@@ -184,6 +185,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             }
         }
     }
+    // Its settings are named anew then: a save made before the next round would be refused on a phone that syncs.
+    LaunchedEffect(routing) { model.refresh() }
     val problem by model.problem.collectAsStateWithLifecycle()
     problem?.let { p ->
         val again = p.edit ?: Editing.OfComputers.takeIf { p.again != null && p.canAgain() }
@@ -244,7 +247,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                         e is Editing.OfProfile -> Editing.OfProfiles
                         e is Editing.OfList || e is Editing.OfMitmList || e is Editing.OfMitmUpdate -> Editing.OfLists
                         e is Editing.OfExtension || e is Editing.OfExtensionYes -> Editing.OfExtensions
-                        e is Editing.OfFolder && e.fromSettings || e == Editing.OfDnsLists -> Editing.OfSettings
+                        e is Editing.OfFolder && e.fromSettings || e == Editing.OfDnsLists || e == Editing.OfSync -> Editing.OfSettings
                         else -> null
                     },
                 )
@@ -428,6 +431,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             is Editing.OfExit -> listOfNotNull("exit", e.id)
             Editing.OfSettings -> listOf("settings")
             Editing.OfDnsLists -> listOf("dns-lists")
+            Editing.OfSync -> listOf("sync")
             is Editing.OfFolder -> listOfNotNull("folder", e.fromSettings.toString(), e.name)
             is Editing.OfRouter -> listOf("router", e.key)
             is Editing.OfFollow -> listOf("follow", e.key)
@@ -451,6 +455,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             "exit" -> Editing.OfExit(l.getOrNull(1))
             "settings" -> Editing.OfSettings
             "dns-lists" -> Editing.OfDnsLists
+            "sync" -> Editing.OfSync
             "folder" -> Editing.OfFolder(l.getOrNull(2), fromSettings = l.getOrNull(1) == "true")
             "router" -> l.getOrNull(1)?.let { Editing.OfRouter(it) }
             "follow" -> l.getOrNull(1)?.let { Editing.OfFollow(it) }

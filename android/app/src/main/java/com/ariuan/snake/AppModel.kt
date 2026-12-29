@@ -112,6 +112,12 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
 
     /** Other computers with Snake that this phone manages. */
     val computers: ComputersModel get() = there?.owner ?: Snake.computers(getApplication())
+
+    /** This phone's sync with other devices; a computer syncs by itself. */
+    val sync: SyncModel? = if (there == null) Snake.sync(app) else null
+
+    /** The Sync page is offered. */
+    val showsSync: Boolean get() = sync != null && (SHOWS_SYNC || demo)
     private val clearDrafts: () -> Unit = { drafts.clear() }
 
     init {
@@ -142,11 +148,13 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         // still on its way, nor over a newer reading (see StatusLine):
         // rounds overlap (the regular one, a reread after an answer).
         val asked = statusLine.mark()
+        // Before the settings are there to be changed: a save must know whether this phone syncs.
+        withContext(Dispatchers.Main) { sync?.refresh() }
         val why = try {
             val s = calls.raw("GET", "/status")
             val now = if (s.ok) Status.parse(s.body) else null
             if (now != null) statusLine.take(asked, now)
-            readSettings(if (now != null) now.configRevision else revisions.newest(config.value.revision))
+            readSettings(if (now != null) now.configRevision ?: sync?.known?.revision else revisions.newest(config.value.revision))
         } catch (e: Throwable) {
             e.message ?: e.toString()
         }
@@ -167,8 +175,8 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /**
      * Reads the settings when they are not known yet or were changed
      * there: revision is the state's. This phone's core has none while it is
-     * stopped, and the settings read then have none either: it may have
-     * changed a followed router's policies just before it stopped.
+     * stopped, and the settings read then have none either, unless it syncs:
+     * it may have changed a followed router's policies just before it stopped.
      * Answers why it failed. Waits for the core.
      */
     fun readSettings(revision: String?): String? {
@@ -360,9 +368,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                 val sent = statusLine.mark()
                 val on = revisions.newest(new.revision)
                 lastSent = new
-                // This phone's own core is told none (see Revisions).
-                val named = on?.takeIf { there != null }?.let { "?revision=" + pathPart(it) } ?: ""
-                val r = calls.raw("PUT", "/config$named", new.sent().toString())
+                val r = calls.raw("PUT", "/config" + named(on), new.sent().toString())
                 if (r.ok) {
                     // Taken, whatever the answer reads like: the next refresh shows the state.
                     // Its state is not shown over an action's result that is newer than the save.
@@ -395,7 +401,10 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         unsure = { reread = true },
     )
 
-    /** A computer's settings: which of them this app's saves made (see Revisions). */
+    /** What a save says of the settings it was made from. This phone's own core is told nothing unless it syncs (see Revisions). */
+    private fun named(revision: String?): String = revision?.takeIf { sync?.mayPair != false }?.let { "?revision=" + pathPart(it) } ?: ""
+
+    /** Which settings this app's saves made (see Revisions). */
     private val revisions = Revisions()
 
     /** The newest save sent (saves run one at a time). */
@@ -729,8 +738,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             try {
                 val has = calls.raw("GET", "/config")
                 if (!has.ok) return@withContext apiError(has.body)
-                val (next, t) = parsed(has.body).withSnakey(name, made)
-                val r = calls.raw("PUT", "/config", next.sent().toString())
+                val from = parsed(has.body)
+                val (next, t) = from.withSnakey(name, made)
+                val r = calls.raw("PUT", "/config" + named(from.revision), next.sent().toString())
                 if (!r.ok) return@withContext apiError(r.body)
                 id = t.id
                 null
