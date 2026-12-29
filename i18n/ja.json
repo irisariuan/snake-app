@@ -4817,6 +4817,11 @@
   "this is not in the settings of this device any more": "これはもうこのデバイスの設定にありません",
   "its folder is only on this device, with all in it": "これが入っているフォルダは、中のものすべてとともに、このデバイスのみにあります",
   "the other devices do not have it any more": "ほかのデバイスにはもうありません",
-  "this comes from a router: it is not synced": "これはルーターからのものなので、同期されません"
+  "this comes from a router: it is not synced": "これはルーターからのものなので、同期されません",
+  "the app could not say which tunnels are saved in iCloud": "どのトンネルが iCloud に保存されているかを App が伝えられませんでした",
+  "the tunnels at the home device cannot be opened: {0}": "ホームデバイスにあるトンネルを開けません：{0}",
+  "this device has no such tunnel": "このデバイスにそのようなトンネルはありません",
+  "no exit lacks this tunnel any more": "このトンネルがない出口はもうありません",
+  "this exit has not been synced yet": "この出口はまだ同期されていません"
  }
 }

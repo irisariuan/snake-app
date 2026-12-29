@@ -123,7 +123,7 @@ struct HomeJoined: Sendable {
     var version: String
 }
 
-private struct HomeJoinQuestion: Encodable { var doc: SyncDoc, anew: Bool }
+private struct HomeJoinQuestion: Encodable { var doc: SyncDoc, saved: [String], anew: Bool }
 private struct HomeJoinAnswer: Decodable { var joined: Bool?, doc: SyncFields?, version: String? }
 
 /// The helper's calls about it, under /v1/sync. They work also while Snake is
@@ -196,10 +196,13 @@ extension HomeLinkAPI {
     public func homeKeyGiveCancel(id: String) async throws { let _: ServerPairing = try await ask("POST", "/key/give/\(pathSegment(id))/cancel") }
 
     /// Joins what is in iCloud with what is at the home device.
-    /// - Parameter anew: what cannot be opened there is replaced.
-    func joinHome(_ doc: SyncDoc, anew: Bool) async throws -> HomeJoined {
+    /// - Parameters:
+    ///   - saved: the tunnels saved in iCloud, by the document's id. Each side
+    ///     keeps its own.
+    ///   - anew: what cannot be opened there is replaced.
+    func joinHome(_ doc: SyncDoc, saved: [String], anew: Bool) async throws -> HomeJoined {
         // The home device may be slow to answer; the helper stops before this.
-        let said = try await homeLinkCall("POST", "/link/join", body: JSONEncoder().encode(HomeJoinQuestion(doc: doc, anew: anew)), timeout: 40)
+        let said = try await homeLinkCall("POST", "/link/join", body: JSONEncoder().encode(HomeJoinQuestion(doc: doc, saved: saved, anew: anew)), timeout: 40)
         do {
             let a = try JSONDecoder().decode(HomeJoinAnswer.self, from: said)
             let new = try a.doc.map { try SyncDoc.read(JSONEncoder().encode($0)) }
@@ -327,9 +330,9 @@ public final class HomeLink {
 
     /// nil: the home device could not be reached, or something is in the way
     /// there. `view` says which.
-    func join(_ doc: SyncDoc) async throws -> HomeJoined? {
+    func join(_ doc: SyncDoc, saved: [String]) async throws -> HomeJoined? {
         heeded = presses
-        let new = try await helper.joinHome(doc, anew: anew)
+        let new = try await helper.joinHome(doc, saved: saved, anew: anew)
         line.took(new.view)
         guard new.joined else {
             if heeded == presses { anew = false }

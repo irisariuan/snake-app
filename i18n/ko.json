@@ -4817,6 +4817,11 @@
   "this is not in the settings of this device any more": "이 항목은 더 이상 이 기기의 설정에 없습니다",
   "its folder is only on this device, with all in it": "이 항목이 든 폴더는 그 안의 모든 항목과 함께 이 기기에만 있습니다",
   "the other devices do not have it any more": "다른 기기에는 더 이상 없습니다",
-  "this comes from a router: it is not synced": "이 항목은 라우터에서 온 것이라 동기화되지 않습니다"
+  "this comes from a router: it is not synced": "이 항목은 라우터에서 온 것이라 동기화되지 않습니다",
+  "the app could not say which tunnels are saved in iCloud": "앱이 어떤 터널이 iCloud에 저장되어 있는지 알려 주지 못했습니다",
+  "the tunnels at the home device cannot be opened: {0}": "홈 기기에 있는 터널을 열 수 없음: {0}",
+  "this device has no such tunnel": "이 기기에 해당 터널이 없습니다",
+  "no exit lacks this tunnel any more": "이 터널이 없는 출구가 더 이상 없습니다",
+  "this exit has not been synced yet": "이 출구는 아직 동기화되지 않았습니다"
  }
 }
