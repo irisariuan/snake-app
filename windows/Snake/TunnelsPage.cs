@@ -44,7 +44,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             {
                 var id = e.Id;
                 page.Children.Add(Ui.Card(Ui.Row(ExitEditor.Label(Model, e),
-                    Ui.Across(8, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = ExitEditor.Edit(Model, Root, id)), Ui.Button(Tr.T("Remove"), Ui.Glyph.Delete, () => _ = RemoveExit(id))))));
+                    Ui.Across(8, PathDialog.Button(e.Name, () => _ = ShowExitPath(id)), Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = ExitEditor.Edit(Model, Root, id)), Ui.Button(Tr.T("Remove"), Ui.Glyph.Delete, () => _ = RemoveExit(id))))));
             }
         }
         page.Children.Add(Ui.Row(Ui.Heading(Tr.T("Tunnels")), Ui.Across(8,
@@ -105,6 +105,11 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     }
 
     private Task ShowPath(string id) => PathDialog.Show(Model, Root, NetworkPath.OfTunnel(id), Model.Config.TunnelLabel(id));
+
+    private async Task ShowExitPath(string id)
+    {
+        if (Model.Config.Exits.Find(e => e.Id == id) is { } e) await PathDialog.Show(Model, Root, NetworkPath.OfExit(id), e.Name);
+    }
 
     private async Task DoCheck(string id)
     {

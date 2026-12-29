@@ -174,16 +174,18 @@ public sealed partial class DemoHelper : IHelperApi
     public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
         cfg.Tunnels.Any(t => t.Id == id) ? StatusAsync(ct) : throw new HelperException($"no tunnel \"{id}\"");
 
-    /// A router and two servers behind it, for policies and snakey tunnels.
+    /// A router and two servers behind it, for policies, exits and snakey tunnels.
     public async Task<NetworkPath> PathAsync(string query, CancellationToken ct = default)
     {
         await Task.Delay(400, ct);
         var id = Uri.UnescapeDataString(query[(query.IndexOf('=') + 1)..]);
         var way = query.StartsWith("policy=") ? DemoWays().Find(w => w.Id.ToString() == id) : null;
         if (way is { State: "off" or "block" or "direct" }) return new NetworkPath { Text = way.Text };
-        var tunnel = way is null ? cfg.Tunnels.Find(t => t.Id == id)
+        var exit = query.StartsWith("exit=") ? cfg.Exits.Find(e => e.Id == id) : null;
+        var tunnel = exit is not null ? (exit.Kind == ExitKind.Tunnels ? cfg.Tunnels.Find(t => t.Id == exit.Tunnels.FirstOrDefault()) : null)
+            : way is null ? cfg.Tunnels.Find(t => t.Id == id)
             : way.State == "tunnel" ? cfg.Tunnels.Find(t => way.Text.Contains($"\u201c{t.Name}\u201d")) : null;
-        var text = way?.Text ?? $"Connected to tunnel \u201c{tunnel?.Name}\u201d";
+        var text = way?.Text ?? (exit is not null && tunnel is null ? "Connected straight to the server of \u201cTokyo Apps\u201d" : $"Connected to tunnel \u201c{tunnel?.Name}\u201d");
         if (tunnel is not null && tunnel.Type != TunnelType.Snakey)
             return new NetworkPath { Text = text, Hops = [new PathHop { Kind = tunnel.Type, Name = tunnel.Name, State = "passed", Ms = 23, Notes = ["This kind of tunnel does not say what comes after its server."] }] };
         var fast = tunnel is null || tunnel.FastHop == true;

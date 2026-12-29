@@ -8,7 +8,11 @@ object DemoPath {
     fun answer(query: String, config: Config, ways: JSONArray): ApiResult {
         val (what, id) = query.split("=", limit = 2).let { it[0] to java.net.URLDecoder.decode(it.getOrElse(1) { "" }, "UTF-8") }
         var text = ""
-        val tunnel = if (what == "tunnel") config.tunnel(id) else {
+        val tunnel = if (what == "tunnel") config.tunnel(id) else if (what == "exit") {
+            val exit = config.exit(id)
+            if (exit?.kind == ExitKind.ROUTER) text = "Connected straight to the server of \u201cTokyo Apps\u201d"
+            exit?.takeIf { it.kind == ExitKind.TUNNELS }?.tunnels?.firstOrNull()?.let { config.tunnel(it) }
+        } else {
             val way = (0 until ways.length()).map { ways.getJSONObject(it) }.firstOrNull { it.optInt("id").toString() == id }
             text = way?.optString("text") ?: ""
             if (way == null || way.optString("state") in listOf("off", "paused", "block")) return ApiResult(200, JSONObject().put("text", text).put("hops", JSONArray()).toString())

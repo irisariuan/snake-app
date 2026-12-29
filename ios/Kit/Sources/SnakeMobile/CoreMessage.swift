@@ -136,7 +136,7 @@ public struct TransportHelper: HelperAPI {
     public func path(of what: PathOf) async throws -> NetworkPath {
         do {
             return try await call("GET", what.target, timeout: 30)
-        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+        } catch HelperError.refused(let why) where what.isOlder(why) {
             throw HelperError.refused(NetworkPath.olderHelper)
         }
     }

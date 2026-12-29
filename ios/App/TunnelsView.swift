@@ -44,6 +44,7 @@ struct TunnelsView: View {
                                     .buttonStyle(.plain)
                                     .swipeActions { Button("Delete") { deletingExit = exit }.tint(.red) }
                                     .contextMenu {
+                                        Button("Show Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { path = ShownPath(exit) }
                                         Button("Edit", systemImage: "pencil") { editingExit = ExitDraft(exit) }
                                         Button("Delete", systemImage: "trash", role: .destructive) { deletingExit = exit }
                                     }

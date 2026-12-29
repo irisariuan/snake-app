@@ -111,6 +111,7 @@ struct TunnelsPage: View {
                     if let tunnel = tunnel(ids.first) { actions(tunnel) }
                     if let exit = exit(ids.first) {
                         Button("Edit…") { editingExit = ExitDraft(exit) }
+                        Button("Show Path…") { path = ShownPath(exit) }
                         Divider()
                         Button("Delete…", role: .destructive) { deletingExit = exit }
                     }

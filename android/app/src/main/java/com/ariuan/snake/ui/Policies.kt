@@ -156,7 +156,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                         }
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            PolicyMenu(p.name.ifEmpty { tr("Policy {0}", p.id) }, onOwn = if (p.from != null && knowsOwn) ({ making = p.id }) else null) { path = ShownPath.of(p) }
+                            PathMenu(p.name.ifEmpty { tr("Policy {0}", p.id) }, onOwn = if (p.from != null && knowsOwn) ({ making = p.id }) else null) { path = ShownPath.of(p) }
                             // The running profile's switch (no profile: the policy's own).
                             Switch(
                                 checked = config.switchOn(p.id, shown),
@@ -321,7 +321,7 @@ internal fun summary(p: Policy, config: Config, status: Status, shown: Int?): St
 
 /** What else can be done with a policy than open it and switch it. */
 @Composable
-private fun PolicyMenu(label: String, onOwn: (() -> Unit)?, onPath: () -> Unit) {
+internal fun PathMenu(label: String, onOwn: (() -> Unit)? = null, onPath: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Actions for {0}", label)) }

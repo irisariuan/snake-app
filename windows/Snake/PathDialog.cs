@@ -5,12 +5,12 @@ using SnakeKit;
 
 namespace Snake;
 
-/// The way of a policy's or a tunnel's connections, drawn from this
-/// computer to the last server: which servers are skipped, and why the
+/// The way of a policy's, an exit's or a tunnel's connections, drawn from
+/// this computer to the last server: which servers are skipped, and why the
 /// others are not. Read again while it is open.
 public static class PathDialog
 {
-    /// query: NetworkPath.OfPolicy or OfTunnel. name: the policy's or the tunnel's.
+    /// query: NetworkPath.OfPolicy, OfExit or OfTunnel. name: the policy's, the exit's or the tunnel's.
     public static async Task Show(AppModel model, XamlRoot root, string query, string name)
     {
         var shown = Ui.Stack(12, Ui.Text(Tr.T("Finding the path\u2026")));

@@ -137,6 +137,7 @@ public struct ExitEditor: View {
     @State private var leaving = false
     /// Tunnels that come to exits that share their whole list.
     @State private var asking: [Tunnel] = []
+    @State private var path: ShownPath?
     @Environment(\.dismiss) private var dismiss
 
     public init(host: any FollowHost, draft: ExitDraft) {
@@ -183,6 +184,10 @@ public struct ExitEditor: View {
                     let names = first.isNew ? [] : host.config.policies(usingExit: exit.id).map(\.name)
                     Text(verbatim: names.isEmpty ? tr("No policy goes through it yet. Choose it in a policy.") : names.joined(separator: ", "))
                         .foregroundStyle(.secondary)
+                    // The way of the exit as it is saved.
+                    if !first.isNew {
+                        Button("Show Path…") { path = ShownPath(first.exit) }.disabled(changed)
+                    }
                 }
             }
             .formStyle(.grouped)
@@ -205,6 +210,7 @@ public struct ExitEditor: View {
         #endif
         .asksToDiscard(changed, asking: $leaving) { dismiss() }
         .asksToSave($asking, sync: host.sync) { save(saving: $0) }
+        .sheet(item: $path) { host.pathSheet($0) }
         .onAppear { if base == nil { base = host.editorBase() } }
     }
 
