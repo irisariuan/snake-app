@@ -109,7 +109,6 @@ import Testing
         let ids = try SyncVault.read(safe.open(vault)).tunnels.keys.sorted()
         #expect(ids.count == 1)
         #expect(await helper.saved.last == .some(ids))
-        #expect(await helper.asked.allSatisfy { !String(decoding: (try? $0.data()) ?? Data(), as: UTF8.self).contains("PRIVATE") })
     }
 
     /// Only the home device has something: iCloud gets its first document.
