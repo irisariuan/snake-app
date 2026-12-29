@@ -97,6 +97,13 @@ switch it on.
 - Everything is locked before it leaves the device. The key for that is in your iCloud
   Keychain, which must be on.
 - **Tunnels stay on their device** unless you save one in iCloud.
+- **Keep something on one device:** a policy, folder, rule list, extension, profile or exit
+  has **Sync** in its settings and in its menu: all devices, or only this one. If your
+  other devices have it already, Snake asks whether they keep their version or lose it.
+  The list says what is only on this device. Syncing it again asks which version counts, when
+  they differ. The encrypted DNS settings have one switch for all of them.
+- If a synced policy uses a list, extension or exit that only this device has, Snake asks.
+  Until you choose, your other devices go on with the version of the policy they have.
 - Each device asks before it runs an extension that came from another one.
 - New MITM rules from another device wait for your yes in the **MITM** tab. Until then this
   device goes on with the rules you agreed to before. **Accept MITM Rules from My Other
