@@ -251,8 +251,9 @@ fun TunnelEditor(
     val leave = leaving(model.drafts, "tunnel", { listOf(name, conf, username, password, fastHop) }, onDone)
     BackHandler { leave() }
     var deleting by rememberSaveable { mutableStateOf(false) }
+    val syncs = syncing(model)
     if (deleting && original != null) {
-        Confirm(tr("Delete the tunnel \u201c{0}\u201d?", original.label), tr("Its keys are removed from {0}.", model.here), tr("Delete"), onClose = { deleting = false }) {
+        Confirm(tr("Delete the tunnel \u201c{0}\u201d?", original.label), tr("Its keys are removed from {0}.", model.here) + if (syncs?.tunnels?.isSaved(original.id) == true) " " + tr("Your other devices keep the tunnel.") else "", tr("Delete"), onClose = { deleting = false }) {
             val now = model.config.value
             // A policy may have begun to use it meanwhile.
             val problem = now.deleteProblem(original.id)
@@ -375,6 +376,7 @@ fun TunnelEditor(
                 }
             }
 
+            if (original != null) SavedTunnel(model, original)
             if (original == null) {
                 SectionTitle(tr("Configuration"))
                 FilledTonalButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text(tr("Choose a .conf or .ovpn file")) }

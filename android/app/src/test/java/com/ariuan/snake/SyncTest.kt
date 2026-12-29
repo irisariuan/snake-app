@@ -242,6 +242,75 @@ class SyncTest {
     }
 
     @Test
+    fun savesATunnelForAll() {
+        var refuses = false
+        var saved = "[]"
+        val core = SyncCore { call, _ ->
+            if (call == "POST /tunnels/save" && !refuses) saved = """["t1"]"""
+            if (call != "GET " && refuses) ApiResult(400, """{"error":"cannot write"}""")
+            else ApiResult(200, JSONObject(paired).put("tunnels", JSONObject("""{"on":${saved != "[]"},"saved":$saved,"shares":{"u1":"all"}}""")).toString())
+        }
+        run(core) { sync, problems ->
+            sync.refresh()
+            assertFalse(sync.view.value!!.tunnels.on)
+            sync.saveTunnels(listOf("t1"), true)
+            assertTrue(sync.view.value!!.tunnels.isSaved("t1")) // at once
+            until { sync.known!!.tunnels.isSaved("t1") }
+            assertTrue(core.calls.any { it.startsWith("POST /tunnels/save") && it.contains("\"on\":true") })
+            refuses = true
+            sync.shareTunnels(false, remove = true)
+            assertEquals(SyncTunnels(shares = mapOf("u1" to "all")), sync.view.value!!.tunnels)
+            until { problems.isNotEmpty() }
+            assertTrue(sync.view.value!!.tunnels.isSaved("t1")) // back
+            sync.setShare("u2", SyncTunnels.OWN, listOf("t2"))
+            assertEquals(mapOf("u1" to "all", "u2" to "own"), sync.view.value!!.tunnels.shares)
+            assertTrue(sync.view.value!!.tunnels.isSaved("t2"))
+            until { problems.size == 2 }
+            assertFalse(sync.view.value!!.tunnels.isSaved("t2"))
+        }
+    }
+
+    @Test
+    fun aMissingTunnelGoesUntilTheSettingsAreRead() {
+        var refuses = true
+        val core = SyncCore { call, _ -> if (refuses && call == "POST /tunnels/use") ApiResult(400, """{"error":"gone"}""") else ApiResult(200, paired) }
+        run(core) { sync, problems ->
+            sync.refresh()
+            sync.useFor("t1", "m1")
+            assertTrue("m1" in sync.replaced.value)
+            until { problems.isNotEmpty() }
+            assertTrue(sync.replaced.value.isEmpty())
+            refuses = false
+            sync.useFor("t1", "m1")
+            // A reading begun before the answer does not show it yet.
+            val early = sync.replacedByNow()
+            until { sync.replacedByNow() == setOf("m1") }
+            sync.settingsRead(early)
+            assertTrue("m1" in sync.replaced.value)
+            sync.settingsRead(sync.replacedByNow())
+            assertTrue(sync.replaced.value.isEmpty())
+        }
+    }
+
+    @Test
+    fun asksOnlyForTunnelsAddedToASharedList() {
+        val c = Config.parse(
+            """{"tunnels":[{"id":"t1","name":"One"},{"id":"t2","name":"Two"},{"id":"t3","name":"Three"}],"exits":[{"id":"e1","uid":"u1","name":"A","tunnels":["t1"]},{"id":"e2","uid":"u2","name":"B","only_here":true,"tunnels":["t1"]},
+            {"id":"e3","uid":"u3","name":"C","missing":[{"kind":"tunnel","id":"m1","name":"Far"},{"kind":"tunnel","id":"own","type":"own"},{"kind":"router","id":"r"}]},
+            {"id":"e4","name":"D","missing":[{"kind":"tunnel","id":"m1","name":"Far"}]}]}""",
+        )
+        val (a, b, far, new) = c.exits
+        val t = SyncTunnels(on = true, saved = listOf("t2"), shares = mapOf("u1" to SyncTunnels.ALL, "u2" to SyncTunnels.ALL))
+        val more = listOf("t1", "t2", "t3")
+        assertEquals(listOf("t3"), t.toAsk(a.copy(tunnels = more), a, c.tunnels))
+        // The others have t2 also while it is off here.
+        assertEquals(listOf("t3"), t.copy(on = false).toAsk(a.copy(tunnels = more), a, c.tunnels))
+        for (e in listOf(b, far, new)) assertEquals(emptyList<String>(), t.toAsk(e.copy(tunnels = more), e, c.tunnels))
+        assertEquals(emptyList<String>(), t.toAsk(a, null, c.tunnels))
+        assertEquals(listOf("m1"), c.missingTunnels.map { it.id })
+    }
+
+    @Test
     fun saysWhatIsOnlyHere() {
         val c = Config.parse(
             """{"folders":[{"name":"Office","only_here":true},{"name":"Team","parent":"Office"}],

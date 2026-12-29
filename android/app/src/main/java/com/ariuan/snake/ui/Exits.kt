@@ -58,6 +58,7 @@ import com.ariuan.snake.PolicyExits
 import com.ariuan.snake.Problem
 import com.ariuan.snake.Profile
 import com.ariuan.snake.Status
+import com.ariuan.snake.controlsShown
 import com.ariuan.snake.detail
 import com.ariuan.snake.exit
 import com.ariuan.snake.exitChoices
@@ -121,20 +122,31 @@ internal fun ExitEditor(model: AppModel, config: Config, status: Status, id: Str
     val goes = e.kind == ExitKind.TUNNELS || e.kind == ExitKind.ROUTER
     val complain: (String) -> Unit = { model.report(Problem(tr("Could not save"), it)) }
 
-    val save: () -> Unit = save@{
+    val syncs = syncing(model)
+    var toSave by remember { mutableStateOf<List<String>>(emptyList()) }
+
+    /** saving: tunnels to save for all devices; null: not asked yet. */
+    fun save(saving: List<String>?) {
         val now = model.config.value
         val has = base.value?.let { b -> now.exits.firstOrNull { it.id == b.id } }
         when {
-            now.exitNameTaken(e.name, has?.id) -> return@save complain(tr("Another exit is already called that. Choose another name."))
-            e.kind == ExitKind.ROUTER && e.router.isEmpty() -> return@save complain(tr("Choose the router it goes through."))
-            e.kind == ExitKind.TUNNELS && e.tunnels.isEmpty() && e.missing.all { it.kind == Missing.ROUTER } -> return@save complain(tr("Choose at least one tunnel."))
+            now.exitNameTaken(e.name, has?.id) -> return complain(tr("Another exit is already called that. Choose another name."))
+            e.kind == ExitKind.ROUTER && e.router.isEmpty() -> return complain(tr("Choose the router it goes through."))
+            e.kind == ExitKind.TUNNELS && e.tunnels.isEmpty() && e.missing.all { it.kind == Missing.ROUTER } -> return complain(tr("Choose at least one tunnel."))
         }
-        dns.shown(e.leak).missing?.let { return@save complain(it) }
-        if (!model.unchanged(base, has)) return@save
+        dns.shown(e.leak).missing?.let { return complain(it) }
+        if (!model.unchanged(base, has)) return
+        val ask = if (saving == null) syncs?.tunnels?.toAsk(e, has, now.tunnels).orEmpty() else emptyList()
+        if (ask.isNotEmpty()) {
+            toSave = ask
+            return
+        }
         // A new one's id may have been taken while the editor was open.
         model.save(now.withExit(e.copy(id = has?.id ?: now.newExit().id)), edit = Editing.OfExit(has?.id))
+        if (!saving.isNullOrEmpty()) model.sync?.saveTunnels(saving, true)
         onDone()
     }
+    AsksToSave(config, toSave, syncs, onClose = { toSave = emptyList() }) { save(it) }
 
     var deleting by rememberSaveable { mutableStateOf(false) }
     if (deleting && original != null) DeleteExit(config, original, onClose = { deleting = false }) { other ->
@@ -146,7 +158,7 @@ internal fun ExitEditor(model: AppModel, config: Config, status: Status, id: Str
         title = if (original == null) tr("New exit") else e.name.ifBlank { tr("Exit") },
         snackbar = snackbar,
         canSave = e.name.isNotBlank() && !taken,
-        onSave = save,
+        onSave = { save(null) },
         onBack = leaving(model.drafts, "exit", { listOf(e, dns) }, onDone),
     ) {
         OutlinedTextField(
@@ -183,9 +195,9 @@ internal fun ExitEditor(model: AppModel, config: Config, status: Status, id: Str
                 WarningLine(
                     when {
                         m.kind == Missing.CHOICE -> tr("This exit has no way that {0} can use, so its traffic is blocked. Choose a tunnel or another way.", model.here)
-                        m.kind == Missing.ROUTER -> tr("{0}: a router not saved on {1}", m.name, model.here)
+                        m.kind == Missing.ROUTER -> tr("{0}: a router not saved on {1}", m.name.controlsShown(), model.here)
                         m.isElsewhere -> tr("No tunnel of {0} is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked.", model.here)
-                        else -> tr("{0}: a tunnel not on {1}", m.name, model.here)
+                        else -> tr("{0}: a tunnel not on {1}", m.name.controlsShown(), model.here)
                     },
                 )
                 if (m.kind == Missing.TUNNEL && !m.isElsewhere) TextButton(onClick = { e = e.copy(missing = e.missing - m) }) { Text(tr("Remove")) }
@@ -198,6 +210,7 @@ internal fun ExitEditor(model: AppModel, config: Config, status: Status, id: Str
                 (if (known) useFirstNote(model, part) else olderText()).let { if (it.isNotEmpty()) Note(it) }
             }
         }
+        if (original != null && (e.kind == ExitKind.TUNNELS || e.kind == ExitKind.ROUTER && e.fallback != FALLBACK_BLOCK)) SharedTunnels(model, config, original)
         if (goes) {
             SwitchRow(
                 tr("Kill switch"),
@@ -298,7 +311,7 @@ private const val OFF = "off"
 
 /** A button that says what is chosen and opens the list to choose from. A null entry is a line between them. */
 @Composable
-private fun Pick(chosen: String, options: List<Pair<String, String>?>, unknown: String, modifier: Modifier = Modifier, label: String = "", onPick: (String) -> Unit) {
+internal fun Pick(chosen: String, options: List<Pair<String, String>?>, unknown: String, modifier: Modifier = Modifier, label: String = "", onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val now = options.firstOrNull { it?.first == chosen }?.second ?: unknown
     Box(modifier) {

@@ -19,6 +19,7 @@ internal class DemoSync {
 
     private fun on() = JSONObject().put("home", "Home PC").put("addr", "192.168.50.20:7447").put("on", true).put("busy", false).put("has_key", true)
         .put("last", Instant.now().minusSeconds(240).toString()).put("notes", JSONArray())
+        .put("tunnels", JSONObject().put("on", true).put("saved", JSONArray(listOf("tokyo"))).put("shares", JSONObject().put("demo-e1", "all")))
 
     /** For pictures: on, or key (it does not have the key yet). Anything else: not paired. */
     fun sample(state: String) {
@@ -88,6 +89,21 @@ internal class DemoSync {
                 val own = body.optBoolean("own")
                 if (!own && view.optBoolean("own_dns") && body.optString("which").isEmpty()) return ApiResult(200, JSONObject(view.toString()).put("differs", true).toString())
                 view.put("own_dns", own)
+            }
+            parts.firstOrNull() == "tunnels" -> {
+                val t = view.optJSONObject("tunnels") ?: JSONObject().also { view.put("tunnels", it) }
+                val ids = body.optJSONArray(if (path == "/tunnels/share") "save" else "tunnels") ?: JSONArray()
+                val on = body.optBoolean("on", true)
+                if (path == "/tunnels") {
+                    t.put("on", on)
+                    if (body.optBoolean("remove")) t.put("saved", JSONArray())
+                } else if (ids.length() > 0) {
+                    if (on) t.put("on", true)
+                    val named = (0 until ids.length()).map { ids.getString(it) }.toSet()
+                    val saved = t.strings("saved") - named
+                    t.put("saved", JSONArray(if (on) saved + named else saved))
+                }
+                if (path == "/tunnels/share") t.put("shares", (t.optJSONObject("shares") ?: JSONObject()).put(body.optString("exit"), body.optString("share")))
             }
             method == "DELETE" -> view = off()
             method == "PUT" -> {

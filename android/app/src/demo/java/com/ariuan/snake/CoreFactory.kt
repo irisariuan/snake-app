@@ -45,7 +45,7 @@ private class DemoCore : CoreApi {
           {"id":4,"name":"Trackers","enabled":true,"exit":"block","domains":["ads.example.org","telemetry.example.org"],"lists":["Trackers"]},
           {"id":5,"name":"Everything else","enabled":false,"all_traffic":true,"exit":"e1"}],
          "use_exits":true,"exits":[
-          {"id":"e1","name":"Tokyo first","tunnels":["tokyo","office"],"kill_switch":true,"leak":{"block_dot":true,"block_quic":true,"ipv6":"block"}},
+          {"id":"e1","uid":"demo-e1","name":"Tokyo first","tunnels":["tokyo","office"],"kill_switch":true,"leak":{"block_dot":true,"block_quic":true,"ipv6":"block"}},
           {"id":"e2","name":"Flat: Tokyo apps","kind":"router","router":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","router_policy":"Tokyo apps","tunnels":["tokyo"],"kill_switch":true,"leak":{"block_dot":true}},
           {"id":"e3","name":"Office","tunnels":["office"],"leak":{"dns_server":"10.20.0.53"}},
           {"id":"e4","name":"Flat","kind":"router","router":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","fallback":"block","kill_switch":true}],
@@ -95,6 +95,14 @@ private class DemoCore : CoreApi {
         config = c.toJson().put("revision", "demo-$changes").toString()
     }
 
+    @Synchronized
+    private fun editExits(edit: (JSONObject) -> Unit) {
+        val c = JSONObject(config)
+        val exits = c.getJSONArray("exits")
+        for (i in 0 until exits.length()) edit(exits.getJSONObject(i))
+        changed(Config.parse(c.toString()))
+    }
+
     override fun call(method: String, path: String, body: String?): ApiResult = when {
         method == "POST" && path.startsWith("/demo/follow") -> {
             follow.sample("O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=", waiting = path.endsWith("waiting"))
@@ -102,7 +110,20 @@ private class DemoCore : CoreApi {
         }
         method == "POST" && path.startsWith("/demo/sync/") -> {
             sync.sample(path.removePrefix("/demo/sync/"))
+            // A tunnel of another device, to choose one for.
+            editExits { e -> if (e.optString("id") == "e3") e.put("missing", JSONArray("""[{"kind":"tunnel","id":"berlin","name":"Berlin","type":"wireguard"}]""")) }
             ApiResult(200, "{}")
+        }
+        path == "/v1/sync/tunnels/use" -> {
+            // The exits that lack it take the tunnel.
+            val asked = JSONObject(body ?: "{}")
+            editExits { e ->
+                if (e.optJSONArray("missing")?.optJSONObject(0)?.optString("id") == asked.optString("missing")) {
+                    e.remove("missing")
+                    e.put("tunnels", JSONArray((e.strings("tunnels") + asked.optString("tunnel")).distinct()))
+                }
+            }
+            sync.call("GET", "", asked)
         }
         path.startsWith("/v1/sync") -> sync.call(method, path.removePrefix("/v1/sync"), JSONObject(body ?: "{}"))
         path.startsWith("/v1/follow") -> follow.call(method, path.removePrefix("/v1/follow"), JSONObject(body ?: "{}"), followed(), ::changed, ::status)
