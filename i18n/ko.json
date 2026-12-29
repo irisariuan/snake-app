@@ -3401,7 +3401,15 @@
   "Sync Them Too": "이 항목도 동기화",
   "Keep Them Only Here": "여기에만 유지",
   "Only this device has {0}.": "{0}은(는) 이 기기에만 있습니다.",
-  "Only this device has {0}. That stays so.": "{0}은(는) 이 기기에만 있으며 앞으로도 그대로 유지됩니다."
+  "Only this device has {0}. That stays so.": "{0}은(는) 이 기기에만 있으며 앞으로도 그대로 유지됩니다.",
+  "Added to the rules above on this device. Your other devices do not get them.": "이 기기에서 위의 규칙에 추가됩니다. 다른 기기에는 전달되지 않습니다.",
+  "Without the rules that are only on this device, the MITM rules of the policy would count for traffic that no policy takes. Your other devices keep the version of the policy that they have.": "이 기기에만 있는 규칙이 없으면 이 정책의 MITM 규칙이 어떤 정책에도 해당하지 않는 트래픽에 적용됩니다. 다른 기기는 현재 가지고 있는 정책 버전을 유지합니다.",
+  "A rule uses the app name “{0}”, and the app with that name is only on this device. Your other devices keep the version of the policy that they have.": "한 규칙이 앱 이름 “{0}”을(를) 사용하지만, 그 이름의 앱은 이 기기에만 있습니다. 다른 기기는 현재 가지고 있는 정책 버전을 유지합니다.",
+  "On your other devices, this policy would take every site of its apps. Keep at least one site rule for all devices, or keep the whole policy only here.": "다른 기기에서는 이 정책이 해당 앱의 모든 사이트를 처리하게 됩니다. 모든 기기용 사이트 규칙을 하나 이상 남기거나 정책 전체를 여기에만 유지하십시오.",
+  "On your other devices, this policy would count for every app. Keep at least one app for all devices, or keep the whole policy only here.": "다른 기기에서는 이 정책이 모든 앱에 적용됩니다. 모든 기기용 앱을 하나 이상 남기거나 정책 전체를 여기에만 유지하십시오.",
+  "On your other devices, the MITM rules of this policy would count for traffic that no policy takes. Keep at least one site or app for all devices, or keep the whole policy only here.": "다른 기기에서는 이 정책의 MITM 규칙이 어떤 정책에도 해당하지 않는 트래픽에 적용됩니다. 모든 기기용 사이트나 앱을 하나 이상 남기거나 정책 전체를 여기에만 유지하십시오.",
+  "A rule for all devices uses the app name “{0}”, and the app with that name is only on this device. Put that app above too, or keep the whole policy only here.": "모든 기기용 규칙이 앱 이름 “{0}”을(를) 사용하지만, 그 이름의 앱은 이 기기에만 있습니다. 그 앱을 위에도 넣거나 정책 전체를 여기에만 유지하십시오.",
+  "The first rule that is only on this device reads as more of the last rule above it. Let it begin with a command of its own, such as if: or route:.": "이 기기에만 있는 첫 번째 규칙이 위의 마지막 규칙에 이어지는 것으로 읽힙니다. if: 또는 route:처럼 자체 명령으로 시작하십시오."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

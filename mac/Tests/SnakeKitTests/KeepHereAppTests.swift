@@ -417,4 +417,22 @@ import Testing
             #expect(held("One") == true && held("Two") == nil, "keeps: \(keeps)")
         }
     }
+
+    /// Rules typed in the box of this device never leave it.
+    @Test func rulesOfThisDevice() async {
+        let (a, b, _) = await pair()
+        let i = a.saved.policies.firstIndex { $0.name == "One" }!, was = a.saved.policies[i]
+        var box = RulesHereText(was, together: false)
+        (box.rules, box.sites) = ("mine.example\ncidr:192.0.2.0/24", "mine.example")
+        a.saved.policies[i] = box.added(to: was, was: was)
+        await meet(a, b)
+        #expect(b.sites("One") == ["one.example"] && b.saved.policies.allSatisfy { $0.cidrs.isEmpty && $0.mitm.isEmpty && $0.rulesHere == nil })
+        b.edit("One", "one.example", "more.example")
+        await meet(b, a)
+        #expect(a.sites("One") == ["one.example", "more.example", "mine.example"] && a.saved.policies[i].here.count == 3)
+        #expect(a.saved.policies[i].mitmHeld == nil)
+        b.saved.policies.removeAll { $0.name == "One" }
+        await meet(b, a)
+        #expect(b.names == ["Two"] && a.saved.policies.contains { $0.domains == ["mine.example"] && !$0.enabled && $0.onlyHere == true })
+    }
 }

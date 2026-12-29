@@ -30,6 +30,9 @@ struct PolicyEditor: View {
     /// hidden, and whether there were any then.
     @State private var apps: String
     @State private var hadApps: Bool
+    /// The lines of both that only this device has.
+    @State private var here: RulesHereText
+    @State private var firstHere: RulesHereText
     @State private var leak: Leak
     @State private var dnsDraft = DNSDraft()
     @State private var tab: Tab
@@ -39,6 +42,8 @@ struct PolicyEditor: View {
     @State private var wrongRule: WrongRule?
     @State private var wrongApp: WrongRule?
     @State private var wrongSite: WrongRule?
+    @State private var wrongHere: WrongRule?
+    @State private var wrongSiteHere: WrongRule?
     /// What the editor opened with. After a refused save that is not saved
     /// either.
     @State private var first: Policy
@@ -78,11 +83,14 @@ struct PolicyEditor: View {
         self.before = before
         _first = State(initialValue: policy)
         self.refused = refused
-        _sites = State(initialValue: policy.sitesText)
+        let rest = policy.withoutHere, here = RulesHereText(policy, together: true)
+        _sites = State(initialValue: rest.sitesText)
+        _here = State(initialValue: here)
+        _firstHere = State(initialValue: here)
         typedWay = way
         _tab = State(initialValue: tab)
         _policy = State(initialValue: policy)
-        let text = PolicyRules.text(of: policy)
+        let text = PolicyRules.text(of: rest)
         let apps = PolicyRules.splitApps(text).apps
         _rules = State(initialValue: text)
         _hidesRules = State(initialValue: policy.allTraffic == true && policy.allTrafficRules != true && !refused)
@@ -114,7 +122,8 @@ struct PolicyEditor: View {
     }
     /// Something was changed and not saved: closing asks first.
     private var changed: Bool {
-        refused || policy != first || rules != PolicyRules.text(of: first) || (hidesRules && apps != PolicyRules.splitApps(rules).apps) || sites != first.sitesText || leak != oldLeak
+        let was = first.withoutHere
+        return refused || policy != first || rules != PolicyRules.text(of: was) || here != firstHere || (hidesRules && apps != PolicyRules.splitApps(rules).apps) || sites != was.sitesText || leak != oldLeak
             || keep.takes || dnsDraft.shown(leak).missing != nil || (firstWay != nil && way != firstWay)
     }
 
@@ -137,8 +146,8 @@ struct PolicyEditor: View {
     /// A line that the helper would refuse stops the save here, where it can
     /// be put right. A router's unchanged rules are not this editor's matter.
     private func complaintAboutRules(_ kept: Bool) -> (text: String, tab: Tab)? {
-        if !kept, let text = wrongShownApp ?? wrongRule?.complaint(about: allRules) { return (text, .rules) }
-        return wrongSite?.complaint(about: sites).map { ($0, .mitm) }
+        if !kept, let text = wrongShownApp ?? wrongRule?.complaint(about: allRules) ?? wrongHere?.complaint(about: here.rules) { return (text, .rules) }
+        return (wrongSite?.complaint(about: sites) ?? wrongSiteHere?.complaint(about: here.sites)).map { ($0, .mitm) }
     }
 
     private var locked: Bool { policy.from != nil && model.status?.mayEdit(policy) != true }
@@ -253,7 +262,7 @@ struct PolicyEditor: View {
         } footer: {
             if !knowsPrivate, policy.allTraffic == true {
                 Text("The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.")
-            } else if hidesRules, let note = PolicyRules.hiddenNote(lines, lists: policy.lists.count) {
+            } else if hidesRules, let note = PolicyRules.hiddenNote(lines + here.ruleLines, lists: policy.lists.count) {
                 Text(note)
             } else if policy.allTraffic == true, policy.allTrafficRules == true {
                 Text("Its rules only block sites or leave them out.")
@@ -261,7 +270,7 @@ struct PolicyEditor: View {
         }
         .disabled(policy.from != nil)
         if hidesRules {
-            if policy.from == nil, model.computer != nil || hadApps { appsSection }
+            if policy.from == nil, model.computer != nil || hadApps || hasAppsHere { appsSection }
         } else {
             ruleSections.disabled(locked)
         }
@@ -294,6 +303,7 @@ struct PolicyEditor: View {
             Text(PolicyRules.summary(parsed))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            hereBox
         } header: {
             Text("Rules")
         } footer: {
@@ -326,12 +336,24 @@ struct PolicyEditor: View {
     @ViewBuilder private var appsSection: some View {
         Section {
             RuleEditor(text: $apps, mode: .any, label: tr("Apps"), placeholder: "app:/Applications/Safari.app", wrong: $wrongApp)
+            if hasAppsHere { hereBox }
         } header: {
             Text("Apps")
         } footer: {
             Text(model.computer == nil ? appsHelp : tr("app: and the path of a program on \(model.here) is an app whose traffic is routed, !app: an app left out. No apps: the traffic of every app is routed."))
         }
     }
+
+    /// Rules that only this device has.
+    @ViewBuilder private var hereBox: some View {
+        if model.showsRulesHere(policy, here) {
+            RulesHereBox(here.rules) {
+                RuleEditor(text: $here.rules, mode: .any, label: ThisDevice.only, placeholder: "example.com", wrong: $wrongHere)
+            }
+        }
+    }
+
+    private var hasAppsHere: Bool { here.ruleLines.contains { $0.kind == .app || $0.kind == .leftOut } }
 
     private var appsHelp: String {
         model.computer == nil
@@ -362,10 +384,15 @@ struct PolicyEditor: View {
     // MARK: MITM: what is opened of the connections it takes
 
     private var mitmTab: some View {
-        let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return PolicySitesTab(host: model, policy: $policy, sites: $sites, takesNothing: !named, elsewhere: model.computer != nil, draft: { typed }) {
+        let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps + here.rules).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, elsewhere: model.computer != nil, draft: { typed }) {
             RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com", wrong: $wrongSite)
-            if sites.range(of: #"(?m)^\s*\w+\s*\[([^\]]*;)?\s*app\s*="#, options: [.regularExpression, .caseInsensitive]) != nil {
+            if model.showsRulesHere(policy, here) {
+                RulesHereBox(here.sites) {
+                    RuleEditor(text: $here.sites, mode: .intercept, label: ThisDevice.only, placeholder: "example.com", wrong: $wrongSiteHere)
+                }
+            }
+            if (sites + "\n" + here.sites).range(of: #"(?m)^\s*\w+\s*\[([^\]]*;)?\s*app\s*="#, options: [.regularExpression, .caseInsensitive]) != nil {
                 Text(verbatim: "app=: " + tr("iOS does not tell Snake which app a connection is from."))
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -382,10 +409,10 @@ struct PolicyEditor: View {
     /// The policy with the rules as they are typed. While one of them has a
     /// problem, with those that it had.
     private var typed: Policy {
-        var p = policy
+        var p = policy.withoutHere
         if p.from == nil || rules != PolicyRules.text(of: policy) { _ = PolicyRules.apply(lines, to: &p) }
         p.setSites(sites)
-        return p
+        return here.added(to: p, was: policy)
     }
 
     /// - Parameter saving: the answer about tunnels added here: those to save
@@ -397,7 +424,7 @@ struct PolicyEditor: View {
             model.settle(.take, of: policy.synced)
             return dismiss()
         }
-        var p = policy
+        var p = policy.withoutHere
         p.name = p.name.trimmingCharacters(in: .whitespaces)
         let parsed = lines
         // Unchanged, a router's rules stay as they are written there.
@@ -426,6 +453,13 @@ struct PolicyEditor: View {
             return
         }
         p.setSites(sites)
+        if let why = model.complaint(about: here, in: p, was: policy) {
+            complaint = why
+            hideRules(false)
+            tab = .rules
+            return
+        }
+        p = here.added(to: p, was: policy)
         let was = opened?.policies.first { $0.id == p.id }
         // Of a router's policy, only a change of the router's part can
         // replace a newer one. No longer allowed, the router refuses it, and

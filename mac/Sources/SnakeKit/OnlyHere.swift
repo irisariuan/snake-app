@@ -135,16 +135,72 @@ extension Policy {
         mitmAgreed = a
     }
 
-    /// Without its lines of this device it would take more: every site of its
-    /// apps, or these sites of every app.
-    public enum Broader: Sendable { case allSites, allApps }
+    /// This policy, which has no lines of this device, with these.
+    /// - Parameter was: the policy as it was: lines that did not change stay
+    ///   where they are.
+    func with(_ here: RulesHere, was: Policy) -> Policy {
+        guard !here.isEmpty else { return self }
+        if was.here == here { return adding(hereOf: was) }
+        var only = Policy(id: id, name: name)
+        (only.domains, only.asns, only.cidrs) = (RuleLines.lines(here.domains), here.asns, here.cidrs)
+        (only.apps, only.excludeApps, only.mitm, only.rulesHere) = (here.apps, here.excludeApps, here.mitm, here)
+        return adding(hereOf: only)
+    }
+
+    /// Without its lines of this device it would take more (every site of its
+    /// apps, these sites of every app, MITM rules for what no policy takes), or
+    /// not work: a rule names an app by a tag that it does not have there.
+    public enum Broader: Hashable, Sendable { case allSites, allApps, mitm, tag(String) }
 
     public var broaderElsewhere: Broader? {
-        let p = withoutHere
-        func hasSites(_ p: Policy) -> Bool { !p.domains.isEmpty || !p.asns.isEmpty || !p.cidrs.isEmpty || !p.lists.isEmpty }
-        if !apps.isEmpty, p.apps.isEmpty, allTraffic == true || hasSites(p) { return .allApps }
-        if allTraffic != true, !p.apps.isEmpty, hasSites(self), !hasSites(p) { return .allSites }
+        guard rulesHere != nil else { return nil }
+        let p = withoutHere, tags = p.appTags
+        if let t = p.domains.compactMap({ Self.tag(ofSite: $0) }).first(where: { !tags.contains($0) }), appTags.contains(t) { return .tag(t) }
+        let covers = p.coversApps
+        if coversApps, !covers, allTraffic == true || p.hasPlainSites { return .allApps }
+        if allTraffic != true, covers, p.takesWholeApps(ifUnsure: true), !takesWholeApps(ifUnsure: false) { return .allSites }
+        if p.takesNothing, !takesNothing, p.hasMITMRules { return .mitm }
         return nil
+    }
+
+    /// The options in front of an app rule: [tag=safari;route=false]:
+    private static func options(_ rule: Substring) -> [String: String] {
+        guard rule.first == "[", let end = rule.range(of: "]:") else { return [:] }
+        var out: [String: String] = [:]
+        for f in rule[..<end.lowerBound].dropFirst().split(whereSeparator: { $0 == ";" || $0 == "," }) {
+            let kv = f.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            if kv.count == 2 { out[kv[0]] = kv[1] }
+        }
+        return out
+    }
+
+    private var appTags: Set<String> { Set(apps.compactMap { Self.options($0.trimmed)["tag"] }) }
+
+    private static func tag(ofSite line: String) -> String? {
+        let l = line.trimmed
+        return l.prefix(4).lowercased() == "app[" ? options(l.dropFirst(3))["tag"] : nil
+    }
+
+    /// It has apps that it covers, not only names for some.
+    private var coversApps: Bool { apps.contains { !["false", "0"].contains(Self.options($0.trimmed)["route"]) } }
+
+    /// A line for the sites of one app: it says nothing about the others.
+    private static func isOfAnApp(_ line: String) -> Bool { PolicyRules.isAppSite(line, mode: .sites) }
+
+    private var hasPlainSites: Bool {
+        !asns.isEmpty || !cidrs.isEmpty || !lists.isEmpty || domains.contains { !$0.trimmed.isEmpty && !$0.trimmed.hasPrefix("#") && !$0.trimmed.hasPrefix("!") && !Self.isOfAnApp($0) }
+    }
+
+    /// No line of its own names sites to route, so its apps are taken whole:
+    /// exceptions, drop: lines and lines for one app do not change that.
+    /// - Parameter unsure: what counts for a rule that may only block.
+    private func takesWholeApps(ifUnsure unsure: Bool) -> Bool {
+        guard asns.isEmpty, cidrs.isEmpty, lists.isEmpty else { return false }
+        return !RuleLines.grouped(domains).contains { rule in
+            let r = rule.trimmed.lowercased()
+            if r.isEmpty || r.hasPrefix("#") || r.hasPrefix("!") || r.hasPrefix("drop:") || r.hasPrefix("drop[") || Self.isOfAnApp(rule) { return false }
+            return r.hasPrefix("if:") ? !unsure || r.contains("route") : true
+        }
     }
 }
 
@@ -233,5 +289,58 @@ extension ClientConfig {
         let own = Set(folders.filter { isOnlyHere($0) }.map(\.name))
         for i in folders.indices where own.contains(folders[i].name) { folders[i].onlyHere = true }
         for i in policies.indices where policies[i].from == nil && policies[i].folder.map(own.contains) == true { policies[i].onlyHere = true }
+    }
+}
+
+extension String {
+    fileprivate var trimmed: Substring { Substring(trimmingCharacters(in: .whitespaces)) }
+}
+
+/// The lines of a policy that are only this device's, as an editor's boxes show
+/// them.
+public struct RulesHereText: Equatable, Sendable {
+    /// app: and !app: lines, where they have a box of their own.
+    public var apps = ""
+    public var rules = ""
+    /// The MITM tab.
+    public var sites = ""
+    private let together: Bool
+
+    /// - Parameter together: apps are in the box of the rules.
+    public init(_ p: Policy, together: Bool) {
+        self.together = together
+        let h = p.here
+        guard !h.isEmpty else { return }
+        var q = Policy(id: p.id, name: "")
+        (q.domains, q.asns, q.cidrs, q.apps, q.excludeApps) = (RuleLines.lines(h.domains), h.asns, h.cidrs, h.apps, h.excludeApps)
+        rules = together ? PolicyRules.text(of: q) : PolicyRules.sitesText(of: q)
+        apps = together ? "" : PolicyRules.appsText(of: q)
+        sites = h.mitm.joined(separator: "\n")
+    }
+
+    public var ruleLines: [PolicyRules.Line] { PolicyRules.parse(rules, mode: together ? .any : .sites) }
+    public var appLines: [PolicyRules.Line] { together ? [] : PolicyRules.parse(apps, mode: .apps) }
+
+    /// How many rules a box has.
+    static func count(_ text: String) -> Int { RuleLines.grouped(Lines.split(text).filter { !$0.hasPrefix("#") }).count }
+
+    /// Without those of a line that has a problem.
+    var lines: RulesHere {
+        var q = Policy(id: 0, name: ""), h = RulesHere()
+        _ = PolicyRules.apply((appLines + ruleLines).filter { $0.problem == nil }, to: &q)
+        (h.domains, h.asns, h.cidrs, h.apps, h.excludeApps) = (RuleLines.grouped(q.domains), q.asns, q.cidrs, q.apps, q.excludeApps)
+        h.mitm = Lines.split(sites)
+        return h
+    }
+
+    /// The policy that an editor made of its other boxes, with these.
+    /// - Parameter was: the policy it opened with.
+    public func added(to p: Policy, was: Policy) -> Policy { p.with(lines, was: was) }
+
+    /// Its first rule reads as more of the last one of `p`.
+    func goesOn(from p: Policy) -> Bool {
+        let mine = lines.domains
+        guard !mine.isEmpty, !p.domains.isEmpty else { return false }
+        return RuleLines.grouped(p.domains + RuleLines.lines(mine)) != RuleLines.grouped(p.domains) + mine
     }
 }

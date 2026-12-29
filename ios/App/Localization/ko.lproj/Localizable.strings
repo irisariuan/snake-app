@@ -53,6 +53,7 @@
 "Add a MITM Rule List from the Web…" = "웹에서 MITM 규칙 목록 추가…";
 "Add a tunnel first." = "먼저 터널을 추가하십시오.";
 "Add from the Web" = "웹에서 추가";
+"Added to the rules above on this device. Your other devices do not get them." = "이 기기에서 위의 규칙에 추가됩니다. 다른 기기에는 전달되지 않습니다.";
 "Address" = "주소";
 "Address for Devices" = "기기용 주소";
 "All Devices" = "모든 기기";

@@ -103,6 +103,11 @@ switch it on.
   Those that keep it go on with a version of their own, which comes back here when you delete
   the one here. The list says what is only on this device. Syncing it again asks which
   version counts, when they differ. The encrypted DNS settings have one switch for all of them.
+- **Add rules on one device:** under the sites, apps and MITM rules of a synced policy,
+  **Only on This Mac** (or iPhone, iPad) takes rules that stay there. They are added to the
+  others. Snake refuses what would make the policy catch more on your other devices, such as
+  a policy with a synced app and all its sites only here. If another device deletes the
+  policy, these rules stay as a policy of this device, switched off.
 - What an extension stores in iCloud goes there also when the extension itself is only on one
   device, if you allowed that.
 - If a synced policy uses a list, extension or exit that only this device has, Snake asks.

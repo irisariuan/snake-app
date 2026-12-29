@@ -11,10 +11,10 @@ import UIKit
 public enum ThisDevice {
     #if os(iOS)
     @MainActor private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
-    @MainActor static var only: String { isPad ? tr("Only on This iPad") : tr("Only on This iPhone") }
+    @MainActor public static var only: String { isPad ? tr("Only on This iPad") : tr("Only on This iPhone") }
     @MainActor static var tag: String { isPad ? tr("only on this iPad") : tr("only on this iPhone") }
     #else
-    @MainActor static var only: String { tr("Only on This Mac") }
+    @MainActor public static var only: String { tr("Only on This Mac") }
     @MainActor static var tag: String { tr("only on this Mac") }
     #endif
 }
@@ -274,6 +274,63 @@ extension SyncProblem {
         case .uses(_, let name): tr("“\(name)” is only on this device, and this policy uses it. Your other devices keep the version of the policy that they have.")
         case .broader(.allSites): tr("Without the rules that are only on this device, the policy would take every site of its apps. Your other devices keep the version of the policy that they have.")
         case .broader(.allApps): tr("Without the apps that are only on this device, the policy would count for every app. Your other devices keep the version of the policy that they have.")
+        case .broader(.mitm): tr("Without the rules that are only on this device, the MITM rules of the policy would count for traffic that no policy takes. Your other devices keep the version of the policy that they have.")
+        case .broader(.tag(let name)): tr("A rule uses the app name “\(name)”, and the app with that name is only on this device. Your other devices keep the version of the policy that they have.")
+        }
+    }
+}
+
+extension Policy.Broader {
+    /// Why an editor does not save it.
+    var refusal: String {
+        switch self {
+        case .allSites: tr("On your other devices, this policy would take every site of its apps. Keep at least one site rule for all devices, or keep the whole policy only here.")
+        case .allApps: tr("On your other devices, this policy would count for every app. Keep at least one app for all devices, or keep the whole policy only here.")
+        case .mitm: tr("On your other devices, the MITM rules of this policy would count for traffic that no policy takes. Keep at least one site or app for all devices, or keep the whole policy only here.")
+        case .tag(let name): tr("A rule for all devices uses the app name “\(name)”, and the app with that name is only on this device. Put that app above too, or keep the whole policy only here.")
+        }
+    }
+}
+
+extension FollowHost {
+    /// Whether an editor shows boxes for rules that only this device has. With
+    /// rules in them always: they count.
+    public func showsRulesHere(_ p: Policy, _ here: RulesHereText) -> Bool {
+        guard p.from == nil else { return false }
+        return !here.lines.isEmpty || canKeepHere && p.onlyHere != true && keptFolder(p.folder) == nil
+    }
+
+    /// What keeps the rules of these boxes from being saved with `p`, which has
+    /// those of the others.
+    public func complaint(about here: RulesHereText, in p: Policy, was: Policy) -> String? {
+        if let problem = PolicyRules.problems(here.appLines).first ?? PolicyRules.problems(here.ruleLines).first { return "\(ThisDevice.only), \(problem)" }
+        if here.goesOn(from: p) { return tr("The first rule that is only on this device reads as more of the last rule above it. Let it begin with a command of its own, such as if: or route:.") }
+        guard canKeepHere, p.onlyHere != true, keptFolder(p.folder) == nil else { return nil }
+        return here.added(to: p, was: was).broaderElsewhere?.refusal
+    }
+}
+
+/// Under a box of a policy's rules: the one for those of this device alone.
+public struct RulesHereBox<Editor: View>: View {
+    private let text: String
+    private let editor: () -> Editor
+    @State private var isOpen: Bool
+
+    public init(_ text: String, @ViewBuilder editor: @escaping () -> Editor) {
+        self.text = text
+        self.editor = editor
+        _isOpen = State(initialValue: !text.isEmpty)
+    }
+
+    public var body: some View {
+        DisclosureGroup(isExpanded: $isOpen) {
+            editor()
+            Text("Added to the rules above on this device. Your other devices do not get them.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } label: {
+            let n = RulesHereText.count(text)
+            LabeledContent { Text(verbatim: n == 0 ? tr("None") : n == 1 ? tr("1 rule") : tr("\(n) rules")) } label: { Text(verbatim: ThisDevice.only) }
         }
     }
 }
