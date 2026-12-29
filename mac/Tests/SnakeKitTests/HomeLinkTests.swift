@@ -14,6 +14,7 @@ import Testing
         var asked: [SyncDoc] = []
         var arrived: [String] = []
         var anew: [Bool] = []
+        var saved: [[String]?] = []
         var refuses = false, isGone = false
         /// Runs before a joining is answered.
         var meanwhile: (@Sendable () async -> Void)?
@@ -34,7 +35,7 @@ import Testing
 
         func homeLinkCall(_ method: String, _ path: String, body: Data?, timeout: Int) async throws -> Data {
             if isGone { throw HelperError.notRunning("no helper") }
-            struct Question: Decodable { var doc: SyncDoc?, anew: Bool?, version: String?, on: Bool? }
+            struct Question: Decodable { var doc: SyncDoc?, saved: [String]?, anew: Bool?, version: String?, on: Bool? }
             let q = try body.map { try JSONDecoder().decode(Question.self, from: $0) }
             if let on = q?.on { view.on = on }
             if path == "/link/arrived" { arrived.append(q?.version ?? "") }
@@ -42,6 +43,7 @@ import Testing
             guard path == "/link/join", var doc = q?.doc else { return try JSONEncoder().encode(said) }
             asked.append(doc)
             anew.append(q?.anew == true)
+            saved.append(q?.saved)
             await meanwhile?()
             meanwhile = nil
             said["on"] = .bool(view.on)
@@ -88,6 +90,26 @@ import Testing
         await mac.sync.sync()
         #expect(await helper.asked.count == asked + 1)
         #expect(await helper.asked.last?.policies.contains { $0.text("name") == "First" } == true)
+    }
+
+    /// The helper hears which tunnels are saved in iCloud, but gets none.
+    @Test func saysWhichTunnelsAreSaved() async throws {
+        let cloud = MemoryCloud(), helper = Helper(), safe = MemorySafe()
+        let (mac, link) = await mac(cloud, helper, safe: safe)
+        mac.add("One")
+        mac.saved.tunnels = [Tunnel(id: "t1", name: "Office", type: TunnelType.wireGuard, conf: "PRIVATE")]
+        #expect(await mac.sync.turnOn() == nil)
+        await helper.add("Two")
+        await link.refresh()
+        await mac.sync.sync()
+        #expect(await helper.saved.last == .some([]))
+        await mac.sync.setSaved("t1", true)
+        let copy = try #require(await cloud.read())
+        let vault = try #require(try SyncDoc.open(copy.data, with: safe).doc.vault)
+        let ids = try SyncVault.read(safe.open(vault)).tunnels.keys.sorted()
+        #expect(ids.count == 1)
+        #expect(await helper.saved.last == .some(ids))
+        #expect(await helper.asked.allSatisfy { !String(decoding: (try? $0.data()) ?? Data(), as: UTF8.self).contains("PRIVATE") })
     }
 
     /// Only the home device has something: iCloud gets its first document.

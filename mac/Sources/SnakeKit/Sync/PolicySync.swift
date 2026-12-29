@@ -305,9 +305,12 @@ public final class PolicySync {
         do {
             for _ in 0..<4 {
                 guard isOn, let copy = try await cloud.read(), try await isSameAccount() else { return false }
-                let there = try await Task.detached { [safe] in try SyncDoc.open(copy.data, with: safe, known: known) }.value
+                let (there, saved) = try await Task.detached { [safe] in
+                    let there = try SyncDoc.open(copy.data, with: safe, known: known)
+                    return (there, try there.doc.vault.map { try $0 == .removed ? [] : SyncVault.read(safe.open($0)).tunnels.keys.sorted() } ?? [])
+                }.value
                 // One from before exits is written anew first.
-                guard there.doc.byExits, let new = try await link.join(there.doc) else { return false }
+                guard there.doc.byExits, let new = try await link.join(there.doc, saved: saved) else { return false }
                 guard let doc = new.doc else {
                     await link.finished(copy.tag)
                     return false

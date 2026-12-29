@@ -1273,4 +1273,9 @@ the other device sent something that is not a key
 this is not in the settings of this device any more
 its folder is only on this device, with all in it
 the other devices do not have it any more
+the app could not say which tunnels are saved in iCloud
+the tunnels at the home device cannot be opened: {0}
+this device has no such tunnel
+no exit lacks this tunnel any more
+this exit has not been synced yet
 this comes from a router: it is not synced
