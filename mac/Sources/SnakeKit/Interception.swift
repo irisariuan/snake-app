@@ -698,6 +698,16 @@ public struct HoldWhat: SettingsWord {
     }
 }
 
+/// What the helper made of a body so that it can be edited.
+enum BodyFormat {
+    static let protobuf = "protobuf"
+
+    /// For one that it does not know, nothing is said.
+    static func note(_ format: String?) -> String? {
+        format == protobuf ? tr("This is Protobuf, written with the numbers of its fields. Snake turns it back into bytes.") : nil
+    }
+}
+
 /// A request as the person edits it (inspect.Draft).
 public struct RequestDraft: Codable, Equatable, Sendable {
     public var method = ""
@@ -706,12 +716,15 @@ public struct RequestDraft: Codable, Equatable, Sendable {
     public var body = ""
     /// What `body` is, unless it is all of it: "cut", "missing", "other" or "fixed".
     public var bodyState: String?
+    /// "protobuf": `body` is a text that stands for the bytes. It goes back as it came.
+    public var bodyFormat: String?
     /// The request it was made from.
     public var from: UInt64 = 0
 
     enum CodingKeys: String, CodingKey {
         case method, url, headers, body, from
         case bodyState = "body_state"
+        case bodyFormat = "body_format"
     }
 
     /// The body goes as it is.
@@ -719,7 +732,7 @@ public struct RequestDraft: Codable, Equatable, Sendable {
 
     public var bodyNote: String? {
         switch bodyState {
-        case nil, "": nil
+        case nil, "": BodyFormat.note(bodyFormat)
         case "cut": tr("Only the start of the body was kept. What you send is what is written here.")
         case "missing": tr("The body is not text, or was not kept. What you send is what is written here.")
         case "other": tr("The body is not plain text, so some of it may not be as it was.")
@@ -742,14 +755,21 @@ public struct AnswerDraft: Codable, Equatable, Sendable {
     @NullAsEmpty public var headers: [String] = []
     public var body = ""
     public var bodyState: String?
+    /// As RequestDraft's.
+    public var bodyFormat: String?
 
     enum CodingKeys: String, CodingKey {
         case status, headers, body
         case bodyState = "body_state"
+        case bodyFormat = "body_format"
     }
 
     /// The body goes as it is.
     public var isBodyFixed: Bool { bodyState == "fixed" }
+
+    public var bodyNote: String? {
+        isBodyFixed ? tr("The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most.") : BodyFormat.note(bodyFormat)
+    }
 }
 
 /// What becomes of an answer that waits (inspect.ReplyAnswer).

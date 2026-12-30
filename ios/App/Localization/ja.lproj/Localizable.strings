@@ -727,7 +727,6 @@
 "The answer has more than this." = "回答にはこれ以外の内容もあります。";
 "The app gets an answer from Snake that says so, and the site gets nothing." = "アプリには Snake からそのことを伝える応答が返り、サイトには何も届きません。";
 "The app gets what is written here, not what the site sent." = "アプリが受け取るのは、サイトが送った内容ではなく、ここに書かれた内容です。";
-"The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most." = "本文はそのまま渡されます。長い、まだ受信中である、またはプレーンテキストではないため、変更できません。このような応答が待機するのは最長 2 分です。";
 "The code" = "コード";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "コードに、目に見えない文字や、ほかの文字の見え方を変える文字が含まれています。下では \\u{…} と表示されます。なぜあるのか分かる場合にだけ許可してください。";
 "The code runs, but it has none of the functions that Snake calls." = "コードは動作しますが、Snake が呼び出す関数が 1 つもありません。";

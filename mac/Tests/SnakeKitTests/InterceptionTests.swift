@@ -279,6 +279,28 @@ import Testing
         #expect(String(decoding: try JSONEncoder().encode(HeldReply()), as: UTF8.self) == "{}")
     }
 
+    @Test func protobufDrafts() throws {
+        let note = "This is Protobuf, written with the numbers of its fields. Snake turns it back into bytes."
+        func read<T: Decodable>(_ text: String) throws -> T { try JSONDecoder().decode(T.self, from: Data(text.utf8)) }
+        func written(_ draft: some Encodable) throws -> String { String(decoding: try JSONEncoder().encode(draft), as: UTF8.self) }
+        let d: RequestDraft = try read(#"{"method":"POST","url":"u","headers":[],"body":"1: 5\n","body_format":"protobuf","from":7}"#)
+        #expect(d.bodyNote == note && !d.isBodyFixed)
+        #expect(try written(d).contains(#""body_format":"protobuf""#))
+        let a: AnswerDraft = try read(#"{"status":200,"headers":[],"body":"1: 5\n","body_format":"protobuf"}"#)
+        #expect(a.bodyNote == note && !a.isBodyFixed)
+        #expect(try written(a).contains(#""body_format":"protobuf""#))
+        // Of an older helper, and of a newer one.
+        let plain: RequestDraft = try read(#"{"method":"GET","url":"u","headers":[],"body":"","from":7}"#)
+        #expect(plain.bodyFormat == nil && plain.bodyNote == nil)
+        #expect(try !written(plain).contains("body_format"))
+        let plainAnswer: AnswerDraft = try read(#"{"status":200,"headers":[],"body":""}"#)
+        #expect(try plainAnswer.bodyNote == nil && !written(plainAnswer).contains("body_format"))
+        let new: AnswerDraft = try read(#"{"status":200,"headers":[],"body":"","body_format":"new"}"#)
+        #expect(try new.bodyNote == nil && written(new).contains(#""body_format":"new""#))
+        let fixed: AnswerDraft = try read(#"{"status":200,"headers":[],"body":"","body_state":"fixed"}"#)
+        #expect(fixed.bodyNote != nil && fixed.bodyNote != note)
+    }
+
     @Test @MainActor func pausedRequests() async throws {
         let demo = DemoHelper(), s = LiveTrafficState()
         #expect(LiveTrafficState.sites(" a.example, *.b.example;\n c.example ") == ["a.example", "*.b.example", "c.example"])

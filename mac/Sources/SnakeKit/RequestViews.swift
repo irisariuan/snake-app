@@ -271,7 +271,7 @@ struct AnswerEditor: View {
                 } header: {
                     Text("Body")
                 } footer: {
-                    if draft.isBodyFixed { Text("The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most.") }
+                    if let note = draft.bodyNote { Text(note) }
                 }
                 Complaint(complaint)
             }

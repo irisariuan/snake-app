@@ -589,6 +589,14 @@ public sealed class LiveTraffic
     }
 }
 
+/// What the helper made of a body so that it can be edited.
+internal static class BodyFormats
+{
+    /// For one that it does not know, nothing is said.
+    public static string? Note(string? format) =>
+        format == "protobuf" ? Tr.T("This is Protobuf, written with the numbers of its fields. Snake turns it back into bytes.") : null;
+}
+
 /// A request as the person edits it (inspect.Draft).
 public sealed class RequestDraft
 {
@@ -598,6 +606,8 @@ public sealed class RequestDraft
     [JsonPropertyName("body")] public string Body { get; set; } = "";
     /// What Body is, unless it is all of it: "cut", "missing", "other" or "fixed".
     [JsonPropertyName("body_state")] public string? BodyState { get; set; }
+    /// "protobuf": Body is a text that stands for the bytes. It goes back as it came.
+    [JsonPropertyName("body_format")] public string? BodyFormat { get; set; }
     /// The request it was made from.
     [JsonPropertyName("from")] public long From { get; set; }
 
@@ -607,7 +617,7 @@ public sealed class RequestDraft
     [JsonIgnore]
     public string? BodyNote => BodyState switch
     {
-        null or "" => null,
+        null or "" => BodyFormats.Note(BodyFormat),
         "cut" => Tr.T("Only the start of the body was kept. What you send is what is written here."),
         "missing" => Tr.T("The body is not text, or was not kept. What you send is what is written here."),
         "other" => Tr.T("The body is not plain text, so some of it may not be as it was."),
@@ -618,7 +628,7 @@ public sealed class RequestDraft
     /// "\r": a body that was not changed stays exactly as it was.
     public RequestDraft Typed(string method, string url, string headers, string body) => new()
     {
-        Method = method, Url = url, Headers = TypedLines(headers), Body = TypedBody(body, Body), BodyState = BodyState, From = From,
+        Method = method, Url = url, Headers = TypedLines(headers), Body = TypedBody(body, Body), BodyState = BodyState, BodyFormat = BodyFormat, From = From,
     };
 
     private static string Lines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
@@ -636,14 +646,21 @@ public sealed class AnswerDraft
     [JsonPropertyName("headers")] public List<string> Headers { get; set => field = value ?? []; } = [];
     [JsonPropertyName("body")] public string Body { get; set; } = "";
     [JsonPropertyName("body_state")] public string? BodyState { get; set; }
+    /// As RequestDraft's.
+    [JsonPropertyName("body_format")] public string? BodyFormat { get; set; }
 
     /// The body goes as it is.
     [JsonIgnore] public bool IsBodyFixed => BodyState == "fixed";
 
+    [JsonIgnore]
+    public string? BodyNote => IsBodyFixed
+        ? Tr.T("The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most.")
+        : BodyFormats.Note(BodyFormat);
+
     /// With what was typed, as RequestDraft.Typed. null: the status is no number.
     public AnswerDraft? Typed(string status, string headers, string body) =>
         !int.TryParse(status.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var s) ? null
-        : new() { Status = s, Headers = RequestDraft.TypedLines(headers), Body = RequestDraft.TypedBody(body, Body), BodyState = BodyState };
+        : new() { Status = s, Headers = RequestDraft.TypedLines(headers), Body = RequestDraft.TypedBody(body, Body), BodyState = BodyState, BodyFormat = BodyFormat };
 }
 
 /// What becomes of an answer that waits (inspect.ReplyAnswer).

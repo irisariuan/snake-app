@@ -619,17 +619,32 @@ data class LiveTraffic(
     }
 }
 
+/** What a body is that the core made a text of, so that it can be edited: "protobuf". Of one that is not known, nothing is said. */
+private fun formatNote(format: String): String? =
+    if (format == "protobuf") tr("This is Protobuf, written with the numbers of its fields. Snake turns it back into bytes.") else null
+
 /** The answer of a site as the person edits it (inspect.Reply). */
-data class AnswerDraft(val status: Int = 200, val headers: List<String> = emptyList(), val body: String = "", val bodyState: String = "") {
+data class AnswerDraft(
+    val status: Int = 200,
+    val headers: List<String> = emptyList(),
+    val body: String = "",
+    val bodyState: String = "",
+    /** As RequestDraft's. */
+    val bodyFormat: String = "",
+) {
     /** The body goes as it is. */
     val isBodyFixed: Boolean get() = bodyState == "fixed"
 
+    val bodyNote: String?
+        get() = if (isBodyFixed) tr("The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most.") else formatNote(bodyFormat)
+
     fun toJson(): JSONObject = JSONObject().put("status", status).put("headers", JSONArray(headers)).put("body", body).put("body_state", bodyState)
+        .apply { if (bodyFormat.isNotEmpty()) put("body_format", bodyFormat) }
 
     companion object {
         fun parse(text: String): AnswerDraft {
             val o = JSONObject(text)
-            return AnswerDraft(o.optInt("status"), o.strings("headers"), o.optString("body"), o.optString("body_state"))
+            return AnswerDraft(o.optInt("status"), o.strings("headers"), o.optString("body"), o.optString("body_state"), o.optString("body_format"))
         }
     }
 }
@@ -644,13 +659,15 @@ data class RequestDraft(
     val bodyState: String = "",
     /** The request it was made from. */
     val from: Long = 0,
+    /** "protobuf": body is a text that stands for the bytes. It goes back as it came. */
+    val bodyFormat: String = "",
 ) {
     /** The body goes as it is. */
     val isBodyFixed: Boolean get() = bodyState == "fixed"
 
     val bodyNote: String?
         get() = when (bodyState) {
-            "" -> null
+            "" -> formatNote(bodyFormat)
             "cut" -> tr("Only the start of the body was kept. What you send is what is written here.")
             "missing" -> tr("The body is not text, or was not kept. What you send is what is written here.")
             "other" -> tr("The body is not plain text, so some of it may not be as it was.")
@@ -663,11 +680,12 @@ data class RequestDraft(
     fun withHeaders(text: String): RequestDraft = copy(headers = text.lines().filter { it.isNotEmpty() })
 
     fun toJson(): JSONObject = JSONObject().put("method", method).put("url", url).put("headers", JSONArray(headers)).put("body", body).put("body_state", bodyState).put("from", from)
+        .apply { if (bodyFormat.isNotEmpty()) put("body_format", bodyFormat) }
 
     companion object {
         fun parse(text: String): RequestDraft {
             val o = JSONObject(text)
-            return RequestDraft(o.optString("method"), o.optString("url"), o.strings("headers"), o.optString("body"), o.optString("body_state"), o.optLong("from"))
+            return RequestDraft(o.optString("method"), o.optString("url"), o.strings("headers"), o.optString("body"), o.optString("body_state"), o.optLong("from"), o.optString("body_format"))
         }
     }
 }

@@ -812,7 +812,6 @@
 "The answer has more than this." = "回應中還有更多內容。";
 "The app gets an answer from Snake that says so, and the site gets nothing." = "App 會收到 Snake 說明此事的回應，網站不會收到任何內容。";
 "The app gets what is written here, not what the site sent." = "App 收到的是此處所寫的內容，而不是網站傳送的內容。";
-"The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most." = "本文將原樣轉交。它過長、仍在傳輸或不是純文字，因此無法更改。這樣的回應最多等待 2 分鐘。";
 "The code" = "程式碼";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "程式碼中有看不見的字元，或會改變其他字元外觀的字元。它們在下方寫作 \\u{…}。只有在你知道它們為何存在時才允許。";
 "The code runs, but it has none of the functions that Snake calls." = "程式碼可以執行，但沒有任何 Snake 會呼叫的函式。";

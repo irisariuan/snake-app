@@ -993,6 +993,8 @@ name at least one site to pause
 the request this was made from is no longer known: open it again
 the contents of this request were not kept: switch Live Traffic on before the request is made
 the address of this request is too long to be kept whole
+line {0} of the Protobuf body cannot be read: write a field as 1: 5, 1: "text" or 1: { }
+the body is too long
 "{0}" is not a header: write Name: value
 the value of the header {0} has characters that cannot be sent
 the header {0} cannot be set: Snake sets it itself
@@ -1034,6 +1036,8 @@ the code has neither a function request nor a function answer
 the answer is too long
 the answer cannot be read
 this body cannot be changed: it is too long or not text
+protobuf must be text with the numbers of the fields, as in 1: "Ann"
+there is no Protobuf to change here
 the new body is too long
 it took longer than {0} ms
 it used more memory than it may

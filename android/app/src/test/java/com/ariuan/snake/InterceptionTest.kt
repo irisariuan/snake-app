@@ -217,6 +217,30 @@ class InterceptionTest {
     }
 
     @Test
+    fun protobufDrafts() {
+        val note = "This is Protobuf, written with the numbers of its fields. Snake turns it back into bytes."
+        val d = RequestDraft.parse("""{"method":"POST","url":"u","headers":[],"body":"1: 5\n","body_format":"protobuf","from":7}""")
+        assertEquals(note, d.bodyNote)
+        assertEquals("protobuf", d.withHeaders("A: 1").copy(body = "1: 6").toJson().getString("body_format"))
+        assertEquals(d, RequestDraft.parse(d.toJson().toString()))
+        val a = AnswerDraft.parse("""{"status":200,"headers":[],"body":"1: 5\n","body_format":"protobuf"}""")
+        assertEquals(note, a.bodyNote)
+        assertEquals(a, AnswerDraft.parse(a.toJson().toString()))
+        // Of an older core, and of a newer one.
+        val plain = RequestDraft.parse("""{"method":"GET","url":"u","headers":[],"body":"","from":7}""")
+        assertNull(plain.bodyNote)
+        assertTrue(!plain.toJson().has("body_format"))
+        val plainAnswer = AnswerDraft.parse("""{"status":200,"headers":[],"body":""}""")
+        assertNull(plainAnswer.bodyNote)
+        assertTrue(!plainAnswer.toJson().has("body_format"))
+        val new = AnswerDraft.parse("""{"status":200,"headers":[],"body":"","body_format":"new"}""")
+        assertNull(new.bodyNote)
+        assertEquals("new", new.toJson().getString("body_format"))
+        val fixed = AnswerDraft(bodyState = "fixed").bodyNote
+        assertTrue(fixed != null && fixed != note)
+    }
+
+    @Test
     fun pausedRequests() {
         val on = LiveTraffic.parse("""{"events":[{"id":1,"host":"a.example","held":"waiting"}],"seq":2,"content":true,"hold":["a.example"]}""")
         assertTrue(on.events[0].isWaiting)
