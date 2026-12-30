@@ -19,13 +19,9 @@ public sealed partial class SyncPage : LivePage
             var mine = ++round;
             while (mine == round)
             {
-                // Closed to the tray, nobody looks at it.
-                if (MainWindow.Main.AppWindow.IsVisible)
-                {
-                    await Model.RefreshSyncHome();
-                    await Model.RefreshKept();
-                }
-                await Task.Delay(2000);
+                await Model.RefreshSyncHome();
+                await Model.RefreshKept();
+                await MainWindow.Main.Round(2000);
             }
         };
         Unloaded += (_, _) => round++;

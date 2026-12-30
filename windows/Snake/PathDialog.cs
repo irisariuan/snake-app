@@ -45,7 +45,7 @@ public static class PathDialog
                     if (last == "") shown.Children.Clear();
                     (problem.Message, problem.IsOpen) = (model.Said(e), true);
                 }
-                try { await Task.Delay(5000, closed.Token); }
+                try { await MainWindow.Main.Round(5000, closed.Token); }
                 catch (OperationCanceledException) { return; }
             }
         }

@@ -132,6 +132,10 @@ public sealed class MainWindow : Window
             Title = paused is null ? "Snake" : Tr.T("Snake, ") + paused.ToLowerInvariant();
         };
         model.Start();
+        // Minimised or restored is told by the first, hidden or shown only by
+        // the second.
+        VisibilityChanged += (_, _) => model.Pace();
+        AppWindow.Changed += (_, e) => { if (e.DidVisibilityChange) model.Pace(); };
         SetUpTray();
         // SNAKE_PAGE opens a page directly (used for screenshots).
         // The navigation view refuses a selection before it is loaded.
@@ -165,6 +169,21 @@ public sealed class MainWindow : Window
             for (var i = 0; i < 50 && model.Status is null; i++) await Task.Delay(100);
             await Quit();
         };
+    }
+
+    /// Somebody may look at the window: it is neither closed to the
+    /// notification area nor minimised. (AppWindow.IsVisible is also true of
+    /// a minimised window.) Window.Visible fails once the window is closed,
+    /// and VisibilityChanged still comes then.
+    public bool InSight => !closed && Visible;
+    private bool closed;
+
+    /// The wait between two readings of a page. While nobody looks at the
+    /// window, the next one waits until it is in sight.
+    public async Task Round(int milliseconds, CancellationToken ct = default)
+    {
+        await Task.Delay(milliseconds, ct);
+        await model.Rounds.WhenSeen(ct);
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -224,7 +243,7 @@ public sealed class MainWindow : Window
                 _ = Leave();
             }
         };
-        Closed += (_, _) => { tray?.Dispose(); tray = null; };
+        Closed += (_, _) => { closed = true; tray?.Dispose(); tray = null; };
     }
 
     /// The icon and tooltip, changed only when they differ.
@@ -251,8 +270,9 @@ public sealed class MainWindow : Window
     {
         AppWindow.Show();
         Activate();
-        // The activity is not read while the window is hidden.
+        // The state is read seldom while the window is hidden, the activity not at all.
         _ = model.Refresh();
+        model.Pace();
     }
 
     /// The icon's menu, as Snake is now.
@@ -272,10 +292,14 @@ public sealed class MainWindow : Window
             [.. new[] { (Tr.T("For 5 minutes"), 5), (Tr.T("For 30 minutes"), 30), (Tr.T("For 1 hour"), 60), (Tr.T("Until I resume"), 0) }
                 .Select(m => new TrayIcon.Item(m.Item1, () => _ = FromTray(Tr.T("Routing could not pause"), model.SetPause(m.Item2))))]));
         if (model.Loaded && model.Config.Policies.Count > 0)
-            items.Add(new(Tr.T("Policies"), Sub: model.Config.Policies.Select(p => new TrayIcon.Item(
-                p.Name.Length > 0 ? p.Name : Tr.F($"Policy {p.Id}"),
-                () => _ = FromTray(Tr.T("Could not save"), model.SetPolicy(p.Id, !model.Config.SwitchOn(p.Id, model.Config.ShownProfile(model.Status)))),
-                Checked: model.Config.SwitchOn(p.Id, model.Config.ShownProfile(s)))).ToList()));
+            items.Add(new(Tr.T("Policies"), Sub: model.Config.Policies.Select(p =>
+            {
+                // The other way than the menu shows it, also when the state
+                // read while it is open says something else.
+                var on = model.Config.SwitchOn(p.Id, model.Config.ShownProfile(s));
+                return new TrayIcon.Item(p.Name.Length > 0 ? p.Name : Tr.F($"Policy {p.Id}"),
+                    () => _ = FromTray(Tr.T("Could not save"), model.SetPolicy(p.Id, !on)), Checked: on);
+            }).ToList()));
         items.Add(TrayIcon.Item.Line);
         items.Add(new(Tr.T("Open Snake"), Bring, Default: true));
         items.Add(new(Tr.T("Restart Snake"), () => _ = Restart()));
@@ -286,6 +310,7 @@ public sealed class MainWindow : Window
     /// Runs a menu action; when the helper refuses, the window comes up and says why.
     private async Task FromTray(string title, Task<string?> doing)
     {
+        model.Hurry();
         if (await doing is not { } problem) return;
         Bring();
         await Ui.Tell(Content.XamlRoot, title, problem);
@@ -460,6 +485,7 @@ public sealed class MainWindow : Window
     {
         tray = new TrayIcon { Menu = TrayMenu };
         tray.Activated += Bring;
+        tray.Near += model.Hurry;
         trayShown = null;
         ShowState();
     }

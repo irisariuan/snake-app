@@ -23,6 +23,8 @@ public sealed class TrayIcon : IDisposable
     }
 
     public event Action? Activated;
+    /// The pointer is over the icon, or its menu is about to open.
+    public event Action? Near;
     public Func<List<Item>>? Menu { get; set; }
 
     private const uint CallbackMessage = 0x8000 + 1; // WM_APP + 1
@@ -123,7 +125,12 @@ public sealed class TrayIcon : IDisposable
             var x = (short)(wParam.ToInt64() & 0xFFFF);
             var y = (short)((wParam.ToInt64() >> 16) & 0xFFFF);
             if (what is NIN_SELECT or NIN_KEYSELECT) Activated?.Invoke();
-            else if (what == WM_CONTEXTMENU) ShowMenu(x, y);
+            else if (what == WM_MOUSEMOVE) Near?.Invoke();
+            else if (what == WM_CONTEXTMENU)
+            {
+                Near?.Invoke();
+                ShowMenu(x, y);
+            }
             return IntPtr.Zero;
         }
         return DefWindowProcW(hwnd, msg, wParam, lParam);
@@ -202,7 +209,7 @@ public sealed class TrayIcon : IDisposable
     private const uint NIF_MESSAGE = 0x1, NIF_ICON = 0x2, NIF_TIP = 0x4, NIF_SHOWTIP = 0x80;
     private const uint NOTIFYICON_VERSION_4 = 4;
     private const uint NIN_SELECT = 0x400, NIN_KEYSELECT = 0x401; // WM_USER + 0, | NINF_KEY
-    private const uint WM_CONTEXTMENU = 0x7B;
+    private const uint WM_CONTEXTMENU = 0x7B, WM_MOUSEMOVE = 0x200;
     private const uint MF_STRING = 0, MF_GRAYED = 0x1, MF_CHECKED = 0x8, MF_POPUP = 0x10, MF_SEPARATOR = 0x800;
     private const uint TPM_RIGHTBUTTON = 0x2, TPM_BOTTOMALIGN = 0x20, TPM_NONOTIFY = 0x80, TPM_RETURNCMD = 0x100;
     private const uint IMAGE_ICON = 1, LR_LOADFROMFILE = 0x10;

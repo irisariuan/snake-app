@@ -53,7 +53,7 @@ internal sealed class BrowserPagesPart : UserControl
         {
             // Closed to the tray, nobody looks at it.
             if (model.Problem is null && model.Status is { Stopped: not true } status && status.Knows("browser_pages") && MainWindow.Main.AppWindow.IsVisible) await Read();
-            await Task.Delay(2000);
+            await MainWindow.Main.Round(2000);
         }
     }
 

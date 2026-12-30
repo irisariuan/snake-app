@@ -24,9 +24,8 @@ public sealed class ServerPage : LivePage
             shown = true;
             while (shown)
             {
-                var look = Model.Computer is null || window.AppWindow.IsVisible;
-                if (look && Model.Status is { Stopped: not true }) await Model.RefreshServer();
-                await Task.Delay(2000);
+                if (Model.Status is { Stopped: not true }) await Model.RefreshServer();
+                await MainWindow.Main.Round(2000);
             }
         };
         Unloaded += (_, _) => shown = false;

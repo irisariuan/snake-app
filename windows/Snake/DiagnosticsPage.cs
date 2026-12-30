@@ -161,9 +161,8 @@ public sealed class DiagnosticsPage : LivePage
     {
         while (turns == turn)
         {
-            // Closed to the tray, nobody looks at it.
-            if (Model.Problem is null && MainWindow.Main.AppWindow.IsVisible) await ReadLog();
-            await Task.Delay(2000);
+            if (Model.Problem is null) await ReadLog();
+            await MainWindow.Main.Round(2000);
         }
     }
 

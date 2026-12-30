@@ -6,8 +6,9 @@ using Tr = SnakeKit.Tr;
 namespace Snake;
 
 /// A page that redraws when what it shows has changed. The helper is
-/// asked every two seconds; a page is only rebuilt when its own data is
-/// different, so scrolling and typing are not disturbed.
+/// asked every two seconds while the window is in sight; a page is only
+/// rebuilt when its own data is different, so scrolling and typing are not
+/// disturbed.
 public abstract class LivePage : UserControl
 {
     protected AppModel Model { get; }
@@ -60,9 +61,8 @@ public abstract class LivePage : UserControl
         Model.Shown = this;
         while (Model.Shown == this)
         {
-            // Closed to the tray, nobody looks at it.
-            if (MainWindow.Main.AppWindow.IsVisible) await Model.Refresh();
-            await Task.Delay(2000);
+            await Model.Refresh();
+            await MainWindow.Main.Round(2000);
         }
     }
 

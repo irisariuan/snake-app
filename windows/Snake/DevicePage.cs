@@ -28,14 +28,10 @@ public sealed class DevicePage : LivePage
             Follow();
             while (mine == round)
             {
-                // Closed to the tray, nobody looks at it.
-                if (MainWindow.Main.AppWindow.IsVisible)
-                {
-                    await Model.RefreshComputers();
-                    if (mine == round) Follow();
-                    if (mine == round && there is not null) await there.Refresh();
-                }
-                await Task.Delay(2000);
+                await Model.RefreshComputers();
+                if (mine == round) Follow();
+                if (mine == round && there is not null) await there.Refresh();
+                await MainWindow.Main.Round(2000);
             }
         };
         Unloaded += (_, _) =>

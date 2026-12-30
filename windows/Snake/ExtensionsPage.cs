@@ -127,9 +127,8 @@ public sealed class ExtensionsPage : LivePage
     {
         while (turns == mine)
         {
-            // Closed to the tray, nobody looks at it.
-            if (Model.Problem is null && Known && Model.Status is not null && MainWindow.Main.AppWindow.IsVisible) await Read();
-            await Task.Delay(2000);
+            if (Model.Problem is null && Known && Model.Status is not null) await Read();
+            await MainWindow.Main.Round(2000);
         }
     }
 
@@ -456,7 +455,7 @@ public sealed class ExtensionsPage : LivePage
                     }
                 }
                 catch (Exception e) { if (mine == clearing) Say(Format.Sentence(Model.Said(e))); }
-                await Task.Delay(2000);
+                await MainWindow.Main.Round(2000);
             }
         }
 

@@ -56,17 +56,43 @@ public sealed partial class AppModel
         return new AppModel(new HelperClient(string.IsNullOrEmpty(pipe) ? HelperClient.DefaultPipe : pipe), false);
     }
 
-    /// Starts asking the helper every two seconds. Call on the UI thread.
+    /// When the helper is asked (see Rounds). This computer's model has the
+    /// rounds; another one's is asked by the page about it.
+    public Rounds Rounds { get; } = new();
+
+    /// Starts asking the helper round after round. Call on the UI thread.
     public void Start()
     {
         timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
-        timer.Interval = TimeSpan.FromSeconds(2);
-        timer.Tick += async (_, _) => await Refresh();
+        timer.Interval = Rounds.Quick;
+        timer.Tick += async (_, _) =>
+        {
+            await Refresh();
+            Pace();
+        };
         timer.Start();
         _ = Refresh(withConfig: true);
     }
 
-    private bool LooksAtActivity => Shown is { NeedsActivity: true } && MainWindow.Main.AppWindow.IsVisible;
+    /// The window came or went, or a round is over: sets the time to the next.
+    public void Pace()
+    {
+        var now = DateTimeOffset.Now;
+        if (Rounds.See(MainWindow.Main.InSight, now)) _ = Refresh();
+        var wait = Rounds.Wait(now, Status?.Paused?.Until);
+        // Setting it starts the timer's wait anew.
+        if (timer is not null && timer.Interval != wait) timer.Interval = wait;
+    }
+
+    /// The notification area icon is pointed at or used: the state is read
+    /// now, and often for a while.
+    public void Hurry()
+    {
+        if (Rounds.Touch(DateTimeOffset.Now)) _ = Refresh();
+        Pace();
+    }
+
+    private bool LooksAtActivity => Shown is { NeedsActivity: true } && MainWindow.Main.InSight;
 
     /// Reads the connections alone, while a change waits for its answer.
     /// What goes wrong is not said here: that answer, or the next whole

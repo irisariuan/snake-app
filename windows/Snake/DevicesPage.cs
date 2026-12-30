@@ -27,8 +27,7 @@ public sealed class DevicesPage : LivePage
             var asked = "";
             while (mine == round)
             {
-                // Closed to the tray, nobody looks at it.
-                if (Model.Status is not null && MainWindow.Main.AppWindow.IsVisible)
+                if (Model.Status is not null)
                 {
                     await Model.RefreshComputers();
                     await Model.RefreshServer();
@@ -37,7 +36,7 @@ public sealed class DevicesPage : LivePage
                     if (ids != asked) _ = Ask(Model.Computers ?? [], mine);
                     asked = ids;
                 }
-                await Task.Delay(2000);
+                await MainWindow.Main.Round(2000);
             }
         };
         Unloaded += (_, _) => round++;

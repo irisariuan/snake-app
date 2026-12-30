@@ -130,7 +130,7 @@ internal abstract class InterceptionPart : UserControl
                 if (turns != mine) return;
                 Redraw();
             }
-            await Task.Delay(2000);
+            await MainWindow.Main.Round(2000);
         }
     }
 

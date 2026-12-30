@@ -73,7 +73,7 @@ public sealed partial class ActivityPage
         {
             // Closed to the tray, nobody looks at it.
             if (Model.Problem is null && Model.Status is not null && ShowsTraffic && Unable is null && MainWindow.Main.AppWindow.IsVisible) await ReadTraffic();
-            await Task.Delay(1000);
+            await MainWindow.Main.Round(1000);
         }
     }
 
