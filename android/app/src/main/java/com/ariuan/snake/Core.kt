@@ -181,5 +181,6 @@ object Snake : CoreHost {
             logLines.addLast(line)
             while (logLines.size > 300) logLines.removeFirst()
         }
+        service?.coreReported()
     }
 }

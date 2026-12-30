@@ -21,6 +21,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
 import android.os.Process
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.net.Inet4Address
@@ -53,6 +54,15 @@ class SnakeVpnService : VpnService() {
 
     @Volatile
     private var tell: Handler? = null
+
+    // The state is looked at on a thread of its own: a look may wait for
+    // the core, and one thread that rests costs less than a new one for
+    // every look.
+    private var stateThread: HandlerThread? = null
+
+    @Volatile
+    private var states: Handler? = null
+    private val rounds = StateRounds()
     private val report = NetworkReport(
         setOnline = { Snake.core(this).setOnline(it) },
         networkChanged = { Snake.core(this).let { core -> if (core.running) core.networkChanged() } },
@@ -100,7 +110,7 @@ class SnakeVpnService : VpnService() {
         override fun onReceive(context: Context, intent: Intent) = names.forget()
     }
 
-    // The rounds that keep the notification true are rare while the
+    // The looks that keep the notification true are rare while the
     // screen is off: one at once when it comes on. Only for a receiver
     // registered while running, and only the system can send it.
     // https://developer.android.com/reference/android/content/Intent#ACTION_SCREEN_ON
@@ -200,6 +210,10 @@ class SnakeVpnService : VpnService() {
         tellThread = HandlerThread("snake-network").also {
             it.start()
             tell = Handler(it.looper)
+        }
+        stateThread = HandlerThread("snake-state").also {
+            it.start()
+            states = Handler(it.looper)
         }
         val request = NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
@@ -448,6 +462,8 @@ class SnakeVpnService : VpnService() {
         // service started after this one.
         tell?.removeCallbacksAndMessages(null)
         tellThread?.quitSafely()
+        states?.removeCallbacksAndMessages(null)
+        stateThread?.quitSafely()
         if (Snake.service === this) Snake.service = null
         super.onDestroy()
     }
@@ -462,8 +478,8 @@ class SnakeVpnService : VpnService() {
      */
     internal fun stopRouting(startId: Int = lastStartId) {
         synchronized(lock) { started = false }
-        ticker.removeCallbacks(poll)
-        ticker.removeCallbacks(recheck)
+        states?.removeCallbacks(look)
+        states?.removeCallbacks(recheck)
         shown = null
         // The core is stopped in its turn and on that thread
         // (CoreTurns), not here: this is the main thread when the
@@ -537,29 +553,45 @@ class SnakeVpnService : VpnService() {
     }
 
     private val ticker = Handler(android.os.Looper.getMainLooper())
-    private val recheck = Runnable { thread(name = "snake-pause") { showState(Pause.status(this)) } }
+    private val recheck = Runnable { showState(Pause.status(this)) }
 
-    /**
-     * One line of rounds at a time, also after a quick off and on: on the
-     * main thread, so two calls at once do not both post one.
-     */
+    /** Looks at the state now, and from then on as [StateRounds] says. */
     private fun startPolling() {
-        ticker.post {
-            ticker.removeCallbacks(poll)
-            poll.run()
-        }
+        states?.post(look)
     }
 
-    /** The state is read again every few seconds while routing, seldom with the screen off, so the notification follows the tunnels. */
-    private val poll = object : Runnable {
+    /**
+     * The core reported something, which may have changed the state. Any
+     * thread, also one that holds the core's lock: so it is not asked here,
+     * but later, on the thread of the looks.
+     */
+    fun coreReported() {
+        if (synchronized(lock) { !started }) return
+        val lit = power.isInteractive
+        // Planned and posted in one: a look that ends now plans one too.
+        synchronized(rounds) { rounds.heard(SystemClock.uptimeMillis(), lit)?.let { lookIn(it) } }
+    }
+
+    private fun lookIn(ms: Long) {
+        val h = states ?: return
+        h.removeCallbacks(look)
+        h.postDelayed(look, ms)
+    }
+
+    /** Reads the state while routing, so the notification follows the tunnels. */
+    private val look = object : Runnable {
         override fun run() {
+            // One line of looks at a time, also after a quick off and on.
+            states?.removeCallbacks(this)
             // Switched off, also while it was still starting (the start
-            // then posts this after the stop took the rounds away): the
-            // rounds end here. They ran on for ever before, one thread
-            // and one call of the core every five seconds.
+            // then posts this after the stop took the looks away): they end here.
             if (synchronized(lock) { !started }) return
-            thread(name = "snake-state") { Pause.status(this@SnakeVpnService)?.let { showState(it) } }
-            ticker.postDelayed(this, if (power.isInteractive) STATE_POLL_MS else DARK_POLL_MS)
+            rounds.begins(SystemClock.uptimeMillis())
+            val status = Pause.status(this@SnakeVpnService)
+            status?.let { showState(it) }
+            val state = status?.summary(routing = true)?.state
+            val lit = power.isInteractive
+            synchronized(rounds) { lookIn(rounds.over(SystemClock.uptimeMillis(), state, lit)) }
         }
     }
     @Volatile private var shown: StateSummary? = null
@@ -580,10 +612,10 @@ class SnakeVpnService : VpnService() {
                 this, android.content.ComponentName(this, PauseTileService::class.java),
             )
         }
-        ticker.removeCallbacks(recheck)
+        states?.removeCallbacks(recheck)
         val end = status?.paused?.ends ?: return
         val wait = end.toEpochMilli() - System.currentTimeMillis() + 1000
-        ticker.postDelayed(recheck, wait.coerceAtLeast(1000))
+        states?.postDelayed(recheck, wait.coerceAtLeast(1000))
     }
 
     companion object {
@@ -595,10 +627,6 @@ class SnakeVpnService : VpnService() {
         private const val NOTIFICATION_PAUSE_MINUTES = 30
         private const val CHANNEL = "routing"
         private const val NOTIFICATION = 1
-        private const val STATE_POLL_MS = 5_000L
-
-        /** With the screen off; an always-on display may still show the icon. */
-        private const val DARK_POLL_MS = 60_000L
 
         /** The notification's small icon per state (white on transparent vectors). */
         fun stateIcon(state: SnakeState): Int = when (state) {
