@@ -32,13 +32,14 @@ public sealed class ExtensionsPage : LivePage
     }
 
     private bool Known => Model.Status?.Knows("extensions") ?? true;
+    private bool Watchable => Model.Status?.Knows("extensions_watch") == true;
 
     /// What the helper says of the saved code; null: it has other code yet.
     private ExtensionInfo? Info(ExtensionCode x) => infos.FirstOrDefault(i => ExtensionCode.Key(i.Name) == ExtensionCode.Key(x.Name) && i.Code == x.Code);
 
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Known, why = problem,
+        Model.Problem, Known, Watchable, why = problem,
         l = Model.Config.Extensions.Select(x => new { x.Name, d = Details(x), i = Info(x) is { } i ? new { i.Allowed, i.Closed, i.HasSwitches, i.HasStorage } : null }).ToList(),
     });
 
@@ -63,7 +64,7 @@ public sealed class ExtensionsPage : LivePage
         }
         if (problem is not null) page.Children.Add(Ui.Info(InfoBarSeverity.Error, "", Format.Sentence(problem)));
         if (Model.Config.Extensions.Count == 0)
-            page.Children.Add(Ui.Note(Tr.T("An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site.")));
+            page.Children.Add(Ui.Note(Tr.T("An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests, answers and WebSocket messages of a site. It can also run by itself every few minutes.")));
         foreach (var x in Model.Config.Extensions)
         {
             var name = x.Name;
@@ -81,7 +82,7 @@ public sealed class ExtensionsPage : LivePage
                 item.Click += (_, _) => click();
                 menu.Items.Add(item);
             }
-            if (info is { Allowed: true, HasSwitches: true }) Item(Tr.T("Permissions…"), () => _ = Ask(name, allowed: true));
+            if (info?.Allowed == true && (Watchable || info.HasSwitches)) Item(Tr.T("Permissions…"), () => _ = Ask(name, allowed: true));
             if (info?.HasStorage == true) Item(Tr.T("Storage…"), () => _ = Storage(name));
             Item(Tr.T("Log"), () => _ = Log(name));
             if (info?.Allowed == true) Item(Tr.T("Do not allow any more"), () => _ = Stop(name));
@@ -106,6 +107,7 @@ public sealed class ExtensionsPage : LivePage
                 { Allowed: false, Before: null } => Tr.T("Does not run: you have not allowed it here yet"),
                 { Allowed: false } => Tr.T("Does not run: its code changed since you allowed it"),
                 { Paused: not null } => Tr.T("Paused: it failed several times"),
+                { Watch: true } => Tr.T("Only watches: its log says what it would do"),
                 _ => Tr.T("Allowed"),
             },
             users.Count switch
@@ -183,7 +185,11 @@ public sealed class ExtensionsPage : LivePage
         var dialog = Editors.Dialog(Root, name, Ui.Stack(12, refusal, body, code.View), 720);
         // The doors that are switched on.
         HashSet<string> open = [], before = [];
-        body.Tag = new Editors.Holds(() => shown is null || open.SetEquals(before) ? null : "changed");
+        // It is to change nothing. null: as the helper has it. What the person
+        // chose outlives a refusal, or the next click would allow more.
+        bool? watch = null;
+        var watchable = Watchable;
+        body.Tag = new Editors.Holds(() => shown is null || open.SetEquals(before) && (watch is null || watch == (shown.Watch ?? false)) ? null : "changed");
         void Asks(bool on, bool switches = false)
         {
             dialog.Title = on ? Tr.F($"Allow \u201c{name}\u201d?") : name;
@@ -212,7 +218,7 @@ public sealed class ExtensionsPage : LivePage
                 if (mine != reading) return;
                 body.Children.Clear();
                 var asks = !allowed || s.Changed;
-                Asks(asks, s.HasSwitches);
+                Asks(asks, watchable || s.HasSwitches);
                 open = [.. s.Wishes.Where(w => w.Open == true).Select(w => w.Door)];
                 before = [.. open];
                 body.Children.Add(Ui.Text(!asks ? Tr.T("You have allowed this code on this device.") : s.Changed ? Tr.T("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
@@ -221,8 +227,14 @@ public sealed class ExtensionsPage : LivePage
                 // known only from running it, and it can have others the next time.
                 body.Children.Add(Ui.Stack(4,
                     Ui.Text("• " + Tr.T("It learns the site, address and app of each connection that a rule asks it about.")),
-                    Ui.Text("• " + Tr.T("It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in.")),
+                    Ui.Text("• " + Tr.T("It can read and change all of the requests, answers and WebSocket messages that a MITM rule gives it, also passwords and what keeps you logged in.")),
                     Ui.Text("• " + (s.HasSwitches ? Tr.T("It has no access to files, nor to anything it does not ask for here.") : Tr.T("It has no access to files or the network.")))));
+                if (watchable)
+                {
+                    var box = new CheckBox { Content = Ui.Text(Tr.T("Only watch: it runs, but changes nothing. Its log says what it would have done.")), IsChecked = watch ?? s.Watch ?? false };
+                    box.Click += (_, _) => watch = box.IsChecked == true;
+                    body.Children.Add(box);
+                }
                 if (s.HasSwitches) body.Children.Add(Wishes(s, open));
                 if (!asks && infos.FirstOrDefault(i => ExtensionCode.Key(i.Name) == ExtensionCode.Key(name))?.Closed == true)
                     body.Children.Add(Ui.Heading(Tr.T("It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here.")));
@@ -256,7 +268,7 @@ public sealed class ExtensionsPage : LivePage
             turn++;
             try
             {
-                infos = await Model.Helper.AllowExtensionAsync(name, s.Code, new([.. s.Wishes.Select(w => w.Door).Where(open.Contains)], s.Knows));
+                infos = await Model.Helper.AllowExtensionAsync(name, s.Code, new([.. s.Wishes.Select(w => w.Door).Where(open.Contains)], s.Knows, watchable && (watch ?? s.Watch ?? false)));
                 return null;
             }
             catch (Exception e)
@@ -486,9 +498,19 @@ public sealed class ExtensionsPage : LivePage
         if (old is null)
         {
             var begin = new ComboBox { Header = Tr.T("Begin with"), HorizontalAlignment = HorizontalAlignment.Stretch };
-            string[] starts = [ExtensionCode.Start, ExtensionCode.StartMessages];
+            List<string> starts = [ExtensionCode.Start, ExtensionCode.StartMessages];
             begin.Items.Add(Tr.T("Choosing connections"));
             begin.Items.Add(Tr.T("Changing requests and answers"));
+            if (Model.Status?.Knows("extensions_websocket") == true)
+            {
+                starts.Add(ExtensionCode.StartSocket);
+                begin.Items.Add(Tr.T("Changing the messages of a WebSocket"));
+            }
+            if (Model.Status?.Knows("extensions_timer") == true)
+            {
+                starts.Add(ExtensionCode.StartTimer);
+                begin.Items.Add(Tr.T("Running every few minutes"));
+            }
             begin.SelectedIndex = 0;
             begin.SelectionChanged += (_, _) => { if (begin.SelectedIndex >= 0) code.Text = starts[begin.SelectedIndex]; };
             // What the person wrote is not replaced.
@@ -561,7 +583,7 @@ public sealed class ExtensionsPage : LivePage
                 {
                     { Error: { } e } => Ui.Info(InfoBarSeverity.Error, "", e.Shown),
                     { Info.Names.Count: > 0 } => Ui.Note(Tr.F($"The code runs. It has: {string.Join(", ", got.Info!.Names)}.")),
-                    _ => Ui.Info(InfoBarSeverity.Warning, "", Tr.T("The code runs, but it has none of the functions connection, request and answer.")),
+                    _ => Ui.Info(InfoBarSeverity.Warning, "", Tr.T("The code runs, but it has none of the functions that Snake calls.")),
                 };
             }
             catch (Exception e)
@@ -570,7 +592,7 @@ public sealed class ExtensionsPage : LivePage
                 check = null;
                 state.Content = Ui.Info(InfoBarSeverity.Error, "", Format.Sentence(Model.Said(e)));
             }
-            tryIt.IsEnabled = check?.Info?.Names.Count > 0;
+            tryIt.IsEnabled = check?.Info?.CanTry == true;
             if (tryAtOnce && tryIt.IsEnabled) Try(true);
             tryAtOnce = false;
         }

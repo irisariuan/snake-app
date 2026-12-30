@@ -48,6 +48,27 @@ public sealed class ExtensionCode
 
         """.ReplaceLineEndings("\n");
 
+    /// The same for the messages of a WebSocket.
+    public static readonly string StartSocket = """
+        // MITM rule: extension[part=message]:example.com;run:NAME
+        function websocket(m) {
+          // m.url, m.sent (true: by the app), m.text (null: not text, or too long)
+          if (m.text !== null && !m.sent) m.text = m.text.replace("old", "new");
+        }
+
+        """.ReplaceLineEndings("\n");
+
+    /// One that no rule asks.
+    public static readonly string StartTimer = """
+        // Runs by itself: no rule is needed.
+        // @timer tidy every 10m
+        function timer(t) {
+          // t.name, t.hour, t.minute, t.weekday
+          log(t.name + " at " + t.hour + ":" + t.minute);
+        }
+
+        """.ReplaceLineEndings("\n");
+
     // As snake-core shared/match CheckExtensionName.
     private static bool Begins(Rune r) => Rune.IsLetter(r) || Rune.IsNumber(r);
 
@@ -109,6 +130,9 @@ public sealed class ExtensionInfo
     /// It could know more than the person was told: it reaches no site and
     /// changes no page until it is allowed again.
     [JsonPropertyName("closed")] public bool? Closed { get; set; }
+    /// It only watches: it changes nothing, and its log says what it would.
+    /// Of changed code: it did before.
+    [JsonPropertyName("watch")] public bool? Watch { get; set; }
 
     [JsonIgnore] public bool HasSwitches => Wishes.Any(w => w.HasSwitch);
     [JsonIgnore] public bool HasStorage => Wishes.Any(w => w.Kind is "storage" or "shared");
@@ -133,8 +157,10 @@ public sealed class ExtensionWish
 public sealed record ExtensionMark([property: JsonPropertyName("what")] string What, [property: JsonPropertyName("from")] string From);
 
 /// What the person allows beside the code: the doors that are open (all
-/// others are closed), and what they were told that it could know.
-public sealed record ExtensionGrant(List<string> Open, List<ExtensionMark> Told);
+/// others are closed), and what they were told that it could know. Watch: it
+/// runs, but changes nothing. An older helper lets it count all the same, so
+/// this is only offered where the helper knows "extensions_watch".
+public sealed record ExtensionGrant(List<string> Open, List<ExtensionMark> Told, bool Watch = false);
 
 /// What is stored under one name, for the person to look at.
 public sealed class ExtensionStorage
@@ -189,6 +215,8 @@ public sealed class ShownCode
     [JsonPropertyName("knows")] public List<ExtensionMark> Knows { get; set => field = value ?? []; } = [];
     [JsonPropertyName("say")] public List<string> Say { get; set => field = value ?? []; } = [];
     [JsonPropertyName("pages")] public bool? Pages { get; set; }
+    /// As ExtensionInfo.Watch.
+    [JsonPropertyName("watch")] public bool? Watch { get; set; }
 
     [JsonIgnore] public bool HasSwitches => Wishes.Any(w => w.HasSwitch);
 
@@ -202,14 +230,16 @@ public sealed class ShownCode
     [JsonIgnore] public bool Odd => Lines.Any(l => l.Odd == true);
 }
 
-/// Problem: it says why an answer is missing; else the script wrote it.
+/// Problem: it says why an answer is missing. Would: what one that only
+/// watches would have done. Else the script wrote it.
 public sealed class ExtensionLogLine
 {
     [JsonPropertyName("time")] public DateTimeOffset Time { get; set; }
     [JsonPropertyName("text")] public string Text { get; set; } = "";
     [JsonPropertyName("problem")] public bool? Problem { get; set; }
+    [JsonPropertyName("would")] public bool? Would { get; set; }
 
-    [JsonIgnore] public string Shown => $"{Time.ToLocalTime():T}  {(Problem == true ? Format.Sentence(Text) : Text).ControlsShown()}";
+    [JsonIgnore] public string Shown => $"{Time.ToLocalTime():T}  {(Problem == true ? Format.Sentence(Text) : Would == true ? Tr.Said(Text) : Text).ControlsShown()}";
 }
 
 /// What came of code that was only looked at.
@@ -218,6 +248,9 @@ public sealed class ExtensionTrial
     public sealed class Functions
     {
         [JsonPropertyName("functions")] public List<string> Names { get; set => field = value ?? []; } = [];
+
+        /// Whether there is one that can be asked about something that was there.
+        [JsonIgnore] public bool CanTry => Names.Any(n => n is "connection" or "request" or "answer");
     }
 
     public sealed class Verdict
@@ -393,7 +426,7 @@ public sealed partial class HelperClient
     public Task<ShownCode> ShownCodeAsync(string name, CancellationToken ct = default) => Asked<ShownCode>(HttpMethod.Get, Place(name) + "/lines", null, ct);
 
     public Task<List<ExtensionInfo>> AllowExtensionAsync(string name, string? code, ExtensionGrant? grant = null, CancellationToken ct = default) =>
-        Asked<List<ExtensionInfo>>(code is null ? HttpMethod.Delete : HttpMethod.Post, Place(name) + "/allow", code is null ? null : new { code, open = grant?.Open ?? [], told = grant?.Told ?? [] }, ct);
+        Asked<List<ExtensionInfo>>(code is null ? HttpMethod.Delete : HttpMethod.Post, Place(name) + "/allow", code is null ? null : new { code, open = grant?.Open ?? [], told = grant?.Told ?? [], watch = grant?.Watch ?? false }, ct);
 
     public Task<List<ExtensionStorage>> ExtensionStorageAsync(string name, CancellationToken ct = default) => Asked<List<ExtensionStorage>>(HttpMethod.Get, Place(name) + "/storage", null, ct);
 

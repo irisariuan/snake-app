@@ -46,6 +46,7 @@ public sealed partial class DemoHelper
 
     /// What was allowed of them: the second one has changed since.
     private readonly Dictionary<string, string> allowed = new() { ["work-hours"] = WorkHours, ["block-list"] = BlockList, ["clean-up"] = CleanUp.Replace("  if (r.url.includes(\"/ads\")) return \"block\";\n", "") };
+    private readonly HashSet<string> watching = [];
     private bool logCleared;
     /// What the third one asks for and stored.
     private HashSet<string> doors = ["storage", "download list"];
@@ -72,14 +73,14 @@ public sealed partial class DemoHelper
     public Task<List<ExtensionInfo>> ExtensionsAsync(CancellationToken ct = default) => Task.FromResult(cfg.Extensions.Select(x =>
     {
         var was = allowed.GetValueOrDefault(ExtensionCode.Key(x.Name));
-        return new ExtensionInfo { Name = x.Name, Code = x.Code, Allowed = was == x.Code, Before = was == x.Code ? null : was, Wishes = Wishes(x.Name) };
+        return new ExtensionInfo { Name = x.Name, Code = x.Code, Allowed = was == x.Code, Before = was == x.Code ? null : was, Watch = watching.Contains(ExtensionCode.Key(x.Name)), Wishes = Wishes(x.Name) };
     }).ToList());
 
     public Task<ShownCode> ShownCodeAsync(string name, CancellationToken ct = default)
     {
         var code = cfg.Extension(name)?.Code ?? throw new HelperException("there is no such extension");
         return Task.FromResult(new ShownCode { Code = code, Lines = CodeLines(code, allowed.GetValueOrDefault(ExtensionCode.Key(name))), Wishes = Wishes(name),
-            Knows = IsBlockList(name) ? [new("sites", name)] : [], Say = IsBlockList(name) ? ["the sites you visit"] : [] });
+            Watch = watching.Contains(ExtensionCode.Key(name)), Knows = IsBlockList(name) ? [new("sites", name)] : [], Say = IsBlockList(name) ? ["the sites you visit"] : [] });
     }
 
     public Task<List<ExtensionInfo>> AllowExtensionAsync(string name, string? code, ExtensionGrant? grant = null, CancellationToken ct = default)
@@ -87,6 +88,8 @@ public sealed partial class DemoHelper
         if (code is null) allowed.Remove(ExtensionCode.Key(name));
         else if (cfg.Extension(name)?.Code == code) allowed[ExtensionCode.Key(name)] = code;
         else throw new HelperException("the code of the extension changed meanwhile: look at it again");
+        if (code is not null && grant?.Watch == true) watching.Add(ExtensionCode.Key(name));
+        else watching.Remove(ExtensionCode.Key(name));
         if (code is not null && IsBlockList(name)) doors = [.. grant?.Open ?? []];
         return ExtensionsAsync(ct);
     }
@@ -109,7 +112,7 @@ public sealed partial class DemoHelper
     }
 
     public Task<ExtensionTrial> CheckExtensionAsync(string code, CancellationToken ct = default) =>
-        Task.FromResult(new ExtensionTrial { Info = new() { Names = [.. new[] { "connection", "request", "answer" }.Where(f => code.Contains($"function {f}("))] } });
+        Task.FromResult(new ExtensionTrial { Info = new() { Names = [.. new[] { "connection", "request", "answer", "websocket", "timer" }.Where(f => code.Contains($"function {f}("))] } });
 
     public Task<ExtensionTrial> TryExtensionAsync(string code, ExtensionSample sample, CancellationToken ct = default) => Task.FromResult(sample.Connection is { } r
         ? new ExtensionTrial

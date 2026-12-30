@@ -9,6 +9,7 @@ internal class DemoExtensions {
     /** What was allowed: the second sample has changed since. */
     private val allowed = hashMapOf("work-hours" to WORK_HOURS, "block-list" to BLOCK_LIST, "clean-up" to CLEAN_UP.replace("  if (r.url.includes(\"/ads\")) return \"block\";\n", ""))
     private var open = setOf("storage", "download list")
+    private val watching = hashSetOf<String>()
     private var stored = STORED
     private var cleared = false
 
@@ -20,9 +21,9 @@ internal class DemoExtensions {
         val code = body.optString("code")
         val asked = saved.firstOrNull { it.name.lowercase() == name }
         when ("$method $what") {
-            "POST check" -> return ok(JSONObject().put("info", JSONObject().put("functions", JSONArray(listOf("connection", "request", "answer").filter { "function $it(" in code }))))
+            "POST check" -> return ok(JSONObject().put("info", JSONObject().put("functions", JSONArray(listOf("connection", "request", "answer", "websocket", "timer").filter { "function $it(" in code }))))
             "POST try" -> return ok(trial(body.optJSONObject("record")))
-            "GET lines" -> return ok(JSONObject().put("code", asked?.code.orEmpty()).put("lines", lines(asked?.code.orEmpty(), allowed[name])).also {
+            "GET lines" -> return ok(JSONObject().put("code", asked?.code.orEmpty()).put("lines", lines(asked?.code.orEmpty(), allowed[name])).put("watch", name in watching).also {
                 if (name == "block-list") it.put("wishes", wishes()).put("knows", JSONArray(listOf(ExtensionMark("sites", name).toJson()))).put("say", JSONArray(listOf("the sites you visit")))
             })
             "GET storage" -> return ApiResult(200, if (name == "block-list") stored else "[]")
@@ -34,6 +35,7 @@ internal class DemoExtensions {
             "POST allow" -> {
                 if (asked?.code != code) return ApiResult(409, JSONObject().put("error", "the code of the extension changed meanwhile: look at it again").toString())
                 allowed[name] = code
+                if (body.optBoolean("watch")) watching += name else watching -= name
                 if (name == "block-list") open = body.strings("open").toSet()
             }
             "DELETE allow" -> allowed.remove(name)
@@ -42,7 +44,7 @@ internal class DemoExtensions {
         }
         return ApiResult(200, JSONArray(saved.map { x ->
             val was = allowed[x.name.lowercase()]
-            JSONObject().put("name", x.name).put("allowed", was == x.code).put("code", x.code).also {
+            JSONObject().put("name", x.name).put("allowed", was == x.code).put("code", x.code).put("watch", x.name.lowercase() in watching).also {
                 if (was != null && was != x.code) it.put("before", was)
                 if (x.name == "block-list") it.put("wishes", wishes())
             }

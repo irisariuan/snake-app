@@ -40,6 +40,7 @@ longer need it. Whoever has its key could pretend to be any site to this device.
 | Ask for another path | `rewrite:example.com/v1;to:/v2` |
 | Make a site slow | `slow[delay=2s;speed=50KB]:example.com/video` |
 | Decide with a script | `extension:example.com;run:my-script` |
+| Change WebSocket messages with a script | `extension[part=message]:example.com;run:my-script` |
 
 Every command and option is in
 [RULES.md, MITM rules](https://github.com/irisariuan/snake-core/blob/main/RULES.md#mitm-rules).

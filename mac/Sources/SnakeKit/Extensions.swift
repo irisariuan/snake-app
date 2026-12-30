@@ -60,6 +60,9 @@ public struct ExtensionInfo: Codable, Equatable, Identifiable, Sendable {
     public var name: String
     public var allowed: Bool
     public var paused: Date?
+    /// It only watches: it changes nothing, and its log says what it would.
+    /// Of changed code: it did before.
+    public var watch: Bool?
     public var code: String
     /// The code that was allowed last, when that is another.
     public var before: String?
@@ -102,6 +105,9 @@ public struct ExtensionGrant: Codable, Equatable, Sendable {
     public var open: [String] = []
     /// What the extension could know, as the person was told.
     public var told: [ExtensionMark] = []
+    /// It runs, but changes nothing. An older helper lets it count all the
+    /// same, so this is only offered where the helper knows "extensions_watch".
+    public var watch = false
 
     public init() {}
 }
@@ -185,6 +191,8 @@ public struct ShownCode: Codable, Equatable, Sendable {
     @NullAsEmpty public var knows: [ExtensionMark] = []
     @NullAsEmpty public var say: [String] = []
     public var pages: Bool?
+    /// As ExtensionInfo.watch.
+    public var watch: Bool?
 
     public var hasSwitches: Bool { wishes.contains(where: \.hasSwitch) }
 
@@ -206,12 +214,17 @@ public struct ExtensionLogLine: Codable, Equatable, Sendable {
     public var text: String
     /// It says why an answer is missing; nil: the script wrote it.
     public var problem: Bool?
+    /// What one that only watches would have done, in the helper's words.
+    public var would: Bool?
 }
 
 /// What came of code that was only looked at.
 public struct ExtensionTrial: Codable, Equatable, Sendable {
     public struct Info: Codable, Equatable, Sendable {
         @NullAsEmpty public var functions: [String] = []
+
+        /// Whether there is one that can be asked about something that was there.
+        var canTry: Bool { functions.contains { ["connection", "request", "answer"].contains($0) } }
     }
 
     public struct Verdict: Codable, Equatable, Sendable {
@@ -292,6 +305,7 @@ private struct Permission: Encodable {
     var code: String
     var open: [String]
     var told: [ExtensionMark]
+    var watch: Bool
 }
 
 private struct TrialQuestion: Encodable {
@@ -335,7 +349,7 @@ extension HelperAPI {
     /// Lets it run with this code on this device; the helper refuses when the
     /// code is another by now.
     public func allowExtension(_ name: String, code: String, _ grant: ExtensionGrant = .init()) async throws -> [ExtensionInfo] {
-        let now: [ExtensionInfo] = try await ask("POST", place(name) + "/allow", JSONEncoder().encode(Permission(code: code, open: grant.open, told: grant.told)))
+        let now: [ExtensionInfo] = try await ask("POST", place(name) + "/allow", JSONEncoder().encode(Permission(code: code, open: grant.open, told: grant.told, watch: grant.watch)))
         NotificationCenter.default.post(name: .extensionStorages, object: nil)
         return now
     }
@@ -413,6 +427,33 @@ public struct ExtensionDraft: Identifiable, Equatable, Sendable {
         }
 
         """
+
+    /// The same for the messages of a WebSocket.
+    public static let startSocket = """
+        // MITM rule: extension[part=message]:example.com;run:NAME
+        function websocket(m) {
+          // m.url, m.sent (true: by the app), m.text (null: not text, or too long)
+          if (m.text !== null && !m.sent) m.text = m.text.replace("old", "new");
+        }
+
+        """
+    /// One that no rule asks.
+    public static let startTimer = """
+        // Runs by itself: no rule is needed.
+        // @timer tidy every 10m
+        function timer(t) {
+          // t.name, t.hour, t.minute, t.weekday
+          log(t.name + " at " + t.hour + ":" + t.minute);
+        }
+
+        """
+
+    /// What a new one can begin with, as far as the helper knows it.
+    public static func starts(_ knows: (String) -> Bool) -> [(title: String, code: String)] {
+        [(tr("Choosing Connections"), start), (tr("Changing Requests and Answers"), startMessages)]
+            + (knows("extensions_websocket") ? [(tr("Changing the Messages of a WebSocket"), startSocket)] : [])
+            + (knows("extensions_timer") ? [(tr("Running Every Few Minutes"), startTimer)] : [])
+    }
 
     /// A name for the file at a path.
     public static func name(ofFile name: String) -> String {
@@ -541,6 +582,7 @@ public final class ExtensionsState {
         if let i = list.firstIndex(where: { $0.id == name.extensionKey }) {
             (list[i].allowed, list[i].before) = (code != nil, code == nil ? list[i].before : nil)
             list[i].closed = nil
+            list[i].watch = code != nil && grant.watch
             if code != nil {
                 for w in list[i].wishes.indices { list[i].wishes[w].open = grant.open.contains(list[i].wishes[w].door) }
             }

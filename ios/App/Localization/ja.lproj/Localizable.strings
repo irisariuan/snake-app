@@ -65,7 +65,7 @@
 "Also for the addresses below it, and whatever stands after the ? in it." = "その下のアドレスも対象です。アドレスの ? より後は何でもかまいません。";
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Change exits on the Exits page." = "出口は、複数のポリシーが共有する通り道です。トンネルまたはルーターに、キルスイッチと漏洩防止が付きます。出口は「出口」ページで変更できます。";
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Tap one to change it." = "出口は、複数のポリシーが共有する通り道です。トンネルまたはルーターに、キルスイッチと漏洩防止が付きます。タップすると変更できます。";
-"An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site." = "拡張機能は、JavaScript で自分で書く小さなスクリプトです。ルールは、ポリシーが接続を引き受けるかどうかを拡張機能に尋ねたり、サイトのリクエストと応答を変更させたりできます。";
+"An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests, answers and WebSocket messages of a site. It can also run by itself every few minutes." = "拡張機能は、JavaScript で自分で書く小さなスクリプトです。ルールは、ポリシーが接続を引き受けるかどうかを拡張機能に尋ねたり、サイトのリクエスト、応答、WebSocket メッセージを変更させたりできます。数分ごとに自動で実行することもできます。";
 "Another %@ tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "「%2$lld」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$lld トンネルがすでにあります。別の名前を選んでください。";
@@ -132,7 +132,6 @@
 "Change and Send…" = "変更して送信…";
 "Changes from Here" = "ここからの変更";
 "Changes on the router no longer arrive here." = "ルーターでの変更は、ここに届かなくなります。";
-"Changing Requests and Answers" = "リクエストと応答を変更";
 "Check Now" = "今すぐ確認";
 "Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies and folders; a folder moves with all in it. Dropped among a folder's rows, a row goes into that folder. To put one at the end of a folder, touch and hold it and choose Move To." = "上から順に確認し、接続に最初に一致したポリシーが使われます。「編集」をタップするとポリシーとフォルダを移動できます。フォルダは中身ごと移動します。フォルダの行の間にドロップすると、そのフォルダに入ります。フォルダの最後に入れるには、長押しして「移動」を選んでください。";
 "Checking the code…" = "コードを確認中…";
@@ -145,7 +144,6 @@
 "Choose what %@ uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "ルーターの各トンネルの代わりに%1$@が使うものを選びます。自動：同じ名前のトンネルを使い、なければルーターへのトンネルがある場合はルーターを経由し、それもなければ通信をブロックします。ルーターのネットワークでは、ルーターが通信を運びます。";
 "Choose what %lld uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "ルーターの各トンネルの代わりに%1$lldが使うものを選びます。自動：同じ名前のトンネルを使い、なければルーターへのトンネルがある場合はルーターを経由し、それもなければ通信をブロックします。ルーターのネットワークでは、ルーターが通信を運びます。";
 "Choose…" = "選択…";
-"Choosing Connections" = "接続を選ぶ";
 "Chosen Here but Not Offered" = "ここで選択したが公開されていないもの";
 "Clear" = "消去";
 "Close" = "閉じる";
@@ -458,6 +456,7 @@
 "Only the first %@ are shown." = "最初の %1$@ 個だけを表示しています。";
 "Only the first %lld are shown." = "最初の %1$lld 個だけを表示しています。";
 "Only the start of the body is known, so more of it may have changed." = "本文は先頭しか分からないため、ほかにも変更されている可能性があります。";
+"Only watch: it runs, but changes nothing. Its log says what it would have done." = "監視のみ：実行されますが、何も変更しません。何をするはずだったかはログに記録されます。";
 "Open All Listed Sites" = "リストのすべてのサイトを開く";
 "Open Settings…" = "設定を開く…";
 "Open Sites That Apps Hide (Experimental)" = "アプリが隠すサイトを開く（試験的）";
@@ -731,7 +730,7 @@
 "The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most." = "本文はそのまま渡されます。長い、まだ受信中である、またはプレーンテキストではないため、変更できません。このような応答が待機するのは最長 2 分です。";
 "The code" = "コード";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "コードに、目に見えない文字や、ほかの文字の見え方を変える文字が含まれています。下では \\u{…} と表示されます。なぜあるのか分かる場合にだけ許可してください。";
-"The code runs, but it has none of the functions connection, request and answer." = "コードは動作しますが、connection、request、answer のどの関数もありません。";
+"The code runs, but it has none of the functions that Snake calls." = "コードは動作しますが、Snake が呼び出す関数が 1 つもありません。";
 "The code runs. It has: %@." = "コードは動作します。含まれる関数：%1$@。";
 "The code runs. It has: %lld." = "コードは動作します。含まれる関数：%1$lld。";
 "The default profile runs away from the routers linked to a profile." = "プロファイルを関連付けたルーターから離れると、デフォルトのプロファイルが動作します。";

@@ -59,6 +59,27 @@ data class ExtensionCode(
 
         """.trimIndent()
 
+        /** The same for the messages of a WebSocket. */
+        val START_SOCKET = """
+            // MITM rule: extension[part=message]:example.com;run:NAME
+            function websocket(m) {
+              // m.url, m.sent (true: by the app), m.text (null: not text, or too long)
+              if (m.text !== null && !m.sent) m.text = m.text.replace("old", "new");
+            }
+
+        """.trimIndent()
+
+        /** One that no rule asks. */
+        val START_TIMER = """
+            // Runs by itself: no rule is needed.
+            // @timer tidy every 10m
+            function timer(t) {
+              // t.name, t.hour, t.minute, t.weekday
+              log(t.name + " at " + t.hour + ":" + t.minute);
+            }
+
+        """.trimIndent()
+
         // As snake-core shared/match CheckExtensionName.
         private fun begins(c: Int): Boolean =
             Character.isLetterOrDigit(c) || Character.getType(c).toByte().let { it == Character.LETTER_NUMBER || it == Character.OTHER_NUMBER }
@@ -111,13 +132,15 @@ data class ExtensionInfo(
     val wishes: List<ExtensionWish> = emptyList(),
     /** It could know more than the person was told: it reaches no site and changes no page until it is allowed again. */
     val closed: Boolean = false,
+    /** It only watches: it changes nothing, and its log says what it would. Of changed code: it did before. */
+    val watch: Boolean = false,
 ) {
     val hasSwitches: Boolean get() = wishes.any { it.hasSwitch }
     val hasStorage: Boolean get() = wishes.any { it.kind == "storage" || it.kind == "shared" }
 
     companion object {
         fun from(o: JSONObject) = ExtensionInfo(o.optString("name"), o.optBoolean("allowed"), o.has("paused") && !o.isNull("paused"), o.optString("code"), o.has("before") && !o.isNull("before"), o.optString("problem"),
-            o.objects("wishes").map(ExtensionWish::from), o.optBoolean("closed"))
+            o.objects("wishes").map(ExtensionWish::from), o.optBoolean("closed"), o.optBoolean("watch"))
 
         fun list(text: String): List<ExtensionInfo> = JSONObject("{\"l\":$text}").objects("l").map(::from)
     }
@@ -138,8 +161,11 @@ data class ExtensionMark(val what: String, val from: String) {
     fun toJson(): JSONObject = JSONObject().put("what", what).put("from", from)
 }
 
-/** What the person allows beside the code: the doors that are open, and what they were told that it could know. */
-data class ExtensionGrant(val open: List<String> = emptyList(), val told: List<ExtensionMark> = emptyList())
+/**
+ * What the person allows beside the code: the doors that are open, and what they were told that it could know.
+ * watch: it runs, but changes nothing. An older helper lets it count all the same, so this is only offered where it knows "extensions_watch".
+ */
+data class ExtensionGrant(val open: List<String> = emptyList(), val told: List<ExtensionMark> = emptyList(), val watch: Boolean = false)
 
 /** What is stored under one name, for the person to look at. name: of a shared one. */
 data class ExtensionStorage(
@@ -209,6 +235,8 @@ data class ShownCode(
     val knows: List<ExtensionMark> = emptyList(),
     val say: List<String> = emptyList(),
     val pages: Boolean = false,
+    /** As ExtensionInfo.watch. */
+    val watch: Boolean = false,
 ) {
     val hasSwitches: Boolean get() = wishes.any { it.hasSwitch }
 
@@ -227,17 +255,17 @@ data class ShownCode(
         fun parse(text: String): ShownCode = JSONObject(text).let { o ->
             ShownCode(
                 o.optString("code"), o.objects("lines").map(ShownLine::from), o.objects("wishes").map(ExtensionWish::from),
-                o.objects("knows").map { ExtensionMark(it.optString("what"), it.optString("from")) }, o.strings("say"), o.optBoolean("pages"),
+                o.objects("knows").map { ExtensionMark(it.optString("what"), it.optString("from")) }, o.strings("say"), o.optBoolean("pages"), o.optBoolean("watch"),
             )
         }
     }
 }
 
-/** problem: it says why an answer is missing; else the script wrote it. */
-data class ExtensionLogLine(val time: Instant?, val text: String, val problem: Boolean) {
+/** problem: it says why an answer is missing. would: what one that only watches would have done. Else the script wrote it. */
+data class ExtensionLogLine(val time: Instant?, val text: String, val problem: Boolean, val would: Boolean = false) {
     companion object {
         fun list(text: String): List<ExtensionLogLine> =
-            JSONObject("{\"l\":$text}").objects("l").map { ExtensionLogLine(time(it.optString("time")), it.optString("text"), it.optBoolean("problem")) }
+            JSONObject("{\"l\":$text}").objects("l").map { ExtensionLogLine(time(it.optString("time")), it.optString("text"), it.optBoolean("problem"), it.optBoolean("would")) }
     }
 }
 
@@ -258,6 +286,9 @@ data class ExtensionTrial(
     /** Of the error, from 1; 0: not known. */
     val errorLine: Int = 0,
 ) {
+    /** Whether it has a function that can be asked about something that was there. */
+    val canTry: Boolean get() = functions.orEmpty().any { it == "connection" || it == "request" || it == "answer" }
+
     /** What to know about the body that it was tried with. */
     val bodyNote: String?
         get() = when (bodyState) {
@@ -411,11 +442,11 @@ class ExtensionWork(private val call: suspend (method: String, path: String, bod
         list.value = was.map { x ->
             when {
                 ExtensionCode.key(x.name) != ExtensionCode.key(name) -> x
-                code == null -> x.copy(allowed = false, closed = false)
-                else -> x.copy(allowed = true, changed = false, closed = false, wishes = x.wishes.map { it.copy(open = it.door in grant.open) })
+                code == null -> x.copy(allowed = false, closed = false, watch = false)
+                else -> x.copy(allowed = true, changed = false, closed = false, watch = grant.watch, wishes = x.wishes.map { it.copy(open = it.door in grant.open) })
             }
         }
-        val body = JSONObject().put("code", code).put("open", JSONArray(grant.open)).put("told", JSONArray(grant.told.map { it.toJson() }))
+        val body = JSONObject().put("code", code).put("open", JSONArray(grant.open)).put("told", JSONArray(grant.told.map { it.toJson() })).put("watch", grant.watch)
         val got = try {
             outcomeOf {
                 parsed(ExtensionInfo::list) { if (code != null) call("POST", place(name) + "/allow", body) else call("DELETE", place(name) + "/allow", null) }

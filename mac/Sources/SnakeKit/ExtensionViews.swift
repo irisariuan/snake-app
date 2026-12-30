@@ -38,6 +38,7 @@ public struct ExtensionsForm: View {
     }
 
     private var known: Bool { host.status?.knows("extensions") ?? true }
+    private var watchable: Bool { host.status?.knows("extensions_watch") ?? false }
 
     public var body: some View {
         Form {
@@ -45,7 +46,7 @@ public struct ExtensionsForm: View {
                 if !known {
                     Text(DemoHelper.noExtensions).foregroundStyle(.secondary)
                 } else if host.config.extensions.isEmpty {
-                    Text("An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site.")
+                    Text("An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests, answers and WebSocket messages of a site. It can also run by itself every few minutes.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(host.config.extensions, id: \.name) { row($0) }
@@ -62,7 +63,7 @@ public struct ExtensionsForm: View {
             }
         }
         .formStyle(.grouped)
-        .sheet(item: $asked) { ExtensionQuestion(name: $0.id, allowed: $0.allowed, state: state, helper: host.helper) }
+        .sheet(item: $asked) { ExtensionQuestion(name: $0.id, allowed: $0.allowed, watchable: watchable, state: state, helper: host.helper) }
         .background {
             // Two sheets on one view: only the last would open. Not on a row
             // either: one that is scrolled away opens nothing.
@@ -152,7 +153,7 @@ public struct ExtensionsForm: View {
         } else if info != nil {
             Button("Look at the Code…") { open(x, info) }
         }
-        if let info, info.allowed, info.wishes.contains(where: \.hasSwitch) {
+        if let info, info.allowed, watchable || info.wishes.contains(where: \.hasSwitch) {
             Button("Permissions…") { asked = AskedExtension(id: x.name, allowed: true) }
         }
         if info?.hasStorage == true { Button("Storage…") { storageOf = AskedExtension(id: x.name) } }
@@ -185,6 +186,8 @@ public struct ExtensionsForm: View {
                 parts.append(info.before == nil ? tr("Does not run: you have not allowed it here yet") : tr("Does not run: its code changed since you allowed it"))
             } else if info.paused != nil {
                 parts.append(tr("Paused: it failed several times"))
+            } else if info.watch == true {
+                parts.append(tr("Only watches: its log says what it would do"))
             } else {
                 parts.append(tr("Allowed"))
             }
@@ -265,6 +268,7 @@ struct ExtensionQuestion: View {
     let name: String
     /// It may run already: there is nothing to ask unless it changes.
     let allowed: Bool
+    let watchable: Bool
     let state: ExtensionsState
     let helper: any HelperAPI
     @State private var shown: ShownCode?
@@ -274,6 +278,9 @@ struct ExtensionQuestion: View {
     @State private var asking = false
     /// The doors that are switched on.
     @State private var open: Set<String> = []
+    /// It is to change nothing. nil: as the helper has it. What the person
+    /// chose outlives a refusal, or the next click would allow more.
+    @State private var watch: Bool?
     /// Counts the readings: the code can change while it is looked at.
     @State private var turn = 0
 
@@ -286,6 +293,12 @@ struct ExtensionQuestion: View {
                          : shown.changed ? tr("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
                          : tr("Read the code before you allow it. It runs on this device only, and Snake asks again when the code changes."))
                     ForEach(may, id: \.self) { Label($0, systemImage: "eye") }
+                    if watchable {
+                        Toggle(isOn: Binding(get: { watches }, set: { watch = $0 })) {
+                            Text("Only watch: it runs, but changes nothing. Its log says what it would have done.").fixedSize(horizontal: false, vertical: true)
+                        }
+                        .disabled(asking)
+                    }
                     if shown.hasSwitches { switches(shown) }
                     if !asks, state.info(name)?.closed == true { Text("It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here.").bold() }
                     if shown.odd {
@@ -306,9 +319,9 @@ struct ExtensionQuestion: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Allow") { allow() }.disabled(shown == nil || asking)
                     }
-                } else if shown?.hasSwitches == true {
+                } else if shown?.hasSwitches == true || watchable {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(asking) }
-                    ToolbarItem(placement: .confirmationAction) { Button("Save") { allow() }.disabled(asking) }
+                    ToolbarItem(placement: .confirmationAction) { Button("Save") { allow() }.disabled(shown == nil || asking) }
                 } else {
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 }
@@ -320,12 +333,13 @@ struct ExtensionQuestion: View {
     }
 
     private var asks: Bool { !allowed || shown?.changed == true }
+    private var watches: Bool { watchable && (watch ?? shown?.watch ?? false) }
 
     /// What it may see. Always all of it: which functions the code has is
     /// known only from running it, and it can have others the next time.
     private var may: [String] {
         [tr("It learns the site, address and app of each connection that a rule asks it about."),
-         tr("It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in."),
+         tr("It can read and change all of the requests, answers and WebSocket messages that a MITM rule gives it, also passwords and what keeps you logged in."),
          shown?.hasSwitches == true ? tr("It has no access to files, nor to anything it does not ask for here.") : tr("It has no access to files or the network.")]
     }
 
@@ -369,6 +383,7 @@ struct ExtensionQuestion: View {
         var grant = ExtensionGrant()
         grant.open = shown.wishes.map(\.door).filter(open.contains)
         grant.told = shown.knows
+        grant.watch = watches
         Task {
             if let why = await state.allow(name, code: shown.code, grant: grant, helper) {
                 // The code may be another one now. It is read again from its
@@ -488,7 +503,7 @@ struct ExtensionLog: View {
                 ForEach(Array((lines ?? []).enumerated().reversed()), id: \.offset) { _, l in
                     HStack(alignment: .firstTextBaseline) {
                         Text(l.time, format: .dateTime.hour().minute().second()).foregroundStyle(.secondary)
-                        Text(verbatim: l.problem == true ? words(l.text).escapingControls : l.text.escapingControls)
+                        Text(verbatim: (l.problem == true ? words(l.text) : l.would == true ? said(l.text) : l.text).escapingControls)
                             .foregroundStyle(l.problem == true ? .red : .primary)
                             .textSelection(.enabled)
                     }
@@ -565,11 +580,11 @@ public struct ExtensionEditor: View {
                     TextField("Name", text: $draft.it.name, prompt: Text(verbatim: "work-hours"))
                         .asTyped()
                     if draft.old == nil {
-                        Picker("Begin With", selection: Binding(get: { draft.it.code == ExtensionDraft.startMessages }, set: { draft.it.code = $0 ? ExtensionDraft.startMessages : ExtensionDraft.start })) {
-                            Text("Choosing Connections").tag(false)
-                            Text("Changing Requests and Answers").tag(true)
+                        let starts = ExtensionDraft.starts { host.status?.knows($0) ?? false }
+                        Picker("Begin With", selection: Binding(get: { starts.firstIndex { $0.code == draft.it.code } ?? 0 }, set: { draft.it.code = starts[$0].code })) {
+                            ForEach(starts.indices, id: \.self) { Text(verbatim: starts[$0].title).tag($0) }
                         }
-                        .disabled(![ExtensionDraft.start, ExtensionDraft.startMessages, ""].contains(draft.it.code))
+                        .disabled(!draft.it.code.isEmpty && !starts.contains { $0.code == draft.it.code })
                     }
                 }
                 Section {
@@ -579,7 +594,7 @@ public struct ExtensionEditor: View {
                     Button("Open a File…") { opening = true }
                         .fileImporter(isPresented: $opening, allowedContentTypes: [.javaScript, .text, .data]) { open($0) }
                     Button("Try It…") { trying = true }
-                        .disabled(checked?.info == nil)
+                        .disabled(checked?.info?.canTry != true)
                 } header: {
                     Text("The code")
                 } footer: {
@@ -610,7 +625,7 @@ public struct ExtensionEditor: View {
             Label(e.text, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
         } else if let f = checked?.info?.functions {
             if f.isEmpty {
-                Label("The code runs, but it has none of the functions connection, request and answer.", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                Label("The code runs, but it has none of the functions that Snake calls.", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
             } else {
                 Label("The code runs. It has: \(f.joined(separator: ", ")).", systemImage: "checkmark.circle").foregroundStyle(.secondary)
             }

@@ -64,14 +64,14 @@ extension DemoHelper {
             return try e.encode(["doc": doc])
         case ("POST", "check"):
             var t = ExtensionTrial()
-            t.info = .init(functions: ["connection", "request", "answer"].filter { code.contains("function \($0)(") })
+            t.info = .init(functions: ["connection", "request", "answer", "websocket", "timer"].filter { code.contains("function \($0)(") })
             return try e.encode(t)
         case ("POST", "try"):
             return try e.encode(sampleTrial(code, record: asked["record"] as? [String: Any]))
         case ("GET", "lines"):
             guard let x = cfg.extensions.first(where: { $0.name.lowercased() == name }) else { throw HelperError.refused("there is no such extension") }
             return try e.encode(ShownCode(code: x.code, lines: Self.lines(x.code, before: sampleAllowed[name]), wishes: wishes(of: x.name),
-                                          knows: name == "block-list" ? [ExtensionMark(what: "sites", from: name)] : [], say: name == "block-list" ? ["the sites you visit"] : []))
+                                          knows: name == "block-list" ? [ExtensionMark(what: "sites", from: name)] : [], say: name == "block-list" ? ["the sites you visit"] : [], watch: sampleWatching.contains(name)))
         case ("GET", "storage"):
             return try e.encode(name == "block-list" ? sampleStorage : [])
         case ("DELETE", "storage"):
@@ -82,6 +82,7 @@ extension DemoHelper {
                 throw HelperError.refused("the code of the extension changed meanwhile: look at it again")
             }
             sampleAllowed[name] = code
+            if asked["watch"] as? Bool == true { sampleWatching.insert(name) } else { sampleWatching.remove(name) }
             if name == "block-list" { sampleOpen = Set(asked["open"] as? [String] ?? []) }
         case ("DELETE", "allow"): sampleAllowed[name] = nil
         case ("GET", "log"):
@@ -91,7 +92,7 @@ extension DemoHelper {
         }
         return try e.encode(cfg.extensions.map { x in
             let was = sampleAllowed[x.name.lowercased()]
-            return ExtensionInfo(name: x.name, allowed: was == x.code, code: x.code, before: was == x.code ? nil : was, wishes: wishes(of: x.name))
+            return ExtensionInfo(name: x.name, allowed: was == x.code, watch: sampleWatching.contains(x.name.lowercased()), code: x.code, before: was == x.code ? nil : was, wishes: wishes(of: x.name))
         })
     }
 

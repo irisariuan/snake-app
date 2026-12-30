@@ -77,7 +77,7 @@
 "Also for the addresses below it, and whatever stands after the ? in it." = "也適用於其下的位址，且不論位址中 ? 之後是什麼。";
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Change exits on the Exits page." = "出口是多個策略共用的出路：通道或路由器，帶有斷網保護和防洩漏。可在「出口」頁面變更出口。";
 "An exit is a way out that policies share: tunnels or a router, with a kill switch and protection against leaks. Double-click one to change it." = "出口是多個策略共用的出路：通道或路由器，帶有斷網保護和防洩漏。按兩下即可變更。";
-"An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site." = "擴充功能是你用 JavaScript 撰寫的小型指令碼。規則可以詢問它某個策略是否接管一個連線，或讓它更改某個網站的請求和回應。";
+"An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests, answers and WebSocket messages of a site. It can also run by itself every few minutes." = "擴充功能是你用 JavaScript 撰寫的小型指令碼。規則可以詢問它某個策略是否接管一個連線，或讓它更改某個網站的請求、回應和 WebSocket 訊息。它也可以每隔幾分鐘自行執行一次。";
 "An older version of Snake changed what is in iCloud, and only “%@” can go on from there. Update Snake on all your Apple devices." = "舊版本的 Snake 更改了 iCloud 中的內容，只有「%1$@」能從那裡繼續。請在你的所有 Apple 裝置上更新 Snake。";
 "An older version of Snake changed what is in iCloud, and only “%lld” can go on from there. Update Snake on all your Apple devices." = "舊版本的 Snake 更改了 iCloud 中的內容，只有「%1$lld」能從那裡繼續。請在你的所有 Apple 裝置上更新 Snake。";
 "Another %@ tunnel is already called “%@”. Choose another name." = "已有另一個名為「%2$@」的 %1$@ 通道。請換一個名稱。";
@@ -156,7 +156,6 @@
 "Change and Send…" = "更改並傳送…";
 "Changes from Here" = "從這裡更改";
 "Changes on the router no longer arrive here." = "路由器上的更改將不再同步到這裡。";
-"Changing Requests and Answers" = "更改請求和回應";
 "Check Now" = "立即檢查";
 "Check for Updates…" = "檢查更新…";
 "Checking the code…" = "正在檢查程式碼…";
@@ -169,7 +168,6 @@
 "Choose what %@ uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "選擇%1$@用什麼來代替路由器的每條通道。自動：使用同名通道；沒有時，如果有通往路由器的通道就經由路由器；否則阻擋流量。在路由器自己的網路中，由路由器承載流量。";
 "Choose what %lld uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "選擇%1$lld用什麼來代替路由器的每條通道。自動：使用同名通道；沒有時，如果有通往路由器的通道就經由路由器；否則阻擋流量。在路由器自己的網路中，由路由器承載流量。";
 "Choose…" = "選取…";
-"Choosing Connections" = "選擇連線";
 "Chosen Here but Not Offered" = "已在此選擇但未提供";
 "Clear" = "清除";
 "Close" = "關閉";
@@ -531,6 +529,7 @@
 "Only the first %@ are shown." = "僅顯示前 %1$@ 個。";
 "Only the first %lld are shown." = "僅顯示前 %1$lld 個。";
 "Only the start of the body is known, so more of it may have changed." = "只知道內文的開頭，因此可能還有其他更改。";
+"Only watch: it runs, but changes nothing. Its log says what it would have done." = "僅觀察：它會執行，但不更改任何內容。它的記錄會寫明它本來會做什麼。";
 "Open All Listed Sites" = "開啟所有列出的網站";
 "Open Safari's Settings" = "打開 Safari 設定";
 "Open Settings…" = "開啟設定…";
@@ -816,7 +815,7 @@
 "The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most." = "本文將原樣轉交。它過長、仍在傳輸或不是純文字，因此無法更改。這樣的回應最多等待 2 分鐘。";
 "The code" = "程式碼";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "程式碼中有看不見的字元，或會改變其他字元外觀的字元。它們在下方寫作 \\u{…}。只有在你知道它們為何存在時才允許。";
-"The code runs, but it has none of the functions connection, request and answer." = "程式碼可以執行，但沒有 connection、request 和 answer 中的任何一個函式。";
+"The code runs, but it has none of the functions that Snake calls." = "程式碼可以執行，但沒有任何 Snake 會呼叫的函式。";
 "The code runs. It has: %@." = "程式碼可以執行。包含：%1$@。";
 "The code runs. It has: %lld." = "程式碼可以執行。包含：%1$lld。";
 "The default profile runs away from the routers linked to a profile." = "不在關聯了方案的路由器網路中時，執行預設方案。";

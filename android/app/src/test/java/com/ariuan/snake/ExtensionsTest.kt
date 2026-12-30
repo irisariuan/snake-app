@@ -166,6 +166,29 @@ class ExtensionsTest {
     }
 
     @Test
+    fun `only watches`() = runBlocking {
+        var sent: JSONObject? = null
+        val answer = CompletableDeferred<String>()
+        val work = ExtensionWork { method, path, body ->
+            when {
+                path.endsWith("/log") -> """[{"time":"2026-12-24T10:00:00Z","text":"would block a.example","would":true},{"text":"mine"}]"""
+                method == "POST" -> { sent = body; answer.await() }
+                else -> """[{"name":"a","allowed":true,"code":"x"}]"""
+            }
+        }
+        work.read()
+        assertFalse(work.list.value[0].watch)
+        val change = async { work.allow("a", "x", ExtensionGrant(watch = true)) }
+        while (!work.list.value[0].watch) yield()
+        answer.complete("""[{"name":"a","allowed":true,"code":"x","watch":true}]""")
+        assertEquals(null, change.await())
+        assertTrue(sent!!.getBoolean("watch"))
+        assertTrue(work.list.value[0].watch && work.list.value[0].allowed)
+        assertEquals(listOf(true, false), work.log("a").map { it.would })
+        assertTrue(ShownCode.parse("""{"code":"x","lines":[],"watch":true}""").watch)
+    }
+
+    @Test
     fun `says what could go out`() {
         fun code(wish: String, pages: Boolean) =
             ShownCode.parse("""{"code":"x","lines":[],"wishes":[{"door":"d","kind":"$wish","text":"t"}],"knows":[{"what":"contents","from":"b"}],"say":["s"],"pages":$pages}""")
