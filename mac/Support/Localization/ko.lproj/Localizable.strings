@@ -812,7 +812,6 @@
 "The answer has more than this." = "응답에는 이보다 더 많은 내용이 있습니다.";
 "The app gets an answer from Snake that says so, and the site gets nothing." = "앱은 Snake로부터 차단되었다는 응답을 받고, 사이트는 아무것도 받지 않습니다.";
 "The app gets what is written here, not what the site sent." = "앱은 사이트가 보낸 내용이 아니라 여기에 쓴 내용을 받습니다.";
-"The body goes as it is. It cannot be changed because it is long, still on its way or not plain text. Such an answer waits for 2 minutes at most." = "본문은 그대로 전달됩니다. 길거나 아직 전송 중이거나 일반 텍스트가 아니어서 변경할 수 없습니다. 이런 응답은 최대 2분 동안 기다립니다.";
 "The code" = "코드";
 "The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "코드에 보이지 않거나 다른 문자의 모양을 바꾸는 문자가 있습니다. 아래에는 \\u{…}로 표시됩니다. 왜 있는지 아는 경우에만 허용하십시오.";
 "The code runs, but it has none of the functions that Snake calls." = "코드는 실행되지만 Snake가 호출하는 함수가 하나도 없습니다.";

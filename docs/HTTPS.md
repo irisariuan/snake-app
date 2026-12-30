@@ -35,6 +35,7 @@ longer need it. Whoever has its key could pretend to be any site to this device.
 | Block requests | `drop:example.com/ads` |
 | Change a text in a page | `replace:example.com;text:old;to:new` |
 | Change a field in JSON | `replace:example.com/api;field:user.name;to:Bob` |
+| Change a field in Protobuf or gRPC, by its number | `replace:example.com/api;field:1.2;to:Bob` |
 | Change a header | `header:example.com;set:"User-Agent: Test"` |
 | Answer in the site's place | `fake:example.com/api;body:'{"ok":true}'` |
 | Ask for another path | `rewrite:example.com/v1;to:/v2` |
@@ -53,6 +54,12 @@ such a test.
 
 **What was changed** stands above the contents of a request: red with − is what came,
 green with + is what was passed on.
+
+**Change a request or an answer by hand:** pause a site in Activity, or send a request
+again. Protobuf and gRPC bodies can be changed too. Snake shows them as a text with the
+numbers of the fields, such as `1: "Ann"`, and turns it back into bytes. A paused body that
+it could not write back exactly goes as it is. Protobuf has no names in it, so `field:` in a
+rule takes these numbers too: `1.2` is field 2 inside field 1.
 
 `http://` pages of the same sites follow the same rules. They need no certificate.
 

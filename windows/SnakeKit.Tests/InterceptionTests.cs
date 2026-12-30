@@ -250,6 +250,30 @@ public class InterceptionTests
     }
 
     [Fact]
+    public void ProtobufDrafts()
+    {
+        const string note = "This is Protobuf, written with the numbers of its fields. Snake turns it back into bytes.";
+        var d = Json.Read<RequestDraft>("""{"method":"POST","url":"u","headers":[],"body":"1: 5\n","body_format":"protobuf","from":7}""");
+        Assert.Equal(note, d.BodyNote);
+        Assert.Contains("\"body_format\":\"protobuf\"", Json.Write(d.Typed("POST", "u", "", "1: 6\r")));
+        var a = Json.Read<AnswerDraft>("""{"status":200,"headers":[],"body":"1: 5\n","body_format":"protobuf"}""");
+        Assert.Equal(note, a.BodyNote);
+        Assert.Contains("\"body_format\":\"protobuf\"", Json.Write(a.Typed("200", "", "1: 6\r")!));
+        // Of an older helper, and of a newer one.
+        var plain = Json.Read<RequestDraft>("""{"method":"GET","url":"u","headers":[],"body":"","from":7}""");
+        Assert.Null(plain.BodyNote);
+        Assert.DoesNotContain("body_format", Json.Write(plain.Typed("GET", "u", "", "")));
+        var plainAnswer = Json.Read<AnswerDraft>("""{"status":200,"headers":[],"body":""}""");
+        Assert.Null(plainAnswer.BodyNote);
+        Assert.DoesNotContain("body_format", Json.Write(plainAnswer));
+        var newer = Json.Read<AnswerDraft>("""{"status":200,"headers":[],"body":"","body_format":"new"}""");
+        Assert.Null(newer.BodyNote);
+        Assert.Contains("\"body_format\":\"new\"", Json.Write(newer));
+        var held = new AnswerDraft { BodyState = "fixed" }.BodyNote;
+        Assert.True(held is not null && held != note);
+    }
+
+    [Fact]
     public async Task PausedRequests()
     {
         var on = Json.Read<LiveTraffic>("""{"events":[{"id":1,"host":"a.example","held":"waiting"}],"seq":2,"content":true,"hold":["a.example"]}""");
