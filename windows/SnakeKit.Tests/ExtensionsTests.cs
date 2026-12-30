@@ -135,6 +135,23 @@ public class ExtensionsTests
     }
 
     [Fact]
+    public async Task OnlyWatches()
+    {
+        var demo = new DemoHelper();
+        var shown = await demo.ShownCodeAsync("block-list");
+        Assert.False(shown.Watch ?? false);
+        var list = await demo.AllowExtensionAsync("block-list", shown.Code, new([], shown.Knows, Watch: true));
+        Assert.True(list[2] is { Allowed: true, Watch: true } && (await demo.ShownCodeAsync("block-list")).Watch == true);
+        list = await demo.AllowExtensionAsync("block-list", shown.Code);
+        Assert.False(list[2].Watch ?? false);
+
+        var log = Json.Read<List<ExtensionLogLine>>("""[{"time":"2026-12-24T10:00:00Z","text":"would block a.example","would":true}]""");
+        Assert.True(log[0].Would == true && log[0].Shown.EndsWith("would block a.example"));
+        Assert.False(new ExtensionTrial.Functions { Names = ["websocket", "timer"] }.CanTry);
+        Assert.True(new ExtensionTrial.Functions { Names = ["timer", "request"] }.CanTry);
+    }
+
+    [Fact]
     public void ReadsWhatTheHelperSays()
     {
         var i = Json.Read<List<ExtensionInfo>>("""[{"name":"a","closed":true,"wishes":[{"door":"network a.example","kind":"network","sites":"a.example","text":"x"}]},{"name":"b","wishes":null}]""");

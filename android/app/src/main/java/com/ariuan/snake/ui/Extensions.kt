@@ -130,11 +130,12 @@ internal fun ExtensionsPage(model: AppModel, config: Config, snackbar: SnackbarH
     var logOf by rememberSaveable { mutableStateOf<String?>(null) }
     var storageOf by rememberSaveable { mutableStateOf<String?>(null) }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
+    val watchable = knows(model, "extensions_watch")
     WhileShown(work) { work.read() }
 
     EditorPage(title = tr("Extensions"), snackbar = snackbar, canSave = false, onSave = null, onBack = onDone) {
         if (config.extensions.isEmpty()) {
-            Note(tr("An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site."))
+            Note(tr("An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests, answers and WebSocket messages of a site. It can also run by itself every few minutes."))
         }
         problem?.let { WarningLine(it) }
         refused?.let { WarningLine(it) }
@@ -157,6 +158,7 @@ internal fun ExtensionsPage(model: AppModel, config: Config, snackbar: SnackbarH
                             ExtensionMenu(
                                 x.name,
                                 info,
+                                watchable,
                                 onPermissions = { open(Editing.OfExtensionYes(x.name)) },
                                 onStorage = { storageOf = x.name },
                                 onLog = { logOf = x.name },
@@ -199,6 +201,7 @@ private fun details(config: Config, x: ExtensionCode, info: ExtensionInfo?): Str
         info == null -> null
         !info.allowed -> if (info.changed) tr("Does not run: its code changed since you allowed it") else tr("Does not run: you have not allowed it here yet")
         info.paused -> tr("Paused: it failed several times")
+        info.watch -> tr("Only watches: its log says what it would do")
         else -> tr("Allowed")
     }
     val used = when (users.size) {
@@ -213,7 +216,7 @@ private fun details(config: Config, x: ExtensionCode, info: ExtensionInfo?): Str
 }
 
 @Composable
-private fun ExtensionMenu(name: String, info: ExtensionInfo?, onPermissions: () -> Unit, onStorage: () -> Unit, onLog: () -> Unit, onStop: () -> Unit, onDelete: (() -> Unit)?) {
+private fun ExtensionMenu(name: String, info: ExtensionInfo?, watchable: Boolean, onPermissions: () -> Unit, onStorage: () -> Unit, onLog: () -> Unit, onStop: () -> Unit, onDelete: (() -> Unit)?) {
     var open by remember { mutableStateOf(false) }
 
     @Composable
@@ -224,7 +227,7 @@ private fun ExtensionMenu(name: String, info: ExtensionInfo?, onPermissions: () 
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("More for {0}", name)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (info?.allowed == true && info.hasSwitches) item(tr("Permissions…"), onPermissions)
+            if (info?.allowed == true && (watchable || info.hasSwitches)) item(tr("Permissions…"), onPermissions)
             if (info?.hasStorage == true) item(tr("Storage…"), onStorage)
             item(tr("Log"), onLog)
             if (info?.allowed == true) item(tr("Do not allow any more"), onStop)
@@ -274,6 +277,11 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
     var asking by remember { mutableStateOf(false) }
     // The doors that are switched on.
     var open by remember { mutableStateOf(emptySet<String>()) }
+    val watchable = knows(model, "extensions_watch")
+    // It is to change nothing. null: as the core has it. What the person chose
+    // outlives a refusal, or the next tap would allow more.
+    var watch by remember { mutableStateOf<Boolean?>(null) }
+    val watches = watchable && (watch ?: shown?.watch ?: false)
     // Counts the readings: the code can change while it is looked at.
     var turn by remember { mutableIntStateOf(0) }
     LaunchedEffect(turn) {
@@ -294,11 +302,11 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
         snackbar = snackbar,
         onBack = onDone,
         actions = {
-            if (asks || shown?.hasSwitches == true) TextButton(
+            if (asks || watchable || shown?.hasSwitches == true) TextButton(
                 enabled = shown != null && !asking,
                 onClick = {
                     val s = shown ?: return@TextButton
-                    val grant = ExtensionGrant(s.wishes.map { it.door }.filter { it in open }, s.knows)
+                    val grant = ExtensionGrant(s.wishes.map { it.door }.filter { it in open }, s.knows, watches)
                     asking = true
                     // The model's: the answer counts also when this page is left.
                     model.scope.launch {
@@ -335,9 +343,19 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
                     // known only from running it, and it can have others the next time.
                     listOf(
                         tr("It learns the site, address and app of each connection that a rule asks it about."),
-                        tr("It can read and change all of the requests and answers that a MITM rule gives it, also passwords and what keeps you logged in."),
+                        tr("It can read and change all of the requests, answers and WebSocket messages that a MITM rule gives it, also passwords and what keeps you logged in."),
                         if (s.hasSwitches) tr("It has no access to files, nor to anything it does not ask for here.") else tr("It has no access to files or the network."),
                     ).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+                    if (watchable) {
+                        Row(
+                            Modifier.fillMaxWidth().toggleable(value = watches, enabled = !asking, role = Role.Switch) { watch = it },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(tr("Only watch: it runs, but changes nothing. Its log says what it would have done."), Modifier.weight(1f))
+                            Switch(checked = watches, onCheckedChange = null, enabled = !asking)
+                        }
+                    }
                     if (s.hasSwitches) Wishes(s, open, enabled = !asking) { door, on -> open = if (on) open + door else open - door }
                     if (!asks && before?.closed == true) Text(tr("It is closed off for now, as it could know more than you were told. Save to allow it with what is listed here."), style = MaterialTheme.typography.titleSmall)
                     if (s.odd) WarningLine(tr("The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there."))
@@ -496,7 +514,7 @@ private fun ExtensionLog(model: AppModel, name: String, onClose: () -> Unit) {
                 if (lines?.isEmpty() == true) item { Text(tr("Nothing yet. A script writes here with log(\"text\"). What it writes is not saved.")) }
                 items(lines.orEmpty().asReversed()) { l ->
                     Text(
-                        listOfNotNull(l.time?.clock(), if (l.problem) sentence(l.text).controlsShown() else l.text.controlsShown()).joinToString("  "),
+                        listOfNotNull(l.time?.clock(), (if (l.problem) sentence(l.text) else if (l.would) said(l.text) else l.text).controlsShown()).joinToString("  "),
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                         color = if (l.problem) MaterialTheme.colorScheme.error else Color.Unspecified,
                         modifier = Modifier.padding(vertical = 2.dp),
@@ -612,10 +630,16 @@ internal fun ExtensionEditor(model: AppModel, config: Config, name: String?, sna
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth(),
         )
-        if (name == null && draft.code in listOf(ExtensionCode.START, ExtensionCode.START_MESSAGES, "")) {
+        val starts = listOfNotNull(
+            ExtensionCode.START to tr("Choosing connections"),
+            ExtensionCode.START_MESSAGES to tr("Changing requests and answers"),
+            (ExtensionCode.START_SOCKET to tr("Changing the messages of a WebSocket")).takeIf { knows(model, "extensions_websocket") },
+            (ExtensionCode.START_TIMER to tr("Running every few minutes")).takeIf { knows(model, "extensions_timer") },
+        )
+        if (name == null && (draft.code.isEmpty() || starts.any { it.first == draft.code })) {
             SectionTitle(tr("Begin with"))
             Choice(
-                listOf(ExtensionCode.START to tr("Choosing connections"), ExtensionCode.START_MESSAGES to tr("Changing requests and answers")),
+                starts,
                 draft.code,
             ) { draft = draft.copy(code = it) }
         }
@@ -643,7 +667,7 @@ internal fun ExtensionEditor(model: AppModel, config: Config, name: String?, sna
         }
         CheckResult(checked, checkProblem)
         FlowRow(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = { trying = true }, enabled = checked?.functions?.isNotEmpty() == true) { Text(tr("Try it")) }
+            FilledTonalButton(onClick = { trying = true }, enabled = checked?.canTry == true) { Text(tr("Try it")) }
             OutlinedButton(onClick = {
                 try {
                     pick.launch(arrayOf("*/*"))
@@ -661,7 +685,7 @@ private fun CheckResult(checked: ExtensionTrial?, problem: String?) {
     val functions = checked?.functions
     when {
         checked?.error != null -> WarningLine(checked.error)
-        functions?.isEmpty() == true -> WarningLine(tr("The code runs, but it has none of the functions connection, request and answer."))
+        functions?.isEmpty() == true -> WarningLine(tr("The code runs, but it has none of the functions that Snake calls."))
         functions != null -> Note(tr("The code runs. It has: {0}.", functions.joinToString(", ")))
         problem != null -> WarningLine(problem)
         else -> Note(tr("Checking the code…"))

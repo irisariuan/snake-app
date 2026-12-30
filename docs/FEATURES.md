@@ -91,6 +91,23 @@ A paired device can do almost everything there. **It can also read that computer
 tunnel keys and activity.** It cannot change HTTPS interception or see what is inside
 intercepted connections. Each computer shows which devices may manage it.
 
+## Extensions
+
+An extension is a small script in JavaScript, under **Extensions**. How to write one:
+[RULES.md, Extensions](https://github.com/irisariuan/snake-core/blob/main/RULES.md#extensions).
+
+| It runs | For |
+|---|---|
+| When a rule of a policy asks it | Whether the policy takes a connection |
+| When a MITM rule asks it | Changing or blocking requests, answers and WebSocket messages |
+| By itself, every few minutes or longer | A timer that you switch on when you allow it |
+
+- Each device asks you before it runs an extension, and again when its code changes.
+- **Only watch**, in the same question, lets it run without changing anything. Its log then
+  says what it would have done. To change it later, choose **Permissions…**.
+- Timers, WebSocket messages and Only watch are missing while Snake's helper is older than
+  the app.
+
 ## iCloud
 
 On Mac, iPhone and iPad, Snake can keep policies, exits, folders, rule lists,

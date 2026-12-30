@@ -133,6 +133,21 @@ import Testing
         #expect(now[0].detail == "Nothing in it" && now[1] == all[1])
     }
 
+    @Test @MainActor func onlyWatches() async throws {
+        let demo = DemoHelper(), state = ExtensionsState()
+        await state.read(demo)
+        let code = try await demo.shownCode("work-hours")
+        var grant = ExtensionGrant()
+        grant.watch = true
+        let ok = await state.allow("Work-Hours", code: code.code, grant: grant, demo)
+        #expect(ok == nil && state.info("work-hours")?.allowed == true && state.info("work-hours")?.watch == true)
+        let again = try await demo.shownCode("work-hours")
+        #expect(again.watch == true)
+        _ = await state.allow("work-hours", code: code.code, demo)
+        #expect(state.info("work-hours")?.watch != true)
+        #expect(ExtensionDraft.starts { _ in false }.count == 2 && ExtensionDraft.starts { _ in true }.map(\.code).last == ExtensionDraft.startTimer)
+    }
+
     @Test func readsWhatTheHelperSays() throws {
         let i = try GoTime.decoder().decode([ExtensionInfo].self, from: Data(#"""
             [{"name":"a","allowed":true,"code":"","closed":true,"wishes":[{"door":"network a.example","kind":"network","sites":"a.example","text":"Send anything it knows to a.example only"}]},
