@@ -527,7 +527,7 @@
 "It can hold:": "它可能包含：",
 "It can no longer manage this computer, until you pair it again.": "重新配对之前，它无法再管理此电脑。",
 "It can no longer sync through this computer, until it is let in again. It keeps its policies, and the key.": "在重新获准之前，它无法再通过此电脑同步。它会保留自己的策略和密钥。",
-"It can read and change all of the requests, answers and WebSocket messages that a MITM rule gives it, also passwords and what keeps you logged in.": "它可以读取并更改MITM 规则交给它的全部请求、响应和 WebSocket 消息，包括密码和保持你登录状态的信息。",
+"It can read and change all of the requests, answers and WebSocket messages that a MITM rule gives it, also passwords and what keeps you logged in.": "它可以读取并更改 MITM 规则交给它的全部请求、响应和 WebSocket 消息，包括密码和保持你登录状态的信息。",
 "It cannot be removed there: {0} use it.": "无法从其他设备上移除：{0}正在使用它。",
 "It cannot be shown again. Without it you would have to remove the device and add it again.": "它无法再次显示。没有它，你就得移除该设备并重新添加。",
 "It changes nothing.": "它没有更改任何内容。",

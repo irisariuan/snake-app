@@ -180,9 +180,9 @@ class ExtensionsTest {
         assertFalse(work.list.value[0].watch)
         val change = async { work.allow("a", "x", ExtensionGrant(watch = true)) }
         while (!work.list.value[0].watch) yield()
-        assertTrue(sent!!.getBoolean("watch"))
         answer.complete("""[{"name":"a","allowed":true,"code":"x","watch":true}]""")
         assertEquals(null, change.await())
+        assertTrue(sent!!.getBoolean("watch"))
         assertTrue(work.list.value[0].watch && work.list.value[0].allowed)
         assertEquals(listOf(true, false), work.log("a").map { it.would })
         assertTrue(ShownCode.parse("""{"code":"x","lines":[],"watch":true}""").watch)

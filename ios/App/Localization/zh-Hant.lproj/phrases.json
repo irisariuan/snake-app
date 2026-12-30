@@ -278,7 +278,7 @@
 "Is for this request, but does not find its text": "針對此請求，但沒有找到其中的文字",
 "It answers in the site’s place. The site gets nothing.": "它代替網站作出回應。網站不會收到任何內容。",
 "It can hold:": "它可能包含：",
-"It can read and change all of the requests, answers and WebSocket messages that a MITM rule gives it, also passwords and what keeps you logged in.": "它可以讀取並更改MITM 規則交給它的全部請求、回應和 WebSocket 訊息，包括密碼和保持你登入狀態的資訊。",
+"It can read and change all of the requests, answers and WebSocket messages that a MITM rule gives it, also passwords and what keeps you logged in.": "它可以讀取並更改 MITM 規則交給它的全部請求、回應和 WebSocket 訊息，包括密碼和保持你登入狀態的資訊。",
 "It cannot be removed there: {0} use it.": "無法從其他裝置上移除：{0}正在使用它。",
 "It changes nothing.": "它沒有更改任何內容。",
 "It changes this message:": "它更改了此訊息：",

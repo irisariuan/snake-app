@@ -2942,7 +2942,7 @@
   "Show the code": "查看程式碼",
   "Allow “{0}”?": "要允許「{0}」嗎？",
   "It learns the site, address and app of each connection that a rule asks it about.": "對於規則詢問它的每個連線，它會得知網站、位址和 App。",
-  "It can read and change all of the requests, answers and WebSocket messages that a MITM rule gives it, also passwords and what keeps you logged in.": "它可以讀取並更改MITM 規則交給它的全部請求、回應和 WebSocket 訊息，包括密碼和保持你登入狀態的資訊。",
+  "It can read and change all of the requests, answers and WebSocket messages that a MITM rule gives it, also passwords and what keeps you logged in.": "它可以讀取並更改 MITM 規則交給它的全部請求、回應和 WebSocket 訊息，包括密碼和保持你登入狀態的資訊。",
   "It has no access to files or the network.": "它無法存取檔案或網路。",
   "The code does not run yet. {0}": "程式碼還無法執行。{0}",
   "Log of “{0}”": "「{0}」的日誌",

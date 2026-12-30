@@ -496,7 +496,7 @@
 "It also asks for this. It runs without it too, so switch on only what you want:": "它还要求以下各项。没有它们也能运行，因此只开启你想要的：",
 "It answers in the site’s place. The site gets nothing.": "它代替网站作出响应。网站不会收到任何内容。",
 "It can hold:": "它可能包含：",
-"It can read and change all of the requests, answers and WebSocket messages that a MITM rule gives it, also passwords and what keeps you logged in.": "它可以读取并更改MITM 规则交给它的全部请求、响应和 WebSocket 消息，包括密码和保持你登录状态的信息。",
+"It can read and change all of the requests, answers and WebSocket messages that a MITM rule gives it, also passwords and what keeps you logged in.": "它可以读取并更改 MITM 规则交给它的全部请求、响应和 WebSocket 消息，包括密码和保持你登录状态的信息。",
 "It cannot be removed there: {0} use it.": "无法从其他设备上移除：{0}正在使用它。",
 "It changes nothing.": "它没有更改任何内容。",
 "It changes this message:": "它更改了此消息：",

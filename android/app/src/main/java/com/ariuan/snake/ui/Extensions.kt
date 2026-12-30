@@ -279,8 +279,8 @@ internal fun ExtensionQuestion(model: AppModel, name: String, snackbar: Snackbar
     var open by remember { mutableStateOf(emptySet<String>()) }
     val watchable = knows(model, "extensions_watch")
     // It is to change nothing. null: as the core has it. What the person chose
-    // outlives a refusal, or the next tap would allow more.
-    var watch by remember { mutableStateOf<Boolean?>(null) }
+    // outlives a refusal and a turn of the phone, or the next tap would allow more.
+    var watch by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val watches = watchable && (watch ?: shown?.watch ?: false)
     // Counts the readings: the code can change while it is looked at.
     var turn by remember { mutableIntStateOf(0) }
