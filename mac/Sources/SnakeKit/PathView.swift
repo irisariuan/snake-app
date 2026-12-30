@@ -7,6 +7,7 @@ import SwiftUI
 public struct PathSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
+    @Environment(\.seenWindow) private var seen
     @State private var path: NetworkPath?
     @State private var complaint: String?
     private let shown: ShownPath
@@ -71,7 +72,7 @@ public struct PathSheet: View {
                     complaint = error.localizedDescription
                 }
                 guard phase != .background else { return }
-                try? await Task.sleep(for: .seconds(5))
+                await seen.pause(.seconds(5))
             }
         }
     }

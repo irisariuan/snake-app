@@ -45,13 +45,21 @@ enum Page: String, CaseIterable, Identifiable {
     }
 }
 
-/// What the app shows: the helper's state, read every two seconds, and
-/// the configuration being edited.
+/// What the app shows: the helper's state, read every two seconds while
+/// somebody may look (ReadingPace), and the configuration being edited.
 @MainActor
 @Observable
 final class AppModel {
     var page: Page? = .overview
-    var status: HelperStatus?
+    var status: HelperStatus? {
+        didSet {
+            let new = MenuSummary(status: status)
+            if new != menu { menu = new }
+        }
+    }
+    /// What the menu bar item shows. Apart from the state, whose counters
+    /// change with each reading: the item is drawn again only for news.
+    private(set) var menu = MenuSummary(status: nil)
     var config = ClientConfig()
     var records: [FlowRecord] = []
     /// The records were read since the Activity page opened (an empty
@@ -166,6 +174,12 @@ final class AppModel {
     }
 
     @ObservationIgnored private var loop: Task<Void, Never>?
+    /// When the state is read again, and the wait until then.
+    @ObservationIgnored private var pace = ReadingPace()
+    @ObservationIgnored private var nap: Task<Void, Never>?
+    /// The wait is longer than while somebody looks.
+    @ObservationIgnored private var napsLong = false
+    @ObservationIgnored private var menuOpen = false
     @ObservationIgnored private var haveConfig = false
     /// The settings were read at least once.
     private(set) var configRead = false
@@ -236,10 +250,53 @@ final class AppModel {
 
     func start() {
         guard loop == nil else { return }
+        pace.act()
+        watchSight()
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.refresh()
-                try? await Task.sleep(for: .seconds(2))
+                guard let nap = self?.startNap() else { return }
+                await withTaskCancellationHandler { await nap.value } onCancel: { nap.cancel() }
+            }
+        }
+    }
+
+    private func startNap() -> Task<Void, Never> {
+        let pause = pace.next(status, watched: menuOpen || WindowSight.any, waiting: statusLine.waiting > 0 || saves.waiting > 0)
+        napsLong = pause != ReadingPace.often
+        let new = Task { _ = try? await Task.sleep(for: pause.length, tolerance: pause.tolerance) }
+        nap = new
+        return new
+    }
+
+    /// The person did something: the state is read now if that would take
+    /// long, and often for a while.
+    private func hurry() {
+        pace.act()
+        wake()
+    }
+
+    private func wake() {
+        guard napsLong else { return }
+        napsLong = false
+        nap?.cancel()
+    }
+
+    /// Reads the state at once when a window can be seen again or a menu opens.
+    private func watchSight() {
+        let center = NotificationCenter.default
+        for name in [NSWindow.didChangeOcclusionStateNotification, NSApplication.didBecomeActiveNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { if WindowSight.any { self?.wake() } }
+            }
+        }
+        // The menu bar item's menu too.
+        for (name, open) in [(NSMenu.didBeginTrackingNotification, true), (NSMenu.didEndTrackingNotification, false)] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.menuOpen = open
+                    if open { self?.wake() }
+                }
             }
         }
     }
@@ -265,7 +322,7 @@ final class AppModel {
             // reading, or still on its way (see StatusLine).
             statusLine.take(s, askedAt: mark)
             // Not over the failure of a newer round.
-            if statusLine.isNewestReading(mark) { problem = nil }
+            if statusLine.isNewestReading(mark), problem != nil { problem = nil }
             leaveGlance()
             if !demo { mitmChecks.lookIfDue(self) }
         } catch {
@@ -275,9 +332,10 @@ final class AppModel {
             // action's own answer and the next reading tell.
             // Nor does one asked before a newer reading came back.
             guard statusLine.failed(mark) else { return }
-            status = nil
+            if status != nil { status = nil }
             haveConfig = false
-            problem = error.localizedDescription
+            let why = error.localizedDescription
+            if problem != why { problem = why }
             // The helper ended, and its interface with it.
             if !demo, TunnelInterface.isUp() == false { widgets?.off() }
         }
@@ -385,6 +443,7 @@ final class AppModel {
     /// Shortcut's pause): the state it answers with goes on screen
     /// under the rule of StatusLine, and is returned.
     func answer(of call: () async throws -> HelperStatus) async throws -> HelperStatus {
+        hurry()
         let mark = statusLine.mark
         let s = try await call()
         statusLine.answer(s, sentAt: mark)
@@ -524,6 +583,7 @@ final class AppModel {
         show: { [weak self] in self?.config = $0 },
         send: { [weak self, helper = self.helper] in
             self?.saveAnswer = nil
+            self?.hurry()
             // The quit sent all there was (an alert it shows lets the
             // main thread run again).
             while self?.sentByQuit == true { try await Task.sleep(for: .seconds(60)) }
@@ -757,6 +817,7 @@ final class AppModel {
 
     /// Sends what `mark` shows already.
     private func act(_ mark: StatusLine<HelperStatus>.Mark, failed: String, _ call: @escaping @Sendable () async throws -> HelperStatus) {
+        hurry()
         let id = UUID()
         // One after another at another computer: a slow pause must not
         // land after the resume, nor be all that a quit sends again.
@@ -784,6 +845,7 @@ final class AppModel {
 
     private func runFollow(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)?,
                            _ call: @escaping @Sendable () async throws -> HelperStatus) async -> SaveQueue<ClientConfig, HelperStatus>.RunEnd {
+        hurry()
         let mark = statusLine.begin(expected), id = UUID()
         followCalls.append(FollowCall(id: id, call: call, shows: change != nil))
         var said: HelperStatus?
@@ -868,6 +930,7 @@ final class AppModel {
     }
 
     func turnOn() {
+        hurry()
         let mark = statusLine.begin { $0.stopped = nil }
         Task {
             do {

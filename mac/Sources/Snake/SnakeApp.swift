@@ -38,6 +38,7 @@ struct SnakeApp: App {
             // from a frame here: see PageMinimum.
             ContentView()
                 .environment(model)
+                .tellsIfSeen()
                 .windowMinimum()
         }
         .defaultSize(width: 980, height: 640)
@@ -53,7 +54,7 @@ struct SnakeApp: App {
             SnakeMenu()
                 .environment(model)
         } label: {
-            let summary = MenuSummary(status: model.status)
+            let summary = model.menu
             // The snake, faint while nothing is being routed.
             Label {
                 Text("Snake: \(summary.title)")
@@ -65,6 +66,7 @@ struct SnakeApp: App {
         Settings {
             SettingsView()
                 .environment(model)
+                .tellsIfSeen()
         }
     }
 }

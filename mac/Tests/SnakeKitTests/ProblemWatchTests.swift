@@ -29,7 +29,7 @@ struct ProblemWatchTests {
     }
 
     @Test func tellsOnceAndTakesItBack() throws {
-        for every in [2.0, 30] {
+        for every in [2.0, 15, 30] {
             var c = Clock()
             #expect(c.run(120, every: every, try status()) == [])
             let down = try status([1: "direct"])

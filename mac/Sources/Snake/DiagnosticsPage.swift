@@ -5,6 +5,7 @@ import SwiftUI
 /// Asks DNS about a name, and shows what the helper reported lately.
 struct DiagnosticsPage: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.seenWindow) private var seen
     @State private var log = HelperLog()
     /// Why the log cannot be read.
     @State private var problem: String?
@@ -54,7 +55,7 @@ struct DiagnosticsPage: View {
         .task {
             while !Task.isCancelled {
                 await read()
-                try? await Task.sleep(for: .seconds(2))
+                await seen.pause(.seconds(2))
             }
         }
     }

@@ -60,7 +60,7 @@ final class AppUpdater {
                 // Not at once: routing starts first after a login.
                 try? await Task.sleep(for: .seconds(60))
                 await self?.lookIfDue()
-                try? await Task.sleep(for: .seconds(3600))
+                try? await Task.sleep(for: .seconds(3600), tolerance: .seconds(300))
             }
         }
     }

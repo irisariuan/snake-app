@@ -7,6 +7,7 @@ import SwiftUI
 /// WireGuard server. What the devices do goes through this Mac's policies.
 struct ServerPage: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.seenWindow) private var seen
     @State private var sheet: Sheet?
     /// The sheet to open once the one on screen is gone ("Other Ways…").
     @State private var next: Sheet?
@@ -90,7 +91,7 @@ struct ServerPage: View {
             while !Task.isCancelled {
                 // This Mac's state is read all the time.
                 await model.refreshServer()
-                try? await Task.sleep(for: .seconds(2))
+                await seen.pause(.seconds(2))
             }
         }
         .toolbar {

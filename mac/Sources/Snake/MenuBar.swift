@@ -81,6 +81,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(MenuBarSetting.key) private var showMenuBarExtra = true
     @AppStorage(QuitSetting.key) private var askBeforeQuitting = true
+    @Environment(\.seenWindow) private var seen
     @State private var interception = InterceptionState()
 
     var body: some View {
@@ -105,7 +106,7 @@ struct SettingsView: View {
         // It scrolls: with everything in it, it is taller than some screens.
         .frame(width: 480, height: 620)
         .showsNotices(inSettings: true)
-        .followsInterception(interception, model.helper, here: !model.demo, when: model.status?.knows("mitm") == true)
+        .followsInterception(interception, model.helper, here: !model.demo, when: seen.isSeen && model.status?.knows("mitm") == true)
     }
 }
 

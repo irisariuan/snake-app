@@ -21,6 +21,7 @@ private func words(_ text: String) -> String {
 }
 
 public struct ExtensionsForm: View {
+    @Environment(\.seenWindow) private var seen
     private let host: any ExtensionHost
     @Binding private var editing: ExtensionDraft?
     @State private var state = ExtensionsState()
@@ -85,7 +86,7 @@ public struct ExtensionsForm: View {
             while !Task.isCancelled {
                 if known, host.status != nil { await state.read(host.helper) }
                 openForTest()
-                try? await Task.sleep(for: .seconds(2))
+                await seen.pause(.seconds(2))
             }
         }
     }
@@ -486,6 +487,7 @@ struct ExtensionStorages: View {
 /// What a script wrote, and why answers of it are missing.
 struct ExtensionLog: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.seenWindow) private var seen
     let name: String
     let helper: any HelperAPI
     @State private var lines: [ExtensionLogLine]?
@@ -520,7 +522,7 @@ struct ExtensionLog: View {
         .task {
             while !Task.isCancelled {
                 await read()
-                try? await Task.sleep(for: .seconds(2))
+                await seen.pause(.seconds(2))
             }
         }
     }

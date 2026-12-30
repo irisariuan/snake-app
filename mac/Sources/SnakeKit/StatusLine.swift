@@ -3,7 +3,7 @@
 /// An action shows its expected result at once (a guess of the
 /// helper's state) and asks the helper. Every answer of the helper
 /// carries its whole state, and the app also reads that state every
-/// two seconds. Shown as they arrive, an answer or a reading that is
+/// few seconds. Shown as they arrive, an answer or a reading that is
 /// older than a guess takes the guess off the screen until the guess's
 /// own answer comes: pause, then restart a tunnel, and the pause's
 /// answer showed the tunnel as before. The rule here:

@@ -198,7 +198,7 @@ public final class PolicySync {
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.sync()
-                try? await Task.sleep(for: .seconds(300))
+                try? await Task.sleep(for: .seconds(300), tolerance: .seconds(60))
             }
         }
     }

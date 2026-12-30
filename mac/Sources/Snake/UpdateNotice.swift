@@ -36,7 +36,7 @@ final class UpdateNotice {
                 try? await Task.sleep(for: .seconds(60))
                 // One that failed is tried again in an hour.
                 if Self.isOn, AppUpdate.due(self?.found?.checked) { await self?.look(asked: false) }
-                try? await Task.sleep(for: .seconds(3600))
+                try? await Task.sleep(for: .seconds(3600), tolerance: .seconds(300))
             }
         }
     }

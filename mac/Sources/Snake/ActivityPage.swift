@@ -21,6 +21,7 @@ import SwiftUI
 /// moves left, the sidebar with it, and jumps back on the last frame.
 struct ActivityPage: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.seenWindow) private var seen
     @State private var search = ""
     @AppStorage("activityShowsLookups") private var showsLookups = true
     @State private var selected: ActivityItem.ID?
@@ -197,11 +198,13 @@ struct ActivityPage: View {
             // Another computer's page reads all it shows itself.
             while model.computer == nil, !Task.isCancelled {
                 await model.readActivity()
-                try? await Task.sleep(for: .seconds(2))
+                await seen.pause(.seconds(2))
             }
         }
         .followsBrowserPages(pages, model.helper, when: followsPages)
-        .followsInterception(interception, model.helper, here: false, when: followsInterception)
+        .followsInterception(interception, model.helper, here: false, when: seen.isSeen && followsInterception)
+        // Also while nobody can see it: the helper keeps requests only while
+        // somebody asks for them, and the browser they come from is in front.
         .followsLiveTraffic(traffic, model.helper, when: showsTraffic && unable == nil && model.status != nil)
         .task {
             if model.demo, let e = await traffic.openForTest(model.helper) { open(.request(e)) }

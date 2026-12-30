@@ -99,7 +99,7 @@ final class FocusWatch {
         while !Task.isCancelled {
             if await look() {
                 retry = 2
-                try? await Task.sleep(for: .seconds(20))
+                try? await Task.sleep(for: .seconds(20), tolerance: .seconds(5))
             } else {
                 // Soon again (the helper may be starting), then less often.
                 try? await Task.sleep(for: .seconds(retry))

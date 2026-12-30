@@ -52,6 +52,7 @@ extension AppModel {
 /// they keep on it.
 struct SyncHomePage: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.seenWindow) private var seen
     @State private var pairing = false
     @State private var asking: Question?
 
@@ -90,7 +91,7 @@ struct SyncHomePage: View {
             while !Task.isCancelled {
                 await model.refreshSyncHome()
                 await model.sync?.link?.refresh()
-                try? await Task.sleep(for: .seconds(2))
+                await seen.pause(.seconds(2))
             }
         }
         .sheet(isPresented: $pairing) { ServerPairSheet(to: .sync) }

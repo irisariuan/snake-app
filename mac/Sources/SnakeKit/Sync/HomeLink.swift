@@ -269,7 +269,7 @@ public final class HomeLink {
                     tries += 1
                     next = .now + min(.seconds(300), pause * (1 << min(tries, 8)))
                 }
-                try? await Task.sleep(for: pause)
+                try? await Task.sleep(for: pause, tolerance: pause / 5)
             }
         }
     }

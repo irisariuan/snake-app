@@ -6,6 +6,7 @@ import SwiftUI
 /// this Mac.
 struct DevicesPage: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.seenWindow) private var seen
     @State private var sheet: DeviceSheet?
     /// The sheet to open once the one on screen is gone ("Other Ways…").
     @State private var next: DeviceSheet?
@@ -66,7 +67,7 @@ struct DevicesPage: View {
                 // Its own page reads it too.
                 if model.computerPath.last != .here(.server) { await model.refreshServer() }
                 openForTest()
-                try? await Task.sleep(for: .seconds(2))
+                await seen.pause(.seconds(2))
             }
         }
         // A computer says who it is only when it is asked: once while the page is open.
@@ -376,11 +377,18 @@ extension View {
     func endsDevice(_ end: Binding<DeviceEnd?>, done: @escaping () -> Void = {}) -> some View { modifier(EndsDevice(end: end, done: done)) }
 
     /// Reads a computer's state while one of its pages is open.
-    func keepsReading(_ there: AppModel) -> some View {
-        task {
+    func keepsReading(_ there: AppModel) -> some View { modifier(KeepsReading(there: there)) }
+}
+
+private struct KeepsReading: ViewModifier {
+    @Environment(\.seenWindow) private var seen
+    let there: AppModel
+
+    func body(content: Content) -> some View {
+        content.task {
             while !Task.isCancelled {
                 await there.refresh()
-                try? await Task.sleep(for: .seconds(2))
+                await seen.pause(.seconds(2))
             }
             there.forgetRecords()
         }
@@ -429,6 +437,7 @@ private struct EndsDevice: ViewModifier {
 /// this Mac manages it.
 struct DevicePage: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.seenWindow) private var seen
     let id: String
     @State private var sheet: DeviceSheet?
     @State private var ending: DeviceEnd?
@@ -463,7 +472,7 @@ struct DevicePage: View {
                     guard let there else { return }
                     while !Task.isCancelled {
                         await there.refresh()
-                        try? await Task.sleep(for: .seconds(2))
+                        await seen.pause(.seconds(2))
                     }
                 }
             } else if model.computers == nil {

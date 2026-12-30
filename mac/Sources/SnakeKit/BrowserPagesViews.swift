@@ -45,6 +45,7 @@ extension View {
 
 private struct FollowsBrowserPages: ViewModifier {
     @Environment(\.scenePhase) private var phase
+    @Environment(\.seenWindow) private var seen
     let state: BrowserPagesState
     let helper: any HelperAPI
     let when: Bool
@@ -54,7 +55,7 @@ private struct FollowsBrowserPages: ViewModifier {
             guard when, phase != .background else { return }
             while !Task.isCancelled {
                 await state.read(helper)
-                try? await Task.sleep(for: .seconds(2))
+                await seen.pause(.seconds(2))
             }
         }
     }
@@ -142,6 +143,7 @@ public struct BrowserPagesView<Rules: View>: View {
 
 /// One page with its servers, which follows what the browser tells.
 private struct BrowserPageForm<Rules: View>: View {
+    @Environment(\.seenWindow) private var seen
     @State var page: BrowserPage
     let helper: any HelperAPI
     let rules: (FlowRecord) -> Rules
@@ -191,7 +193,7 @@ private struct BrowserPageForm<Rules: View>: View {
                     guard !Task.isCancelled else { return }
                     problem = error.localizedDescription
                 }
-                try? await Task.sleep(for: .seconds(2))
+                await seen.pause(.seconds(2))
             }
         }
     }
