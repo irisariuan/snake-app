@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 // Rules made from a request of the live traffic, and tried on one
-// (snake-core shared/tryrule, shared/sitelist/make.go, shared/parsed/compare.go).
+// (snake-core shared/tryrule and shared/parsed/compare.go, snake-hiss sitelist/make.go).
 // The core does both; nothing is sent.
 
 /** The feature of a core that makes and tries rules, and says what they changed. */
@@ -190,9 +190,9 @@ data class RuleTrial(
  */
 fun addingRule(line: String, lines: List<String>): List<String> = if (fakeLines(line).isEmpty()) lines + line else listOf(line) + lines
 
-/** Rules that wait for a yes go on waiting, and this one with them. null: the policy is gone. */
+/** Rules that wait for a yes go on waiting, and this one with them. null: the policy is gone, or has rules in version 2, which have no MITM rules yet. */
 fun Config.addingRule(line: String, policy: Int): Config? =
-    if (policies.none { it.id == policy }) null else copy(policies = policies.map { if (it.id == policy) it.copy(mitm = addingRule(line, it.mitm)) else it })
+    if (policies.none { it.id == policy && !it.isHiss }) null else copy(policies = policies.map { if (it.id == policy) it.copy(mitm = addingRule(line, it.mitm)) else it })
 
 suspend fun AppModel.makeRule(id: Long, form: RuleForm): MadeRule =
     MadeRule.parse(mitm("POST", "/rule", JSONObject().put("id", id).put("make", form.toJson())))
