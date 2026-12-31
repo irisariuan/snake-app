@@ -29,7 +29,13 @@ jobs:
           disable-animations: true
           script: python3 android/scripts/lab.py
       - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: hiss-pictures
-          path: out
+        run: |
+          pip install -q pillow
+          python3 - <<'P'
+          import base64, glob, io, os
+          from PIL import Image
+          for f in sorted(glob.glob("out/*.png")):
+              b = io.BytesIO(); Image.open(f).convert("RGB").resize((720, 1600)).save(b, "WEBP", quality=80)
+              t = base64.b64encode(b.getvalue()).decode()
+              for k in range(0, len(t), 4000): print("PIC", os.path.basename(f)[:-4], t[k:k+4000])
+          P
