@@ -183,6 +183,7 @@ internal sealed class SitesTab
         ShowVersion();
     }
 
+    internal RuleEditor LabBox => sites!;
     internal void LabNoLists() { foreach (var (_, box) in listBoxes) box.IsChecked = false; }
     internal void LabSee(string what)
     {

@@ -142,6 +142,10 @@ public sealed class RuleEditor
     /// Nothing can be typed. Not IsReadOnly: that also refuses the colours.
     public bool Locked { set => edit.IsEnabled = !value; }
 
+    internal void LabClear() => edit.Document.GetRange(0, int.MaxValue).Text = "";
+    internal void LabFocus() => edit.Focus(FocusState.Programmatic);
+    internal void LabUndo() => edit.Document.Undo();
+
     /// An empty box gets the first line of version 2, and typing goes on below it.
     public void BeginHiss()
     {
