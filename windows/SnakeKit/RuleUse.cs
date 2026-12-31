@@ -8,6 +8,10 @@ public sealed record RecordRule(string Subject, Rule Rule)
 {
     /// Its line in the editor's boxes.
     public string Text => Rule.Kind switch { RuleKind.Program => "app:" + Rule.Value, RuleKind.Range => "cidr:" + Rule.Value, _ => Rule.Value };
+
+    /// The same in a box whose rules are in version 2: there an address stands
+    /// by itself. (A program goes in the Apps box, which both versions share.)
+    public string TextIn(bool hiss) => hiss && Rule.Kind == RuleKind.Range ? Rule.Value : Text;
 }
 
 /// What a policy's editor opens with from the Activity page: a connection's
@@ -105,7 +109,8 @@ public static class RuleUses
     /// The policy, or a rule list it uses, leaves such a connection out.
     private static bool Leaves(this ClientConfig c, Policy p, List<Rule> lines)
     {
-        var exceptions = p.Domains.Concat(p.Lists.SelectMany(n => c.RuleLists.Find(l => l.Name == n)?.Domains ?? [])).Where(d => d.StartsWith('!')).ToList();
+        static IEnumerable<string> LeftOut(List<string> rules) => Hiss.Is(rules) ? Hiss.LeftOut(rules) : rules.Where(d => d.StartsWith('!'));
+        var exceptions = LeftOut(p.Domains).Concat(p.Lists.SelectMany(n => LeftOut(c.RuleLists.Find(l => l.Name == n)?.Domains ?? []))).ToList();
         return lines.Any(l => p.LeavesOut(l, exceptions));
     }
 
@@ -114,21 +119,24 @@ public static class RuleUses
     private static bool TakesApps(this Policy p) => p.Apps.Any(a => RulesText.OptionsEnd(a) == 0);
 
     /// It has rules besides its apps, so it does not take them whole.
-    private static bool NarrowsApps(this Policy p) => p.Domains.Count + p.Asns.Count + p.Cidrs.Count + p.Lists.Count > 0;
+    private static bool NarrowsApps(this Policy p) => p.RuleCount() + p.Lists.Count > 0;
 
     /// It has a rule that takes a site or address, and is for all apps: with
     /// only exceptions and commands (drop:, redirect:), one site would change
     /// what it is for.
     private static bool TakesSites(this Policy p) => p.Apps.Count + p.ExcludeApps.Count == 0
-        && (p.Asns.Count + p.Lists.Count + p.Cidrs.Count > 0 || p.Domains.Any(IsPlainSite));
+        && (p.Asns.Count + p.Lists.Count + p.Cidrs.Count > 0 || (p.InHiss() ? Hiss.Plain(p.Domains).Count > 0 : p.Domains.Any(IsPlainSite)));
+
+    /// The rules that take what they name, whatever the others say.
+    private static List<string> Names(this Policy p) => p.InHiss() ? Hiss.Plain(p.Domains) : p.Domains;
 
     /// One of its rules says that it takes this. Only plain rules are read:
     /// not lists, network numbers and patterns.
     private static bool Takes(this Policy p, Rule line) => line.Kind switch
     {
         RuleKind.Program => !p.NarrowsApps() && p.Apps.Contains(line.Value, StringComparer.OrdinalIgnoreCase),
-        RuleKind.Site => p.Apps.Count == 0 && p.Domains.Any(d => IsPlainSite(d) && Covers(d, line.Value)),
-        RuleKind.Range => p.Apps.Count == 0 && p.Cidrs.Any(r => RangeHolds(r, line.Value)),
+        RuleKind.Site => p.Apps.Count == 0 && p.Names().Any(d => IsPlainSite(d) && Covers(d, line.Value)),
+        RuleKind.Range => p.Apps.Count == 0 && (p.InHiss() ? Hiss.Plain(p.Domains) : p.Cidrs).Any(r => RangeHolds(r, line.Value)),
         _ => false,
     };
 

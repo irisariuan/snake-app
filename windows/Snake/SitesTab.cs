@@ -181,6 +181,17 @@ internal sealed class SitesTab
         : content.Open ? Tr.T("Finish or cancel the content rule first (MITM).")
         : sites is not null && seen ? await sites.Problem() : null;
 
+    /// There are rules here, or one is being written.
+    public bool HasRules
+    {
+        get
+        {
+            var p = opened.Copy();
+            Apply(p);
+            return content.Open || fakes?.Open == true || p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0;
+        }
+    }
+
     /// Puts what the tab says into the policy.
     public void Apply(Policy p)
     {

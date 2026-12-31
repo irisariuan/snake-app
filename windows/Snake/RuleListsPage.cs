@@ -254,15 +254,28 @@ public sealed partial class RuleListsPage : LivePage
             Ui.Heading(Tr.T("Rules")));
         // Too many rules to edit here stay as they are.
         var rules = list.TooLongToEdit() ? null : new RuleEditor(Model.Helper, RulesText.ModeSites, Tr.T("Rules"), list.Text(), "example.com", filesHere: Model.Computer is null);
+        var version = rules is null ? null : new VersionChoice(Model, rules, null, list.Text())
+        {
+            Refuses = () => old is not null && Model.Config.PoliciesWithList(old).Find(p => !p.InHiss()) is { } user
+                ? Tr.F($"The policy \u201c{user.Name}\u201d uses this list and its rules are in version 1. Change the policy to version 2 first.") : null,
+        };
+        if (version is not null) form.Children.Add(version.View);
         form.Children.Add(rules is null ? Ui.Note(Tr.F($"This list has {list.Count()} rules, too many to edit here.")) : rules.View);
         if (note is not null) form.Children.Add(Ui.Note(note));
-        form.Children.Add(Ui.Note(Tr.T("One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment.")));
+        var help1 = Ui.Note(Tr.T("One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment."));
+        var help2 = Ui.Note(Tr.T("One rule per line, as in a policy in version 2: example.com a site and its subdomains, AS13335 a network, 203.0.113.0/24 a range, # a comment."));
+        form.Children.Add(help1);
+        form.Children.Add(help2);
+        void ShowVersion() => (help1.Visibility, help2.Visibility) = (Ui.Shown(version?.InHiss != true), Ui.Shown(version?.InHiss == true));
+        if (version is not null) version.Changed += ShowVersion;
+        ShowVersion();
 
         var dialog = Editors.Dialog(Root, old is null ? Tr.T("New rule list") : Tr.T("Edit rule list"), form);
         Editors.OnSave(dialog, problem, async () =>
         {
             var typed = Json.Read<RuleList>(Json.Write(list));
             (typed.Name, typed.Source) = (name.Text, address.Text);
+            if (version?.Problem is { } choose) return choose;
             if (rules is not null)
             {
                 if (await rules.Problem() is { } bad) return bad;
