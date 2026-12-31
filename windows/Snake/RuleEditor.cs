@@ -145,6 +145,7 @@ public sealed class RuleEditor
 
     /// Gives rules in version 2 the usual form. Other text stays, and so does
     /// one that was changed while the helper worked.
+    public void LabFocus() { edit.Focus(FocusState.Programmatic); edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue); }
     public async Task Tidy()
     {
         var text = Text();

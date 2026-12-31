@@ -269,6 +269,7 @@ public sealed partial class RuleListsPage : LivePage
         void ShowVersion() => (help1.Visibility, help2.Visibility) = (Ui.Shown(version?.InHiss != true), Ui.Shown(version?.InHiss == true));
         if (version is not null) version.Changed += ShowVersion;
         ShowVersion();
+        if (Environment.GetEnvironmentVariable("SNAKE_LAB") is not null) DispatcherQueue.TryEnqueue(async () => { await Task.Delay(1500); version?.ChooseForPicture(); });
 
         var dialog = Editors.Dialog(Root, old is null ? Tr.T("New rule list") : Tr.T("Edit rule list"), form);
         Editors.OnSave(dialog, problem, async () =>

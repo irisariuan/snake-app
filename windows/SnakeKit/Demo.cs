@@ -193,6 +193,7 @@ public sealed partial class DemoHelper : IHelperApi
 
     /// Only the sample policy's rules; the others would need the real helper.
     public Task<ConvertedRules> ConvertRulesAsync(RulesToConvert rules, CancellationToken ct = default) =>
+        Environment.GetEnvironmentVariable("SNAKE_LAB") == "lost" ? Task.FromResult(new ConvertedRules { Apps = rules.Apps, Text = "@rules 2\nexample.org\n# not converted: app[tag=no]:b.example\n", Lost = 1, Notes = [new() { Text = "the rules name the apps now: some apps moved from the list of apps into the rules" }, new() { Rule = "app[tag=no]:b.example", Text = "no app has the tag \"no\"", Lost = true }] }) :
         rules.Text.Contains("redirect:old.example.com", StringComparison.Ordinal)
             ? Task.FromResult(new ConvertedRules { Apps = rules.Apps, Text = WorkInHiss })
             : throw new HelperException("Sample data has only the rules of “Work sites” in version 2.");

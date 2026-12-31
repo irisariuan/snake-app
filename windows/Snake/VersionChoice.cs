@@ -194,6 +194,11 @@ internal sealed class VersionChoice
             (other, kept) = ((false, newApps is null ? null : apps?.Text(), text), text);
             Put(true, newApps, Hiss.Boxed(got.Text));
         }, accent: true);
+        LabUse = () =>
+        {
+            (other, kept) = ((false, newApps is null ? null : apps?.Text(), text), text);
+            Put(true, newApps, Hiss.Boxed(got.Text));
+        };
         if (got.Lost > 0)
         {
             preview.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", got.Lost == 1
@@ -223,5 +228,47 @@ internal sealed class VersionChoice
     public string? Problem => Asking ? Tr.T("Choose first whether to use version 2 of the rules.") : null;
 
     /// For screenshots: asks for version 2.
-    public void ChooseForPicture() => versions.SelectedIndex = 1;
+    public void ChooseForPicture() => _ = Lab();
+    private async Task Lab()
+    {
+        var what = Environment.GetEnvironmentVariable("SNAKE_LAB");
+        var log = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "snake-lab.txt");
+        void Log(string s) => System.IO.File.AppendAllText(log, what + ": " + s + "\n");
+        try
+        {
+            versions.SelectedIndex = 1;
+            await Task.Delay(1000);
+            Log($"asking={Asking} hiss={InHiss} index={versions.SelectedIndex} said={said.Text}");
+            if (what is null or "lost" or "") return;
+            LabUse!();
+            await Task.Delay(1000);
+            Log($"used: hiss={InHiss} index={versions.SelectedIndex} text={Json.Write(sites.Text())}");
+            if (what == "back")
+            {
+                versions.SelectedIndex = 0;
+                await Task.Delay(700);
+                Log($"back: hiss={InHiss} index={versions.SelectedIndex} text={Json.Write(sites.Text())}");
+                versions.SelectedIndex = 1;
+                await Task.Delay(700);
+                Log($"again: asking={Asking} hiss={InHiss} index={versions.SelectedIndex} text={Json.Write(sites.Text())}");
+                sites.SetText("example.org");
+                await Task.Delay(1500);
+                Log($"header gone: hiss={InHiss} index={versions.SelectedIndex}");
+                sites.SetText("@rules 2\na.example");
+                await Task.Delay(1500);
+                other = null;
+                versions.SelectedIndex = 0;
+                await Task.Delay(700);
+                Log($"no way back: hiss={InHiss} index={versions.SelectedIndex} said={said.Text}");
+            }
+            if (what == "keys")
+            {
+                sites.LabFocus();
+                await Task.Delay(5000);
+                Log($"keys: {Json.Write(sites.Text())}");
+            }
+        }
+        catch (Exception e) { Log(e.ToString()); }
+    }
+    private Action? LabUse;
 }
