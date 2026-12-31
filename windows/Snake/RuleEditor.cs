@@ -92,6 +92,7 @@ public sealed class RuleEditor
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
         edit.Loaded += (_, _) => _ = Check();
+        edit.LostFocus += (_, _) => Left?.Invoke();
         View = Ui.Stack(4, edit, problems);
         View.Tag = new Editors.Holds(() => touched && Text() is var now && now != given ? now : null);
     }
@@ -110,6 +111,9 @@ public sealed class RuleEditor
 
     /// The text of this box was checked.
     public event Action? Checked;
+
+    /// The person is no longer in this box.
+    public event Action? Left;
 
     /// The Apps box's text at the last check of this one.
     private string? appsChecked;
@@ -141,7 +145,14 @@ public sealed class RuleEditor
     /// An empty box gets the first line of version 2, and typing goes on below it.
     public void BeginHiss()
     {
-        SetText(Hiss.Header + "\n");
+        if (unshown is not null) SetText(Hiss.Header + "\n");
+        else
+        {
+            // Not SetText: this can be undone, and what was there before it.
+            edit.Document.GetRange(0, Text().Length).Text = Hiss.Header + "\r";
+            touched = true;
+            _ = Check();
+        }
         edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
     }
 
@@ -338,6 +349,8 @@ public sealed class RuleEditor
     private void ShowList(string text, RuleCompletion? c, bool asked)
     {
         list.Items.Clear();
+        // Nobody types here any more.
+        if (edit.FocusState == FocusState.Unfocused) { popup.Hide(); return; }
         if (c is null || c.Start < 0 || c.End > text.Length || c.Start > c.End) { popup.Hide(); return; }
         var items = new List<RuleItem>(filesHere ? Paths(text[c.Start..c.End]) : []);
         items.AddRange(c.Items.Where(i => items.All(x => !x.Text.Equals(i.Text, StringComparison.OrdinalIgnoreCase))));

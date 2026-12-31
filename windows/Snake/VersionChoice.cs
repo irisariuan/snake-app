@@ -25,6 +25,8 @@ internal sealed class VersionChoice
     private (string Apps, string Sites, string Tab, (bool All, bool Lists) Uses)? kept;
     /// The lines that the conversion left in the Apps box, where it changed them.
     private string appsMade = "";
+    /// The boxes get their texts just now.
+    private bool putting;
     /// Counts the conversions: an answer to an earlier one is not shown.
     private int turn;
 
@@ -52,7 +54,9 @@ internal sealed class VersionChoice
         set
         {
             field = value;
-            if (value is not null) value.Checked += Follow;
+            if (value is null) return;
+            value.Checked += Follow;
+            value.Left += Refill;
         }
     }
 
@@ -76,6 +80,7 @@ internal sealed class VersionChoice
         Tidy = FormatButton(sites);
         View = Ui.Stack(8, versions, Editors.Older(known || InHiss), Guide(), said, preview);
         sites.Checked += Follow;
+        sites.Left += Refill;
         Draw();
     }
 
@@ -93,14 +98,20 @@ internal sealed class VersionChoice
     /// other one can be converted.
     private void Follow()
     {
-        if (Asking) return;
+        if (Asking || putting) return;
         var text = sites.Text();
         var hiss = (Hiss.Is(text) || Tab?.InHiss == true) && !Mixed(text, Tab);
         if (hiss != InHiss) Now(hiss);
-        else if (hiss) Begin();
     }
 
-    /// A box of a policy in version 2 that was emptied: what is typed next is in this version too.
+    /// A box of a policy in version 2 that was emptied gets its first line again, but not
+    /// before the person leaves it: they may be about to paste or to undo.
+    private void Refill()
+    {
+        if (InHiss && !Asking && !putting && Tab is not null) Begin();
+    }
+
+    /// What is typed next in an empty box is in version 2 too.
     private void Begin()
     {
         if (string.IsNullOrWhiteSpace(sites.Text())) sites.BeginHiss();
@@ -145,9 +156,12 @@ internal sealed class VersionChoice
 
     private void Put(bool hiss, string? appsText, string sitesText, string tabText)
     {
+        // One after the other: in between they do not fit together.
+        putting = true;
         if (appsText is not null) apps?.SetText(appsText);
         sites.SetText(sitesText);
         Tab?.SetText(tabText);
+        putting = false;
         Stay(null);
         Now(hiss);
     }
