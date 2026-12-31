@@ -75,6 +75,17 @@ class SyncTest {
         assertFalse(note.text!!.contains('\u202E'))
     }
 
+    /** The kinds in snake-core's policysync.NoticeKind. */
+    @Test
+    fun everyNoticeHasWords() {
+        val kinds = listOf(
+            "policy_twice", "list_twice", "extension_twice", "folder", "exit", "defaults", "order", "default_profile_deleted",
+            "tunnel", "tunnel_apart", "tunnels_removed", "rules_kept", "rules_apart", "list_kept", "arrived_off",
+        )
+        assertEquals(emptyList<String>(), kinds.filter { SyncNote("1", null, it, "A", "B", listOf("A")).text == null })
+        assertTrue(listOf("rules_apart", "list_kept").all { SyncNote("1", null, it, "Work", "Work 2").text!!.contains("\u201cWork 2\u201d") })
+    }
+
     @Test
     fun pairsWithTheIcons() {
         val core = SyncCore { call, body ->
