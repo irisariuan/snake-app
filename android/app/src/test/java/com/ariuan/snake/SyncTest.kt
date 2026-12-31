@@ -26,6 +26,7 @@ private class SyncCore(val answer: (String, JSONObject) -> ApiResult) : CoreApi 
     override fun setNetworks(networks: String) {}
     override fun setOnline(online: Boolean) {}
     override fun setMetered(metered: Boolean) {}
+    override fun setZone(name: String, ahead: Int) {}
     override fun call(method: String, path: String, body: String?): ApiResult {
         val call = "$method ${path.removePrefix("/v1/sync")}"
         calls += call + (body?.takeIf { it != "null" } ?: "")

@@ -47,4 +47,6 @@ private class GoCore(dir: File, host: CoreHost) : CoreApi {
     override fun setOnline(online: Boolean) = core.setOnline(online)
 
     override fun setMetered(metered: Boolean) = core.setMetered(metered)
+
+    override fun setZone(name: String, ahead: Int) = core.setZone(name, ahead)
 }

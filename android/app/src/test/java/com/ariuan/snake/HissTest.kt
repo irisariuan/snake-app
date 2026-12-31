@@ -198,6 +198,26 @@ class HissTest {
     }
 
     @Test
+    fun rulesByTheClock() {
+        fun c(vararg lines: String) = Config(policies = listOf(hiss(*lines)))
+        assertTrue(c("a.example", "on time(22:00) -> turn_on('Work')").goesByClock)
+        assertFalse(c("# on time(22:00)", "on-time.example", "a.example and time in 22:00..23:00 -> drop").goesByClock)
+        assertTrue(Config(ruleLists = listOf(RuleList("L", domains = listOf(HISS_HEAD, "a.example, on time (7:00) -> set(\$x, true)")))).goesByClock)
+    }
+
+    @Test
+    fun theCoreIsToldTheTimeZone() {
+        val told = ArrayList<Pair<String, Int>>()
+        val core = object : CoreApi by UnopenedCore("") {
+            override fun setZone(name: String, ahead: Int) { told += name to ahead }
+        }
+        val summer = java.time.Instant.parse("2026-07-01T00:00:00Z")
+        core.tellZone(java.time.ZoneId.of("Europe/Paris"), summer)
+        core.tellZone(java.time.ZoneId.of("GMT-03:30"), summer)
+        assertEquals(listOf("Europe/Paris" to 7200, "GMT-03:30" to -12600), told)
+    }
+
+    @Test
     fun aNewLineKeepsTheIndent() {
         assertEquals("if a {\n  b\n  c" to 13, keepingIndent("if a {\n  bc", 10, 10, "if a {\n  b\nc", 11))
         assertNull(keepingIndent("a", 1, 1, "a\n", 2))

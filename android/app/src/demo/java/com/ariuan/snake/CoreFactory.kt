@@ -354,6 +354,7 @@ private class DemoCore : CoreApi {
     override fun setNetworks(networks: String) {}
     override fun setOnline(online: Boolean) {}
     override fun setMetered(metered: Boolean) {}
+    override fun setZone(name: String, ahead: Int) {}
 }
 
 /** Sample lists of encrypted DNS servers. */

@@ -141,6 +141,14 @@ internal fun answers(rule: String): Boolean = fakes.containsMatchIn(rule)
 
 private val fakes = Regex("""->\s*fake\s*\(""")
 
+/** A rule that starts by the clock. */
+private val byClock = Regex("""(?<![\w.-])on\s+time\s*\(""")
+
+/** Rules that start by the clock: with them the core turns policies on and off by itself. */
+val Config.goesByClock: Boolean
+    get() = (policies.asSequence().map { it.domains } + ruleLists.asSequence().map { it.domains })
+        .any { rules -> isHiss(rules) && hissRules(rules).any { byClock.containsMatchIn(it) } }
+
 /** Rules for single apps, devices or groups. */
 private val forSome = Regex("""(?<![\w.-])(app|device|group)\s*\(""")
 
