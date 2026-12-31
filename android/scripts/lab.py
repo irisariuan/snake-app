@@ -24,13 +24,20 @@ def start(extra):
     sh(f"am force-stop {P}"); sh(f"am start -W -n {P}/com.ariuan.snake.MainActivity --es page policies --ez on true {extra}"); time.sleep(8)
 adb("install", "-r", glob.glob("android/app/build/outputs/apk/demo/debug/*.apk")[0])
 sh(f"pm grant {P} android.permission.POST_NOTIFICATIONS"); sh("settings put global hide_error_dialogs 1"); sh("cmd uimode night no"); time.sleep(20)
-start(""); shot("1-policies")
-start("--ei policy 2 --es tab rules"); shot("2-version-1")
-tap("Version 2 (Hiss)"); shot("3-preview")
-sh("input swipe 540 1800 540 700 400"); shot("3b-preview")
-tap("Use"); shot("4-used"); sh("input swipe 540 1800 540 900 400"); shot("4b-used")
-start("--ei policy 4 --es tab rules"); shot("5-hiss"); sh("input swipe 540 1800 540 900 400"); shot("5b-hiss")
-start("--ei policy 4 --es tab mitm"); shot("6-mitm")
-start("--ei policy 1 --es tab rules"); shot("7-blocked")
-sh("cmd uimode night yes"); start("--ei policy 4 --es tab rules"); shot("8-dark")
+def see(text, at=500):
+    for _ in range(9):
+        for t, d, a, b, c, e in nodes():
+            if text in (t, d):
+                y = int(b)
+                if y > at + 100: sh(f"input swipe 540 {y} 540 {at} 1500"); time.sleep(1)
+                return
+        sh("input swipe 540 1700 540 1000 500"); time.sleep(1)
+    print("NOT FOUND", text)
+start("--ei policy 2 --es tab rules"); see("Rule language"); shot("2-version-1")
+tap("Version 2 (Hiss)"); tap("Use"); see("Rule language"); shot("4-used")
+tap("Version 1"); shot("4c-back")
+start("--ei policy 4 --es tab rules"); see("Rule language"); shot("5-hiss"); see("Format", 900); shot("5b-hiss")
+start("--ei policy 1 --es tab rules"); see("Rule language"); shot("7-blocked")
+sh("cmd uimode night yes"); start("--ei policy 4 --es tab rules"); see("Rule language"); shot("8-dark")
+sh("cmd uimode night no"); sh("cmd locale set-app-locales com.ariuan.snake.demo --locales zh-Hant"); start("--ei policy 4 --es tab rules"); see("規則語言"); shot("9-zh")
 print(adb("logcat", "-b", "crash", "-d").decode(errors="replace")[-3000:])
