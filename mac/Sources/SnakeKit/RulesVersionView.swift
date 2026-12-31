@@ -1,3 +1,4 @@
+#if canImport(SwiftUI)
 import SwiftUI
 
 extension FollowHost {
@@ -13,35 +14,6 @@ extension FollowHost {
     public func hissStop(list old: String?) -> String? {
         if status?.knows(Hiss.feature) == false { return Hiss.olderHelper }
         return old.flatMap { config.hissComplaint(usedBy: $0) }
-    }
-}
-
-extension Hiss {
-    public static var noInterception: String {
-        tr("HTTPS interception does not work yet for a policy whose rules are in version 2. Take out what its MITM tab has, and switch off “Intercept Sites That Need It” there.")
-    }
-
-    static var noInterceptionYet: String { tr("HTTPS interception does not work yet for a policy whose rules are in version 2.") }
-
-    static var notOnlyHere: String {
-        tr("Rules in version 2 count together, so single ones cannot be only on this device. Take them out of that box, or keep the whole policy only here.")
-    }
-
-    /// Beside a list that a policy in version 1 cannot use.
-    public static var listNeedsHiss: String { tr("In version 2 of the rules: only for policies in version 2.") }
-
-    /// Under an editor.
-    public static var help: String {
-        tr("example.com is a site and its subdomains, and !example.com leaves one out. AS13335 is a network and 203.0.113.0/24 an address range. After -> stands what happens: ads.example.com -> drop blocks it. Conditions join with and, or and not: app(\"curl\") and example.com. A line that begins with # is a note. Everything is kept just as you write it.")
-    }
-
-    /// What a policy does with what it blocks.
-    public static var blockedHelp: String {
-        tr("For drop and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: ads.example.com -> drop(reply: pretend), or refuse. drop(dns: true) refuses the lookup of the name too.")
-    }
-
-    public static var redirectHelp: String {
-        tr("To connect to another server in place of a site’s own, write old.example.com -> redirect(new.example.com). The new server is asked for the old name and needs a certificate for it. Some apps use an address without looking up a name: **.example.com -> route(reverse_dns: true) matches the address’s own name too. Many addresses have no such name or only a general one, so do not rely on it alone.")
     }
 }
 
@@ -232,3 +204,4 @@ public struct RulesVersionRow: View {
         }
     }
 }
+#endif

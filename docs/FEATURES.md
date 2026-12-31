@@ -46,6 +46,33 @@ follow the language of the system.
 | **Profile** | Which policies are on, and by which exit they go. You switch between them by hand, by the router you are at, or with a Focus on Apple devices |
 | **Rule list** | Rules that several policies use. It can come from a web address |
 
+### Rules in version 2
+
+On Mac, iPhone and iPad, **Rule Language** above the rules of a policy or a rule list
+chooses the version. Version 1 is the usual one. Version 2 is
+[Hiss](https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md), a language with
+conditions, constants, variables and functions:
+
+```
+@rules 2
+
+example.com                          # this site, with everything below it
+ads.example.com -> drop              # blocked
+app("curl") and port == 22 -> drop   # only this app, on this port
+```
+
+- **From 1 to 2,** Snake converts the rules and shows them first, with notes where
+  something is not quite the same. A rule that has no form in version 2 becomes a comment
+  and does nothing, so Snake asks before you use such a text.
+- **From 2 to 1** nothing is converted. You get the old rules back until you save. After
+  that, only rules that you have emptied can go back.
+- **Format** puts a text in version 2 in the usual form.
+- A policy in version 2 can use rule lists in both versions, one in version 1 only those
+  in version 1.
+- Not yet in version 2: HTTPS interception (the **MITM** tab). Single rules cannot be only on
+  this device, but the whole policy can.
+- On iPhone and iPad, `app("…")` never matches.
+
 An exit can choose its tunnel by order or by what was measured, and can want a
 certain country. [What Snake asks other servers for that](https://github.com/irisariuan/snake-core/blob/main/docs/ARCHITECTURE.md#what-the-core-sends-by-itself).
 
@@ -129,7 +156,10 @@ switch it on.
   save when the rest would mean something else there: a synced app whose sites are all only
   here (the others would take the whole app), synced sites whose apps are all only here,
   MITM rules left with no traffic, or a rule that uses the tag of an app that is only here. If another device deletes the
-  policy, these rules stay as a policy of this device, switched off.
+  policy, these rules stay as a policy of this device, switched off. They do too when another
+  device changes the policy to version 2 of the rules; its apps stay in the policy.
+- A rule list that another device changed to version 2 stays as it was for your policies in
+  version 1, under a name of its own.
 - What an extension stores in iCloud goes there also when the extension itself is only on one
   device, if you allowed that.
 - If a synced policy uses a list, extension or exit that only this device has, Snake asks.

@@ -4,8 +4,8 @@ import Foundation
 // since format 10 "*" alone on a line is the sites in the policy's own rules, and
 // "**" behind a command opens every site. An app from before would open more
 // sites than such a rule says, so the format tells it to stop. In a document of
-// format 9 or lower all are from before. As snake-core shared/sitelist/star.go and
-// shared/policysync/stars.go.
+// format 9 or lower all are from before. As snake-hiss sitelist/star.go and
+// snake-core shared/policysync/stars.go.
 
 enum Stars {
     private static let verb = try! NSRegularExpression(pattern: #"^[ \t\r]*(?:drop|record|replace|remove|append|header|rewrite|slow|extension|fake)\s*[:\[]"#, options: .caseInsensitive)

@@ -779,7 +779,7 @@
 "The policies can be changed on the router only. To change them from here too, allow it for this device on the router's Snake page, under Policies.": "정책은 라우터에서만 변경할 수 있습니다. 여기에서도 변경하려면 라우터 Snake 페이지의 ‘정책’에서 이 기기에 허용하십시오.",
 "The policies from iCloud were refused on this device: {0}": "iCloud에서 온 정책이 이 기기에서 거부되었습니다: {0}",
 "The policies, rule lists and extensions are too large for iCloud. Remove what you do not need, or use an address for a long list.": "정책, 규칙 목록, 확장 기능이 iCloud에 저장하기에는 너무 큽니다. 필요 없는 것을 삭제하거나 긴 목록에는 주소를 사용하세요.",
-"The policy “{0}” asks the router’s extension “{1}”, and one of this device has the same name. Give that one another name to sync again.": "정책 “{0}”은(는) 라우터의 확장 “{1}”에 묻는데, 이 기기에도 이름이 같은 확장이 있습니다. 다시 동기화하려면 이 기기의 확장 이름을 바꾸십시오.",
+"The policy “{0}” asks the router’s extension “{1}”, and one of this device has the same name. Give that one another name to sync again.": "정책 “{0}”은(는) 라우터의 확장 기능 “{1}”에 묻는데, 이 기기에도 이름이 같은 확장 기능이 있습니다. 다시 동기화하려면 이 기기의 확장 기능 이름을 바꾸십시오.",
 "The policy “{0}” uses this extension by its name, so the name has to stay.": "정책 ‘{0}’이(가) 이 확장 기능을 이름으로 사용하므로 이름을 바꿀 수 없습니다.",
 "The policy “{0}” uses this list and is in version 1 of the rules, so it cannot read a list in version 2. Change the version of that policy first.": "정책 “{0}”이(가) 이 목록을 사용하지만 규칙이 버전 1이므로 버전 2 목록을 읽을 수 없습니다. 먼저 그 정책의 버전을 바꾸십시오.",
 "The policy “{0}” uses this list, so it needs a rule. Without one the policy could take everything of its apps.": "정책 “{0}”에서 이 목록을 사용하므로 규칙이 하나 이상 필요합니다. 규칙이 없으면 정책이 해당 앱의 모든 트래픽에 적용될 수 있습니다.",

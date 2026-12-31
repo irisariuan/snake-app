@@ -3658,7 +3658,7 @@
   "“Intercept Sites That Need It” is switched off, as HTTPS interception does not work yet with version 2.": "버전 2에서는 아직 HTTPS 가로채기를 사용할 수 없으므로 “필요한 사이트 가로채기”가 꺼집니다.",
   "Rules in version 2 cannot be converted back. To write them in version 1, delete the rules here first.": "버전 2 규칙은 다시 변환할 수 없습니다. 버전 1로 쓰려면 먼저 여기의 규칙을 삭제하십시오.",
   "Put the rules right first: {0}": "먼저 규칙을 바로잡으십시오: {0}",
-  "The policy “{0}” asks the router’s extension “{1}”, and one of this device has the same name. Give that one another name to sync again.": "정책 “{0}”은(는) 라우터의 확장 “{1}”에 묻는데, 이 기기에도 이름이 같은 확장이 있습니다. 다시 동기화하려면 이 기기의 확장 이름을 바꾸십시오.",
+  "The policy “{0}” asks the router’s extension “{1}”, and one of this device has the same name. Give that one another name to sync again.": "정책 “{0}”은(는) 라우터의 확장 기능 “{1}”에 묻는데, 이 기기에도 이름이 같은 확장 기능이 있습니다. 다시 동기화하려면 이 기기의 확장 기능 이름을 바꾸십시오.",
   "The rules of “{0}” were changed to version 2 on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "“{0}”의 규칙이 다른 기기에서 버전 2로 변경되었습니다. 이 기기에서 추가한 규칙은 “{1}”(으)로 꺼진 상태로 남겨 두었습니다.",
   "The rule list “{0}” was changed to version 2 on another device. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "규칙 목록 “{0}”이(가) 다른 기기에서 버전 2로 변경되었습니다. 이 목록을 쓰는 버전 1 정책은 읽을 수 없으므로, “{1}”(으)로 남겨 둔 원래 목록을 계속 사용합니다.",
   "{0} (version 1)": "{0} (버전 1)",

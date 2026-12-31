@@ -38,7 +38,7 @@ public struct ExtensionCode: Codable, Equatable, Sendable {
 }
 
 extension String {
-    /// What names of extensions are compared by (snake-core shared/match
+    /// What names of extensions are compared by (snake-hiss match
     /// ExtensionKey): each letter on its own, so İ is i without a dot more.
     var extensionKey: String {
         var out = ""
@@ -481,7 +481,7 @@ func lineRange(_ line: Int, of text: NSString) -> NSRange? {
 }
 
 extension ClientConfig {
-    /// As snake-core shared/match CheckExtensionName.
+    /// As snake-hiss match CheckExtensionName.
     static func fitsExtensionName(_ c: Character) -> Bool { c.isLetter || c.isNumber || "._-".contains(c) }
 
     /// The policies whose rules name an extension.
