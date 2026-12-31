@@ -66,6 +66,24 @@ public static partial class Hiss
         return string.Join("\n", lines).Trim('\n');
     }
 
+    /// Where the second of two first lines with the same version begins; 0: there is one at most.
+    public static int SecondHeader(string text)
+    {
+        var (at, first) = (0, "");
+        foreach (var line in text.Split('\n'))
+        {
+            var bare = Bare(line);
+            if (bare.Length > 0)
+            {
+                if (first.Length > 0) return bare == first ? at : 0;
+                if (!IsHeader(bare)) return 0;
+                first = bare;
+            }
+            at += line.Length + 1;
+        }
+        return 0;
+    }
+
     /// The lines that say something: not empty, no comment, not the version.
     private static IEnumerable<string> Said(IEnumerable<string> lines) =>
         lines.Select(Bare).Where(l => l.Length > 0 && l[0] != '#' && !IsHeader(l));

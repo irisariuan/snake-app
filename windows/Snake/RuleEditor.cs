@@ -250,6 +250,8 @@ public sealed class RuleEditor
 
     private async Task Check()
     {
+        // Pasted below the one that the box had: once is enough.
+        if (unshown is null && mode != RulesText.ModeApps && Hiss.SecondHeader(Text()) is > 0 and var second) edit.Document.GetRange(0, second).Text = "";
         var text = Text();
         var mine = ++version;
         appsChecked = Apps?.Text();

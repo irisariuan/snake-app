@@ -289,4 +289,13 @@ public class HissTests
         Assert.Null(rule);
         Assert.NotNull(why);
     }
+
+    [Theory]
+    [InlineData("@rules 2\n@rules 2\na.example", 9)]
+    [InlineData("@rules 2\n\n @rules 2", 10)]
+    [InlineData("@rules 2\na.example\n@rules 2", 0)]
+    [InlineData("@rules 2\n@rules 3", 0)]
+    [InlineData("a.example\n@rules 2", 0)]
+    [InlineData("", 0)]
+    public void AFirstLineThatWasPastedAgain(string text, int second) => Assert.Equal(second, Hiss.SecondHeader(text));
 }
