@@ -193,7 +193,8 @@ public sealed partial class DemoHelper : IHelperApi
 
     /// Only the sample policy's rules; the others would need the real helper.
     public Task<ConvertedRules> ConvertRulesAsync(RulesToConvert rules, CancellationToken ct = default) =>
-        rules.Mode == RulesText.ModeIntercept ? Task.FromResult(TabInHiss(rules.Text))
+        Hiss.Is(rules.Text) ? Task.FromResult(new ConvertedRules { Apps = rules.Apps, Text = rules.Text })
+            : rules.Mode == RulesText.ModeIntercept ? Task.FromResult(TabInHiss(rules.Text))
             : rules.Text.Contains("redirect:old.example.com", StringComparison.Ordinal)
                 ? Task.FromResult(new ConvertedRules { Apps = rules.Apps, Text = WorkInHiss })
                 : throw new HelperException("Sample data has only the rules of “Work sites” in version 2.");

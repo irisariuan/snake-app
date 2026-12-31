@@ -37,6 +37,9 @@ internal sealed class SitesTab
     /// The lines were checked, or are in another version now.
     public event Action? Checked;
 
+    /// The person is no longer in the box.
+    public event Action? Left;
+
     /// The lines as they are now.
     public string Text => sites?.Text() ?? start;
 
@@ -138,6 +141,7 @@ internal sealed class SitesTab
         View.Children.Add(Ui.Note(Tr.T("A rule with redirect shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate.")));
         View.Children.Add(Ui.Note(Tr.T("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the rules below still leaves a site alone.")));
         View.Children.Add(needed);
+        if (sites is not null) sites.Left += () => Left?.Invoke();
         if (sites is not null) sites.Checked += () =>
         {
             ShowVersion();
