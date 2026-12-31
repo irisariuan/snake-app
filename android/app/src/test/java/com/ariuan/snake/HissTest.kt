@@ -138,6 +138,8 @@ class HissTest {
         // The first fake() that fits answers; the version stays in front.
         val more = new.addingRule("a.example/x -> fake('hi')", 1)!!.addingRule("b.example\n  -> record", 1)!!.policies[0].mitm
         assertEquals(listOf(HISS_HEAD, "a.example/x -> fake('hi')", "a.example -> drop", "b.example", "  -> record"), more)
+        // An emptied tab says its version again.
+        assertEquals(listOf(HISS_HEAD, "a.example -> drop"), addingToTab("a.example -> drop", listOf("")))
         assertEquals(1, placeOf("a.example/x -> fake('hi')", more))
         assertEquals(3, placeOf("b.example\n  -> record", more))
         assertEquals(1, placeOf("drop:a.example", listOf("b.example", "drop:a.example")))

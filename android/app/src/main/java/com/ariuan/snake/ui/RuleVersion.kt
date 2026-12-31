@@ -74,7 +74,6 @@ internal fun RuleVersion(
     val hiss = remember(text) { isHiss(text) }
     val known = knows(model, FEATURE_HISS)
     val scope = rememberCoroutineScope()
-    val links = LocalUriHandler.current
     var asking by rememberSaveable { mutableStateOf(false) }
     val stays = hiss && before == null && remember(text) { hissRules(text.split("\n")).isNotEmpty() }
     val tabStays = hiss && before == null && remember(tab) { isHiss(tab) && hissRules(tab.split("\n")).isNotEmpty() }
@@ -113,13 +112,7 @@ internal fun RuleVersion(
             else -> tr("Version 2 reads more easily and can do more, such as conditions and names of your own. Your rules are converted, and you see the result before anything changes.")
         },
     )
-    TextButton(onClick = {
-        try {
-            links.openUri(HISS_LANGUAGE)
-        } catch (e: IllegalArgumentException) {
-            model.message.value = tr("This device has no app that opens web pages.")
-        }
-    }) { Text(tr("About version 2")) }
+    AboutHiss(model)
     if (asking && before != null) {
         Confirm(tr("Go back to version 1?"), tr("The rules from before come back. What you changed since then is lost."), tr("Go Back"), onClose = { asking = false }, onYes = before)
     }
@@ -182,9 +175,22 @@ internal fun ConversionPage(
     }
 }
 
+/** Leads to the description of the language. */
+@Composable
+private fun AboutHiss(model: AppModel) {
+    val links = LocalUriHandler.current
+    TextButton(onClick = {
+        try {
+            links.openUri(HISS_LANGUAGE)
+        } catch (e: IllegalArgumentException) {
+            model.message.value = tr("This device has no app that opens web pages.")
+        }
+    }) { Text(tr("About version 2")) }
+}
+
 /** How the MITM tab is written in version 2, in short. */
 @Composable
-internal fun HissTabHelp() {
+internal fun HissTabHelp(model: AppModel) {
     Note(tr("example.com opens a site and its subdomains, and !example.com leaves it alone whatever else is listed. * is every site that this policy takes or this tab names, and ** is every site there is. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
     Folded(tr("How to write commands")) {
         Note(tr("Behind the site, -> says what to do with its traffic:"))
@@ -202,7 +208,8 @@ internal fun HissTabHelp() {
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        Note(tr("Conditions narrow a line to some requests: method == POST, status == 404 or param('id') == '1', joined with and. While you type, Snake suggests the words. \u201cAbout version 2\u201d under Rules explains all of them."))
+        Note(tr("Conditions narrow a line to some requests: method == POST, status == 404 or param('id') == '1', joined with and. While you type, Snake suggests the words."))
+        AboutHiss(model)
     }
 }
 

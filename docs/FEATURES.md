@@ -54,8 +54,9 @@ A policy and a rule list say in which version of the rule language they are writ
 version 1, or version 2, which is called
 [Hiss](https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md). New ones start in
 version 1. **Rule language** above the rules changes it: Snake converts the rules and shows
-them before anything changes, on Android those of the MITM tab with them. Once version 2 is saved, only a policy or list without
-rules can go back. A list in version 2 works only in a policy in version 2.
+them before anything changes, on Android those of the MITM tab with them. Once version 2
+is saved, only a policy or list without rules can go back. A list in version 2 works only
+in a policy in version 2.
 
 **Show Path** in the menu of a policy, an exit or a tunnel (a button on Windows) shows
 which routers and servers its connections pass now, and which of them are skipped.

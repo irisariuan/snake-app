@@ -328,6 +328,7 @@ fun PolicyEditor(
                 beforeHiss = BeforeHiss(appsText, sitesText, apps, made.text, opens, sites)
                 p = RuleText.apply(apps, made.text, p).withSites(sites)
                 opens = sites
+                opensCheck = null // of the text before
                 appsText = apps
                 sitesText = made.text
                 conversion = null
@@ -416,8 +417,10 @@ fun PolicyEditor(
                                     if (isHiss(it)) {
                                         beforeHiss = BeforeHiss(appsText, sitesText, appsText, it, opens, "$HISS_HEAD\n")
                                         opens = "$HISS_HEAD\n"
+                                        opensCheck = null
                                     } else if (isHiss(opens)) {
                                         opens = withoutHead(opens)
+                                        opensCheck = null
                                         p = p.withSites(opens)
                                     }
                                     rules.setSites(it)
@@ -428,6 +431,7 @@ fun PolicyEditor(
                                         val apps = if (was.apps == was.madeApps) appsText else was.apps
                                         p = RuleText.apply(apps, was.rules, p).withSites(was.tab)
                                         opens = was.tab
+                                        opensCheck = null
                                         appsText = apps
                                         sitesText = was.rules
                                         beforeHiss = null
@@ -483,7 +487,10 @@ private fun NeededSites(model: AppModel, config: Config, p: Policy, led: List<St
         if (new != null) needed = new else failed = true
     }
     SectionTitle(tr("Sites that need interception"))
-    Note(tr("A redirect: rule shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate."))
+    Note(
+        if (p.inHiss) tr("A rule with redirect shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate.")
+        else tr("A redirect: rule shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate."),
+    )
     SwitchRow(
         title = tr("Intercept sites that need it"),
         text = if (known) tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the rules below still leaves a site alone.") else olderText(),
@@ -530,7 +537,7 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
         Note(tr("HTTPS interception is off, so these rules are not used yet. Switch it on in Default."))
     }
     RuleEditor(model = model, text = text, onChange = onChange, mode = RULES_INTERCEPT, label = tr("Sites to intercept"), placeholder = "example.com", onCheck = onCheck, readOnly = !known || locked)
-    FakeResponses(model, text, locked = !known || locked, onChange = onChange)
+    FakeResponses(model, text, hiss, locked = !known || locked, onChange = onChange)
     ContentRules(model, p, locked, openRule, set)
     MitmListPicks(model, config, p, locked, set)
     // Kept requests are this phone's own.
@@ -540,7 +547,7 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
         else tr("These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves."),
     )
     if (hiss) {
-        HissTabHelp()
+        HissTabHelp(model)
         return
     }
     Note(tr("One site per line. A name covers its subdomains too, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
@@ -783,7 +790,7 @@ private fun RulesTab(
     )
     if (hiss) {
         Note(tr("A blocked site’s name is still looked up. To refuse the lookup too, write ads.example.com -> drop(dns: true)."))
-        Note(tr("To connect to another server in place of a site’s own, write old.example.com -> redirect(new.example.com). An address works on either side. The app keeps the old name, so the new server needs a certificate for it."))
+        Note(tr("To connect to another server in place of a site’s own, write old.example.com -> redirect(new.example.com). An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it."))
         Note(tr("Some apps use an address without looking up a name. A rule can match the address’s own name too: **.example.com -> route(reverse_dns: true). Many addresses have no such name or only a general one, so do not rely on it alone."))
     } else {
         Note(tr("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com."))

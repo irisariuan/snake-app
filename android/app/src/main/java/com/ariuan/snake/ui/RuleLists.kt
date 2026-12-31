@@ -289,7 +289,7 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
 
     conversion?.let { made ->
         ConversionPage(model, made, snackbar, onUse = {
-            beforeHiss = BeforeHiss("", rules.orEmpty(), false, "", made.text)
+            beforeHiss = BeforeHiss("", rules.orEmpty(), "", made.text)
             rules = made.text
             conversion = null
         }, onBack = { conversion = null })

@@ -129,12 +129,11 @@ fun addingHiss(rule: String, lines: List<String>): List<String> = lines.dropLast
  */
 fun addingToTab(rule: String, lines: List<String>): List<String> {
     val new = rule.trimEnd().lines()
-    val head = lines.indexOfFirst { it.bare().isNotEmpty() }
-    return when {
-        head < 0 -> listOf(HISS_HEAD) + new
-        answers(rule) -> lines.take(head + 1) + new + lines.drop(head + 1)
-        else -> addingHiss(new.first(), lines) + new.drop(1)
-    }
+    // A tab that was emptied has lost the line that says the version.
+    val old = if (isHiss(lines)) lines else listOf(HISS_HEAD) + lines.filter { it.isNotBlank() }
+    if (!answers(rule)) return addingHiss(new.first(), old) + new.drop(1)
+    val head = old.indexOfFirst { it.bare().isNotEmpty() }
+    return old.take(head + 1) + new + old.drop(head + 1)
 }
 
 /** The rule answers in place of the site. */

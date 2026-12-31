@@ -30,7 +30,6 @@ import com.ariuan.snake.controlsShown
 import com.ariuan.snake.addingToTab
 import com.ariuan.snake.fakeLines
 import com.ariuan.snake.inHiss
-import com.ariuan.snake.isHiss
 import com.ariuan.snake.outcomeOf
 import com.ariuan.snake.puttingFake
 import com.ariuan.snake.readFake
@@ -39,12 +38,10 @@ import com.ariuan.snake.tr
 import com.ariuan.snake.writeFake
 import kotlinx.coroutines.launch
 
-/** The fake: lines of the MITM tab's box, to add and change in a form. */
+/** The fake: lines of the MITM tab's box, to add and change in a form. hiss: it is in version 2, where they are only added, as the app does not read the language. */
 @Composable
-internal fun FakeResponses(model: AppModel, text: String, locked: Boolean, onChange: (String) -> Unit) {
+internal fun FakeResponses(model: AppModel, text: String, hiss: Boolean, locked: Boolean, onChange: (String) -> Unit) {
     val known = knows(model, "fake")
-    // There the lines are only added: the app does not read the language.
-    val hiss = remember(text) { isHiss(text) }
     val scope = rememberCoroutineScope()
     var form by rememberDraft<FakeForm?>(model.drafts, "policy.fake") { null }
     var problem by remember { mutableStateOf<String?>(null) }
