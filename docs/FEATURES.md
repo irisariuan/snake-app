@@ -158,7 +158,8 @@ switch it on.
   here (the others would take the whole app), synced sites whose apps are all only here,
   MITM rules left with no traffic, or a rule that uses the tag of an app that is only here. If another device deletes the
   policy, these rules stay as a policy of this device, switched off. They do too when another
-  device changes the policy to version 2 of the rules; its apps stay in the policy.
+  device changes the policy to version 2 of the rules; its apps stay in the policy, unless
+  the change moved all shared apps into the rules.
 - A rule list that another device changed to version 2 stays as it was for your policies in
   version 1, under a name of its own.
 - What an extension stores in iCloud goes there also when the extension itself is only on one
