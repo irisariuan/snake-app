@@ -1062,6 +1062,12 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         return withContext(Dispatchers.Default) { Conversion.parse(got) }
     }
 
+    /** The same for the text of a MITM tab. */
+    suspend fun convertTab(text: String): Conversion {
+        val got = asked("POST", "/rules/convert", Conversion.question(text, RULES_INTERCEPT), olderLists)
+        return withContext(Dispatchers.Default) { Conversion.parse(got) }
+    }
+
     /** The sites of a policy, maybe one that is not saved, that need interception; null when the core does not say. */
     suspend fun neededSites(p: Policy): List<NeededSite>? = withContext(Dispatchers.IO) {
         try {

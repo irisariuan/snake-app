@@ -3,6 +3,7 @@
 package com.ariuan.snake.ui
 
 import com.ariuan.snake.LeakOwner
+import com.ariuan.snake.FEATURE_HISS_MITM
 import com.ariuan.snake.FEATURE_STARS
 import com.ariuan.snake.FEATURE_TRY
 import com.ariuan.snake.RuleUse
@@ -71,7 +72,12 @@ import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.BeforeHiss
 import com.ariuan.snake.Conversion
+import com.ariuan.snake.HISS_HEAD
+import com.ariuan.snake.inHiss
 import com.ariuan.snake.isHiss
+import com.ariuan.snake.mixesVersions
+import com.ariuan.snake.sitesTabText
+import com.ariuan.snake.withoutHead
 import com.ariuan.snake.namesApps
 import com.ariuan.snake.listTooNew
 import com.ariuan.snake.Config
@@ -173,7 +179,9 @@ fun PolicyEditor(
     // and the core's last check of each box.
     var appsText by rememberDraft(drafts, "policy.apps") { RuleText.appsText(p) + if (sampleRules) "\n# browsers\napp:id:chr" else "" }
     var sitesText by rememberDraft(drafts, "policy.sites") {
-        RuleText.sitesText(p) + if (sampleRules) "\n**.video.example # streaming\n=example.org\nexa mple.com" else ""
+        // Only its MITM tab has rules, and says the version.
+        if (from == null && p.inHiss && !p.isHiss && RuleText.sitesText(p).isEmpty()) "$HISS_HEAD\n"
+        else RuleText.sitesText(p) + if (sampleRules) "\n**.video.example # streaming\n=example.org\nexa mple.com" else ""
     }
     var appsCheck by rememberDraft<RuleCheck?>(drafts, "policy.appsCheck") { null }
     var sitesCheck by rememberDraft<RuleCheck?>(drafts, "policy.sitesCheck") { null }
@@ -181,7 +189,8 @@ fun PolicyEditor(
     var conversion by rememberDraft<Conversion?>(drafts, "policy.conversion") { null }
     var beforeHiss by rememberDraft<BeforeHiss?>(drafts, "policy.beforeHiss") { null }
     var converting by remember { mutableStateOf(false) }
-    var opens by rememberDraft(drafts, "policy.mitm") { p.mitm.joinToString("\n") }
+    val knowsHissTab = knows(model, FEATURE_HISS_MITM)
+    var opens by rememberDraft(drafts, "policy.mitm") { p.sitesTabText() }
     var opensCheck by remember { mutableStateOf<RuleCheck?>(null) }
     var showsSites by rememberSaveable { mutableStateOf(false) }
     // What it was opened with, and the names there were: another app may
@@ -226,9 +235,11 @@ fun PolicyEditor(
         }
         // "@rules 2" can be typed too. The core refuses these with it.
         val unfit = when {
+            p.mixesVersions && (from == null || p.mitm != was?.first?.mitm) -> tr("The rules of a policy and those of its MITM tab have to be in the same version. In version 2, both begin with the line {0}.", HISS_HEAD) to MITM_TAB
+            p.inHiss && p.mitmLists.isNotEmpty() -> tr("A policy in version 2 cannot use MITM rule lists yet. Copy the rules that you need into the MITM tab, and switch the lists off there.") to MITM_TAB
             from != null || !p.isHiss -> null
             p.namesApps -> tr("With rules in version 2, route=false does not work for an app. Take that line out under Apps and write a rule for the app instead.") to 0
-            p.hasMitm || p.mitmAuto -> tr("HTTPS interception does not work yet for a policy whose rules are in version 2. Take the rules in the MITM tab out, and switch \u201cIntercept sites that need it\u201d off there.") to MITM_TAB
+            (p.hasMitm || p.mitmAuto) && !knowsHissTab -> olderText() to MITM_TAB
             else -> null
         }
         if (unfit != null) {
@@ -309,12 +320,15 @@ fun PolicyEditor(
     conversion?.let { made ->
         ConversionPage(
             model, made, snackbar,
-            also = if (p.mitmAuto) tr("\u201cIntercept sites that need it\u201d goes off: HTTPS interception does not work yet for a policy in version 2.") else null,
+            also = if (p.mitmHeld && p.hasMitm) tr("The MITM rules of this policy wait for your yes. Until you give it in the MITM tab, nothing is intercepted for this policy.") else null,
             onUse = {
                 // Rules with a name or for one app take the apps along.
                 val apps = if (made.apps == p.apps) appsText else RuleText.appsText(p.copy(apps = made.apps))
-                beforeHiss = BeforeHiss(appsText, sitesText, p.mitmAuto, apps, made.text)
-                p = RuleText.apply(apps, made.text, p).copy(mitmAuto = false)
+                val sites = made.tab?.text ?: "$HISS_HEAD\n"
+                beforeHiss = BeforeHiss(appsText, sitesText, apps, made.text, opens, sites)
+                p = RuleText.apply(apps, made.text, p).withSites(sites)
+                opens = sites
+                opensCheck = null // of the text before
                 appsText = apps
                 sitesText = made.text
                 conversion = null
@@ -349,7 +363,11 @@ fun PolicyEditor(
                 )
                 PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOf(tab).coerceAtLeast(0), edgePadding = 8.dp) {
                     tabs.forEach { i ->
-                        TabItem(selected = tab == i, onClick = { tab = i }, text = { Text(tr(policyTabs[i])) })
+                        TabItem(selected = tab == i, onClick = {
+                            // Rules typed or cleared: an empty tab says its version again.
+                            if (i == MITM_TAB && p.isHiss && opens.isBlank()) opens = "$HISS_HEAD\n"
+                            tab = i
+                        }, text = { Text(tr(policyTabs[i])) })
                     }
                 }
             }
@@ -378,23 +396,32 @@ fun PolicyEditor(
                             if (from == null) RuleVersion(
                                 model, sitesText,
                                 blocked = when {
-                                    p.hasMitm -> tr("This policy has MITM rules, and HTTPS interception does not work yet for a policy in version 2. Take them out in the MITM tab first.")
-                                    p.mitmAuto && model.there != null -> tr("This policy intercepts sites that need it, and HTTPS interception does not work yet for a policy in version 2. It can be switched off only on {0} itself.", model.here)
+                                    !p.hasMitm && !p.mitmAuto && opens.isBlank() -> null
+                                    !knowsHissTab -> olderText()
+                                    model.there != null && (p.mitm.isNotEmpty() || p.mitmLists.isNotEmpty()) -> tr("The MITM rules of this policy have to change to version 2 with its other rules, and they can be changed only on {0} itself.", model.here)
+                                    p.mitmLists.isNotEmpty() -> tr("A policy in version 2 cannot use MITM rule lists yet. Copy the rules that you need into the MITM tab, and switch the lists off there.")
                                     else -> null
                                 },
-                                always = p.apps.any { RuleText.optionsEnd(it) > 0 },
+                                always = p.apps.any { RuleText.optionsEnd(it) > 0 } || opens.isNotBlank(),
+                                tab = opens,
                                 busy = converting,
                                 setBusy = { converting = it },
                                 convert = {
                                     // Apps that cannot be read would be lost.
                                     rulesProblem(tr("Apps"), RULES_APPS, appsText, appsCheck)?.let { throw Exception(it) }
-                                    model.convertRules(p.apps, sitesText, p.allTraffic, p.lists.isNotEmpty())
+                                    val made = model.convertRules(p.apps, sitesText, p.allTraffic, p.lists.isNotEmpty())
+                                    if (opens.isBlank()) made else made.copy(tab = model.convertTab(opens))
                                 },
                                 onConverted = { conversion = it },
                                 onText = {
                                     if (isHiss(it)) {
-                                        beforeHiss = BeforeHiss(appsText, sitesText, p.mitmAuto, appsText, it)
-                                        p = p.copy(mitmAuto = false)
+                                        beforeHiss = BeforeHiss(appsText, sitesText, appsText, it, opens, "$HISS_HEAD\n")
+                                        opens = "$HISS_HEAD\n"
+                                        opensCheck = null
+                                    } else if (isHiss(opens)) {
+                                        opens = withoutHead(opens)
+                                        opensCheck = null
+                                        p = p.withSites(opens)
                                     }
                                     rules.setSites(it)
                                 },
@@ -402,15 +429,16 @@ fun PolicyEditor(
                                     {
                                         // Apps typed since stay where the conversion left the apps alone.
                                         val apps = if (was.apps == was.madeApps) appsText else was.apps
-                                        p = RuleText.apply(apps, was.rules, p).copy(mitmAuto = was.mitmAuto)
+                                        p = RuleText.apply(apps, was.rules, p).withSites(was.tab)
+                                        opens = was.tab
+                                        opensCheck = null
                                         appsText = apps
                                         sitesText = was.rules
                                         beforeHiss = null
                                     }
                                 },
-                                loses = beforeHiss?.let { !it.isUntouched(if (it.apps == it.madeApps) it.madeApps else appsText, sitesText) } == true,
+                                loses = beforeHiss?.let { !it.isUntouched(if (it.apps == it.madeApps) it.madeApps else appsText, sitesText, opens) } == true,
                             )
-                            if (p.isHiss && beforeHiss?.mitmAuto == true) Note(tr("\u201cIntercept sites that need it\u201d goes off: HTTPS interception does not work yet for a policy in version 2."))
                         }) { p = it }
                         MITM_TAB -> CompositionLocalProvider(LocalLocked provides (model.there != null)) {
                             SitesTab(model, config, p, opens, { opens = it; p = p.withSites(it) }, { opensCheck = it }, { editingRule = it ?: -1 }) { p = it }
@@ -459,7 +487,10 @@ private fun NeededSites(model: AppModel, config: Config, p: Policy, led: List<St
         if (new != null) needed = new else failed = true
     }
     SectionTitle(tr("Sites that need interception"))
-    Note(tr("A redirect: rule shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate."))
+    Note(
+        if (p.inHiss) tr("A rule with redirect shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate.")
+        else tr("A redirect: rule shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate."),
+    )
     SwitchRow(
         title = tr("Intercept sites that need it"),
         text = if (known) tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the rules below still leaves a site alone.") else olderText(),
@@ -485,12 +516,8 @@ private fun NeededSites(model: AppModel, config: Config, p: Policy, led: List<St
 /** What Snake opens of the connections the policy takes. Another computer takes this only from itself. */
 @Composable
 private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, onChange: (String) -> Unit, onCheck: (RuleCheck?) -> Unit, openRule: (Int?) -> Unit, set: (Policy) -> Unit) {
-    if (p.isHiss) {
-        WarningLine(tr("HTTPS interception does not work yet for a policy whose rules are in version 2."))
-        // Rules that are there all the same can be taken out.
-        if (!p.hasMitm && !p.mitmAuto) return
-    }
-    val known = knows(model, "policy_mitm")
+    val hiss = p.inHiss
+    val known = knows(model, "policy_mitm") && (!hiss || knows(model, FEATURE_HISS_MITM))
     val locked = LocalLocked.current
     // Rule lists can be long.
     val led = remember(config, p.domains, p.lists) { config.redirects(p) }
@@ -510,7 +537,7 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
         Note(tr("HTTPS interception is off, so these rules are not used yet. Switch it on in Default."))
     }
     RuleEditor(model = model, text = text, onChange = onChange, mode = RULES_INTERCEPT, label = tr("Sites to intercept"), placeholder = "example.com", onCheck = onCheck, readOnly = !known || locked)
-    FakeResponses(model, text, locked = !known || locked, onChange = onChange)
+    FakeResponses(model, text, hiss, locked = !known || locked, onChange = onChange)
     ContentRules(model, p, locked, openRule, set)
     MitmListPicks(model, config, p, locked, set)
     // Kept requests are this phone's own.
@@ -519,6 +546,10 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
         if (p.takesNothing) tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
         else tr("These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves."),
     )
+    if (hiss) {
+        HissTabHelp(model)
+        return
+    }
     Note(tr("One site per line. A name covers its subdomains too, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
     val knowsStars = knows(model, FEATURE_STARS)
     Note(if (knowsStars) tr("(a.com|b.com) stands for both names. * alone on a line is every site that the other rules of this policy name, and ** is every site there is.") else tr("* alone on a line is every site."))
@@ -759,7 +790,7 @@ private fun RulesTab(
     )
     if (hiss) {
         Note(tr("A blocked site’s name is still looked up. To refuse the lookup too, write ads.example.com -> drop(dns: true)."))
-        Note(tr("To connect to another server in place of a site’s own, write old.example.com -> redirect(new.example.com). An address works on either side. The app keeps the old name, so the new server needs a certificate for it."))
+        Note(tr("To connect to another server in place of a site’s own, write old.example.com -> redirect(new.example.com). An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it."))
         Note(tr("Some apps use an address without looking up a name. A rule can match the address’s own name too: **.example.com -> route(reverse_dns: true). Many addresses have no such name or only a general one, so do not rely on it alone."))
     } else {
         Note(tr("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com."))

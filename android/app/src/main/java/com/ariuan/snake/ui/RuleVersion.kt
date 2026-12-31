@@ -32,6 +32,7 @@ import com.ariuan.snake.FEATURE_HISS
 import com.ariuan.snake.HISS_HEAD
 import com.ariuan.snake.HISS_LANGUAGE
 import com.ariuan.snake.Problem
+import com.ariuan.snake.RULES_INTERCEPT
 import com.ariuan.snake.RULES_SITES
 import com.ariuan.snake.controlsShown
 import com.ariuan.snake.hissRules
@@ -57,6 +58,8 @@ internal fun RuleVersion(
     blocked: String?,
     /** Something besides the text has to be converted, so also an empty text is. */
     always: Boolean = false,
+    /** The text of the policy's MITM tab, which has the same version. */
+    tab: String = "",
     /** While the core converts them, they are not to be changed. */
     busy: Boolean,
     setBusy: (Boolean) -> Unit,
@@ -71,13 +74,13 @@ internal fun RuleVersion(
     val hiss = remember(text) { isHiss(text) }
     val known = knows(model, FEATURE_HISS)
     val scope = rememberCoroutineScope()
-    val links = LocalUriHandler.current
     var asking by rememberSaveable { mutableStateOf(false) }
     val stays = hiss && before == null && remember(text) { hissRules(text.split("\n")).isNotEmpty() }
+    val tabStays = hiss && before == null && remember(tab) { isHiss(tab) && hissRules(tab.split("\n")).isNotEmpty() }
     SectionTitle(tr("Rule language"))
     Choice(
         listOf(false to tr("Version 1"), true to tr("Version 2 (Hiss)")), hiss,
-        enabled = !busy && if (hiss) !stays else known && blocked == null,
+        enabled = !busy && if (hiss) !stays && !tabStays else known && blocked == null,
     ) { new ->
         when {
             new == hiss -> {}
@@ -99,6 +102,7 @@ internal fun RuleVersion(
     }
     Note(
         when {
+            tabStays -> tr("Rules in version 2 cannot be converted back to version 1. To choose version 1, take all of them out first, in the MITM tab too.")
             stays -> tr("Rules in version 2 cannot be converted back to version 1. To choose version 1, take all of them out first.")
             hiss && before != null -> tr("Until you save, version 1 brings back the rules from before. After that they cannot be converted back.")
             hiss -> tr("The first line says that these rules are in version 2.")
@@ -108,13 +112,7 @@ internal fun RuleVersion(
             else -> tr("Version 2 reads more easily and can do more, such as conditions and names of your own. Your rules are converted, and you see the result before anything changes.")
         },
     )
-    TextButton(onClick = {
-        try {
-            links.openUri(HISS_LANGUAGE)
-        } catch (e: IllegalArgumentException) {
-            model.message.value = tr("This device has no app that opens web pages.")
-        }
-    }) { Text(tr("About version 2")) }
+    AboutHiss(model)
     if (asking && before != null) {
         Confirm(tr("Go back to version 1?"), tr("The rules from before come back. What you changed since then is lost."), tr("Go Back"), onClose = { asking = false }, onYes = before)
     }
@@ -126,23 +124,24 @@ internal fun ConversionPage(
     model: AppModel,
     made: Conversion,
     snackbar: SnackbarHostState,
-    /** What else changes with it. */
+    /** What else to know. */
     also: String? = null,
     onUse: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val notes = remember(made) { made.allNotes }
     var agreed by rememberSaveable { mutableStateOf(false) }
     RowsPage(tr("Rules in version 2"), snackbar, onBack, actions = {
-        TextButton(onClick = onUse, enabled = made.lost == 0 || agreed) { Text(tr("Use")) }
+        TextButton(onClick = onUse, enabled = made.allLost == 0 || agreed) { Text(tr("Use")) }
     }) {
         item {
             Column {
                 Note(tr("These are your rules in version 2. Nothing changes until you choose Use and then save."))
                 also?.let { Note(it) }
-                if (made.lost > 0) {
+                if (made.allLost > 0) {
                     WarningLine(
-                        if (made.lost == 1) tr("1 rule cannot be said in version 2. It stays only as a comment and no longer does anything. If it blocks something, that opens.")
-                        else tr("{0} rules cannot be said in version 2. They stay only as comments and no longer do anything. If they block something, that opens.", made.lost),
+                        if (made.allLost == 1) tr("1 rule cannot be said in version 2. It stays only as a comment and no longer does anything. If it blocks something, that opens.")
+                        else tr("{0} rules cannot be said in version 2. They stay only as comments and no longer do anything. If they block something, that opens.", made.allLost),
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = agreed, role = Role.Checkbox, onValueChange = { agreed = it }).padding(horizontal = 16.dp),
@@ -152,10 +151,10 @@ internal fun ConversionPage(
                         Text(tr("Convert without them"), modifier = Modifier.padding(start = 12.dp))
                     }
                 }
-                if (made.notes.isNotEmpty()) SectionTitle(tr("What is different"))
+                if (notes.isNotEmpty()) SectionTitle(tr("What is different"))
             }
         }
-        items(made.notes) { n ->
+        items(notes) { n ->
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 if (n.rule.isNotEmpty()) {
                     Text(n.rule.take(200).controlsShown(), style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace), maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -167,8 +166,50 @@ internal fun ConversionPage(
             Column {
                 SectionTitle(tr("New rules"))
                 RuleEditor(model = model, text = made.text, onChange = {}, mode = RULES_SITES, label = tr("Rules"), placeholder = "", readOnly = true)
+                made.tab?.let {
+                    SectionTitle(tr("New rules in the MITM tab"))
+                    RuleEditor(model = model, text = it.text, onChange = {}, mode = RULES_INTERCEPT, label = tr("Sites to intercept"), placeholder = "", readOnly = true)
+                }
             }
         }
+    }
+}
+
+/** Leads to the description of the language. */
+@Composable
+private fun AboutHiss(model: AppModel) {
+    val links = LocalUriHandler.current
+    TextButton(onClick = {
+        try {
+            links.openUri(HISS_LANGUAGE)
+        } catch (e: IllegalArgumentException) {
+            model.message.value = tr("This device has no app that opens web pages.")
+        }
+    }) { Text(tr("About version 2")) }
+}
+
+/** How the MITM tab is written in version 2, in short. */
+@Composable
+internal fun HissTabHelp(model: AppModel) {
+    Note(tr("example.com opens a site and its subdomains, and !example.com leaves it alone whatever else is listed. * is every site that this policy takes or this tab names, and ** is every site there is. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
+    Folded(tr("How to write commands")) {
+        Note(tr("Behind the site, -> says what to do with its traffic:"))
+        Text(
+            """
+            example.com/ads -> drop
+            example.com and anywhere contains 'secret' -> drop
+            example.com -> record
+            example.com -> replace('old', 'new')
+            example.com -> set_header('User-Agent', 'Test')
+            example.com/api -> fake('not here', status: 404)
+            example.com/v1 -> rewrite('/v2')
+            example.com/video -> slow(delay: 2s, speed: 50KB)
+            """.trimIndent(),
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        Note(tr("Conditions narrow a line to some requests: method == POST, status == 404 or param('id') == '1', joined with and. While you type, Snake suggests the words."))
+        AboutHiss(model)
     }
 }
 

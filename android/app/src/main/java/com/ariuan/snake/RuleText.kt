@@ -77,7 +77,7 @@ object RuleText {
         p.cidrs.map { "cidr:$it" },
     ).filter { it.isNotEmpty() }.joinToString("\n\n") { it.joinToString("\n") }
 
-    /** The lines of a sites box in version 2: only told apart, not read. */
+    /** The lines of a box in version 2: only told apart, not read. */
     private fun hissLines(text: String): List<Line> {
         var kind = Kind.Version // of the next line that says something
         return text.split("\n").mapIndexed { i, raw ->
@@ -91,7 +91,7 @@ object RuleText {
     }
 
     /** Reads a box line by line; mode is which box (RULES_APPS, RULES_SITES, RULES_INTERCEPT). */
-    fun parse(text: String, mode: String): List<Line> = if (mode == RULES_SITES && isHiss(text)) hissLines(text) else text.split("\n").mapIndexed { i, raw ->
+    fun parse(text: String, mode: String): List<Line> = if (mode != RULES_APPS && isHiss(text)) hissLines(text) else text.split("\n").mapIndexed { i, raw ->
         val t = raw.trim()
         val lower = t.lowercase()
         fun after(prefix: String) = t.substring(prefix.length).trim()
@@ -312,7 +312,7 @@ private val appSiteStart = Regex("^(\\s*app:\\s*\\(\\s*)(id:)?([A-Za-z0-9_.]*)$"
  */
 fun packageCompletion(text: String, cursor: Int, apps: List<InstalledApp>, mode: String = RULES_APPS, limit: Int = 8): RuleCompletion? {
     if (cursor < 0 || cursor > text.length) return null
-    if (mode == RULES_SITES && isHiss(text)) {
+    if (mode != RULES_APPS && isHiss(text)) {
         val (start, end, typed) = hissAppAt(text, cursor) ?: return null
         val found = appsLike(typed, apps, limit)
         return if (found.isEmpty()) null else RuleCompletion(start, end, found.map { RuleSuggestion("id: '${it.packageName}'", it.label, "app") })

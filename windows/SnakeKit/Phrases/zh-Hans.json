@@ -88,7 +88,7 @@
 "A rule cannot name this address exactly, so it is also for others that begin the same.": "规则无法准确表示此地址，因此也适用于开头相同的其他地址。",
 "A rule list in version 2 works only in a policy in version 2.": "版本 2 的规则列表只能用于版本 2 的策略。",
 "A rule uses the app name “{0}”, and the app with that name is only on this device. Your other devices keep the version of the policy that they have.": "有一条规则使用应用名称“{0}”，而带有该名称的应用仅在此设备上。你的其他设备会保留它们已有的策略版本。",
-"A rule with redirect shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate.": "带有 redirect 的规则会以旧名称显示另一个网站。除非 Snake 拦截旧网站并提供自己的证书，否则浏览器会警告这样的页面不安全。",
+"A rule with redirect shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate.": "redirect 规则会以旧名称显示另一个网站。除非 Snake 拦截旧网站并提供自己的证书，否则浏览器会警告这样的页面不安全。",
 "A text": "文本",
 "A tunnel is a VPN connection {0} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a Snakey server by entering the icons it shows (its invite works too, under Other ways). An exit then goes through it.": "隧道是{0}自己建立的 VPN 连接。导入 WireGuard（.conf）或 OpenVPN（.ovpn）配置文件，或通过输入 Snakey 服务器显示的图标与它配对（也可在“其他方式”中使用邀请）。然后由出口使用它。",
 "A tunnel is not working": "有一个隧道无法工作",

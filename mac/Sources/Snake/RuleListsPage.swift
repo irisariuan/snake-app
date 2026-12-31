@@ -309,6 +309,7 @@ struct RuleListEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: RuleListDraft
     @State private var rules: String
+    @State private var version: RulesVersion
     @State private var complaint: String?
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
@@ -321,6 +322,7 @@ struct RuleListEditor: View {
 
     init(draft: RuleListDraft) {
         _draft = State(initialValue: draft)
+        _version = State(initialValue: draft.version)
         long = draft.list.tooLongToEdit ? draft.list.count : nil
         _rules = State(initialValue: draft.list.tooLongToEdit ? "" : draft.list.text)
     }
@@ -346,6 +348,9 @@ struct RuleListEditor: View {
                         Text("This list has \(long) rules, too many to edit here.")
                             .foregroundStyle(.secondary)
                     } else {
+                        if !followed {
+                            RulesVersionRow(helper: model.helper, stop: model.hissStop(list: draft.old), rules: Binding(get: { .init(text: rules) }, set: { rules = $0.text }), version: $version)
+                        }
                         RuleEditor(text: $rules, mode: .sites, label: tr("Rules"), placeholder: "example.com", locked: followed)
                         Text(summary)
                             .font(.caption)
@@ -359,7 +364,11 @@ struct RuleListEditor: View {
                 } header: {
                     Text("Rules")
                 } footer: {
-                    Text("One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment.")
+                    if Hiss.isHiss(text: rules) {
+                        Text(verbatim: Hiss.help)
+                    } else {
+                        Text("One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment.")
+                    }
                 }
                 if let complaint {
                     Section {
@@ -393,6 +402,7 @@ struct RuleListEditor: View {
             return dismiss()
         }
         var typed = draft
+        typed.version = version
         if long == nil, let problem = typed.list.setText(rules) {
             complaint = tr("Rules, ") + problem
             return

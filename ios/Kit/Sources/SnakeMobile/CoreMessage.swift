@@ -198,6 +198,24 @@ public struct TransportHelper: HelperAPI {
         }
     }
 
+    public func formatRules(_ text: String) async throws -> String {
+        struct Answer: Decodable, Sendable { var text: String }
+        do {
+            let a: Answer = try await call("POST", "/v1/rules/format", body: JSONEncoder().encode(["text": text]), timeout: 60)
+            return a.text
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(Hiss.olderHelper)
+        }
+    }
+
+    public func convertRules(_ rules: RulesToConvert) async throws -> RuleConversion {
+        do {
+            return try await call("POST", "/v1/rules/convert", body: JSONEncoder().encode(rules), timeout: 60)
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(Hiss.olderHelper)
+        }
+    }
+
     // MARK: Other computers (SnakeKit Computers.swift). Who may manage
     // this device is not here: a phone only manages.
 

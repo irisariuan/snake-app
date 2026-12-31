@@ -88,7 +88,7 @@
 "A rule cannot name this address exactly, so it is also for others that begin the same.": "규칙으로 이 주소를 정확히 나타낼 수 없어서, 시작이 같은 다른 주소에도 적용됩니다.",
 "A rule list in version 2 works only in a policy in version 2.": "버전 2 규칙 목록은 버전 2 정책에서만 쓸 수 있습니다.",
 "A rule uses the app name “{0}”, and the app with that name is only on this device. Your other devices keep the version of the policy that they have.": "한 규칙이 앱 이름 “{0}”을(를) 사용하지만, 그 이름의 앱은 이 기기에만 있습니다. 다른 기기는 현재 가지고 있는 정책 버전을 유지합니다.",
-"A rule with redirect shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate.": "redirect가 있는 규칙은 다른 사이트를 이전 이름으로 표시합니다. Snake가 이전 사이트를 가로채 자체 인증서를 제공하지 않으면 브라우저는 그런 페이지가 안전하지 않다고 경고합니다.",
+"A rule with redirect shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate.": "redirect 규칙은 다른 사이트를 이전 이름으로 표시합니다. Snake가 이전 사이트를 가로채 자체 인증서를 제공하지 않으면 브라우저는 그런 페이지가 안전하지 않다고 경고합니다.",
 "A text": "텍스트",
 "A tunnel is a VPN connection {0} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a Snakey server by entering the icons it shows (its invite works too, under Other ways). An exit then goes through it.": "터널은 {0}이(가) 직접 만드는 VPN 연결입니다. WireGuard(.conf) 또는 OpenVPN(.ovpn) 프로필을 가져오거나 Snakey 서버에 표시된 아이콘을 입력해 페어링하십시오(“다른 방법”에서 초대도 사용 가능). 그러면 출구가 이 터널을 사용합니다.",
 "A tunnel is not working": "작동하지 않는 터널이 있음",

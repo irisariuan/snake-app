@@ -67,6 +67,15 @@ NOT_SHOWN = re.compile(
 # Texts with a space in them that nobody reads: names of background
 # tasks, fonts, formats, searches, samples of the test pictures.
 NOT_TEXTS = {
+    # Rules as they are written.
+    """example.com/ads -> drop
+example.com and anywhere contains 'secret' -> drop
+example.com -> record
+example.com -> replace('old', 'new')
+example.com -> set_header('User-Agent', 'Test')
+example.com/api -> fake('not here', status: 404)
+example.com/v1 -> rewrite('/v2')
+example.com/video -> slow(delay: 2s, speed: 50KB)""",
     "dns lookup", "dns lookup ", "exa mple.com", "\nbad site.com\napp:(name:curl):example.com\na", "app:C:\\Program Files\\App\\app.exe", "C:\\Program Files\\App\\app.exe",
     "\n**.video.example # streaming\n=example.org\nexa mple.com", "Cascadia Mono, Consolas", "ddd HH:mm",
     "%.1f s", "%.1f GB", "%.1f MB", "%.0f KB", "folder arrow", "Library/Application Support/Snake", "Library/Application Support/",

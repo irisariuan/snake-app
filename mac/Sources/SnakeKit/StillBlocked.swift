@@ -74,6 +74,11 @@ extension ClientConfig {
         guard p.coveredApps.isEmpty else { return false }
         if p.allTraffic == true { return true }
         let lists = ruleLists.filter { p.lists.contains($0.name) }
+        // Of rules in version 2 only this is told: they are for all while none of
+        // them asks who connects.
+        if Hiss.isHiss(p.domains) {
+            return !(p.domains + lists.flatMap(\.domains)).contains { l in ["app(", "device(", "group(", "app:", "app["].contains(where: l.contains) }
+        }
         func acts(_ line: String) -> Bool { !line.isEmpty && !line.hasPrefix("#") && !line.hasPrefix("!") && !line.isForOneApp }
         if !p.asns.isEmpty || p.domains.contains(where: acts) || p.cidrs.contains(where: acts) { return true }
         if lists.contains(where: { !$0.asns.isEmpty || $0.domains.contains(where: acts) || $0.cidrs.contains(where: acts) }) { return true }
