@@ -153,6 +153,8 @@ import Testing
         (a.lines, a.redirects) = (["@rules 2", "b.example"], ["redirect:a.example;to:b.example"])
         #expect(a.goesOn(isHiss: true, redirects: a.redirects) && !a.goesOn(isHiss: false, redirects: []))
         #expect(!a.goesOn(isHiss: true, redirects: ["redirect:c.example;to:b.example"]) && !a.goesOn(isHiss: true, redirects: was.redirects(of: was.policies[0])))
+        let site = policy(["@rules 2", "redirect.example.com"])
+        #expect(!was.redirects(of: site).isEmpty && a.goesOn(isHiss: true, redirects: was.redirects(of: site)))
         a.redirects.append("@rules 2 redirect 0123")
         #expect(a.goesOn(isHiss: true, redirects: was.redirects(of: was.policies[0])))
         var other = policy(["a.example"]) { $0.allTraffic = true }

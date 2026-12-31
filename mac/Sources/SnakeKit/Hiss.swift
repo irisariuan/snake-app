@@ -291,7 +291,7 @@ extension ClientConfig {
     public func hissComplaint(about p: Policy) -> String? {
         let rules = Hiss.isHiss(p.domains), tab = Hiss.isHiss(p.mitm)
         if rules, !tab, !p.mitm.isEmpty {
-            return tr("The rules of this policy are in version 2 and its MITM tab is in version 1. To convert the tab, take the line @rules 2 out of the rules and choose version 2 above them.")
+            return tr("The rules of this policy are in version 2, so its MITM tab has to begin with the line @rules 2 too. If you wrote both in version 1, take that line out of the rules and choose version 2 above them: this converts both.")
         }
         if tab, !rules, !(p.domains.isEmpty && p.asns.isEmpty && p.cidrs.isEmpty) {
             return tr("The MITM tab is in version 2 of the rules and the other rules of this policy are in version 1. Change their version under Rules.")

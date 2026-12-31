@@ -41,7 +41,7 @@ extension ClientConfig {
             if p.isHiss {
                 // An app's rule is one more there: it does not narrow the others.
                 guard p.apps.isEmpty, p.excludeApps.isEmpty, p.takesSites, let new = Hiss.line(line) else { return nil }
-                changed.domains = Hiss.adding(new, to: p.domains)
+                changed.domains = Hiss.adding(new, to: p.sayingVersion.domains)
                 return RuleUse(rule: rule, policy: changed, isNew: false, before: nil)
             }
             switch line.kind {

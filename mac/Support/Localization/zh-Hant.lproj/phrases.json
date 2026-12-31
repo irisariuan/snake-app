@@ -801,7 +801,7 @@
 "The rule list “{0}” was changed in iCloud and on a Windows or Android device at the same time. The version from iCloud is used, and the other one is kept as “{1}”.": "規則清單「{0}」在 iCloud 和一部 Windows 或 Android 裝置上同時被更改。使用 iCloud 中的版本，另一個版本保留為「{1}」。",
 "The rule list “{0}” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “{1}”.": "規則清單「{0}」在兩部裝置上同時被更改。現在使用 iCloud 中的版本，此裝置的版本已保留為「{1}」。",
 "The rule list “{0}” was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "規則清單「{0}」已改成版本 2。有版本 1 的策略在使用它，但無法讀取。原來的清單已保留為「{1}」，該策略繼續使用它。",
-"The rules of this policy are in version 2 and its MITM tab is in version 1. To convert the tab, take the line @rules 2 out of the rules and choose version 2 above them.": "此策略的規則為版本 2，而它的 MITM 分頁為版本 1。如要轉換該分頁，請從規則中刪除 @rules 2 這一行，再在規則上方選擇版本 2。",
+"The rules of this policy are in version 2, so its MITM tab has to begin with the line @rules 2 too. If you wrote both in version 1, take that line out of the rules and choose version 2 above them: this converts both.": "此策略的規則為版本 2，因此它的 MITM 分頁也必須以 @rules 2 這一行開頭。如果兩者都是用版本 1 編寫的，請從規則中刪除這一行，再在規則上方選擇版本 2：這樣會轉換兩者。",
 "The rules of “{0}” were changed to version 2 on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "「{0}」的規則在另一部裝置上改成了版本 2。你在此裝置上為它加入的規則已保留為「{1}」，處於關閉狀態。",
 "The sample data cannot convert this.": "範例資料無法轉換這條規則。",
 "The server is not running yet.": "伺服器尚未執行。",

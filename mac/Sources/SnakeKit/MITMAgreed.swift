@@ -24,7 +24,10 @@ public struct MITMAgreed: Codable, Equatable, Sendable {
     func goesOn(isHiss: Bool, redirects now: [String]) -> Bool {
         guard !isEmpty, lines.isEmpty || Hiss.isHiss(lines) == isHiss else { return false }
         let isMarked = redirects.contains { $0.hasPrefix(Hiss.head + " redirect ") }
-        return !isHiss || now.allSatisfy { Hiss.isHiss(text: $0) ? isMarked : redirects.contains($0) }
+        // The whole text is there for each line with that word: a site can have it too.
+        return !isHiss || now.allSatisfy {
+            Hiss.isHiss(text: $0) ? isMarked || $0.range(of: #"\bredirect\s*\("#, options: .regularExpression) == nil : redirects.contains($0)
+        }
     }
 
     /// The first of its lines and of the names of its content rules, as they are
