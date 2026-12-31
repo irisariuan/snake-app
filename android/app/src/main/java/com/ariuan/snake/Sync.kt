@@ -37,6 +37,8 @@ data class SyncNote(val id: String, val at: Instant?, val kind: String, val name
                 "tunnel" -> tr("The tunnel \u201c{0}\u201d was changed on two devices at the same time. The other device\u2019s version is used.", name)
                 "tunnel_apart" -> tr("The tunnel \u201c{0}\u201d is not the same on this device and on the others, so this device keeps its own and does not share it.", name)
                 "rules_kept" -> tr("\u201c{0}\u201d was deleted on another device. The rules that you added to it on this device are kept as \u201c{1}\u201d, switched off.", name, copy)
+                "rules_apart" -> tr("The rules of \u201c{0}\u201d were changed to version 2 on another device. The rules that you added to it on this device are kept as \u201c{1}\u201d, switched off.", name, copy)
+                "list_kept" -> tr("The rule list \u201c{0}\u201d was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as \u201c{1}\u201d.", name, copy)
                 "tunnels_removed" -> tr("Another device removed the tunnels that your devices shared, so they are no longer synced. The tunnels on this device stay.")
                 "arrived_off" ->
                     if (names.size == 1) {
