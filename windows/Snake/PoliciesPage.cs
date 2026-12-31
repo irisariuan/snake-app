@@ -506,6 +506,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                     case "help": mitm.LabSee("help"); break;
                     case "lists": mitm.LabSee("lists"); break;
                     case "header": sites.SetText("@rules 2\nexample.org"); await Task.Delay(700); break;
+                    case "clear": sites.SetText(""); await Task.Delay(700); break;
+                    case "cleartab": mitm.SetText(""); await Task.Delay(700); break;
                     case "bad": await Task.Delay(300); problem.Message = version.Problem ?? "none"; problem.IsOpen = true; break;
                     case "text": System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "snake-lab.txt"), $"{lab}: hiss={version.InHiss} asking={version.Asking} problem={version.Problem}\n[{sites.Text()}]\n[{mitm.Text}]\n"); break;
                 }
