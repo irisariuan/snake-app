@@ -3717,7 +3717,7 @@
   "Put the rules right first: {0}": "請先修正規則：{0}",
   "The policy “{0}” asks the router’s extension “{1}”, and one of this device has the same name. Give that one another name to sync again.": "策略「{0}」會詢問路由器的擴充功能「{1}」，而此裝置上有一個同名的擴充功能。請給此裝置上的那個換一個名稱，以再次同步。",
   "The rules of “{0}” were changed to version 2 on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "「{0}」的規則在另一部裝置上改成了版本 2。你在此裝置上為它加入的規則已保留為「{1}」，處於關閉狀態。",
-  "The rule list “{0}” was changed to version 2 on another device. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "規則清單「{0}」在另一部裝置上改成了版本 2。有版本 1 的策略在使用它，但無法讀取，因此該策略繼續使用原來的清單，並保留為「{1}」。",
+  "The rule list “{0}” was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "規則清單「{0}」已改成版本 2。有版本 1 的策略在使用它，但無法讀取。原來的清單已保留為「{1}」，該策略繼續使用它。",
   "{0} (version 1)": "{0}（版本 1）",
   "iOS does not tell Snake which app a connection is from, so app(…) never matches on this {0}.": "iOS 不會告訴 Snake 連線來自哪個 App，因此 app(…) 在這台{0}上永遠不會符合。",
   "The notes here are deleted.": "這裡的備註會被刪除。"

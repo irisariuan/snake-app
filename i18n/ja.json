@@ -3717,7 +3717,7 @@
   "Put the rules right first: {0}": "先にルールを直してください：{0}",
   "The policy “{0}” asks the router’s extension “{1}”, and one of this device has the same name. Give that one another name to sync again.": "ポリシー「{0}」はルーターの拡張機能「{1}」に問い合わせますが、このデバイスにも同じ名前のものがあります。再び同期するには、このデバイスのものに別の名前を付けてください。",
   "The rules of “{0}” were changed to version 2 on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "「{0}」のルールが別のデバイスでバージョン 2 に変更されました。このデバイスで追加したルールは「{1}」としてオフの状態で残しています。",
-  "The rule list “{0}” was changed to version 2 on another device. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "ルールリスト「{0}」が別のデバイスでバージョン 2 に変更されました。これを使うバージョン 1 のポリシーは読めないため、「{1}」として残した元のリストを使い続けます。",
+  "The rule list “{0}” was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "ルールリスト「{0}」がバージョン 2 に変更されました。これを使うバージョン 1 のポリシーは読めないため、「{1}」として残した元のリストを使い続けます。",
   "{0} (version 1)": "{0}（バージョン 1）",
   "iOS does not tell Snake which app a connection is from, so app(…) never matches on this {0}.": "iOS は接続元のアプリを Snake に知らせないため、この{0}では app(…) は一致しません。",
   "The notes here are deleted.": "ここのメモは削除されます。"

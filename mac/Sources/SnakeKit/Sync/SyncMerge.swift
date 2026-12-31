@@ -60,7 +60,7 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
         case .rulesApart(let name, let copy):
             tr("The rules of “\(name)” were changed to version 2 on another device. The rules that you added to it on this device are kept as “\(copy)”, switched off.")
         case .listKept(let name, let copy):
-            tr("The rule list “\(name)” was changed to version 2 on another device. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “\(copy)”.")
+            tr("The rule list “\(name)” was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “\(copy)”.")
         case .arrivedOff(let names):
             names.count == 1
                 ? tr("“\(names[0])” is a new policy from another device. It is switched off here, because this device does not sync which policies are on.")
