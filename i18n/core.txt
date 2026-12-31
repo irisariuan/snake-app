@@ -842,11 +842,19 @@ block every request to a site, or what contains a text
 mark a site's requests in the live traffic
 only what contains this text
 every site that other lines open
+every site in this policy's rules
+every site there is, except those behind !
+the parentheses stand for more than {0} names: write several lines
+the parentheses stand for more than {0} names together: write several rules
+a name is missing in the parentheses, as in (a.com|b.com)
+parentheses with | have only names in them, as in (a.com|b.com), and no other parentheses
+only names go in parentheses with |: write a line for each address
 rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, rewrite:, slow:, extension: and fake:
 write a name behind the *, as in *.example.com
 write options as in drop[in=upload;part=body]:example.com;text:secret
 write ! in front of the line, as in !example.com
-write a site, as in drop:example.com, or * for every site that is opened
+write a site, as in drop:example.com, * for every site that other lines open, or ** for every site
+the path goes behind the parentheses, as in drop:(a.example|b.example)/shop
 write the text to look for, as in drop:example.com;text:secret
 say what to put in its place, as in replace:example.com;text:old;to:new, or use remove:
 behind the site goes ;text: with the text to look for, as in drop:example.com;text:secret
@@ -864,7 +872,9 @@ this matches no site: a name has only letters, digits, dots and hyphens
 this opens very many sites, also those of banks and mail: leave some out with ! in front, such as !bank.example
 this matches only names without a dot: write ~ and a word for every name that contains it
 a site behind ! is never opened, so nothing can be done with its traffic
-a path starts with /, has no spaces, and * only at its end
+a path starts with / and has no spaces, as in drop:example.com/a/*/b: * is any text up to the next /, ** any text
+a path has at most {0} times * or **
+the new path has the same * and ** as the old one, in the same order, or none, as in rewrite:example.com/a/*/b;to:/c/*/d
 part=url goes with in=upload: an answer has no address
 the port makes no difference: it can be left out
 the site is opened for every app: app= only says for which app something is done

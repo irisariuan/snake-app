@@ -597,6 +597,8 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     /// quotation marks. Only kept here, as every setting it knows must be
     /// (see `newer`).
     public var quotedSites: Bool?
+    /// The same for "*" and "**" in them, which once meant one thing.
+    public var namedStars: Bool?
     /// The tunnel (id) that asks lookups no policy takes; nil: directly.
     public var otherDNS: String?
     /// Settings the folders and policies inherit.
@@ -645,6 +647,7 @@ public struct ClientConfig: Codable, Equatable, Sendable {
         case sniffSNI = "sniff_sni"
         case mitm
         case quotedSites = "quoted_sites"
+        case namedStars = "named_stars"
         case otherDNS = "other_dns"
         case global, folders, profiles
         case defaultProfile = "default_profile"

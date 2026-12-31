@@ -109,21 +109,21 @@ import Testing
         #expect(b["Uno"].mitmHeld == nil && a["Uno"].mitm == ["two.example"] && a["Uno"].mitmHeld == true)
         // Every site of a policy means others once the policy takes others.
         a["Uno"].mitmHeld = nil
-        a["Uno"].mitm = ["* # all"]
+        a["Uno"].mitm = ["** # all"]
         try a.sync(&cloud)
         try b.sync(&cloud)
         b["Uno"].mitmHeld = nil
         a["Uno"].domains = ["bank.example"]
         try a.sync(&cloud)
         try b.sync(&cloud)
-        #expect(b["Uno"].mitm == ["* # all"] && b["Uno"].mitmHeld == true)
+        #expect(b["Uno"].mitm == ["** # all"] && b["Uno"].mitmHeld == true)
     }
 
     /// While new rules wait, those agreed to before go on.
     @Test func agreedRulesGoOn() throws {
         var (a, b, cloud) = try pair {
             $0.config.mitmLists = [MITMList(name: "L", lines: ["list.example"])]
-            $0["One"].mitm = ["*", "one.example"]
+            $0["One"].mitm = ["**", "one.example"]
             $0["One"].mitmLists = ["L"]
         }
         func step() throws { try a.sync(&cloud); try b.sync(&cloud) }
@@ -133,7 +133,7 @@ import Testing
         try step()
         #expect(b["One"].mitmHeld == true && b["One"].mitmAgreed == nil)
         b["One"].useMITM()
-        let lines = ["*", "one.example", "two.example", "list.example"]
+        let lines = ["**", "one.example", "two.example", "list.example"]
         a["One"].mitm = ["evil.example"]
         a["One"].content = [ContentRule(pattern: "x")]
         try step()
@@ -147,7 +147,7 @@ import Testing
         let uploads = try b.round(cloud).uploads
         #expect(!uploads && a["One"].mitmHeld == nil && a["One"].mitmAgreed == nil)
         // Taken back there: nothing waits here.
-        (a["One"].mitm, a["One"].content) = (["*", "one.example", "two.example"], [])
+        (a["One"].mitm, a["One"].content) = (["**", "one.example", "two.example"], [])
         a.config.mitmLists[0].lines = ["list.example"]
         try step()
         #expect(b["One"].mitmHeld == nil && b["One"].mitmAgreed == nil)

@@ -25,12 +25,14 @@ import Testing
     }
 
     /// As a helper does with settings that came in the older words.
-    private func makeExits(_ d: Device) {
-        for i in d.saved.policies.indices where d.saved.policies[i].exit?.isEmpty != false {
-            var e = d.saved.newExit(named: "Made here")
-            (e.tunnels, e.missing) = (d.saved.policies[i].tunnels, d.saved.policies[i].missing)
-            d.saved.exits.append(e)
-            d.saved.policies[i].exit = e.id
+    private func makeExits(_ d: Device) { makeExits(&d.saved) }
+
+    private func makeExits(_ c: inout ClientConfig) {
+        for i in c.policies.indices where c.policies[i].exit?.isEmpty != false {
+            var e = c.newExit(named: "Made here")
+            (e.tunnels, e.missing) = (c.policies[i].tunnels, c.policies[i].missing)
+            c.exits.append(e)
+            c.policies[i].exit = e.id
         }
     }
 
@@ -125,6 +127,118 @@ import Testing
         #expect(old.saved == had && old.sync.problem == SyncError.noExits.errorDescription)
     }
 
+    /// A rule that an older app reads as something else is never in a copy from
+    /// before exits, and nothing that is there gets lost by that.
+    @Test(arguments: [true, false]) func newStarsMeetAnOlderCopy(joins: Bool) async throws {
+        let cloud = MemoryCloud(), safe = MemorySafe(), old = device(cloud, "Home", safe: safe), phone = device(cloud, "Home", safe: safe)
+        for d in [old, phone] { d.saved.useExits = nil }
+        old.add("Work")
+        _ = await old.sync.turnOn()
+        await old.share()
+        if !joins {
+            _ = await phone.sync.turnOn()
+            await phone.sync.addTunnels()
+            old.saved.policies[0].killSwitch = true
+            await old.sync.sync()
+        }
+        phone.saved.useExits = true
+        phone.helper = { c in
+            self.makeExits(&c)
+            guard c.olderWords == true else { return }
+            for p in c.policies where p.name == "Work" {
+                if let i = c.exits.firstIndex(where: { $0.id == p.exit }) { c.exits[i].killSwitch = p.killSwitch == true }
+            }
+        }
+        makeExits(phone)
+        add(phone, "Mine", exit: "Out", "Home")
+        phone.saved.policies[phone.saved.policies.count - 1].mitm = ["*"]
+        if joins { _ = await phone.sync.turnOn() } else { await phone.sync.sync() }
+        let now = try await document(cloud)
+        #expect(now.format == 10 && now.policies.count == 2 && phone.sync.problem == nil)
+        let work = try #require(phone.saved.policies.first { $0.name == "Work" }), exit = try #require(phone.saved.exits.first { $0.id == work.exit })
+        #expect(exit.name.hasPrefix("Made here") && exit.killSwitch == !joins)
+        #expect(exit.tunnels == ["Home-here"] || exit.missing?.count == 1)
+        #expect(now.exits.contains { $0.text("uid") == exit.uid && $0["kill_switch"] == (joins ? nil : .bool(true)) })
+        #expect(phone.saved.policies.first { $0.name == "Mine" }?.mitm == ["*"])
+    }
+
+    /// How a policy's tunnels are shared stays, too, when that policy itself has
+    /// such a rule and other changes come at the same time.
+    @Test(arguments: [PolicyTunnels.own, .saved, .all], ["*", "x.example"]) func newStarsKeepTheSharing(shared: PolicyTunnels, line: String) async throws {
+        let cloud = MemoryCloud(), safe = MemorySafe(), old = device(cloud, "Home", safe: safe), phone = device(cloud, "Phone", safe: safe)
+        for d in [old, phone] { d.saved.useExits = nil }
+        old.add("Work")
+        _ = await old.sync.turnOn()
+        await old.share()
+        _ = await phone.sync.turnOn()
+        await phone.sync.addTunnels()
+        await old.sync.setTunnelsShared(of: try #require(old.saved.policies[0].uid), shared)
+        for d in [old, phone] { await d.sync.sync() }
+        if shared == .own {
+            phone.saved.policies[0].tunnels = ["Phone-here"]
+            for d in [phone, old] { await d.sync.sync() }
+        }
+        for d in [old, phone] { d.saved.useExits = true }
+        for d in [old, phone] { makeExits(d) }
+        phone.saved.policies[0].mitm = [line, "own.example"]
+        old.saved.policies[0].mitm = ["added.example"]
+        old.saved.policies[0].domains = ["a.example"]
+        phone.saved.policies[0].name = "Work 2"
+        for d in [phone, old, phone, old] { await d.sync.sync() }
+        let now = try await document(cloud)
+        #expect(now.format == (line == "*" ? 10 : 9) && old.sync.problem == nil && phone.sync.problem == nil)
+        #expect(now.shares.values.map { $0 } == (shared == .saved ? [] : [shared]))
+        let there = try #require(old.saved.policies.first), here = try #require(phone.saved.policies.first)
+        #expect(there.name == "Work 2" && here.domains == ["a.example"] && here.mitm.contains(line))
+        #expect(old.saved.exits.first { $0.id == there.exit }?.tunnels == ["Home-here"])
+        if shared == .own { #expect(phone.saved.exits.first { $0.id == here.exit }?.tunnels == ["Phone-here"]) }
+    }
+
+    /// While iCloud's copy is from before exits, such a rule meets what another
+    /// device changed as any other rule does.
+    @Test(arguments: [true, false]) func newStarsMeetChanges(older: Bool) async throws {
+        func pair(_ line: String, theirs: (inout ClientConfig) -> Void, mine: (inout ClientConfig) -> Void = { _ in }) async throws -> ClientConfig {
+            let cloud = MemoryCloud(), safe = MemorySafe(), old = device(cloud, "Home", safe: safe), phone = device(cloud, "Home", safe: safe)
+            if older { for d in [old, phone] { d.saved.useExits = nil } }
+            old.add("Work")
+            if !older { makeExits(old) }
+            (old.saved.policies[0].domains, old.saved.policies[0].mitm, old.saved.policies[0].mitmLists) = (["a.example"], ["bank.example"], ["M"])
+            old.saved.mitmLists = [MITMList(name: "M", lines: ["m.example"])]
+            _ = await old.sync.turnOn()
+            await old.share()
+            _ = await phone.sync.turnOn()
+            await phone.sync.addTunnels()
+            phone.saved.policies[0].useMITM()
+            for d in [phone, old] { await d.sync.sync() }
+            theirs(&old.saved)
+            await old.sync.sync()
+            if older {
+                phone.saved.useExits = true
+                phone.helper = { self.makeExits(&$0) }
+                makeExits(phone)
+            }
+            phone.saved.policies[0].mitm.insert(line, at: 0)
+            mine(&phone.saved)
+            await phone.sync.sync()
+            #expect(phone.sync.problem == nil)
+            #expect(try await document(cloud).byExits)
+            return phone.saved
+        }
+        // It would open another site: that needs a yes.
+        let more = try await pair("*") { $0.policies[0].domains.append("new.example") }
+        #expect(more.policies[0].domains.count == 2 && more.policies[0].mitm == ["*", "bank.example"] && more.policies[0].mitmHeld == true)
+        for line in ["*", "x.example"] {
+            let renamed = try await pair(line) { $0.mitmLists[0].name = "M2"; $0.policies[0].mitmLists = ["M2"] } mine: { $0.mitmLists[0].lines.append(line) }
+            #expect(renamed.mitmLists.contains { $0.lines == ["m.example", line] })
+            let gone = try await pair(line) { $0.policies.removeAll() }
+            #expect(gone.policies.first?.mitm == [line, "bank.example"])
+        }
+        // As with another rule, both versions stay.
+        let (star, plain) = (try await pair("*") { $0.policies[0].mitm = [] }, try await pair("x.example") { $0.policies[0].mitm = [] })
+        #expect(star.policies.map(\.mitm) == plain.policies.map { $0.mitm.map { $0 == "x.example" ? "*" : $0 } })
+        #expect(star.policies.map(\.mitmHeld) == plain.policies.map(\.mitmHeld))
+    }
+
     @Test func whichPoliciesAreOnAndTheExits() async throws {
         let cloud = MemoryCloud(), safe = MemorySafe(), mac = device(cloud, "Home", safe: safe), phone = device(cloud, "Home", safe: safe)
         add(mac, "One", exit: "Out", "Home")
@@ -150,7 +264,7 @@ import Testing
         let outside = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(Set(outside.keys) == ["format", "sealed"] && outside["format"] as? Int == 9)
         #expect(throws: SyncError.unreadable) { try SyncDoc.open(Data(#"{"format":9,"policies":[]}"#.utf8), with: safe) }
-        #expect(throws: SyncError.newerApp) { try SyncDoc.open(Data(#"{"format":10}"#.utf8), with: safe) }
+        #expect(throws: SyncError.newerApp) { try SyncDoc.open(Data(#"{"format":11}"#.utf8), with: safe) }
         add(phone, "Two", exit: "Way", "Phone")
         let writes = await cloud.written
         #expect(await phone.sync.turnOn() == nil)

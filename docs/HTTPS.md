@@ -31,8 +31,12 @@ longer need it. Whoever has its key could pretend to be any site to this device.
 | I want to | Rule in the MITM tab |
 |---|---|
 | See a site's traffic | `example.com` |
+| See the traffic of two sites | `(a.com\|b.com)` |
+| See every site that the policy's other rules name | `*` |
+| See every site there is | `**` |
 | Never open a site | `!bank.example` |
 | Block requests | `drop:example.com/ads` |
+| Block requests with any name in the middle of the path | `drop:example.com/users/*/ads` |
 | Change a text in a page | `replace:example.com;text:old;to:new` |
 | Change a field in JSON | `replace:example.com/api;field:user.name;to:Bob` |
 | Change a field in Protobuf or gRPC, by its number | `replace:example.com/api;field:1.2;to:Bob` |
@@ -42,6 +46,13 @@ longer need it. Whoever has its key could pretend to be any site to this device.
 | Make a site slow | `slow[delay=2s;speed=50KB]:example.com/video` |
 | Decide with a script | `extension:example.com;run:my-script` |
 | Change WebSocket messages with a script | `extension[part=message]:example.com;run:my-script` |
+
+In a path, `*` is any text up to the next `/`, and `**` is any text. Behind a command, `*` is
+every site that other lines open: `drop:*/ads`. `drop:**/ads` opens every site there is.
+
+`*` alone on a line meant every site before. Snake writes such a line as `**` once, when you
+update, so your saved rules do the same as before. A device with an older Snake stops syncing
+when a policy uses the new `*`, until you update it there.
 
 Every command and option is in
 [RULES.md, MITM rules](https://github.com/irisariuan/snake-core/blob/main/RULES.md#mitm-rules).

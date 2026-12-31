@@ -31,7 +31,7 @@ struct RevisionsTests {
         var c = try ClientConfig.answer(Data(#"""
             {"version":1,"mode":"isolated","tunnels":null,"policies":[
               {"id":1,"name":"Others","enabled":true,"action":"direct","mitm":["example.com","drop:example.org/ads"]}],
-             "rule_lists":null,"mitm":{"on":true},"quoted_sites":true,"revision":"a-1"}
+             "rule_lists":null,"mitm":{"on":true},"quoted_sites":true,"named_stars":true,"revision":"a-1"}
             """#.utf8))
         #expect(!c.newer)
         // Switched off, the policy goes back with the mark.
@@ -40,7 +40,8 @@ struct RevisionsTests {
         #expect(sent["quoted_sites"] as? Bool == true)
         // The first rule: the helper adds the mark, and it is the same save.
         var first = c
-        first.quotedSites = nil
+        #expect(sent["named_stars"] as? Bool == true)
+        (first.quotedSites, first.namedStars) = (nil, nil)
         #expect(c.holds(first))
         // The last one gone: it takes the mark away.
         c.policies[0].mitm = []

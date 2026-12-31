@@ -15,6 +15,8 @@ import Testing
         var ready = PolicySync.Ready.yes
         /// Runs before the settings are changed.
         var meanwhile: (() -> Void)?
+        /// What the helper makes of settings that it is given.
+        var helper: ((inout ClientConfig) -> Void)?
         private(set) var sync: PolicySync!
 
         init(_ cloud: MemoryCloud, tunnels: [String] = ["Home"], safe: MemorySafe = MemorySafe(), file: URL? = nil) {
@@ -30,6 +32,7 @@ import Testing
                     var c = saved
                     try edit(&c)
                     if let refusal { return refusal }
+                    helper?(&c)
                     saved = c
                     saves += 1
                     return nil
@@ -89,17 +92,17 @@ import Testing
         phone.saved.intercepts.acceptsIncoming = true
         await phone.sync.sync()
         #expect(phone.saved.policies[0].mitmHeld == true)
-        mac.saved.policies[0].mitm = ["*"]
-        mac.saved.policies[1].mitm = ["*"]
+        mac.saved.policies[0].mitm = ["**"]
+        mac.saved.policies[1].mitm = ["**"]
         (mac.saved.policies[2].mitmAuto, mac.saved.policies[2].domains) = (true, ["redirect:a.example;to:b.example"])
         await mac.sync.sync()
         await phone.sync.sync()
-        #expect(phone.saved.policies.map(\.mitmHeld) == [true, nil, nil] && phone.saved.policies[1].mitm == ["*"] && phone.saved.policies[2].mitmAuto)
+        #expect(phone.saved.policies.map(\.mitmHeld) == [true, nil, nil] && phone.saved.policies[1].mitm == ["**"] && phone.saved.policies[2].mitmAuto)
         // The others hear nothing of it.
         phone.saved.policies[1].mitm = ["phone.example"]
         await phone.sync.sync()
         await mac.sync.sync()
-        #expect(!mac.saved.intercepts.acceptsIncoming && mac.saved.policies[1].mitmHeld == true && mac.saved.policies[1].mitmAgreed?.lines == ["*"])
+        #expect(!mac.saved.intercepts.acceptsIncoming && mac.saved.policies[1].mitmHeld == true && mac.saved.policies[1].mitmAgreed?.lines == ["**"])
         phone.saved.intercepts.acceptsIncoming = false
         mac.saved.policies[2].mitm = ["new.example"]
         await mac.sync.sync()
@@ -120,17 +123,17 @@ import Testing
             _ = await mac.sync.turnOn()
             _ = await phone.sync.turnOn()
             for i in phone.saved.policies.indices { phone.saved.policies[i].useMITM() }
-            phone.saved.mitmLists[0].offer(MITMUpdate(lines: ["*"], mark: MITMUpdate.mark(of: ["*"])))
+            phone.saved.mitmLists[0].offer(MITMUpdate(lines: ["**"], mark: MITMUpdate.mark(of: ["**"])))
             if no { phone.saved.mitmLists[0].answer(false) }
             phone.saved.intercepts.acceptsIncoming = true
-            for i in 0 ..< 2 { mac.saved.mitmLists[i].lines = ["*"] }
+            for i in 0 ..< 2 { mac.saved.mitmLists[i].lines = ["**"] }
             await mac.sync.sync()
             await phone.sync.sync()
             #expect(phone.saved.policies.map(\.mitmHeld) == [true, nil] && phone.saved.policies[0].mitmAgreed?.lines == ["ads.example"])
             // After a yes, a later version comes in as any other.
             phone.saved.policies[0].useMITM()
             phone.saved.mitmLists[0].waiting = nil
-            mac.saved.mitmLists[0].lines = ["*", "*.example"]
+            mac.saved.mitmLists[0].lines = ["**", "*.example"]
             mac.saved.policies[0].domains = ["one.example"]
             await mac.sync.sync()
             await phone.sync.sync()
@@ -154,11 +157,11 @@ import Testing
         let ones = phone.saved.policies.filter { !$0.mitm.isEmpty }
         #expect(ones.count == 2 && ones.allSatisfy { $0.mitmHeld == true })
         let two = try #require(mac.saved.policies.firstIndex { $0.name == "Two" })
-        mac.saved.policies[two].mitm = ["*"]
+        mac.saved.policies[two].mitm = ["**"]
         await mac.sync.sync()
         phone.meanwhile = { phone.saved.intercepts.acceptsIncoming = false }
         await phone.sync.sync()
-        #expect(phone.saved.policies.first { $0.name == "Two" }?.mitm == ["*"] && phone.saved.policies.first { $0.name == "Two" }?.mitmHeld == true)
+        #expect(phone.saved.policies.first { $0.name == "Two" }?.mitm == ["**"] && phone.saved.policies.first { $0.name == "Two" }?.mitmHeld == true)
     }
 
     @Test func whichPoliciesAreOnStaysHere() async throws {

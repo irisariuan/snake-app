@@ -19,11 +19,12 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     /// extensions, which such an app would take out for everyone. 6: the same
     /// for a policy's content rules. 7: and for MITM rule lists. 8:
     /// a policy chooses its tunnel by download speed, which such an app's helper
-    /// refuses, with everything else. 9: exits (SyncExits.swift).
-    public static let format = 9
+    /// refuses, with everything else. 9: exits (SyncExits.swift). 10: "*" or "**" in
+    /// a MITM rule, which such an app reads as something else (SyncStars.swift).
+    public static let format = 10
 
     /// Without these an app that knows only 3 goes on with it.
-    var formatNeeded: Int { byExits ? Self.exitsFormat : policies.contains { ["speed", "balanced"].contains($0.text("selection")) } ? 8 : !mitmLists.isEmpty || policies.contains { $0["mitm_lists"] != nil } ? 7 : policies.contains { $0["content"] != nil } ? 6 : !extensions.isEmpty ? 5 : policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
+    var formatNeeded: Int { byExits ? (hasNewStars ? Self.starsFormat : Self.exitsFormat) : policies.contains { ["speed", "balanced"].contains($0.text("selection")) } ? 8 : !mitmLists.isEmpty || policies.contains { $0["mitm_lists"] != nil } ? 7 : policies.contains { $0["content"] != nil } ? 6 : !extensions.isEmpty ? 5 : policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
 
     /// A tunnel as far as the others need to know it.
     public struct TunnelName: Codable, Equatable, Sendable {
@@ -97,7 +98,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
                 d[keyPath: list][i]["rules_here"] = nil
             }
         }
-        return d.tidied
+        return d.tidied.withStarsUpgraded
     }
 
     /// The highest count: one more begins a new document.
@@ -217,7 +218,7 @@ public struct SyncState: Codable, Equatable, Sendable {
         here = try c.decodeIfPresent(Set<SyncedItem>.self, forKey: .here)
         keeps = try c.decodeIfPresent(Bool.self, forKey: .keeps)
         lent = try c.decodeIfPresent([String: Set<String>].self, forKey: .lent)
-        held = try c.decodeIfPresent([String: HeldPolicy].self, forKey: .held)?.mapValues { HeldPolicy(doc: $0.doc.tidied, local: $0.local.tidied) }
+        held = try c.decodeIfPresent([String: HeldPolicy].self, forKey: .held)?.mapValues { HeldPolicy(doc: $0.doc.tidied, local: $0.local.tidied, stars: $0.stars) }
         exits = try c.decodeIfPresent(ClientConfig.self, forKey: .exits)
         exitsBefore = try c.decodeIfPresent(ClientConfig.self, forKey: .exitsBefore)
     }

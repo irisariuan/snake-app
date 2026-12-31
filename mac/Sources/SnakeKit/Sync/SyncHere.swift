@@ -578,6 +578,8 @@ extension SyncDoc {
 struct HeldPolicy: Codable, Equatable, Sendable {
     var doc: SyncFields
     var local: SyncFields
+    /// Its MITM rules are written as since format 10 (SyncStars.swift).
+    var stars: Bool? = true
 }
 
 extension SyncState {

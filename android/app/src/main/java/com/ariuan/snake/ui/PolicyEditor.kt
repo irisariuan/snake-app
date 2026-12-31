@@ -3,6 +3,7 @@
 package com.ariuan.snake.ui
 
 import com.ariuan.snake.LeakOwner
+import com.ariuan.snake.FEATURE_STARS
 import com.ariuan.snake.FEATURE_TRY
 import com.ariuan.snake.RuleUse
 import com.ariuan.snake.adding
@@ -425,14 +426,17 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     ContentRules(model, p, locked, openRule, set)
     MitmListPicks(model, config, p, locked, set)
     // Kept requests are this phone's own.
-    if (model.there == null && knows(model, FEATURE_TRY)) TryRules(model, text, config.mitmLines(p.mitmLists), p.content)
+    if (model.there == null && knows(model, FEATURE_TRY)) TryRules(model, text, config.mitmLines(p.mitmLists), p)
     Note(
         if (p.takesNothing) tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
         else tr("These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves."),
     )
-    Note(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
+    Note(tr("One site per line. A name covers its subdomains too, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
+    val knowsStars = knows(model, FEATURE_STARS)
+    Note(if (knowsStars) tr("(a.com|b.com) stands for both names. * alone on a line is every site that the other rules of this policy name, and ** is every site there is.") else tr("* alone on a line is every site."))
     Folded(tr("How to write commands")) {
         Note(tr("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open."))
+        if (known && knowsStars) Note(tr("In a path, * is any text up to the next / and ** is any text: drop:example.com/a/*/b. ** behind a command is every site there is."))
         if (known && knows(model, "mitm_edit")) {
             Note(tr("Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers."))
         }

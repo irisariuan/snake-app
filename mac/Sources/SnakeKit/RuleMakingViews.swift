@@ -318,7 +318,7 @@ struct NewRuleEditor: View {
             let own = Policy.adding(line, to: policy?.mitm ?? [])
             let lines = own + host.config.listLines(policy?.mitmLists ?? [])
             do {
-                let t = try await host.helper.tryRules(on: exchange.id, lines: lines, content: policy?.content ?? [])
+                let t = try await host.helper.tryRules(on: exchange.id, lines: lines, content: policy?.content ?? [], of: host.status?.canTryStars == false ? nil : policy)
                 try Task.checkCancellation()
                 tried = (lines, own.first == line ? 0 : own.count - 1)
                 trial = t
@@ -349,10 +349,9 @@ struct NewRuleEditor: View {
 /// Tries all rules of a policy, as they stand in its MITM tab, on a request.
 struct TryRulesButton: View {
     let host: any FollowHost
-    /// The tab's text, lists and content rules, saved or not.
+    /// The tab's text and the policy, saved or not.
     let text: String
-    let lists: [String]
-    let content: [ContentRule]
+    let policy: Policy
     @State private var open = false
 
     private var known: Bool { host.status?.canTryRules ?? true }
@@ -361,7 +360,7 @@ struct TryRulesButton: View {
         Section {
             Button("Test on a Request…") { open = true }
                 .disabled(!known)
-                .sheet(isPresented: $open) { RuleTester(helper: host.helper, lines: Lines.split(text) + host.config.listLines(lists), content: content) }
+                .sheet(isPresented: $open) { RuleTester(helper: host.helper, lines: Lines.split(text) + host.config.listLines(policy.mitmLists), content: policy.content, policy: host.status?.canTryStars == false ? nil : policy) }
         } footer: {
             if known { Text("See what these rules would have done with a request that you already have in Activity. Nothing is sent.") }
             else { Text("The Snake that runs the policies is older and cannot test rules. Update it first.") }
@@ -374,6 +373,7 @@ private struct RuleTester: View {
     let helper: any HelperAPI
     let lines: [String]
     let content: [ContentRule]
+    let policy: Policy?
     /// nil: not read yet.
     @State private var kept: [Exchange]?
     @State private var chosen: UInt64?
@@ -413,7 +413,7 @@ private struct RuleTester: View {
         .task(id: chosen) {
             guard let chosen else { return }
             do {
-                trial = try await helper.tryRules(on: chosen, lines: lines, content: content)
+                trial = try await helper.tryRules(on: chosen, lines: lines, content: content, of: policy)
                 problem = nil
             } catch {
                 guard !Task.isCancelled else { return }
