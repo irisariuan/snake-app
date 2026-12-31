@@ -10,6 +10,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONObject
 import java.io.File
+import java.time.Instant
+import java.time.ZoneId
 
 /** One answer of the core's local API. */
 data class ApiResult(val status: Int, val body: String) {
@@ -46,7 +48,17 @@ interface CoreApi {
 
     /** Whether data costs on this network; until told, the core takes it that it does: mobile.Core.SetMetered. */
     fun setMetered(metered: Boolean)
+
+    /** The phone's time zone and how many seconds it is ahead of UTC now: mobile.Core.SetZone. */
+    fun setZone(name: String, ahead: Int)
 }
+
+/**
+ * Tells the core the time zone, by which rules go that ask for the time or
+ * start by the clock: without it they go by UTC. The core keeps it in memory
+ * only, and it is not logged.
+ */
+fun CoreApi.tellZone(zone: ZoneId = ZoneId.systemDefault(), now: Instant = Instant.now()) = setZone(zone.id, zone.rules.getOffset(now).totalSeconds)
 
 /** Stands in for a core that did not open: every call says why, so the app opens and can show it. */
 class UnopenedCore(val why: String) : CoreApi {
@@ -62,6 +74,7 @@ class UnopenedCore(val why: String) : CoreApi {
     override fun setNetworks(networks: String) = Unit
     override fun setOnline(online: Boolean) = Unit
     override fun setMetered(metered: Boolean) = Unit
+    override fun setZone(name: String, ahead: Int) = Unit
 }
 
 /** What the core asks the app (snake-core mobile.Host). */

@@ -29,6 +29,7 @@ private class FakeCore(val answer: (String, String, JSONObject) -> ApiResult) : 
     override fun setNetworks(networks: String) {}
     override fun setOnline(online: Boolean) {}
     override fun setMetered(metered: Boolean) {}
+    override fun setZone(name: String, ahead: Int) {}
 
     override fun call(method: String, path: String, body: String?): ApiResult {
         calls += "$method $path"
