@@ -205,7 +205,8 @@ internal sealed class SitesTab
         }
         View.Children.Add(For(true, Ui.Note(Tr.T("MITM rule lists do not work in version 2 yet."))));
         View.Children.Add(!known ? Editors.Older(false)
-            : Ui.Note(names.Count == 0 ? Tr.T("Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.") : Tr.T("Their rules count here like the ones above. Edit them on the Rule Lists page.")));
+            : names.Count > 0 ? For(false, Ui.Note(Tr.T("Their rules count here like the ones above. Edit them on the Rule Lists page.")))
+            : Ui.Note(Tr.T("Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.")));
     }
 
     /// For screenshots: the form of the first content rule.
