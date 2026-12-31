@@ -10,6 +10,11 @@ import org.json.JSONObject
 /** The feature of a core that makes and tries rules, and says what they changed. */
 const val FEATURE_TRY = "mitm_try"
 
+private val loneStar = Regex("""\s*\*(\s*|\s+#.*)""")
+
+/** "*" alone on a line of the MITM tab is the sites in the policy's rules. */
+const val FEATURE_STARS = "named_stars"
+
 /** What rules, extensions or the person changed of one part of a message. */
 data class MessageChange(
     /** "request" or "answer". */
@@ -193,5 +198,9 @@ suspend fun AppModel.makeRule(id: Long, form: RuleForm): MadeRule =
     MadeRule.parse(mitm("POST", "/rule", JSONObject().put("id", id).put("make", form.toJson())))
 
 /** Nothing is sent, saved or counted. */
-suspend fun AppModel.tryRules(id: Long, lines: List<String>, content: List<ContentRule>): RuleTrial =
-    RuleTrial.parse(mitm("POST", "/try", JSONObject().put("id", id).put("lines", JSONArray(lines)).put("content", JSONArray(content.map { it.toJson() }))))
+suspend fun AppModel.tryRules(id: Long, lines: List<String>, of: Policy?): RuleTrial {
+    val ask = JSONObject().put("id", id).put("lines", JSONArray(lines)).put("content", JSONArray(of?.content.orEmpty().map { it.toJson() }))
+    // "*" stands for the sites in the policy's rules. They can be many: only where it is used.
+    if (of != null && lines.any(loneStar::matches)) ask.put("policy", of.toJson())
+    return RuleTrial.parse(mitm("POST", "/try", ask))
+}

@@ -94,11 +94,14 @@ internal sealed class SitesTab
         AddLists(model, here);
         // Kept requests are this computer's own.
         if (sites is not null)
-            View.Children.Add(new RuleTester(model, model.Status?.Knows(RuleMaking.Feature) ?? true, () => [.. sites.Text().Split('\n'), .. model.Config.MitmListLines(lists)], () => Json.Read<List<ContentRule>>(Json.Write(content.Rules))).View);
+            View.Children.Add(new RuleTester(model, model.Status?.Knows(RuleMaking.Feature) ?? true, () => [.. sites.Text().Split('\n'), .. model.Config.MitmListLines(lists)], () => Json.Read<List<ContentRule>>(Json.Write(content.Rules)), typed).View);
         View.Children.Add(about);
-        View.Children.Add(Ui.Note(Tr.T("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.")));
+        View.Children.Add(Ui.Note(Tr.T("One site per line. A name covers its subdomains too, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.")));
+        var knowsStars = model.Status?.Knows(RuleMaking.Stars) ?? true;
+        View.Children.Add(Ui.Note(knowsStars ? Tr.T("(a.com|b.com) stands for both names. * alone on a line is every site that the other rules of this policy name, and ** is every site there is.") : Tr.T("* alone on a line is every site.")));
         var commands = Ui.Stack(6);
         commands.Children.Add(Ui.Note(Tr.T("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open.")));
+        if (known && knowsStars) commands.Children.Add(Ui.Note(Tr.T("In a path, * is any text up to the next / and ** is any text: drop:example.com/a/*/b. ** behind a command is every site there is.")));
         if (known && (model.Status?.Knows("mitm_edit") ?? true)) commands.Children.Add(Ui.Note(Tr.T("Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers.")));
         if (known && (model.Status?.Knows("mitm_where") ?? true)) commands.Children.Add(Ui.Note(Tr.T("The brackets also limit a line to some requests: param=\"id=1\" to those with this in the address, reqheader=\"X-Test: 1\" to those with this header, and respheader=\"Content-Type: text/html*\" to answers with this header. * is any text.")));
         if (known && (model.Status?.Knows("mitm_rewrite") ?? true)) commands.Children.Add(Ui.Note(Tr.T("rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address.")));

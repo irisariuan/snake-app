@@ -179,6 +179,9 @@ public static class RuleMaking
     /// The feature of a helper that makes and tries rules, and says what they
     /// changed.
     public const string Feature = "mitm_try";
+    /// "*" alone on a line of the MITM tab is the sites in the policy's rules.
+    public const string Stars = "named_stars";
+    public static bool IsLoneStar(string line) => System.Text.RegularExpressions.Regex.IsMatch(line, @"^\s*\*(\s*|\s+#.*)$");
 
     /// The lines with a new one. The first fake: line that fits a request
     /// answers it, so a new one goes before the others.

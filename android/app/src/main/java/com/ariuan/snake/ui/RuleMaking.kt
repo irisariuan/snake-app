@@ -47,6 +47,7 @@ import com.ariuan.snake.FakeResponse
 import com.ariuan.snake.LiveTraffic
 import com.ariuan.snake.MadeRule
 import com.ariuan.snake.MessageChange
+import com.ariuan.snake.Policy
 import com.ariuan.snake.RuleForm
 import com.ariuan.snake.RuleTrial
 import com.ariuan.snake.addingRule
@@ -201,7 +202,7 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
                 val own = addingRule(m.line, into?.mitm.orEmpty())
                 val lines = own + config.mitmLines(into?.mitmLists.orEmpty())
                 // Without a test the rule can still be saved.
-                outcomeOf { Tried(model.tryRules(e.id, lines, into?.content.orEmpty()), lines, if (own.first() == m.line) 0 else own.lastIndex) }
+                outcomeOf { Tried(model.tryRules(e.id, lines, into), lines, if (own.first() == m.line) 0 else own.lastIndex) }
                     .onFailure {
                         ensureActive()
                         problem = it.reason
@@ -298,15 +299,15 @@ private fun ChangeForm(form: RuleForm, set: (RuleForm) -> Unit) {
 
 /** Tries all rules of a policy, as they stand in its MITM tab (saved or not) and in the lists it uses (shared), on a request that is kept. */
 @Composable
-internal fun TryRules(model: AppModel, text: String, shared: List<String>, content: List<ContentRule>) {
+internal fun TryRules(model: AppModel, text: String, shared: List<String>, policy: Policy) {
     var open by remember { mutableStateOf(false) }
     OutlinedButton(onClick = { open = true }, modifier = Modifier.padding(top = 12.dp)) { Text(tr("Test on a request\u2026")) }
     Note(tr("See what these rules would have done with a request that you already have in Activity. Nothing is sent."))
-    if (open) RuleTester(model, text.split("\n") + shared, content) { open = false }
+    if (open) RuleTester(model, text.split("\n") + shared, policy) { open = false }
 }
 
 @Composable
-private fun RuleTester(model: AppModel, lines: List<String>, content: List<ContentRule>, onClose: () -> Unit) {
+private fun RuleTester(model: AppModel, lines: List<String>, policy: Policy, onClose: () -> Unit) {
     var kept by remember { mutableStateOf<List<Exchange>?>(null) } // null: not read yet
     var chosen by remember { mutableStateOf<Exchange?>(null) }
     var trial by remember { mutableStateOf<RuleTrial?>(null) }
@@ -322,7 +323,7 @@ private fun RuleTester(model: AppModel, lines: List<String>, content: List<Conte
     }
     LaunchedEffect(chosen?.id) {
         val id = chosen?.id ?: return@LaunchedEffect
-        outcomeOf { model.tryRules(id, lines, content) }
+        outcomeOf { model.tryRules(id, lines, policy) }
             .onSuccess {
                 trial = it
                 problem = null
@@ -349,7 +350,7 @@ private fun RuleTester(model: AppModel, lines: List<String>, content: List<Conte
                     }
                 }
                 problem?.let { item { WarningLine(it) } }
-                trial?.let { trial(it, lines, content, null, dark) }
+                trial?.let { trial(it, lines, policy.content, null, dark) }
             }
         },
     )

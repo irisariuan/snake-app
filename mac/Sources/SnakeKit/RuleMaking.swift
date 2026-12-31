@@ -7,6 +7,8 @@ import Foundation
 extension HelperStatus {
     /// It makes and tries rules, and says what they changed.
     public var canTryRules: Bool { knows("mitm_try") }
+    /// An older one does not ask which policy the rules are of.
+    var canTryStars: Bool { knows("named_stars") }
 }
 
 /// What rules, extensions or the person changed of one part of a message.
@@ -196,6 +198,8 @@ private struct TryQuestion: Encodable {
     var id: UInt64
     var lines: [String]
     var content: [ContentRule]
+    /// "*" stands for the sites in its rules.
+    var policy: Policy?
 }
 
 extension HelperAPI {
@@ -204,7 +208,7 @@ extension HelperAPI {
     }
 
     /// Nothing is sent, saved or counted.
-    public func tryRules(on id: UInt64, lines: [String], content: [ContentRule]) async throws -> RuleTrial {
-        try await askInterception("POST", "/try", JSONEncoder().encode(TryQuestion(id: id, lines: lines, content: content)))
+    public func tryRules(on id: UInt64, lines: [String], content: [ContentRule], of policy: Policy? = nil) async throws -> RuleTrial {
+        try await askInterception("POST", "/try", JSONEncoder().encode(TryQuestion(id: id, lines: lines, content: content, policy: lines.contains(where: Stars.isLone) ? policy : nil)))
     }
 }

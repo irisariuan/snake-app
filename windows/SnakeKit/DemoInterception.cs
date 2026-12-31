@@ -95,7 +95,7 @@ public sealed partial class DemoHelper
     }
 
     // The first line with a command for it changes the sample answer, always the same way.
-    public Task<RuleTrial> TryRulesAsync(long id, List<string> lines, List<ContentRule> content, CancellationToken ct = default)
+    public Task<RuleTrial> TryRulesAsync(long id, List<string> lines, List<ContentRule> content, Policy? of = null, CancellationToken ct = default)
     {
         var commands = lines.ConvertAll(l => l.Split(':', '[')[0]);
         var first = lines.FindIndex(l => l.Split(':', '[')[0] is "drop" or "fake" or "replace" or "remove" or "header" && Fits(l, id));

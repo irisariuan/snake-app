@@ -249,7 +249,7 @@ internal sealed class NewRuleDialog
                     var lines = RuleMaking.Adding(made, Into?.Mitm ?? []);
                     var at = lines[0] == made ? 0 : lines.Count - 1;
                     lines.AddRange(model.Config.MitmListLines(Into?.MitmLists ?? []));
-                    try { tried = (await model.Helper.TryRulesAsync(exchange.Id, lines, Into?.Content ?? []), lines, at); }
+                    try { tried = (await model.Helper.TryRulesAsync(exchange.Id, lines, Into?.Content ?? [], (model.Status?.Knows(RuleMaking.Stars) ?? true) ? Into : null), lines, at); }
                     catch (Exception e) { untried = model.Said(e); } // the rule can still be saved
                 }
             }
@@ -313,6 +313,7 @@ internal sealed class RuleTester
     private readonly AppModel model;
     private readonly Func<List<string>> lines;
     private readonly Func<List<ContentRule>> content;
+    private readonly Func<Policy> policy;
     private readonly ComboBox requests = new() { Header = Tr.T("Request"), HorizontalAlignment = HorizontalAlignment.Stretch, Visibility = Visibility.Collapsed };
     private readonly TextBlock note = Ui.Note("");
     private readonly StackPanel result = Ui.Stack(8);
@@ -322,9 +323,9 @@ internal sealed class RuleTester
 
     public StackPanel View { get; }
 
-    public RuleTester(AppModel model, bool known, Func<List<string>> lines, Func<List<ContentRule>> content)
+    public RuleTester(AppModel model, bool known, Func<List<string>> lines, Func<List<ContentRule>> content, Func<Policy> policy)
     {
-        (this.model, this.lines, this.content) = (model, lines, content);
+        (this.model, this.lines, this.content, this.policy) = (model, lines, content, policy);
         requests.SelectionChanged += (_, _) => { if (!filling) _ = Try(); };
         note.Text = known ? About : Tr.T("The Snake that runs the policies is older and cannot test rules. Update it first.");
         var test = Ui.Button(Tr.T("Test on a request"), null, () => _ = Read());
@@ -367,7 +368,7 @@ internal sealed class RuleTester
         var (mine, id, rules, also) = (++round, kept[at].Id, lines(), content());
         try
         {
-            var t = await model.Helper.TryRulesAsync(id, rules, also);
+            var t = await model.Helper.TryRulesAsync(id, rules, also, (model.Status?.Knows(RuleMaking.Stars) ?? true) ? policy() : null);
             if (mine != round) return;
             result.Children.Clear();
             result.Children.Add(RuleViews.Trial(t, rules, also, null));

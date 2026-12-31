@@ -50,13 +50,13 @@ public struct SyncRound: Sendable {
                 switches: Bool = true, dns: Bool = true, removing: Set<SyncedItem> = [], taking: Set<SyncedItem> = [], byExits wanted: Bool? = nil, key: String? = nil,
                 safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
-        var settings = settings
+        var settings = settings, state = state
+        state.upgradeStars()
         settings.adoptProfileSwitches()
         settings.fillUIDs(newID)
         var here = try SyncHere(settings, local: state.local, before: state.here ?? [], lent: state.lent ?? [:], removing: removing, taking: taking, dns: dns, switches: switches, cloud: cloud)
         let heldNow = Set(here.held.compactMap { if case .policy(let u) = $0 { u } else { nil } }), held = state.holding(heldNow)
         let config = here.shared, taken = here.taken
-        var state = state
         if cloud != nil { state.release(but: heldNow, in: config, kept: here.items) }
         var c = config, sealed = cloud?.vault, vault: VaultRound?, problem: String?
         // Said again in a document that lacks it: tunnels saved from now on are
@@ -220,6 +220,11 @@ public struct SyncRound: Sendable {
             doc.count = cloud?.count
         }
         doc.history = found?.history
+        let whole = doc
+        if !byExits, c.useExits == true, doc.hasNewStars {
+            doc = doc.withoutNewStars(theirs ?? SyncDoc())
+            doc.format = doc.formatNeeded
+        }
         uploads = found != doc
         if byExits, uploads { doc.count = max(cloud?.count ?? 0, before.base?.count ?? 0) + 1 }
         if doc.count ?? 0 > SyncDoc.mostCounted { (doc.id, doc.count) = (newID(), 1) }
@@ -231,7 +236,7 @@ public struct SyncRound: Sendable {
         }
         var called = names(doc, since: mine)
         for (copy, of) in copies { called[.policy(copy)] = .policy(of) }
-        let result = try Self.applied(doc, to: c, links: all, own: own, taken: taken, names: called, accepts: config.intercepts.acceptsIncoming)
+        let result = try Self.applied(whole, to: c, links: all, own: own, taken: taken, names: called, accepts: config.intercepts.acceptsIncoming)
         self.config = switches ? result : result.keepingSwitches(of: kept, names: called)
         if !switches {
             let had = Set(kept.policies.map(\.id)), on = result.uidsOn
@@ -284,6 +289,7 @@ public struct SyncRound: Sendable {
         if !byExits { s.exits = self.config.exitsOnly() }
         s.base = doc
         s.local = SyncLocal(result, byExits: byExits)
+        s.local.leaveUnsaid(doc, of: whole)
         s.vault = vault?.done ?? state.vault
         done = s
 
