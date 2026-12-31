@@ -174,6 +174,7 @@ internal fun ExtensionsPage(model: AppModel, config: Config, snackbar: SnackbarH
             }
         }
         Note(tr("Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change."))
+        Note(tr("In version 2 of the rules, write extension(\"NAME\") as a condition in a policy, or example.com -> run(\"NAME\") in its MITM tab."))
         FilledTonalButton(onClick = { open(Editing.OfExtension(null)) }, modifier = Modifier.padding(top = 12.dp)) { Text(tr("New extension")) }
     }
 

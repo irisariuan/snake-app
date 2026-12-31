@@ -79,14 +79,21 @@ data class Interception(
 }
 
 /** With the text of its MITM tab. Rules that wait go on waiting: only the button in the tab is a yes. */
-fun Policy.withSites(text: String): Policy = copy(mitm = text.lines().map { it.trim() }.filter { it.isNotEmpty() })
+fun Policy.withSites(text: String): Policy = copy(
+    mitm = when {
+        !isHiss(text) -> text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        // Only the line that says the version.
+        withoutHead(text).isBlank() -> emptyList()
+        else -> RuleText.keptLines(text.trimEnd())
+    },
+)
 
 /** With a content rule at this place of its list; null: at the end. */
 fun Policy.withContent(rule: ContentRule, at: Int?): Policy =
     copy(content = if (at == null || at !in content.indices) content + rule else content.toMutableList().also { it[at] = rule })
 
 /** The MITM tab opens something. */
-val Policy.hasSites: Boolean get() = mitm.any { !it.startsWith("#") }
+val Policy.hasSites: Boolean get() = if (isHiss(mitm)) hissRules(mitm).isNotEmpty() else mitm.any { !it.startsWith("#") }
 
 /** It names no traffic: its MITM rules count for the connections that no policy takes. */
 val Policy.takesNothing: Boolean get() = !allTraffic && rules.isEmpty()
@@ -102,9 +109,10 @@ val Config.waitingForYes: List<String> get() = policies.filter { it.mitmHeld && 
  * its MITM rules Snake shows where these lead under the old name.
  */
 fun Config.redirects(p: Policy): List<String> =
-    (p.domains + p.lists.flatMap { name -> ruleLists.firstOrNull { it.name == name }?.domains.orEmpty() })
-        .filter { REDIRECT.containsMatchIn(it) }
+    (listOf(p.domains) + p.lists.map { name -> ruleLists.firstOrNull { it.name == name }?.domains.orEmpty() })
+        .flatMap { rules -> if (isHiss(rules)) hissRules(rules).filter { HISS_REDIRECT.containsMatchIn(it) } else rules.filter { REDIRECT.containsMatchIn(it) } }
 
+private val HISS_REDIRECT = Regex("""(?<![\w.-])redirect\s*\(""")
 private val REDIRECT = Regex("""redirect\s*[:\[]""", RegexOption.IGNORE_CASE)
 
 /**
