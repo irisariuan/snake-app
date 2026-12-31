@@ -508,6 +508,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                     case "header": sites.SetText("@rules 2\nexample.org"); await Task.Delay(700); break;
                     case "clear": sites.SetText(""); await Task.Delay(700); break;
                     case "cleartab": mitm.LabBox.LabClear(); await Task.Delay(700); break;
+                    case "paste": mitm.LabBox.LabFocus(); mitm.LabBox.LabPaste("@rules 2\rpasted.example"); await Task.Delay(900); break;
                     case "focus": mitm.LabBox.LabFocus(); await Task.Delay(500); break;
                     case "unfocus": tabs.Focus(FocusState.Programmatic); await Task.Delay(900); break;
                     case "undo": mitm.LabBox.LabUndo(); await Task.Delay(700); break;
