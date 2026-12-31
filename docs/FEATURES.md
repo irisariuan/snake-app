@@ -20,7 +20,7 @@ Both modes can be on at once. The words are explained in the
 | Work with a Snake router | yes | yes | yes | yes |
 | HTTPS interception, live traffic | yes | yes | yes, [few apps allow it](HTTPS.md#limits) | yes |
 | Extensions (JavaScript rules) | yes | yes | yes | yes |
-| Rules in version 2 (Hiss) | not yet | not yet | yes (next release), without HTTPS interception | not yet |
+| Rules in version 2 (Hiss) | not yet | yes (next release), without HTTPS interception | yes (next release), without HTTPS interception | not yet |
 | Snake Server | yes | yes | no | no |
 | Manage another computer | yes | yes | yes | yes |
 | Be managed by another device | yes | yes | no | no |
