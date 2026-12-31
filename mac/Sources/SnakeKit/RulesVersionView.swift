@@ -36,6 +36,8 @@ public struct RulesVersionRow: View {
         var result: RuleConversion
         var from: RulesVersion.Rules
         var new: RulesVersion.Rules
+        /// Route All Traffic, and whether the policy uses lists.
+        var all: [Bool]
     }
 
     @State private var converted: Converted?
@@ -166,7 +168,7 @@ public struct RulesVersionRow: View {
     }
 
     private func use(_ c: Converted) {
-        if c.from == rules { take(c.new) } else { converted = nil }
+        if c.from == rules, c.all == [allTraffic, lists] { take(c.new) } else { converted = nil }
     }
 
     private func take(_ new: RulesVersion.Rules) {
@@ -178,7 +180,7 @@ public struct RulesVersionRow: View {
     }
 
     private func convert() {
-        let from = rules, apps = PolicyRules.parse(from.apps, mode: .apps)
+        let from = rules, apps = PolicyRules.appLines(from.apps), all = [allTraffic, lists]
         if let wrong = (PolicyRules.problems(apps) + PolicyRules.problems(PolicyRules.parse(from.text, mode: .sites))).first {
             problem = tr("Put the rules right first: \(wrong)")
             return
@@ -190,7 +192,7 @@ public struct RulesVersionRow: View {
             let got = try await helper.convertRules(q)
             try Task.checkCancellation()
             p.apps = got.apps
-            converted = Converted(result: got, from: from, new: .init(text: got.text, apps: PolicyRules.appsText(of: p)))
+            converted = Converted(result: got, from: from, new: .init(text: got.text, apps: PolicyRules.appsText(of: p)), all: all)
         }
     }
 

@@ -87,6 +87,18 @@ import Testing
         #expect(c.saveList(l, replacing: "L") == nil)
     }
 
+    @Test func appsOnlyHereDoNotLimitMovedOnes() {
+        var h = RulesHere()
+        h.apps = ["/Other.app"]
+        let was = policy(["app[tag=web]:a.example"]) { ($0.apps, $0.rulesHere) = (["[tag=web]:/Web.app", "/Other.app"], h) }
+        let moved = policy(["@rules 2", "app('/Web.app') and a.example"])
+        #expect(moved.adding(hereOf: was).apps.isEmpty && moved.adding(hereOf: was).rulesHere == nil)
+        #expect(policy(["@rules 2"]) { $0.apps = ["/Web.app"] }.adding(hereOf: was).apps == ["/Web.app", "/Other.app"])
+        // Written so in the editor.
+        #expect(moved.with(h, was: policy(["a.example"])).apps == ["/Other.app"])
+        #expect(moved.with(h, was: was).rulesHere == h)
+    }
+
     @Test func nextLineIsSetInAlike() {
         let t = "@rules 2\nif (é) {\n  a.example"
         #expect(Hiss.indent(of: t, at: (t as NSString).length) == "  ")

@@ -476,7 +476,7 @@ struct SyncHere {
         var next = max(whole.nextPolicyID, c.nextPolicyID)
         for p in whole.policies where p.rulesHere != nil {
             let h = p.here
-            guard h != h.fitting, let i = c.policies.firstIndex(where: { $0.id == p.id }), Hiss.isHiss(c.policies[i].domains) else { continue }
+            guard let i = c.policies.firstIndex(where: { $0.id == p.id }), Hiss.isHiss(c.policies[i].domains), h != c.policies[i].fittingNew(hereOf: p) else { continue }
             var q = c.policies[i]
             (q.id, q.name) = (next, tr("\(p.name) (only here)"))
             next += 1
