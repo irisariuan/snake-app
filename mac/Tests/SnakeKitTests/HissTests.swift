@@ -35,6 +35,10 @@ import Testing
         #expect(l.domains == rules && l.text == text && l.count == 2)
     }
 
+    @Test func onlyAppsInTheAppsBox() {
+        #expect(PolicyRules.appLines("app:/x\n\n!app:/y\n# note\nexample.org\nasn:1").map { $0.problem != nil } == [false, false, false, false, true, true])
+    }
+
     @Test func thereAndBack() {
         var v = RulesVersion()
         typealias Rules = RulesVersion.Rules
@@ -44,7 +48,8 @@ import Testing
         #expect(v.toHiss(old) == .convert)
         // Opened in version 2: only without rules.
         #expect(v.toFirst(Rules(text: "@rules 2\na.example")) == .never)
-        #expect(v.toFirst(Rules(text: "@rules 2\n# note\n", apps: "app:/x")) == .take(Rules(text: "", apps: "app:/x")))
+        #expect(v.toFirst(Rules(text: "@rules 2\n# note\n", apps: "app:/x")) == .ask(Rules(text: "", apps: "app:/x")))
+        #expect(v.toFirst(Rules(text: "@rules 2\n \n", apps: "app:/x")) == .take(Rules(text: "", apps: "app:/x")))
         let new = Rules(text: "@rules 2\n\na.example\n", apps: "app:/x")
         v.took(new, from: old)
         #expect(v.toFirst(new) == .take(old))

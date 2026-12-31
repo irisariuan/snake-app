@@ -306,7 +306,7 @@ struct RuleListEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: RuleListDraft
     @State private var rules: String
-    @State private var version = RulesVersion()
+    @State private var version: RulesVersion
     @State private var complaint: String?
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
@@ -319,6 +319,7 @@ struct RuleListEditor: View {
 
     init(draft: RuleListDraft) {
         _draft = State(initialValue: draft)
+        _version = State(initialValue: draft.version)
         long = draft.list.tooLongToEdit ? draft.list.count : nil
         _rules = State(initialValue: draft.list.tooLongToEdit ? "" : draft.list.text)
     }
@@ -401,6 +402,7 @@ struct RuleListEditor: View {
             return dismiss()
         }
         var typed = draft
+        typed.version = version
         if long == nil, let problem = typed.list.setText(rules) {
             complaint = tr("Rules, ") + problem
             return

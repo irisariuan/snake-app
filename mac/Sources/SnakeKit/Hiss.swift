@@ -200,7 +200,7 @@ public struct RulesVersion: Equatable, Sendable {
         case take(Rules)
         /// The helper has to convert them, and the person looks at them first.
         case convert
-        /// Only rules that were changed since would be lost: asked first.
+        /// What was changed since, or notes, would be lost: asked first.
         case ask(Rules)
         /// There is no way back.
         case never
@@ -223,7 +223,10 @@ public struct RulesVersion: Equatable, Sendable {
     /// The way back.
     public func toFirst(_ now: Rules) -> Step {
         if let before { return now == made ? .take(before) : .ask(before) }
-        return Hiss.count(now.text.components(separatedBy: "\n")) == 0 ? .take(Rules(text: "", apps: now.apps, intercepts: now.intercepts)) : .never
+        let lines = now.text.components(separatedBy: "\n"), empty = Rules(text: "", apps: now.apps, intercepts: now.intercepts)
+        guard Hiss.count(lines) == 0 else { return .never }
+        // Rules that got lost on the way here stand in the notes.
+        return lines.count(where: { !$0.allSatisfy(\.isWhitespace) }) > 1 ? .ask(empty) : .take(empty)
     }
 
     /// Notes what was before `new` took its place.

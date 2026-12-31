@@ -66,7 +66,7 @@ app("curl") and port == 22 -> drop   # only this app, on this port
   something is not quite the same. A rule that has no form in version 2 becomes a comment
   and does nothing, so Snake asks before you use such a text.
 - **From 2 to 1** nothing is converted. You get the old rules back until you save. After
-  that, only rules that you have emptied can go back.
+  that, only a text without rules can go back.
 - **Format** puts a text in version 2 in the usual form.
 - A policy in version 2 can use rule lists in both versions, one in version 1 only those
   in version 1.

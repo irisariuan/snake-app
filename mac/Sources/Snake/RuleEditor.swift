@@ -233,6 +233,8 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
             replacing = true
             defer { replacing = false }
             guard tv.isEditable, Hiss.isHiss(text: tv.string), Hiss.isHiss(text: text), tv.shouldChangeText(in: all, replacementString: text) else {
+                // What could be undone was typed in the other version.
+                if Hiss.isHiss(text: tv.string) != Hiss.isHiss(text: text) { tv.undoManager?.removeAllActions() }
                 tv.string = text
                 return
             }

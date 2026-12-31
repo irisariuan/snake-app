@@ -3685,7 +3685,8 @@
   "The rules of “{0}” were changed to version 2 on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "「{0}」的規則在另一部裝置上改成了版本 2。你在此裝置上為它加入的規則已保留為「{1}」，處於關閉狀態。",
   "The rule list “{0}” was changed to version 2 on another device. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "規則清單「{0}」在另一部裝置上改成了版本 2。有版本 1 的策略在使用它，但無法讀取，因此該策略繼續使用原來的清單，並保留為「{1}」。",
   "{0} (version 1)": "{0}（版本 1）",
-  "iOS does not tell Snake which app a connection is from, so app(…) never matches on this {0}.": "iOS 不會告訴 Snake 連線來自哪個 App，因此 app(…) 在這台{0}上永遠不會符合。"
+  "iOS does not tell Snake which app a connection is from, so app(…) never matches on this {0}.": "iOS 不會告訴 Snake 連線來自哪個 App，因此 app(…) 在這台{0}上永遠不會符合。",
+  "The notes here are deleted.": "這裡的備註會被刪除。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

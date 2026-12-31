@@ -32,7 +32,7 @@ struct PolicyEditor: View {
     @State private var hadApps: Bool
     /// The version of the rule language, and the way back. In version 2 the box
     /// has no app lines: they are always edited by themselves.
-    @State private var version = RulesVersion()
+    @State private var version: RulesVersion
     /// The box and the rules made of it, before version 2 was chosen.
     @State private var mixed: (box: String, rules: RulesVersion.Rules)?
     /// The lines of both that only this device has.
@@ -83,7 +83,7 @@ struct PolicyEditor: View {
     private let before: Int?
 
     /// refused: it opens with a change that is not saved.
-    init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, way: PolicyExits? = nil, refused: Bool = false) {
+    init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, way: PolicyExits? = nil, version: RulesVersion? = nil, refused: Bool = false) {
         self.isNew = isNew
         self.before = before
         _first = State(initialValue: policy)
@@ -93,6 +93,7 @@ struct PolicyEditor: View {
         _here = State(initialValue: here)
         _firstHere = State(initialValue: here)
         typedWay = way
+        _version = State(initialValue: version ?? RulesVersion())
         _tab = State(initialValue: tab)
         _policy = State(initialValue: policy)
         let text = PolicyRules.text(of: rest)
@@ -114,7 +115,7 @@ struct PolicyEditor: View {
     private var knowsDropMode: Bool { model.status?.knows("drop_mode") ?? true }
 
     private var isHiss: Bool { Hiss.isHiss(text: rules) }
-    private var lines: [PolicyRules.Line] { isHiss ? PolicyRules.parse(apps, mode: .apps) + PolicyRules.parse(rules) : PolicyRules.parse(allRules) }
+    private var lines: [PolicyRules.Line] { isHiss ? PolicyRules.appLines(apps) + PolicyRules.parse(rules) : PolicyRules.parse(allRules) }
     private var allRules: String { hidesRules && !isHiss ? PolicyRules.replacingApps(in: rules, with: apps) : rules }
     /// The app lines have a box of their own.
     private var appsApart: Bool { hidesRules || isHiss }
@@ -134,7 +135,7 @@ struct PolicyEditor: View {
             switch (isHiss, Hiss.isHiss(text: new)) {
             // The app lines stand in the text, where they are marked.
             case (false, true) where !hidesRules: (rules, apps) = (new, "")
-            case (true, false) where !hidesRules: rules = PolicyRules.replacingApps(in: new, with: apps)
+            case (true, false) where !hidesRules && !apps.isEmpty: rules = PolicyRules.replacingApps(in: new, with: apps)
             default: rules = new
             }
         })
@@ -147,7 +148,8 @@ struct PolicyEditor: View {
             return .init(text: parts.rest, apps: parts.apps, intercepts: policy.mitmAuto)
         }, set: { new in
             if Hiss.isHiss(text: new.text) {
-                if !isHiss { mixed = (rules, versioned.wrappedValue) }
+                if !isHiss { mixed = (rules, self.versioned.wrappedValue) }
+                if !isHiss { hadApps = !new.apps.isEmpty }
                 (rules, apps) = (new.text, new.apps)
             } else {
                 rules = mixed?.rules == new ? mixed?.box ?? "" : PolicyRules.replacingApps(in: new.text, with: new.apps)
@@ -318,7 +320,7 @@ struct PolicyEditor: View {
             if policy.from == nil, model.computer != nil || hadApps || !here.isUnused { appsSection }
         } else {
             ruleSections.disabled(locked)
-            if isHiss, policy.from == nil, model.computer != nil || !apps.isEmpty { appsSection }
+            if isHiss, policy.from == nil, model.computer != nil || hadApps || !apps.isEmpty { appsSection }
         }
         Section {
             Picker(selection: $policy.pretends) {
@@ -394,7 +396,7 @@ struct PolicyEditor: View {
     /// The app lines alone: with Route All Traffic they say whose traffic.
     @ViewBuilder private var appsSection: some View {
         Section {
-            RuleEditor(text: $apps, mode: .any, label: tr("Apps"), placeholder: "app:/Applications/Safari.app", wrong: $wrongApp)
+            RuleEditor(text: $apps, mode: isHiss ? .apps : .any, label: tr("Apps"), placeholder: "app:/Applications/Safari.app", wrong: $wrongApp)
             if hidesRules, !here.isUnused { hereBox }
         } header: {
             Text("Apps")
@@ -422,7 +424,7 @@ struct PolicyEditor: View {
     private func hideRules(_ hide: Bool) {
         guard hide != hidesRules else { return }
         if isHiss {
-            hadApps = !apps.isEmpty
+            hadApps = hadApps || !apps.isEmpty
         } else if hide {
             apps = PolicyRules.splitApps(rules).apps
             hadApps = !apps.isEmpty
@@ -520,6 +522,7 @@ struct PolicyEditor: View {
         }
         p = here.added(to: p, was: policy)
         if p.from == nil, let why = model.config.hissComplaint(about: p) {
+            hideRules(false)
             (complaint, tab) = (why, Hiss.isHiss(p.domains) ? .mitm : .rules)
             return
         }
@@ -578,7 +581,7 @@ struct PolicyEditor: View {
         }
         // Shown at once; a refusal is undone with an alert that offers
         // to edit it again.
-        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, way: way, before: before), base: base, onSaved: { [sync = model.sync] in
+        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, way: way, before: before, version: version), base: base, onSaved: { [sync = model.sync] in
             if let saving, let sync { Task { await sync.saveInICloud(saving) } }
         })
         model.settle(keep.choice, of: isNew ? nil : policy.synced)

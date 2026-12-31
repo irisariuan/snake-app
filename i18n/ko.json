@@ -3685,7 +3685,8 @@
   "The rules of “{0}” were changed to version 2 on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "“{0}”의 규칙이 다른 기기에서 버전 2로 변경되었습니다. 이 기기에서 추가한 규칙은 “{1}”(으)로 꺼진 상태로 남겨 두었습니다.",
   "The rule list “{0}” was changed to version 2 on another device. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "규칙 목록 “{0}”이(가) 다른 기기에서 버전 2로 변경되었습니다. 이 목록을 쓰는 버전 1 정책은 읽을 수 없으므로, “{1}”(으)로 남겨 둔 원래 목록을 계속 사용합니다.",
   "{0} (version 1)": "{0} (버전 1)",
-  "iOS does not tell Snake which app a connection is from, so app(…) never matches on this {0}.": "iOS는 연결이 어떤 앱의 것인지 Snake에 알려 주지 않으므로 이 {0}에서는 app(…)이 일치하는 일이 없습니다."
+  "iOS does not tell Snake which app a connection is from, so app(…) never matches on this {0}.": "iOS는 연결이 어떤 앱의 것인지 Snake에 알려 주지 않으므로 이 {0}에서는 app(…)이 일치하는 일이 없습니다.",
+  "The notes here are deleted.": "여기의 메모는 삭제됩니다."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

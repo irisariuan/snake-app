@@ -109,6 +109,8 @@ public struct RuleListDraft: Equatable, Identifiable, Sendable {
     public var old: String?
     /// What was left out when its file was read.
     public var note: String?
+    /// The way back to version 1 of its rules, after a refused save.
+    public var version = RulesVersion()
 
     public init(list: RuleList, old: String? = nil, note: String? = nil) {
         id = UUID()

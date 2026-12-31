@@ -7,7 +7,8 @@ extension FollowHost {
     public func hissStop(_ p: Policy, sites: String, here: RulesHereText) -> String? {
         if status?.knows(Hiss.feature) == false { return Hiss.olderHelper }
         if !p.content.isEmpty || !p.mitmLists.isEmpty || !Lines.split(sites).isEmpty || !Lines.split(here.sites).isEmpty { return Hiss.noInterception }
-        return here.lines == here.lines.fitting ? nil : Hiss.notOnlyHere
+        // The helper, which moves apps into the rules, does not know of these.
+        return Lines.split(here.apps + "\n" + here.rules).isEmpty ? nil : Hiss.notOnlyHere
     }
 
     /// The same for a rule list. old: its name as it is saved.
@@ -55,10 +56,8 @@ public struct RulesVersionRow: View {
         self.lists = lists
     }
 
-    private var isHiss: Bool { Hiss.isHiss(text: rules.text) }
-
     public var body: some View {
-        let hiss = isHiss
+        let now = rules, hiss = Hiss.isHiss(text: now.text)
         Picker(selection: Binding(get: { hiss }, set: { choose($0) })) {
             Text("Version 1").tag(false)
             Text("Version 2 (Hiss)").tag(true)
@@ -68,17 +67,16 @@ public struct RulesVersionRow: View {
         }
         .disabled(working != nil || !hiss && stop != nil)
         // What was converted counts only for the policy as it was then.
-        .onChange(of: rules) { if let c = converted, c.from != rules { converted = nil } }
+        .onChange(of: now) { if let c = converted, c.from != now { converted = nil } }
         .onChange(of: [allTraffic, lists]) {
             working?.cancel()
             converted = nil
         }
-        .onDisappear { working?.cancel() }
         .confirmationDialog(tr("Go back to the rules in version 1?"), isPresented: Binding(get: { returning != nil }, set: { if !$0 { returning = nil } }),
                             titleVisibility: .visible, presenting: returning) { old in
             Button("Go Back", role: .destructive) { take(old) }
         } message: { _ in
-            Text("What you changed since you chose version 2 is lost.")
+            if version.before != nil { Text("What you changed since you chose version 2 is lost.") } else { Text("The notes here are deleted.") }
         }
         HStack {
             Link("What Version 2 Can Do", destination: Hiss.guide)
@@ -91,15 +89,15 @@ public struct RulesVersionRow: View {
             }
         }
         .buttonStyle(.borderless)
-        if hiss, version.before?.intercepts == true, !rules.intercepts { note(Self.notIntercepting, "exclamationmark.triangle.fill", .orange) }
+        if hiss, version.before?.intercepts == true, !now.intercepts { note(Self.notIntercepting, "exclamationmark.triangle.fill", .orange) }
         if let problem {
             Label { Text(verbatim: problem) } icon: { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange) }
                 .font(.callout)
         }
-        if let converted { preview(converted) }
+        if let converted { preview(converted, intercepts: now.intercepts) }
     }
 
-    @ViewBuilder private func preview(_ c: Converted) -> some View {
+    @ViewBuilder private func preview(_ c: Converted, intercepts: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Your rules in version 2").font(.headline)
             ScrollView {
@@ -112,7 +110,7 @@ public struct RulesVersionRow: View {
             if c.result.lost > 0 {
                 note(Self.losing(c.result.lost), "exclamationmark.triangle.fill", .orange)
             }
-            if rules.intercepts {
+            if intercepts {
                 note(Self.notIntercepting, "exclamationmark.triangle.fill", .orange)
             }
             ForEach(Array(c.result.notes.prefix(50).enumerated()), id: \.offset) { _, n in
@@ -124,7 +122,7 @@ public struct RulesVersionRow: View {
             }
             if c.result.notes.count > 50 { Text(tr("and \(c.result.notes.count - 50) more")).font(.caption) }
             HStack {
-                Button("Use Version 2") { if c.result.lost > 0 { confirming = true } else { take(c.new) } }
+                Button("Use Version 2") { if c.result.lost > 0 { confirming = true } else { use(c) } }
                     .buttonStyle(.borderedProminent)
                 Button("Keep Version 1") { converted = nil }
                     .buttonStyle(.bordered)
@@ -134,7 +132,7 @@ public struct RulesVersionRow: View {
                 .foregroundStyle(.secondary)
         }
         .confirmationDialog(tr("Use version 2 without these rules?"), isPresented: $confirming, titleVisibility: .visible) {
-            Button("Use Version 2", role: .destructive) { take(c.new) }
+            Button("Use Version 2", role: .destructive) { use(c) }
         } message: {
             Text(verbatim: Self.losing(c.result.lost))
         }
@@ -157,13 +155,18 @@ public struct RulesVersionRow: View {
     private func choose(_ hiss: Bool) {
         problem = nil
         converted = nil
-        guard hiss != isHiss else { return }
-        switch hiss ? version.toHiss(rules) : version.toFirst(rules) {
+        let now = rules
+        guard hiss != Hiss.isHiss(text: now.text) else { return }
+        switch hiss ? version.toHiss(now) : version.toFirst(now) {
         case .take(let new): take(new)
         case .ask(let old): returning = old
         case .never: problem = tr("Rules in version 2 cannot be converted back. To write them in version 1, delete the rules here first.")
         case .convert: convert()
         }
+    }
+
+    private func use(_ c: Converted) {
+        if c.from == rules { take(c.new) } else { converted = nil }
     }
 
     private func take(_ new: RulesVersion.Rules) {

@@ -212,6 +212,16 @@ public enum PolicyRules {
         }
     }
 
+    /// The Apps box beside rules in version 2. There only apps go in it: another
+    /// line would stand in front of the first one, which says the version.
+    public static func appLines(_ text: String) -> [Line] {
+        parse(text, mode: .apps).map { l in
+            var l = l
+            if ![.app, .leftOut, .blank, .comment].contains(l.kind), l.problem == nil { l.problem = tr("an app rule after app:") }
+            return l
+        }
+    }
+
     /// The problems, as "line N: …".
     public static func problems(_ lines: [Line]) -> [String] {
         lines.compactMap { l in l.problem.map { tr("line \(l.number): \(said($0))") } }

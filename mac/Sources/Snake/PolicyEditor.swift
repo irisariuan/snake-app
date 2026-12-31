@@ -28,7 +28,7 @@ struct PolicyEditor: View {
     /// app: and !app: lines.
     @State private var apps: String
     /// The version of the rule language they are in, and the way back.
-    @State private var version = RulesVersion()
+    @State private var version: RulesVersion
     /// The lines of the three that only this device has.
     @State private var here: RulesHereText
     @State private var firstHere: RulesHereText
@@ -84,8 +84,9 @@ struct PolicyEditor: View {
     private let typedWay: PolicyExits?
 
     /// refused: it opens with a change that is not saved.
-    init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, way: PolicyExits? = nil, refused: Bool = false) {
+    init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, way: PolicyExits? = nil, version: RulesVersion? = nil, refused: Bool = false) {
         typedWay = way
+        _version = State(initialValue: version ?? RulesVersion())
         self.before = before
         _showsRules = State(initialValue: refused)
         self.isNew = isNew
@@ -116,7 +117,7 @@ struct PolicyEditor: View {
     /// stay in the policy and are not used meanwhile.
     private var hidesRules: Bool { policy.allTraffic == true && policy.allTrafficRules != true && !showsRules }
     private var isHiss: Bool { Hiss.isHiss(text: rules) }
-    private var appLines: [PolicyRules.Line] { PolicyRules.parse(apps, mode: .apps) }
+    private var appLines: [PolicyRules.Line] { isHiss ? PolicyRules.appLines(apps) : PolicyRules.parse(apps, mode: .apps) }
 
     /// A router's policy (SnakeKit Follow.swift): where it goes is chosen
     /// there, and its rules and options are changed there too.
@@ -509,7 +510,7 @@ struct PolicyEditor: View {
         }
         p = here.added(to: p, was: policy)
         if p.from == nil, let why = model.config.hissComplaint(about: p) {
-            (complaint, tab) = (why, Hiss.isHiss(p.domains) ? .mitm : .rules)
+            (complaint, showsRules, tab) = (why, true, Hiss.isHiss(p.domains) ? .mitm : .rules)
             return
         }
         let was = opened?.policies.first { $0.id == p.id }
@@ -566,7 +567,7 @@ struct PolicyEditor: View {
             return
         }
         // Shown at once; a refusal is undone with an alert (AppModel.apply).
-        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, way: way, before: before), base: base, onSaved: { [sync = model.sync] in
+        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, way: way, before: before, version: version), base: base, onSaved: { [sync = model.sync] in
             if let saving, let sync { Task { await sync.saveInICloud(saving) } }
         })
         model.settle(keep.choice, of: isNew ? nil : policy.synced)
