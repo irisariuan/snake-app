@@ -143,6 +143,63 @@ public sealed class RuleEditor
         _ = Check();
     }
 
+    /// Gives rules in version 2 the usual form. Other text stays, and so does
+    /// one that was changed while the helper worked.
+    public async Task Tidy()
+    {
+        var text = Text();
+        if (!InHiss(text)) return;
+        string tidy;
+        try { tidy = Hiss.Boxed(await helper.FormatRulesAsync(text)); }
+        catch (Exception e)
+        {
+            problems.Children.Insert(0, Ui.Note(Tr.F($"Not formatted: {Format.Sentence(e.Message)}")));
+            return;
+        }
+        if (tidy == text || text != Text()) return;
+        var at = edit.Document.Selection.StartPosition;
+        // Not SetText: this can be undone.
+        edit.Document.GetRange(0, text.Length).Text = tidy;
+        at = Math.Min(at, tidy.Length);
+        edit.Document.Selection.SetRange(at, at);
+        typed = false;
+    }
+
+    private bool InHiss(string text) => mode != RulesText.ModeApps && Hiss.Is(text);
+
+    /// Enter keeps the line's indent and Tab types two spaces, or moves the
+    /// chosen lines, where the rules are in version 2. Shift+Tab leaves the box.
+    private bool HissKey(VirtualKey key, bool ctrl)
+    {
+        if (key is not (VirtualKey.Enter or VirtualKey.Tab or VirtualKey.I)) return false;
+        var shift = Down(VirtualKey.Shift);
+        if (ctrl != (key == VirtualKey.I) || Down(VirtualKey.Menu) || (key == VirtualKey.Tab && shift) || (key == VirtualKey.I && !shift)) return false;
+        var text = Text();
+        if (!InHiss(text)) return false;
+        if (key == VirtualKey.I)
+        {
+            _ = Tidy();
+            return true;
+        }
+        var selection = edit.Document.Selection;
+        var (from, to) = (Math.Min(selection.StartPosition, text.Length), Math.Min(selection.EndPosition, text.Length));
+        if (key == VirtualKey.Tab && to > from)
+        {
+            var starts = Hiss.LineStarts(text, from, to);
+            for (var i = starts.Count - 1; i >= 0; i--) edit.Document.GetRange(starts[i], starts[i]).Text = "  ";
+            selection.SetRange(from + 2, to + 2 * starts.Count);
+            return true;
+        }
+        var add = key == VirtualKey.Tab ? "  " : "\r" + Hiss.Indent(text, from);
+        edit.Document.GetRange(from, to).Text = add;
+        selection.SetRange(from + add.Length, from + add.Length);
+        selection.ScrollIntoView(PointOptions.None);
+        return true;
+    }
+
+    private static bool Down(VirtualKey key) =>
+        Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+
     /// Checks the text now (before a save) and returns the first error as
     /// "Line 3 (Apps): …", or null when every line is fine.
     public async Task<string?> Problem()
@@ -192,6 +249,16 @@ public sealed class RuleEditor
         [RulePart.Name] = (Rgb(0x267F99), Rgb(0x4EC9B0)),
         [RulePart.Domain] = (Rgb(0x001080), Rgb(0x9CDCFE)),
         [RulePart.Comment] = (Rgb(0x008000), Rgb(0x6A9955)),
+        [RulePart.Action] = (Rgb(0xAF00DB), Rgb(0xC586C0)),
+        [RulePart.Trigger] = (Rgb(0xAF00DB), Rgb(0xC586C0)),
+        [RulePart.Fact] = (Rgb(0x795E26), Rgb(0xDCDCAA)),
+        [RulePart.Function] = (Rgb(0x795E26), Rgb(0xDCDCAA)),
+        [RulePart.Type] = (Rgb(0x795E26), Rgb(0xDCDCAA)),
+        [RulePart.Argument] = (Rgb(0x267F99), Rgb(0x4EC9B0)),
+        [RulePart.Variable] = (Rgb(0x0451A5), Rgb(0x4FC1FF)),
+        [RulePart.Text] = (Rgb(0xA31515), Rgb(0xCE9178)),
+        [RulePart.Escape] = (Rgb(0x811F3F), Rgb(0xD7BA7D)),
+        [RulePart.Mistake] = (Rgb(0xC42B1C), Rgb(0xFF99A4)),
     };
 
     private static Color Rgb(int v) => Color.FromArgb(255, (byte)(v >> 16), (byte)(v >> 8), (byte)v);
@@ -213,13 +280,18 @@ public sealed class RuleEditor
             var all = doc.GetRange(0, int.MaxValue);
             all.CharacterFormat.ForegroundColor = plain;
             all.CharacterFormat.Underline = UnderlineType.None;
+            all.CharacterFormat.Bold = FormatEffect.Off;
             foreach (var line in r.Lines)
             {
                 if (line.Line < 1 || line.Line > starts.Count) continue;
                 var at = starts[line.Line - 1];
                 foreach (var p in line.Parts)
                     if (p.Len > 0 && Colours.TryGetValue(p.Kind, out var c))
-                        doc.GetRange(at + p.Start, at + p.Start + p.Len).CharacterFormat.ForegroundColor = dark ? c.dark : c.light;
+                    {
+                        var format = doc.GetRange(at + p.Start, at + p.Start + p.Len).CharacterFormat;
+                        format.ForegroundColor = dark ? c.dark : c.light;
+                        if (p.Kind == RulePart.Action) format.Bold = FormatEffect.On;
+                    }
                 if (line.Mark is { Len: > 0 } m && (line.Error ?? line.Warning) is not null)
                 {
                     var range = doc.GetRange(at + m.Start, at + m.Start + m.Len);
@@ -338,7 +410,7 @@ public sealed class RuleEditor
 
     private void KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        var ctrl = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+        var ctrl = Down(VirtualKey.Control);
         if (ctrl && e.Key == VirtualKey.Space)
         {
             // Ctrl+Space: suggestions now.
@@ -347,7 +419,13 @@ public sealed class RuleEditor
             e.Handled = true;
             return;
         }
-        if (!popup.IsOpen || list.Items.Count == 0) return;
+        if (popup.IsOpen && list.Items.Count > 0) ListKey(e);
+        if (!e.Handled) e.Handled = HissKey(e.Key, ctrl);
+    }
+
+    /// A key while the suggestions show.
+    private void ListKey(KeyRoutedEventArgs e)
+    {
         switch (e.Key)
         {
             case VirtualKey.Down:

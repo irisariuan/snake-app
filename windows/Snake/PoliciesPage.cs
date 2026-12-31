@@ -38,7 +38,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             case "followed" when Model.Config.Policies.Find(p => p.From is not null) is { } first: _ = Edit(first.Id, what.Length > 1 ? int.Parse(what[1]) : 0); break;
             case "followed-own" when Model.Config.Policies.Find(p => p.From is not null) is { } first: _ = MakeOwn(first.Id); break;
-            case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0, tryRules: what.Length > 3 && what[3] == "try", openRule: what.Length > 3 && what[3] == "rule"); break;
+            case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0, tryRules: what.Length > 3 && what[3] == "try", openRule: what.Length > 3 && what[3] == "rule", convertRules: what.Length > 3 && what[3] == "hiss"); break;
             case "test": _ = TestDialog.Show(Model, Root, "mail.example.org"); break;
             case "path": _ = ShowPath(int.Parse(what[1])); break;
             case "folder": _ = EditFolder(what[1]); break;
@@ -220,7 +220,9 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var parts = new List<string>();
         void Count(int n, string one, string many) { if (n > 0) parts.Add(n == 1 ? one : many); }
         Count(p.Apps.Count, Tr.T("1 program"), Tr.F($"{p.Apps.Count} programs"));
-        Count(p.Domains.Count, Tr.T("1 site"), Tr.F($"{p.Domains.Count} sites"));
+        // What a line in version 2 is about is not known here.
+        if (p.InHiss()) Count(p.RuleCount(), Tr.T("1 rule"), Tr.F($"{p.RuleCount()} rules"));
+        else Count(p.Domains.Count, Tr.T("1 site"), Tr.F($"{p.Domains.Count} sites"));
         Count(p.Asns.Count, Tr.T("1 network"), Tr.F($"{p.Asns.Count} networks"));
         Count(p.Cidrs.Count, Tr.T("1 address range"), Tr.F($"{p.Cidrs.Count} address ranges"));
         Count(p.Lists.Count, Tr.T("1 rule list"), Tr.F($"{p.Lists.Count} rule lists"));
@@ -292,7 +294,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
 
     /// The editor, for a new policy (id null) or an existing one. It stays
     /// open with the helper's words when the helper refuses the policy.
-    private async Task Edit(int? id, int tab = 0, bool tryRules = false, bool openRule = false, RuleUse? use = null)
+    private async Task Edit(int? id, int tab = 0, bool tryRules = false, bool openRule = false, bool convertRules = false, RuleUse? use = null)
     {
         var c = Model.Config;
         var p = id is null ? c.NewPolicy(Model.Computer is null && Model.Status?.Knows("mitm_auto") == true) : c.Copy().Policies.FirstOrDefault(x => x.Id == id);
@@ -348,15 +350,35 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var knowsPrivate = Model.Status?.Knows("all_private") ?? true;
         var both = Ui.Note(Tr.T("With apps and sites both listed, a connection must match one of each."));
         var hiddenNote = Ui.Note("");
-        var sitesPart = Ui.Stack(12, Ui.Heading(Tr.T("Sites")),
-            Ui.Note(Tr.T("Names (example.com, *.example.org), networks (asn:13335) and address ranges (cidr:203.0.113.0/24). app[tag=web]:example.com is for the programs with that tag only, app:(name:curl):example.com for one program that needs no line above.")),
-            sites.View);
+        // Rules in version 2 have no MITM tab before the helper can do that.
+        SitesTab? mitm = null;
+        var knowsMitm = Model.Status?.Knows(Hiss.InMitm) ?? true;
+        var version = new VersionChoice(Model, sites, apps, RulesText.Sites(p))
+        {
+            Uses = () => (all.IsChecked == true, listBoxes.Any(x => x.box.IsChecked == true)),
+            Refuses = () =>
+            {
+                var q = p.Copy();
+                mitm?.Apply(q);
+                return !knowsMitm && q.Mitm.Count + q.Content.Count + q.MitmLists.Count > 0 ? Tr.T("This policy has rules in its MITM tab. They do not work yet with rules in version 2, so it stays in version 1.") : null;
+            },
+        };
+        var noMitm = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2, so “Intercept sites that need it” is off for it."));
+        var noMitmTab = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2."));
+        var sitesPart = Ui.Stack(12, Ui.Heading(Tr.T("Sites")), version.View, noMitm);
+        var help1 = Ui.Note(Tr.T("Names (example.com, *.example.org), networks (asn:13335) and address ranges (cidr:203.0.113.0/24). app[tag=web]:example.com is for the programs with that tag only, app:(name:curl):example.com for one program that needs no line above."));
+        var help2 = Ui.Note(Tr.T("One rule per line. example.com takes a site and what is below it, !example.com leaves it out, and example.com -> drop blocks it. 203.0.113.0/24 is an address range and AS13335 a network. app('C:\\Program Files\\App\\app.exe') and example.com is for one program."));
+        sitesPart.Children.Add(help1);
+        sitesPart.Children.Add(help2);
+        sitesPart.Children.Add(sites.View);
         if (listBoxes.Count > 0)
         {
             sitesPart.Children.Add(Ui.Heading(Tr.T("Rule lists")));
             foreach (var (_, box) in listBoxes) sitesPart.Children.Add(box);
             sitesPart.Children.Add(Ui.Note(Tr.T("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule lists.")));
         }
+        var newerLists = Ui.Note(Tr.T("A rule list in version 2 works only in a policy in version 2."));
+        sitesPart.Children.Add(newerLists);
         // The text of a box that was never on the screen is not read back.
         var savedSites = RulesText.Sites(p);
         var sitesSeen = false;
@@ -372,6 +394,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         all.Checked += (_, _) => ShowSites(false);
         all.Unchecked += (_, _) => ShowSites(true);
         ShowSites(all.IsChecked != true);
+        var tagsNote = Ui.Note(Tr.T(@"Only some sites of a program: app[tag=web;route=false]:C:\Program Files\App\app.exe gives the program a name, and lines such as app[tag=web]:example.com under Sites say what is routed for it. Without route=false the program is covered as usual. Programs with the same tag are a group."));
         var rulesTab = Ui.Stack(12, name, folder, goesTo,
             Ui.Stack(2, all, Ui.Note(Tr.T("Takes every destination of its programs, or of every program when it names none, private networks behind the tunnel included. Only the network the computer is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list it works like an ordinary VPN; last it catches what no other policy took.")), hiddenNote),
             both,
@@ -383,7 +406,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 Content = Ui.Stack(6,
                     Ui.Note(Tr.T(@"app:C:\Program Files\App\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts. app:children[depth=1]: covers only those it starts itself, depth=2 also what those start, and so on.")),
                     Ui.Note(Tr.T(@"By location: app:folder:C:\Tools takes every program in that folder and the folders inside it, app:exact:C:\Tools\a.exe that one file, and app:where: a pattern over the whole path, ignoring case. In a pattern * ? [a-z] stay inside one folder name and ** spans folders (where:C:\Users\*\Downloads\**), where:~text means the path contains the text, and where:re: starts a regular expression.")),
-                    Ui.Note(Tr.T(@"Only some sites of a program: app[tag=web;route=false]:C:\Program Files\App\app.exe gives the program a name, and lines such as app[tag=web]:example.com under Sites say what is routed for it. Without route=false the program is covered as usual. Programs with the same tag are a group."))),
+                    tagsNote),
             },
             // They look on this computer.
             apps.View, Model.Computer is null ? Ui.Across(8, pick, running, pickFolder) : Ui.Across(8),
@@ -394,28 +417,51 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         blocked.Items.Add(Tr.T("Left unanswered"));
         blocked.SelectedIndex = p.Pretends ? 1 : 0;
         rulesTab.Children.Add(blocked);
-        rulesTab.Children.Add(knowsDrop
+        var commands1 = Ui.Stack(12);
+        commands1.Children.Add(knowsDrop
             ? Ui.Note(Tr.T("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com."))
             : Editors.Older(false));
-        rulesTab.Children.Add(Ui.Note(Tr.T("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")));
-        rulesTab.Children.Add(Ui.Note(Tr.T("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it.")));
-        rulesTab.Children.Add(Ui.Note(Tr.T("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone.")));
+        commands1.Children.Add(Ui.Note(Tr.T("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")));
+        commands1.Children.Add(Ui.Note(Tr.T("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it.")));
+        commands1.Children.Add(Ui.Note(Tr.T("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone.")));
+        var commands2 = Ui.Stack(12, Ui.Note(Tr.T("For rules with drop and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: ads.example.com -> drop(reply: pretend). To refuse the lookup of the name too, write ads.example.com -> drop(dns: true).")),
+            Ui.Note(Tr.T("old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name, so the new server needs a certificate for it.")));
+        rulesTab.Children.Add(commands1);
+        rulesTab.Children.Add(commands2);
+        void ShowVersion()
+        {
+            var two = version.InHiss;
+            help1.Visibility = commands1.Visibility = tagsNote.Visibility = Ui.Shown(!two);
+            help2.Visibility = commands2.Visibility = Ui.Shown(two);
+            noMitm.Visibility = noMitmTab.Visibility = Ui.Shown(two && !knowsMitm);
+            if (mitm is not null) mitm.View.Visibility = Ui.Shown(!two || knowsMitm);
+            // One that is chosen can always be switched off.
+            var newer = false;
+            foreach (var (called, box) in listBoxes)
+            {
+                box.IsEnabled = two || box.IsChecked == true || c.FindList(called)?.InHiss() != true;
+                newer |= !two && c.FindList(called)?.InHiss() == true;
+            }
+            newerLists.Visibility = Ui.Shown(newer);
+        }
+        version.Changed += ShowVersion;
 
         // What it opens
         var rulesSeen = false;
-        var mitm = new SitesTab(Model, p, () => !rulesSeen ? p.TakesNothing()
+        mitm = new SitesTab(Model, p, () => !rulesSeen ? p.TakesNothing()
             : all.IsChecked != true && string.IsNullOrWhiteSpace(apps.Text() + SitesText()) && !listBoxes.Any(x => x.box.IsChecked == true), () =>
             {
                 var q = p.Copy();
                 if (!rulesSeen) return q;
                 // The apps do not count here. A line with a mistake leaves the rules as they were.
-                Rule.Apply(q, [.. RulesText.Read("", SitesText()), .. listBoxes.Where(x => x.box.IsChecked == true).Select(x => new Rule(RuleKind.List, x.Name))]);
+                q.SetRules("", SitesText(), listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name));
                 q.AllTraffic = all.IsChecked == true;
                 return q;
             });
 
         var tabs = new SelectorBar();
-        (string, UIElement)[] panes = [(Tr.T("Rules"), rulesTab), (Tr.T("MITM"), mitm.View)];
+        (string, UIElement)[] panes = [(Tr.T("Rules"), rulesTab), (Tr.T("MITM"), Ui.Stack(12, noMitmTab, mitm.View))];
+        ShowVersion();
         var body = new Grid();
         foreach (var (text, pane) in panes)
         {
@@ -437,6 +483,11 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var dialog = Editors.Dialog(Root, id is null ? Tr.T("New policy") : Tr.T("Edit policy"), Ui.Stack(14, problem, tabs, body), 640);
         // For screenshots (SNAKE_OPEN=policy:<id>:0:try): a few typed lines, a problem and suggestions.
         if (openRule) mitm.OpenRule();
+        if (convertRules) dialog.Opened += async (_, _) =>
+        {
+            await Task.Delay(800);
+            version.ChooseForPicture();
+        };
         if (tryRules)
             dialog.Opened += async (_, _) =>
             {
@@ -460,18 +511,22 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 tabs.SelectedItem = tabs.Items[0];
                 return Tr.F($"There is a folder \"{inFolder}\" already.");
             }
+            if (version.Problem is { } choose)
+            {
+                tabs.SelectedItem = tabs.Items[0];
+                return choose;
+            }
             if (await apps.Problem() is { } appsBad) return appsBad;
             if (await sites.Problem() is { } sitesBad)
             {
                 ShowSites(true);
                 return sitesBad;
             }
-            var bad = Rule.Apply(p, [.. RulesText.Read(apps.Text(), SitesText()),
-                .. listBoxes.Where(x => x.box.IsChecked == true).Select(x => new Rule(RuleKind.List, x.Name))]);
-            if (bad is not null) return bad;
+            if (p.SetRules(apps.Text(), SitesText(), listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name)) is { } bad) return bad;
             if (c.UseExits == true && string.IsNullOrEmpty(p.Exit)) return Tr.T("Choose where the policy goes.");
             if (await mitm.Problem() is { } mitmBad) return mitmBad;
             mitm.Apply(p);
+            if (p.InHiss() && !knowsMitm) p.MitmAuto = false;
             p.Name = name.Text.Trim();
             p.Folder = inFolder;
             p.AllTraffic = all.IsChecked == true;
@@ -503,7 +558,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             if (added) return;
             added = true;
             if (id is null) name.Text = use!.Name;
-            (use!.Rule.Rule.Kind == RuleKind.Program ? apps : sites).AddLine(use.Rule.Text);
+            (use!.Rule.Rule.Kind == RuleKind.Program ? apps : sites).AddLine(use.Rule.TextIn(version.InHiss));
         };
         await Ui.InTurn(dialog);
         if (IsLoaded) Rebuild();
@@ -621,7 +676,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             var q = opened.Copy();
             // Unchanged, the router's rules stay as they are written there.
-            if (rulesSeen && sites?.Text() is { } text && text != savedSites.Replace("\r\n", "\n")) Rule.Apply(q, RulesText.Read("", text));
+            if (rulesSeen && sites?.Text() is { } text && !Hiss.Same(text, savedSites)) q.SetRules("", text, []);
             if (rulesSeen) q.Lists = [.. listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name)];
             return q;
         });
@@ -662,11 +717,11 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var text = sites!.Text();
             // In the router's order.
             lists = [.. opened.Lists.Where(lists.Contains), .. lists.Except(opened.Lists)];
-            if (text == savedSites.Replace("\r\n", "\n")) q.Lists = lists;
+            if (Hiss.Same(text, savedSites)) q.Lists = lists;
             else
             {
                 if (await sites.Problem() is { } wrong) return (null, wrong);
-                if (Rule.Apply(q, [.. RulesText.Read("", text), .. lists.Select(l => new Rule(RuleKind.List, l))]) is { } bad) return (null, bad);
+                if (q.SetRules("", text, lists) is { } bad) return (null, bad);
             }
             var (l, leakProblem) = readLeak();
             if (leakProblem is not null) return (null, leakProblem + Tr.T(" (Leak protection)"));

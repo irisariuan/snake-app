@@ -1,0 +1,203 @@
+using SnakeKit;
+using Xunit;
+
+namespace SnakeKit.Tests;
+
+/// Rules in version 2 (Hiss): what the app reads by itself.
+public class HissTests
+{
+    static readonly RecordRule Site = new("github.com", new Rule(RuleKind.Site, "github.com"));
+    static readonly RecordRule Address = new("203.0.113.9", new Rule(RuleKind.Range, "203.0.113.9/32"));
+
+    static List<string> Two(params string[] lines) => ["@rules 2", .. lines];
+    static Policy P(int id, params string[] lines) => new() { Id = id, Name = "P" + id, Enabled = true, Domains = Two(lines) };
+    static ClientConfig Of(params Policy[] policies) => new() { Policies = [.. policies] };
+    static List<int?> Offered(ClientConfig c, RecordRule rule) => c.UsesOf(rule, [], null, null).Select(u => u.PolicyId).ToList();
+
+    [Theory]
+    [InlineData("@rules 2", true)]
+    [InlineData("\r\n  @rules 2\r\nexample.com", true)]
+    [InlineData("\uFEFF@rules 2", true)]
+    // Nobody knows it yet: the helper says so.
+    [InlineData("@rules 3", true)]
+    [InlineData("", false)]
+    [InlineData("example.com\n@rules 2", false)]
+    [InlineData("# a note\n@rules 2", false)]
+    public void TheFirstLineSaysTheVersion(string text, bool hiss) => Assert.Equal(hiss, Hiss.Is(text));
+
+    [Fact]
+    public void CountsLinesThatSaySomething()
+    {
+        Assert.Equal(2, Hiss.Count(Two("", "# note", "example.com", "  drop ads.example # why", "   ")));
+        Assert.Equal(0, P(1, "", "# note").RuleCount());
+        Assert.True(P(1, "# note").TakesNothing());
+        Assert.False(P(1, "example.com").TakesNothing());
+        Assert.Equal(3, new Policy { Domains = ["example.com", "!a.example.com"], Asns = [1] }.RuleCount());
+    }
+
+    [Fact]
+    public void PlainLines()
+    {
+        Assert.Equal(["example.com", "203.0.113.0/24", "2001:db8::/32", "AS13335"], Hiss.Plain(Two(
+            "example.com  # mine", "203.0.113.0/24", "2001:db8::/32", "AS13335",
+            "!left.example", "ads.example -> drop", "**", "*.example.net", "$web and a.example",
+            "const all = [", "listed.example", "]",
+            "if app('a}') {", "  inner.example", "}",
+            "first.example,", "second.example", "-> drop")));
+    }
+
+    [Fact]
+    public void WhatIsLeftOut()
+    {
+        Assert.Equal(["!a.example", "!?", "!?"], Hiss.LeftOut(Two("!a.example", "app('x') and !b.example", "!(c.example | d.example) and !e.example", "f.example", "day != 'monday' -> drop")));
+    }
+
+    [Theory]
+    [InlineData("app('curl') and example.com", true)]
+    [InlineData("const web = app('curl')", true)]
+    [InlineData("example.com # app('curl')", false)]
+    [InlineData("my-app.example", false)]
+    public void NamesApps(string line, bool names) => Assert.Equal(names, Hiss.NamesApps(Two(line.Split(" #")[0])));
+
+    [Fact]
+    public void KeepsEveryLineAsItIs()
+    {
+        var p = new Policy { Asns = [5], Cidrs = ["10.0.0.0/8"] };
+        Assert.Null(p.SetRules(@"app:C:\a.exe", "@rules 2\nif lookup {\n  a.example\n\n}\n)\n)", ["Video"]));
+        Assert.Equal(Two("if lookup {", "  a.example", "", "}", ")", ")"), p.Domains);
+        Assert.Empty(p.Asns);
+        Assert.Empty(p.Cidrs);
+        Assert.Equal([@"C:\a.exe"], p.Apps);
+        Assert.Equal(["Video"], p.Lists);
+        Assert.Equal("@rules 2\nif lookup {\n  a.example\n\n}\n)\n)", RulesText.Sites(p));
+        // Back in version 1.
+        Assert.Null(p.SetRules("", "example.com\nasn:7", []));
+        Assert.Equal(["example.com"], p.Domains);
+        Assert.Equal([7L], p.Asns.Select(a => (long)a));
+    }
+
+    [Fact]
+    public void TextsOfABox()
+    {
+        Assert.True(Hiss.Same("@rules 2\r\na.example\r\n", "@rules 2\na.example"));
+        Assert.False(Hiss.Same("a.example\n\n", "a.example"));
+        Assert.Equal("a.example", Hiss.WithoutHeader("\n@rules 2\n\na.example\n"));
+        Assert.Equal("a.example", Hiss.WithoutHeader("a.example"));
+        Assert.Equal("", Hiss.WithoutHeader("@rules 2"));
+    }
+
+    [Fact]
+    public void Indents()
+    {
+        const string text = "if a {\n  b\n\n    c";
+        Assert.Equal("", Hiss.Indent(text, 3));
+        Assert.Equal("  ", Hiss.Indent(text, 10));
+        Assert.Equal(" ", Hiss.Indent(text, 8));
+        Assert.Equal("", Hiss.Indent(text, 11));
+        Assert.Equal("    ", Hiss.Indent(text, text.Length));
+        Assert.Equal([0], Hiss.LineStarts(text, 0, 7));
+        Assert.Equal([0, 7], Hiss.LineStarts(text, 2, 8));
+        Assert.Equal([7, 11, 12], Hiss.LineStarts(text, 9, text.Length));
+    }
+
+    [Fact]
+    public void RuleListsInVersion2()
+    {
+        var l = new RuleList { Name = "L", Asns = [3] };
+        Assert.Null(l.SetText("@rules 2\n# note\na.example\n\nb.example -> drop"));
+        Assert.Equal(Two("# note", "a.example", "", "b.example -> drop"), l.Domains);
+        Assert.Equal(2, l.Count());
+        Assert.Equal("@rules 2\n# note\na.example\n\nb.example -> drop", l.Text());
+    }
+
+    [Fact]
+    public void AddsFromActivity()
+    {
+        Assert.Equal("203.0.113.9/32", Address.TextIn(hiss: true));
+        Assert.Equal("cidr:203.0.113.9/32", Address.TextIn(hiss: false));
+        Assert.Equal("github.com", Site.TextIn(hiss: true));
+        // Only comments and commands, and one that leaves the site out, are not offered.
+        var c = Of(P(1, "example.org"), P(2, "# note"), P(3, "ads.example -> drop"), P(4, "example.org", "!github.com"));
+        Assert.Equal([1], Offered(c, Site));
+        Assert.Equal([1, 4], Offered(c, Address));
+        // The first already takes them.
+        Assert.Empty(Offered(Of(P(1, "github.com")), Site));
+        Assert.Empty(Offered(Of(P(1, "203.0.113.0/24")), Address));
+    }
+
+    [Fact]
+    public void Redirects()
+    {
+        var c = Of(P(1, "old.example -> redirect(new.example)", "# a -> redirect(b)", "redirect.example"));
+        Assert.Equal(["old.example -> redirect(new.example)"], c.Redirects(c.Policies[0]));
+        c.Policies[0].Domains = ["redirect:old.example;to:new.example"];
+        Assert.Single(c.Redirects(c.Policies[0]));
+    }
+
+    [Fact]
+    public void ExtensionsInRules()
+    {
+        var c = Of(P(1, "extension(\"pick\") == \"work\" -> route"), P(2, "extension('picker') == 'a' -> route"), P(3, "extension:pick"));
+        Assert.Equal([1], c.PoliciesAsking("pick").Select(p => p.Id));
+        c.Extensions = [new ExtensionCode { Name = "pick", Code = "x" }];
+        Assert.Contains("P1", c.SaveExtension(new() { Name = "choose" }, "pick"));
+    }
+
+    [Fact]
+    public void HiddenByAllTraffic()
+    {
+        Assert.Equal(RulesText.HiddenNote("a.example\nb.example", 0), RulesText.HiddenNote("@rules 2\n# note\na.example\nb.example -> drop", 0));
+        Assert.Null(RulesText.HiddenNote("@rules 2\n", 0));
+    }
+
+    [Fact]
+    public void WithoutTheHelper()
+    {
+        var check = RulesText.Local("@rules 2\n# note\n\nif x {", RulesText.ModeSites, null);
+        Assert.Equal(["rule", "comment", "blank", "rule"], check.Lines.Select(l => l.Kind));
+        Assert.Equal(0, check.Errors);
+    }
+
+    [Fact]
+    public void WhatTheHelperIsAsked()
+    {
+        Assert.Equal("""{"apps":["name:curl"],"text":"a.example","all_traffic":true,"lists":false,"mode":""}""", Json.Write(new RulesToConvert(["name:curl"], "a.example", AllTraffic: true)));
+        var got = Json.Read<ConvertedRules>("""{"apps":null,"text":"@rules 2\n","notes":[{"rule":"app[tag=no]:b.example","text":"no app has the tag \"no\"","lost":true}],"lost":1}""");
+        Assert.Empty(got.Apps);
+        Assert.Equal((1, true, "app[tag=no]:b.example"), (got.Lost, got.Notes[0].Lost, got.Notes[0].Rule));
+    }
+
+    [Fact]
+    public async Task TheSampleDataConvertsItsPolicy()
+    {
+        var demo = new DemoHelper();
+        var p = (await demo.ConfigAsync()).Policies.Single(p => p.Id == 2);
+        var got = await demo.ConvertRulesAsync(new(p.Apps, RulesText.Sites(p)));
+        Assert.True(Hiss.Is(got.Text));
+        var check = await demo.CheckRulesAsync(Hiss.Boxed(got.Text), RulesText.ModeSites, null, null);
+        // The colours stand on the text they are for.
+        var lines = Hiss.Lines(got.Text);
+        Assert.All(check.Lines, l => Assert.All(l.Parts, part => Assert.True(part.Start + part.Len <= lines[l.Line - 1].Length)));
+        Assert.Equal("redirect", lines[3].Substring(check.Lines[3].Parts[2].Start, check.Lines[3].Parts[2].Len));
+    }
+
+    [Theory]
+    [InlineData("a.example", true)]
+    [InlineData("ads.example -> drop", true)]
+    [InlineData("app('curl') and a.example", false)]
+    [InlineData("device('Laptop') -> drop", false)]
+    public void StillBlockedByRulesForEveryProgram(string line, bool blocks)
+    {
+        var c = new ClientConfig
+        {
+            UseExits = true,
+            Exits =
+            [
+                new() { Id = "e1", Name = "Strict", Tunnels = ["a"], Leak = new() { BlockQuic = true } },
+                new() { Id = "e2", Name = "Open", Tunnels = ["a"] },
+            ],
+            Policies = [new() { Id = 2, Name = "Wide", Exit = "e1", Domains = Two(line) }, new() { Id = 3, Name = "Below", Exit = "e2", Domains = ["2.example"] }],
+        };
+        Assert.Equal(blocks, c.StillBlockedForExit(WideOption.Quic, "e2", null) is not null);
+    }
+}

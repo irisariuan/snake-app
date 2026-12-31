@@ -69,7 +69,7 @@ public sealed class ExtensionCode
 
         """.ReplaceLineEndings("\n");
 
-    // As snake-core shared/match CheckExtensionName.
+    // As snake-hiss match.CheckExtensionName.
     private static bool Begins(Rune r) => Rune.IsLetter(r) || Rune.IsNumber(r);
 
     private static bool Fits(Rune r) => Begins(r) || r.Value is '.' or '_' or '-' ||
@@ -341,21 +341,26 @@ public static class Extensions
     private static Regex RuleAsking(string name) =>
         new(@"((?<![\p{L}\p{M}\p{N}_.-])extension(?:\s*\[[^\]]*\])?\s*:\s*)" + Regex.Escape(name) + NameEnds, AnyCase);
 
-    internal static bool Asks(this Policy p, ExtensionCode x) => p.Domains.Any(RuleAsking(x.Name).IsMatch);
+    /// The same in version 2: extension("name").
+    private static Regex HissAsking(string name) =>
+        new(@"((?<![\p{L}\p{M}\p{N}_.$-])extension\s*\(\s*(?:name\s*:\s*)?(['""]))" + Regex.Escape(name) + @"(?=\2)", AnyCase);
+
+    private static Regex Asking(this Policy p, string name) => p.InHiss() ? HissAsking(name) : RuleAsking(name);
+
+    internal static bool Asks(this Policy p, ExtensionCode x) => p.Domains.Any(p.Asking(x.Name).IsMatch);
 
     /// Gives an extension another name in the rules of a policy.
     internal static void AskInstead(this Policy p, string old, string now)
     {
-        var rule = RuleAsking(old);
+        var rule = p.Asking(old);
         p.Domains = p.Domains.ConvertAll(d => rule.Replace(d, m => m.Groups[1].Value + now));
     }
 
     /// The policies whose rules name an extension.
     public static List<Policy> PoliciesAsking(this ClientConfig c, string name)
     {
-        var asks = RuleAsking(name);
         var runs = new Regex(@";\s*run:\s*[""']?" + Regex.Escape(name) + NameEnds, AnyCase);
-        return [.. c.Policies.Where(p => p.Domains.Any(asks.IsMatch) || p.Mitm.Any(runs.IsMatch))];
+        return [.. c.Policies.Where(p => p.Domains.Any(p.Asking(name).IsMatch) || p.Mitm.Any(runs.IsMatch))];
     }
 
     /// Saves an extension in place of the one it was (null: a new one).

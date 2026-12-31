@@ -20,6 +20,7 @@ Both modes can be on at once. The words are explained in the
 | Work with a Snake router | yes | yes | yes | yes |
 | HTTPS interception, live traffic | yes | yes | yes, [few apps allow it](HTTPS.md#limits) | yes |
 | Extensions (JavaScript rules) | yes | yes | yes | yes |
+| Rules in version 2 (Hiss) | not yet | yes (next release), without HTTPS interception | not yet | not yet |
 | Snake Server | yes | yes | no | no |
 | Manage another computer | yes | yes | yes | yes |
 | Be managed by another device | yes | yes | no | no |
@@ -48,6 +49,13 @@ follow the language of the system.
 
 An exit can choose its tunnel by order or by what was measured, and can want a
 certain country. [What Snake asks other servers for that](https://github.com/irisariuan/snake-core/blob/main/docs/ARCHITECTURE.md#what-the-core-sends-by-itself).
+
+A policy and a rule list say in which version of the rule language they are written:
+version 1, or version 2, which is called
+[Hiss](https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md). New ones start in
+version 1. **Rule language** above the rules changes it: Snake converts the rules and shows
+them before anything changes. Once version 2 is saved, only a policy or list without
+rules can go back. A list in version 2 works only in a policy in version 2.
 
 **Show Path** in the menu of a policy, an exit or a tunnel (a button on Windows) shows
 which routers and servers its connections pass now, and which of them are skipped.

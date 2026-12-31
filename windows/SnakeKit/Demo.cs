@@ -119,7 +119,7 @@ public sealed partial class DemoHelper : IHelperApi
     {
         // First: it can add a profile.
         Follows = Follows(),
-        Version = "demo", Features = ["named_stars", "site_groups", "mitm_accept", "exits", "country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "mitm_requests", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "mitm_again", "mitm_answers", "keep_bodies", "all_private", "path", "follow_router", "follow_own", "extensions", "extensions_watch", "extensions_timer", "extensions_websocket", "policy_content", "mitm_lists", "mitm_try", "mitm_auto", "browser_pages"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
+        Version = "demo", Features = ["hiss", "named_stars", "site_groups", "mitm_accept", "exits", "country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "mitm_requests", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "mitm_again", "mitm_answers", "keep_bodies", "all_private", "path", "follow_router", "follow_own", "extensions", "extensions_watch", "extensions_timer", "extensions_websocket", "policy_content", "mitm_lists", "mitm_try", "mitm_auto", "browser_pages"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
         Paused = stopped || paused?.Until < DateTimeOffset.Now ? null : paused,
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {
@@ -169,7 +169,33 @@ public sealed partial class DemoHelper : IHelperApi
     }
 
     public Task<RulesCheck> CheckRulesAsync(string text, string mode, string? apps, int? cursor, CancellationToken ct = default) =>
-        Task.FromResult(RulesText.Local(text, mode, cursor));
+        Task.FromResult(Hiss.Same(text, WorkInHiss) ? WorkColours() : RulesText.Local(text, mode, cursor));
+
+    // "Work sites" in version 2, as the helper converts and colours it.
+    private const string WorkInHiss = "@rules 2\nexample.org\n*.example.net\nold.example.com -> redirect(new.example.com)\nAS64500\n10.20.0.0/16\n";
+
+    private static RulesCheck WorkColours()
+    {
+        static RuleLine Line(int line, params (int Start, int Len, string Kind)[] parts) =>
+            new() { Line = line, Kind = "rule", Parts = [.. parts.Select(p => new RulePart { Start = p.Start, Len = p.Len, Kind = p.Kind })] };
+        return new RulesCheck
+        {
+            Lines =
+            [
+                Line(1, (0, 8, RulePart.Keyword)), Line(2, (0, 11, RulePart.Domain)), Line(3, (0, 13, RulePart.Domain)),
+                Line(4, (0, 15, RulePart.Domain), (16, 2, RulePart.Operator), (19, 8, RulePart.Action), (27, 1, RulePart.Operator), (28, 15, RulePart.Domain), (43, 1, RulePart.Operator)),
+                Line(5, (0, 7, RulePart.Number)), Line(6, (0, 12, RulePart.Number)),
+            ],
+        };
+    }
+
+    public Task<string> FormatRulesAsync(string text, CancellationToken ct = default) => Task.FromResult(text);
+
+    /// Only the sample policy's rules; the others would need the real helper.
+    public Task<ConvertedRules> ConvertRulesAsync(RulesToConvert rules, CancellationToken ct = default) =>
+        rules.Text.Contains("redirect:old.example.com", StringComparison.Ordinal)
+            ? Task.FromResult(new ConvertedRules { Apps = rules.Apps, Text = WorkInHiss })
+            : throw new HelperException("Sample data has only the rules of “Work sites” in version 2.");
 
     public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
         cfg.Tunnels.Any(t => t.Id == id) ? StatusAsync(ct) : throw new HelperException($"no tunnel \"{id}\"");

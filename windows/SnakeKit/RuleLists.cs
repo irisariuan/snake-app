@@ -69,7 +69,7 @@ public static class RuleLists
     public const int EditMax = 2000;
 
     /// Its rules: comments do not count.
-    public static int Count(this RuleList l) => l.Domains.Count(d => !d.StartsWith('#')) + l.Asns.Count + l.Cidrs.Count;
+    public static int Count(this RuleList l) => (l.InHiss() ? Hiss.Count(l.Domains) : l.Domains.Count(d => !d.StartsWith('#'))) + l.Asns.Count + l.Cidrs.Count;
 
     public static bool TooLongToEdit(this RuleList l) => l.Domains.Count + l.Asns.Count + l.Cidrs.Count > EditMax;
 
@@ -80,6 +80,11 @@ public static class RuleLists
     /// and then changes nothing.
     public static string? SetText(this RuleList l, string text)
     {
+        if (Hiss.Is(text))
+        {
+            (l.Domains, l.Asns, l.Cidrs) = (Hiss.Lines(text), [], []);
+            return null;
+        }
         List<string> domains = [];
         // Each once, in their order.
         OrderedDictionary<long, bool> asns = [];
