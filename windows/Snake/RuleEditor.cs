@@ -83,7 +83,10 @@ public sealed class RuleEditor
             timer.Start();
         };
         edit.PreviewKeyDown += KeyDown;
-        edit.ActualThemeChanged += (_, _) => { if (Last is not null) Paint(Last); };
+        void PaintAgain() { if (Last is not null && Text() == checkedText) Paint(Last); }
+        edit.ActualThemeChanged += (_, _) => PaintAgain();
+        // The box puts all its text in one colour then.
+        edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
         edit.Loaded += (_, _) => _ = Check();
         View = Ui.Stack(4, edit, problems);
         // The text of a box that was never on the screen is not read back.

@@ -132,6 +132,8 @@ internal sealed class VersionChoice
                 // An app that was added since stays.
                 var added = now.Split('\n').Except(appsMade.Split('\n')).Where(l => l.Trim().Length > 0);
                 Put(false, was.Apps is null ? null : string.Join("\n", added.Prepend(was.Apps).Where(l => l.Length > 0)), was.Sites);
+                // What was written in version 2 belongs to version 1 as it is now.
+                kept = Typed();
             }
             else if (Hiss.Count(text.Split('\n')) == 0) Put(false, null, Hiss.WithoutHeader(text));
             else Stay(Tr.T("Rules in version 2 cannot be turned into version 1. To use version 1, take these rules out first."));
@@ -141,6 +143,7 @@ internal sealed class VersionChoice
         else if (other is { Hiss: true } wrote && kept == Typed())
         {
             other = (false, wrote.Apps is null ? null : apps?.Text(), text);
+            appsMade = wrote.Apps ?? "";
             Put(true, wrote.Apps, wrote.Sites);
         }
         else if (string.IsNullOrWhiteSpace(text))
