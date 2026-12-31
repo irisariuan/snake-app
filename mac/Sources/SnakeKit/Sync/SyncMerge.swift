@@ -23,6 +23,11 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
     case tunnelsRemoved
     /// Another device deleted a policy that had rules of this device.
     case rulesKept(name: String, copy: String)
+    /// Another device changed its rules to version 2.
+    case rulesApart(name: String, copy: String)
+    /// Another device changed a rule list to version 2, and a policy in version 1
+    /// uses it.
+    case listKept(name: String, copy: String)
     /// On elsewhere, but this device does not sync that.
     case arrivedOff(names: [String])
 
@@ -52,6 +57,10 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
             tr("Another device removed the tunnels from iCloud, so they are no longer synced. The tunnels on this device stay.")
         case .rulesKept(let name, let copy):
             tr("“\(name)” was deleted on another device. The rules that you added to it on this device are kept as “\(copy)”, switched off.")
+        case .rulesApart(let name, let copy):
+            tr("The rules of “\(name)” were changed to version 2 on another device. The rules that you added to it on this device are kept as “\(copy)”, switched off.")
+        case .listKept(let name, let copy):
+            tr("The rule list “\(name)” was changed to version 2 on another device. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “\(copy)”.")
         case .arrivedOff(let names):
             names.count == 1
                 ? tr("“\(names[0])” is a new policy from another device. It is switched off here, because this device does not sync which policies are on.")
@@ -236,6 +245,7 @@ struct SyncMerge {
             : theirs.defaultProfile == base.defaultProfile ? mine.defaultProfile : theirs.defaultProfile ?? mine.defaultProfile
         if !d.profiles.contains(where: { $0.text("uid") == d.defaultProfile }) { d.defaultProfile = nil }
         revive(&d)
+        settleVersions(&d)
         settleExits(&d)
         arrange(&d)
         d.tunnels = d.tunnels.filter { d.usedTunnels.contains($0.key) }
@@ -295,6 +305,14 @@ struct SyncMerge {
         let wrote = wrote[mine.text("uid") ?? ""] ?? []
         let about = Set(b.parts.keys).union(m.parts.keys).union(t.parts.keys).filter {
             SyncUnits.takes.contains($0) || SyncUnits.isPlace($0) && (!$0.hasPrefix("exits/") || wrote.contains(String($0.dropFirst("exits/".count))))
+        }
+        // Nor do the rules of one version fit what the other device added in the
+        // other one, such as an address or a MITM rule.
+        let rules = SyncUnits.takes.union(SyncUnits.opens)
+        if Hiss.isHiss(m["domains"]?.strings ?? []) != Hiss.isHiss(t["domains"]?.strings ?? []),
+           rules.contains(where: { m[$0] != b[$0] && m[$0] != t[$0] }), rules.contains(where: { t[$0] != b[$0] && m[$0] != t[$0] }) {
+            for k in rules { (out[k], own[k]) = (t[k], m[k]) }
+            clash = true
         }
         if about.contains(where: { m[$0] != b[$0] && m[$0] != t[$0] }), about.contains(where: { t[$0] != b[$0] && m[$0] != t[$0] }),
            out.goesDirect(direct) || out.usesTags {
@@ -481,6 +499,34 @@ struct SyncMerge {
             out[i]["name"] = .string(Self.free(out[i].text("name") ?? "", in: &names, folding: true))
         }
         return out
+    }
+
+    /// A policy in version 1 cannot read a list that another device changed to
+    /// version 2, so it goes on with the list as it was.
+    private mutating func settleVersions(_ d: inout SyncDoc) {
+        var kept: [String: String] = [:], taken = Set(d.lists.keys("name"))
+        for i in d.policies.indices where !Hiss.isHiss(d.policies[i].texts("domains")) {
+            let used = d.policies[i].texts("lists").map { name in
+                if let known = kept[name] { return known }
+                let now = oldList(&d, name, &taken)
+                kept[name] = now
+                return now
+            }
+            d.policies[i].set("lists", used)
+        }
+    }
+
+    /// The name of the list `name` in version 1, which is added where there is
+    /// none. The same name: it is in version 1, or never was.
+    private mutating func oldList(_ d: inout SyncDoc, _ name: String, _ taken: inout Set<String>) -> String {
+        guard let now = d.lists.first(where: { $0.text("name") == name }), Hiss.isHiss(now.texts("domains")),
+              var old = [theirs, mine, base].lazy.compactMap({ $0.lists.first { $0.text("name") == name } }).first(where: { !Hiss.isHiss($0.texts("domains")) }) else { return name }
+        if let same = d.lists.first(where: { $0.without(["name"]) == old.without(["name"]) })?.text("name") { return same }
+        let free = Self.free(tr("\(name) (version 1)"), in: &taken)
+        old["name"] = .string(free)
+        d.lists.append(old)
+        notices.append(.listKept(name: name, copy: free))
+        return free
     }
 
     /// Folders and lists that a policy (or a folder) still names were deleted

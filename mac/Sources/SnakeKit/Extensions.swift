@@ -499,6 +499,12 @@ extension ClientConfig {
 
     /// The rules with another name for an extension.
     static func rules(_ rules: [String], asking old: String, now new: String) -> [String] {
+        if Hiss.isHiss(rules) {
+            // Only where the name stands in the question itself: in a const it can
+            // be anything.
+            guard let asked = try? NSRegularExpression(pattern: #"(?<![\w.-])((?:extension|run)\s*\(\s*["'])"# + NSRegularExpression.escapedPattern(for: old) + #"(?=["'])"#, options: .caseInsensitive) else { return rules }
+            return rules.map { asked.stringByReplacingMatches(in: $0, range: NSRange($0.startIndex..., in: $0), withTemplate: "$1" + NSRegularExpression.escapedTemplate(for: new)) }
+        }
         guard let rule = rule(asking: old) else { return rules }
         let with = "$1" + NSRegularExpression.escapedTemplate(for: new)
         return rules.map { rule.stringByReplacingMatches(in: $0, range: NSRange($0.startIndex..., in: $0), withTemplate: with) }
@@ -513,7 +519,7 @@ extension ClientConfig {
         func has(_ r: NSRegularExpression, _ lines: [String]) -> Bool {
             lines.contains { r.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }
         }
-        return { has(rule, $0) || has(run, $1) }
+        return { (Hiss.isHiss($0) ? Hiss.asks($0, extension: name) : has(rule, $0)) || has(run, $1) }
     }
 
     /// Saves an extension in place of the one it was. Returns why it cannot be.

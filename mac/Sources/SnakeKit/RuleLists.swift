@@ -63,7 +63,7 @@ extension RuleList {
 
     /// Its rules: comments do not count. It looks at each line, so what
     /// is drawn often keeps it (ClientConfig.ruleCounts).
-    public var count: Int { domains.count { !$0.hasPrefix("#") } + asns.count + cidrs.count }
+    public var count: Int { (Hiss.isHiss(domains) ? Hiss.count(domains) : domains.count { !$0.hasPrefix("#") }) + asns.count + cidrs.count }
 
     /// The rules as the text of a rule editor (the Sites box).
     public var text: String {
@@ -83,7 +83,7 @@ extension RuleList {
         var p = Policy(id: 0, name: "")
         _ = PolicyRules.apply(lines, to: &p)
         // Comments stay: a list from the web says in them who made it.
-        domains = lines.filter { $0.kind == .site || $0.kind == .comment }.map(\.value)
+        domains = lines.filter { [.site, .comment, .hiss].contains($0.kind) }.map(\.value)
         (asns, cidrs) = (p.asns, p.cidrs)
         return nil
     }
@@ -165,6 +165,7 @@ extension ClientConfig {
         if list.count == 0, ruleLists[i].count > 0, let p = policies(usingList: old).first {
             return tr("The policy “\(p.name)” uses this list, so it needs a rule. Without one the policy could take everything of its apps.")
         }
+        if let why = hissComplaint(about: list, replacing: old) { return why }
         ruleLists[i] = list
         if old != list.name {
             for p in policies.indices {

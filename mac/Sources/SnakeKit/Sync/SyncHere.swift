@@ -320,7 +320,9 @@ struct SyncHere {
             guard let was = whole.policies.first(where: { $0.id == p.id }) else { return p }
             return p.adding(hereOf: was)
         }
+        setApart(&c, newID)
         place(kept, &c)
+        keepLists(&c) { now($0, 1) }
 
         joinProfiles(&c, keptIDs)
         if let d = whole.defaultProfile, profiles.contains(d) { c.defaultProfile = d }
@@ -449,17 +451,63 @@ struct SyncHere {
             let h = p.here
             guard !h.isEmpty, !policies.contains(p.id), !there.contains(p.id) else { return nil }
             var q = p
-            (q.uid, q.onlyHere, q.rulesHere, q.enabled) = (newID(), true, nil, false)
             q.name = tr("\(p.name) (only here)")
-            (q.domains, q.asns, q.cidrs, q.excludeApps, q.mitm) = (RuleLines.lines(h.domains), h.asns, h.cidrs, h.excludeApps, h.mitm)
-            // Its sites were for these apps.
-            q.apps = h.namesSites ? p.apps : h.apps
-            (q.lists, q.mitmLists, q.content, q.mitmAuto, q.allTraffic, q.allTrafficRules) = ([], [], [], false, nil, nil)
-            q.useMITM()
+            onlyHere(&q, h, of: p, newID)
             off.insert(q.id)
-            items.insert(.policy(q.uid ?? ""))
             notices.append(.rulesKept(name: p.name, copy: q.name))
             return q
+        }
+    }
+
+    /// Makes `q` a policy of this device alone, with only the lines `h` that `p` had here.
+    private mutating func onlyHere(_ q: inout Policy, _ h: RulesHere, of p: Policy, _ newID: () -> String) {
+        (q.uid, q.onlyHere, q.rulesHere, q.enabled) = (newID(), true, nil, false)
+        (q.domains, q.asns, q.cidrs, q.excludeApps, q.mitm) = (RuleLines.lines(h.domains), h.asns, h.cidrs, h.excludeApps, h.mitm)
+        // Its sites were for these apps.
+        q.apps = h.namesSites ? p.apps : h.apps
+        (q.lists, q.mitmLists, q.content, q.mitmAuto, q.allTraffic, q.allTrafficRules) = ([], [], [], false, nil, nil)
+        q.useMITM()
+        items.insert(.policy(q.uid ?? ""))
+    }
+
+    /// Where another device changed a policy's rules to version 2, the lines of this
+    /// device have no place among them: they go in a policy behind it, switched off.
+    private mutating func setApart(_ c: inout ClientConfig, _ newID: () -> String) {
+        var next = max(whole.nextPolicyID, c.nextPolicyID)
+        for p in whole.policies where p.rulesHere != nil {
+            let h = p.here
+            guard h != h.fitting, let i = c.policies.firstIndex(where: { $0.id == p.id }), Hiss.isHiss(c.policies[i].domains) else { continue }
+            var q = c.policies[i]
+            (q.id, q.name) = (next, tr("\(p.name) (only here)"))
+            next += 1
+            onlyHere(&q, h, of: p, newID)
+            notices.append(.rulesApart(name: p.name, copy: q.name))
+            c.policies.insert(q, at: i + 1)
+        }
+    }
+
+    /// A policy that is only here and in version 1 goes on with a rule list as it
+    /// was, when another device changed that to version 2.
+    private mutating func keepLists(_ c: inout ClientConfig, now: (String) -> String) {
+        var kept: [String: String] = [:]
+        for i in c.policies.indices where policies.contains(c.policies[i].id) && !Hiss.isHiss(c.policies[i].domains) {
+            for (k, n) in c.policies[i].lists.enumerated() {
+                if kept[n] == nil {
+                    kept[n] = n
+                    if let l = c.ruleLists.first(where: { $0.name == n }), Hiss.isHiss(l.domains),
+                       var old = whole.ruleLists.first(where: { $0.from == nil && now($0.name) == n && !Hiss.isHiss($0.domains) }) {
+                        let name = tr("\(n) (only here)")
+                        (old.name, old.onlyHere) = (name, true)
+                        var more = 2
+                        while c.ruleLists.contains(where: { $0.name == old.name }) { (old.name, more) = ("\(name) \(more)", more + 1) }
+                        c.ruleLists.append(old)
+                        items.insert(.list(old.name))
+                        notices.append(.listKept(name: n, copy: old.name))
+                        kept[n] = old.name
+                    }
+                }
+                c.policies[i].lists[k] = kept[n] ?? n
+            }
         }
     }
 

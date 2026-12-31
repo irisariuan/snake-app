@@ -45,6 +45,13 @@ public struct RulesHere: Codable, Equatable, Sendable {
     public var isEmpty: Bool { count == 0 }
 
     var namesSites: Bool { !domains.isEmpty || !asns.isEmpty || !cidrs.isEmpty }
+
+    /// Those that a policy in version 2 can have.
+    var fitting: RulesHere {
+        var h = RulesHere()
+        (h.apps, h.excludeApps) = (apps.filter(Policy.covers), excludeApps)
+        return h
+    }
 }
 
 /// `all` parted in what is marked and the rest.
@@ -96,10 +103,18 @@ extension Policy {
     /// As it came from the other devices, with the lines that `was` has here. In
     /// a MITM tab the first line that fits counts, and of the rules for sites
     /// the last one that does, so this device's win. A line that they have by
-    /// now is everyone's.
+    /// now is everyone's. In version 2 the rules count together, so of this
+    /// device's lines only the apps that it covers are added there.
     func adding(hereOf was: Policy) -> Policy {
         guard was.rulesHere != nil else { return self }
-        let h = was.here, old = was.withoutHere
+        var h = was.here, was = was
+        let old = was.withoutHere
+        if Hiss.isHiss(domains) {
+            let on = Set(h.apps)
+            h = h.fitting
+            // Without their mark they would go to all devices.
+            was.apps.removeAll { on.contains($0) && !Self.covers($0) }
+        }
         var p = self, n = RulesHere()
         func add<T: Hashable>(_ list: WritableKeyPath<Policy, [T]>, _ mark: WritableKeyPath<RulesHere, [T]>, first: Bool = false, rules: ([T]) -> [T] = { $0 }, lines: ([T]) -> [T] = { $0 }) {
             let mine = h[keyPath: mark], theirs = self[keyPath: list]
@@ -183,7 +198,9 @@ extension Policy {
     }
 
     /// It has apps that it covers, not only names for some.
-    private var coversApps: Bool { apps.contains { !["false", "0"].contains(Self.options($0.trimmed)["route"]) } }
+    private var coversApps: Bool { apps.contains(where: Self.covers) }
+
+    static func covers(_ app: String) -> Bool { !["false", "0"].contains(options(app.trimmed)["route"]) }
 
     /// A line for the sites of one app: it says nothing about the others.
     private static func isOfAnApp(_ line: String) -> Bool { PolicyRules.isAppSite(line, mode: .sites) }

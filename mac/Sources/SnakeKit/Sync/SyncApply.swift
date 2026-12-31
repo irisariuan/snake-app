@@ -186,6 +186,11 @@ extension SyncRound {
             let old = x.name
             x.name = c.freeExtension(x.from?.name ?? old)
             for i in c.policies.indices where c.policies[i].from?.router == x.from?.router {
+                let p = c.policies[i]
+                if Hiss.isHiss(p.domains) {
+                    guard !Hiss.asks(p.domains, extension: old) else { throw SyncError.extensionNamedAlike(policy: p.name, name: x.from?.name ?? old) }
+                    continue
+                }
                 c.policies[i].domains = ClientConfig.rules(c.policies[i].domains, asking: old, now: x.name)
             }
             c.extensions.append(x)

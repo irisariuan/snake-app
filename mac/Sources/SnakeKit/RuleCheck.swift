@@ -28,7 +28,9 @@ public struct RuleCheck: Codable, Equatable, Sendable {
 public struct RulePart: Codable, Equatable, Sendable {
     public var start: Int
     public var len: Int
-    /// comment, keyword, negate, operator, wildcard, regex, number, path, name, domain
+    /// comment, keyword, negate, operator, wildcard, regex, number, path, name, domain;
+    /// in version 2 also action, trigger, fact, function, type, argument, variable,
+    /// text, escape, mistake
     public var kind: String
 
     public init(start: Int, len: Int, kind: String) {
@@ -144,6 +146,9 @@ extension RuleCheck {
                 parts.append(RulePart(start: lead + k, len: ns.length - lead - k, kind: "number"))
             case .site:
                 parts.append(RulePart(start: lead, len: ns.length - lead, kind: "domain"))
+            case .hiss:
+                line.kind = t.isEmpty ? "blank" : t.hasPrefix("#") ? "comment" : "rule"
+                if t.hasPrefix("#") { parts.append(RulePart(start: lead, len: ns.length - lead, kind: "comment")) }
             case .blank:
                 break
             }
@@ -160,7 +165,8 @@ extension RuleCheck {
             }
             out.lines.append(line)
         }
-        if let cursor {
+        // Of version 2 only the helper knows what can follow.
+        if let cursor, lines.first?.kind != .hiss {
             let ns = text as NSString
             let c = min(max(cursor, 0), ns.length)
             let lineStart = ns.lineRange(for: NSRange(location: c, length: 0)).location

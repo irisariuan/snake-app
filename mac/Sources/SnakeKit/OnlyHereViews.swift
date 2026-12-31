@@ -306,6 +306,9 @@ extension FollowHost {
     /// What keeps the rules of these boxes from being saved with `p`, which has
     /// those of the others.
     public func complaint(about here: RulesHereText, in p: Policy, was: Policy) -> String? {
+        if Hiss.isHiss(p.domains), here.lines != here.lines.fitting {
+            return tr("Rules in version 2 count together, so single ones cannot be only on this device. Take them out of that box, or keep the whole policy only here.")
+        }
         if let problem = PolicyRules.problems(here.appLines).first ?? PolicyRules.problems(here.ruleLines).first { return "\(rulesHereTitle), \(problem)" }
         if here.goesOn(from: p) { return tr("The first rule that is only on this device reads as more of the last rule above it. Let it begin with a command of its own, such as if: or route:.") }
         guard canKeepHere, p.onlyHere != true, keptFolder(p.folder) == nil else { return nil }
