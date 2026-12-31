@@ -67,6 +67,9 @@ app("curl") and port == 22 -> drop   # only this app, on this port
   and does nothing, so Snake asks before you use such a text.
 - **From 2 to 1** nothing is converted. You get the old rules back until you save. After
   that, only a text without rules can go back.
+- **Rules by the clock:** `on time(22:00) -> turn_on("Work VPN")` turns a policy on, and
+  `turn_off("…")` off, in the time zone of the device. They run while Snake routes, on a
+  phone while its VPN is on. What was due before that is not done later.
 - **Format** puts a text in version 2 in the usual form.
 - A policy in version 2 can use rule lists in both versions, one in version 1 only those
   in version 1.
