@@ -204,7 +204,10 @@ public struct RulesVersionRow: View {
         switch hiss ? version.toHiss(now) : version.toFirst(now) {
         case .take(let new): take(new)
         case .ask(let old): returning = old
-        case .never: problem = tr("Rules in version 2 cannot be converted back. To write them in version 1, delete the rules here first.")
+        case .never:
+            problem = Hiss.count(now.text.components(separatedBy: "\n")) > 0
+                ? tr("Rules in version 2 cannot be converted back. To write them in version 1, delete the rules here first.")
+                : tr("Rules in version 2 cannot be converted back. To write them in version 1, delete the rules in the MITM tab first.")
         case .convert: convert()
         }
     }

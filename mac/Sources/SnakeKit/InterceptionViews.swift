@@ -54,6 +54,8 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     private let draft: () -> Policy
     /// Its redirect: rules. They are looked for once, as rule lists can be long.
     @State private var led: [String] = []
+    /// The same as MITMAgreed.redirects has them.
+    @State private var leading: [String] = []
     @State private var pictured: ContentRuleDraft?
     private let editor: () -> Editor
     private let apps: (Binding<String>) -> Apps
@@ -84,14 +86,14 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     /// As they count: this device's first.
     private var all: String { here.isEmpty ? sites : here + "\n" + sites }
 
-    private func look() { led = host.config.shownRedirects(of: draft()) }
+    private func look() {
+        let p = draft()
+        (led, leading) = (host.config.shownRedirects(of: p), host.config.redirects(of: p))
+    }
 
     /// The rules used meanwhile, if any.
     private var agreed: MITMAgreed? {
-        // The helper opens nothing of what was agreed to in another version, nor
-        // beside a redirect in version 2 that it does not know from then.
-        guard let a = policy.mitmAgreed, !a.isEmpty, a.lines.isEmpty || Hiss.isHiss(a.lines) == isHiss, !isHiss || led.isEmpty else { return nil }
-        return a
+        policy.mitmAgreed.flatMap { $0.goesOn(isHiss: isHiss, redirects: leading) ? $0 : nil }
     }
 
     private var hasLines: Bool { isHiss ? Hiss.count(all.components(separatedBy: "\n")) > 0 : !Lines.split(all).isEmpty }

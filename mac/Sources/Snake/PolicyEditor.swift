@@ -429,7 +429,7 @@ struct PolicyEditor: View {
 
     private var mitmTab: some View {
         let named = policy.allTraffic == true || !policy.lists.isEmpty || !((Hiss.isOnlyHead(rules) ? "" : rules) + apps + here.rules + here.apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, isHiss: isHiss, elsewhere: model.computer != nil, draft: { typed }) {
+        return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, isHiss: isHiss || Hiss.isHiss(text: sites), elsewhere: model.computer != nil, draft: { typed }) {
             RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com", wrong: $wrongSite)
             if model.showsRulesHere(policy, here), !isHiss || !here.sites.isEmpty {
                 RulesHereBox(host: model, here.sites) {

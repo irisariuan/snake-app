@@ -182,7 +182,10 @@ extension Policy {
     /// Adds a line to the MITM tab. The first fake: line that fits a request
     /// answers it, so a new one goes before the others. Rules that wait for a
     /// yes go on waiting, and this one with them.
-    public mutating func add(rule lines: [String], isFake: Bool) { mitm = adding(lines, isFake: isFake) }
+    public mutating func add(rule lines: [String], isFake: Bool) {
+        mitm = adding(lines, isFake: isFake)
+        dropHead()
+    }
 
     func adding(_ new: [String], isFake: Bool) -> [String] {
         guard isHiss else { return isFake ? new + mitm : mitm + new }

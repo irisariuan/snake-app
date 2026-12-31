@@ -38,7 +38,7 @@ extension ClientConfig {
         return policies[..<firstTaker(of: lines, taker: taker, profile: profile)].compactMap { p in
             guard p.from == nil, p.allTraffic != true, runs(p, in: profile), !leaves(p, out: lines) else { return nil }
             var changed = p
-            if Hiss.isHiss(p.domains) {
+            if p.isHiss {
                 // An app's rule is one more there: it does not narrow the others.
                 guard p.apps.isEmpty, p.excludeApps.isEmpty, p.takesSites, let new = Hiss.line(line) else { return nil }
                 changed.domains = Hiss.adding(new, to: p.domains)

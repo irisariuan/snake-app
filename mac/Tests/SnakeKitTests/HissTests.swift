@@ -127,7 +127,7 @@ import Testing
     @Test func newRuleInTheTab() async throws {
         var p = policy(["@rules 2"])
         p.add(rule: ["a.example -> drop"], isFake: false)
-        #expect(p.mitm == ["@rules 2", "a.example -> drop"])
+        #expect(p.mitm == ["@rules 2", "a.example -> drop"] && p.domains.isEmpty)
         p.mitm = ["", "@rules 2", "# note", "b.example", ""]
         p.add(rule: ["c.example -> fake()"], isFake: true)
         p.add(rule: ["d.example"], isFake: false)
@@ -149,6 +149,12 @@ import Testing
         #expect(now.needsYes(now.policies[0], after: was.policies[0], in: was))
         let p = now.goingOn(now.policies[0], from: was.policies[0], in: was)
         #expect(p.mitmAgreed?.isEmpty != false && p.mitmHeld == true)
+        var a = MITMAgreed()
+        (a.lines, a.redirects) = (["@rules 2", "b.example"], ["redirect:a.example;to:b.example"])
+        #expect(a.goesOn(isHiss: true, redirects: a.redirects) && !a.goesOn(isHiss: false, redirects: []))
+        #expect(!a.goesOn(isHiss: true, redirects: ["redirect:c.example;to:b.example"]) && !a.goesOn(isHiss: true, redirects: was.redirects(of: was.policies[0])))
+        a.redirects.append("@rules 2 redirect 0123")
+        #expect(a.goesOn(isHiss: true, redirects: was.redirects(of: was.policies[0])))
         var other = policy(["a.example"]) { $0.allTraffic = true }
         let before = other
         other.allTrafficRules = true
