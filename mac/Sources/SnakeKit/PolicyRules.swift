@@ -18,9 +18,14 @@ import Foundation
 ///     app[tag=safari;route=false]:/Applications/Safari.app
 ///     app[tag=safari]:youtube.com
 ///     app:(name:curl):example.com
+///
+/// Rules in version 2 (Hiss.swift) stay just as they are written: the app does
+/// not read them, and their apps are not among them.
 public enum PolicyRules {
     public enum Kind: Equatable, Sendable {
         case app, leftOut, site, asn, address, comment, blank
+        /// A line of a text in version 2, whatever it says; its value is all of it.
+        case hiss
     }
 
     public struct Line: Equatable, Sendable {
@@ -55,10 +60,17 @@ public enum PolicyRules {
         return text(of: q, together: false)
     }
 
-    /// The text of a policy's rules, apps and sites together.
+    /// The text of a policy's rules, apps and sites together. In version 2 apps
+    /// have no place among them (appsText).
     public static func text(of p: Policy) -> String { text(of: p, together: true) }
 
+    /// All that a policy names.
+    public static func lines(of p: Policy) -> [Line] {
+        Hiss.isHiss(p.domains) ? parse(appsText(of: p), mode: .apps) + parse(sitesText(of: p), mode: .sites) : parse(text(of: p))
+    }
+
     private static func text(of p: Policy, together: Bool) -> String {
+        if Hiss.isHiss(p.domains) { return p.domains.joined(separator: "\n") }
         var blocks: [[String]] = []
         let apps = p.apps.map { appLine(together ? plainAppRule($0) : $0) } + p.excludeApps.map { leftOutPrefix + $0 }
         if !apps.isEmpty { blocks.append(apps) }
@@ -153,7 +165,10 @@ public enum PolicyRules {
 
     /// Reads the text line by line. mode says which box it is.
     public static func parse(_ text: String, mode: RuleCheck.Mode = .any) -> [Line] {
-        text.components(separatedBy: "\n").enumerated().map { i, raw in
+        if mode == .any || mode == .sites, Hiss.isHiss(text: text) {
+            return text.components(separatedBy: "\n").enumerated().map { Line(number: $0 + 1, text: $1, kind: .hiss, problem: nil, value: $1) }
+        }
+        return text.components(separatedBy: "\n").enumerated().map { i, raw in
             let t = raw.trimmingCharacters(in: .whitespaces)
             var line = Line(number: i + 1, text: raw, kind: .site, problem: nil, value: t)
             let lower = t.lowercased()
@@ -197,6 +212,16 @@ public enum PolicyRules {
         }
     }
 
+    /// The Apps box beside rules in version 2. There only apps go in it: another
+    /// line would stand in front of the first one, which says the version.
+    public static func appLines(_ text: String) -> [Line] {
+        parse(text, mode: .apps).map { l in
+            var l = l
+            if ![.app, .leftOut, .blank, .comment].contains(l.kind), l.problem == nil { l.problem = tr("an app rule after app:") }
+            return l
+        }
+    }
+
     /// The problems, as "line N: …".
     public static func problems(_ lines: [Line]) -> [String] {
         lines.compactMap { l in l.problem.map { tr("line \(l.number): \(said($0))") } }
@@ -207,33 +232,37 @@ public enum PolicyRules {
         guard problems(lines).isEmpty else { return false }
         p.apps = lines.filter { $0.kind == .app }.map(\.value)
         p.excludeApps = lines.filter { $0.kind == .leftOut }.map(\.value)
-        p.domains = lines.filter { $0.kind == .site }.map(\.value)
+        p.domains = lines.filter { $0.kind == .site || $0.kind == .hiss }.map(\.value)
         p.asns = lines.filter { $0.kind == .asn }.compactMap { Int($0.value) }
         p.cidrs = lines.filter { $0.kind == .address }.map(\.value)
         return true
     }
 
-    /// "3 apps · 1 left out · 2 sites"
+    /// "3 apps · 1 left out · 2 sites". What a rule in version 2 is about is not
+    /// told, only how many lines there are.
     public static func summary(_ lines: [Line]) -> String {
         func count(_ k: Kind, _ one: String, _ many: (Int) -> String) -> String? {
-            let n = lines.filter { $0.kind == k }.count
+            let n = lines.filter { $0.kind == k && (k != .hiss || Hiss.isRule($0.value)) }.count
             return n == 0 ? nil : n == 1 ? one : many(n)
         }
         let parts = [count(.app, tr("1 app")) { tr("\($0) apps") },
                      count(.leftOut, tr("1 app left out")) { tr("\($0) apps left out") },
                      count(.site, tr("1 site rule")) { tr("\($0) site rules") },
                      count(.asn, tr("1 network")) { tr("\($0) networks") },
-                     count(.address, tr("1 address range")) { tr("\($0) address ranges") }].compactMap { $0 }
+                     count(.address, tr("1 address range")) { tr("\($0) address ranges") },
+                     count(.hiss, tr("1 rule")) { tr("\($0) rules") }].compactMap { $0 }
         return parts.isEmpty ? tr("No rules") : parts.joined(separator: " · ")
     }
 
     /// What the editor says in place of the site rules and rule lists while
     /// Route All Traffic hides them; nil when there are none.
     public static func hiddenNote(_ lines: [Line], lists: Int) -> String? {
-        let sites = lines.filter { [.site, .asn, .address].contains($0.kind) }
+        let hiss = lines.contains { $0.kind == .hiss }
+        let sites = lines.filter { [.site, .asn, .address].contains($0.kind) || $0.kind == .hiss && Hiss.isRule($0.value) }
         var parts = sites.isEmpty ? [] : [summary(sites)]
         if lists > 0 { parts.append(lists == 1 ? tr("1 rule list") : tr("\(lists) rule lists")) }
         guard !parts.isEmpty else { return nil }
+        if hiss { return tr("Your rules are saved but not used while this is on: \(parts.joined(separator: " · ")). This includes those with drop, so the sites they block open again. Turn this off to see and use them.") }
         return tr("Your rules are saved but not used while this is on: \(parts.joined(separator: " · ")). This includes drop: lines, so the sites they block open again. Turn this off to see and use them.")
     }
 

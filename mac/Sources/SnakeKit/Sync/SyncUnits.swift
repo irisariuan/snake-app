@@ -72,6 +72,9 @@ struct SyncUnits: Equatable {
     /// Which traffic the policy takes.
     static let takes: Set<String> = ["all_traffic", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists"]
 
+    /// What it opens of that.
+    static let opens: Set<String> = ["mitm", "mitm_lists", "mitm_auto", "content"]
+
     /// Somewhere the traffic goes out as it is.
     /// - Parameter exits: those that do so.
     func goesDirect(_ exits: Set<String>) -> Bool {

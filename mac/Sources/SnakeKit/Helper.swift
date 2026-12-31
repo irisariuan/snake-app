@@ -46,6 +46,10 @@ public protocol HelperAPI: ComputersAPI, SyncHomeAPI, HomeLinkAPI {
     /// a cursor (UTF-16 offset), suggestions there. apps is the Apps
     /// box's text when text is the Sites box's: its lines use the tags.
     func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck
+    /// Rules of version 2 in the form that all of them have. Nothing is saved.
+    func formatRules(_ text: String) async throws -> String
+    /// Rules of version 1 in version 2, to look at. Nothing is saved.
+    func convertRules(_ rules: RulesToConvert) async throws -> RuleConversion
     /// Reads the text of a rule list's file. Nothing is saved.
     func readList(_ text: String) async throws -> RuleListImport
     /// A rule list as the text of a .rules file.
@@ -115,6 +119,8 @@ extension HelperAPI {
     public func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck {
         RuleCheck.local(text, mode: mode, cursor: cursor)
     }
+    public func formatRules(_ text: String) async throws -> String { throw HelperError.refused(Hiss.olderHelper) }
+    public func convertRules(_ rules: RulesToConvert) async throws -> RuleConversion { throw HelperError.refused(Hiss.olderHelper) }
     public func readList(_ text: String) async throws -> RuleListImport {
         throw HelperError.refused(RuleList.olderHelper)
     }
@@ -403,6 +409,24 @@ public struct HelperClient: HelperAPI {
         } catch HelperError.refused(let why) where why.contains("404") || why.lowercased().contains("not found") {
             // A helper from before the rule check: check here.
             return RuleCheck.local(text, mode: mode, cursor: cursor)
+        }
+    }
+
+    public func formatRules(_ text: String) async throws -> String {
+        struct Answer: Decodable, Sendable { var text: String }
+        do {
+            let a: Answer = try await call("POST", "/v1/rules/format", body: JSONEncoder().encode(["text": text]), timeout: 60)
+            return a.text
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(Hiss.olderHelper)
+        }
+    }
+
+    public func convertRules(_ rules: RulesToConvert) async throws -> RuleConversion {
+        do {
+            return try await call("POST", "/v1/rules/convert", body: JSONEncoder().encode(rules), timeout: 60)
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(Hiss.olderHelper)
         }
     }
 

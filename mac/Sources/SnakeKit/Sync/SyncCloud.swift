@@ -76,6 +76,7 @@ extension SyncError: LocalizedError {
         case .inTheOpen: tr("What is in iCloud now is not locked with the key of your devices, so it is not used here. An older version of Snake may have put it there. Update Snake on all your devices, then start over in iCloud.")
         case .noExits: tr("The helper is older than this app. Update it to sync again.")
         case .exitsPending: tr("Snake is still making the exits of your policies.")
+        case .extensionNamedAlike(let policy, let name): tr("The policy “\(policy)” asks the router’s extension “\(name)”, and one of this device has the same name. Give that one another name to sync again.")
         case .extensionsTooLarge: tr("The extensions of your devices together are too many or too large (64 extensions and 1 MB are the most). Remove some to sync again.")
         }
     }

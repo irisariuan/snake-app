@@ -216,6 +216,29 @@ public actor DemoHelper: HelperAPI {
         }
     }
 
+    public func formatRules(_ text: String) async throws -> String {
+        text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: "\n")
+    }
+
+    /// The simple lines of the helper's converter, for sample data.
+    public func convertRules(_ q: RulesToConvert) async throws -> RuleConversion {
+        var out = RuleConversion(apps: q.apps, text: Hiss.head + "\n")
+        for l in PolicyRules.parse(q.text, mode: .sites) {
+            let drop = l.value.hasPrefix("drop:") ? String(l.value.dropFirst(5)) : nil
+            switch l.kind {
+            case .asn: out.text += "\nAS\(l.value)"
+            case .site where drop != nil: out.text += "\n\(drop ?? "") -> drop"
+            case .site where l.value.contains(":"):
+                out.text += "\n# \(l.value)"
+                out.notes.append(.init(rule: l.value, text: tr("The sample data cannot convert this."), lost: true))
+                out.lost += 1
+            default: out.text += "\n" + l.value
+            }
+        }
+        out.text += "\n"
+        return out
+    }
+
     /// The simple lines of the helper's reader, for sample data.
     public func readList(_ text: String) async throws -> RuleListImport {
         var list = RuleList(name: ""), rules: [String] = []
@@ -386,7 +409,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["named_stars","site_groups","mitm_accept","exits","country","selection","selection_speed","dns_protocol","own_dns","dns_lists","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","mitm_requests","policy_mitm","mitm_ech","open_ech","fake","mitm_edit","mitm_where","mitm_rewrite","mitm_rewrite_site","mitm_again","mitm_answers","keep_bodies","all_private","missing","follow_router","follow_own","extensions","extensions_cloud","extensions_watch","extensions_timer","extensions_websocket","policy_content","only_here","mitm_lists","mitm_try","mitm_auto","browser_pages"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["hiss","named_stars","site_groups","mitm_accept","exits","country","selection","selection_speed","dns_protocol","own_dns","dns_lists","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","mitm_requests","policy_mitm","mitm_ech","open_ech","fake","mitm_edit","mitm_where","mitm_rewrite","mitm_rewrite_site","mitm_again","mitm_answers","keep_bodies","all_private","missing","follow_router","follow_own","extensions","extensions_cloud","extensions_watch","extensions_timer","extensions_websocket","policy_content","only_here","mitm_lists","mitm_try","mitm_auto","browser_pages"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))

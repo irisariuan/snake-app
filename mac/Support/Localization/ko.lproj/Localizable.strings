@@ -313,6 +313,7 @@
 "Forget the router “%@”?" = "라우터 “%1$@”을(를) 지우시겠습니까?";
 "Forget the router “%lld”?" = "라우터 “%1$lld”을(를) 지우시겠습니까?";
 "Forget…" = "지우기…";
+"Format" = "서식 정리";
 "From the router “%@”" = "라우터 “%1$@”의 정책";
 "From the router “%@”: it can be changed on the router only." = "라우터 “%1$@”에서 가져온 항목입니다. 라우터에서만 변경할 수 있습니다.";
 "From the router “%lld”" = "라우터 “%1$lld”의 정책";
@@ -320,6 +321,7 @@
 "Gateway" = "게이트웨이";
 "Get Snake Status" = "Snake 상태 가져오기";
 "Getting ready…" = "준비 중…";
+"Go Back" = "돌아가기";
 "Goes Through" = "통과";
 "Goes To" = "목적지";
 "Group" = "그룹";
@@ -383,6 +385,7 @@
 "Keep Mine" = "지금 버전 유지";
 "Keep Only on This Device" = "이 기기에만 유지";
 "Keep Them Only Here" = "여기에만 유지";
+"Keep Version 1" = "버전 1 유지";
 "Keep iCloud and These Devices the Same" = "iCloud와 이 기기들을 동일하게 유지";
 "Keep in iCloud" = "iCloud에 유지";
 "Keep of Each Body" = "각 본문 보관량";
@@ -495,6 +498,7 @@
 "None (Every Policy)" = "없음(모든 정책)";
 "Not Intercepted" = "가로채지 않음";
 "Not Now" = "나중에";
+"Nothing is saved before you save." = "저장하기 전에는 아무것도 저장되지 않습니다.";
 "Nothing matches “%@”." = "“%1$@”와(과) 일치하는 항목이 없습니다.";
 "Nothing matches “%lld”." = "“%1$lld”와(과) 일치하는 항목이 없습니다.";
 "Nothing yet." = "아직 없습니다.";
@@ -655,6 +659,7 @@
 "Router (Gateway)" = "라우터(게이트웨이)";
 "Routers and Computers" = "라우터 및 컴퓨터";
 "Routing" = "라우팅";
+"Rule Language" = "규칙 언어";
 "Rule Lists" = "규칙 목록";
 "Rules" = "규칙";
 "Rules Not Applied" = "적용되지 않은 규칙";
@@ -839,6 +844,7 @@
 "The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "기기가 %1$@에 연결할 때 사용하는 이름 또는 공인 주소(포트 제외). 기기가 내 네트워크에서만 연결하거나 밖에서는 Krait로만 연결한다면 비워 두십시오. 페어링한 기기는 그곳에서 %2$lld의 주소를 사용합니다.";
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "기기가 %1$lld에 연결할 때 사용하는 이름 또는 공인 주소(포트 제외). 기기가 내 네트워크에서만 연결하거나 밖에서는 Krait로만 연결한다면 비워 두십시오. 페어링한 기기는 그곳에서 %2$@의 주소를 사용합니다.";
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "기기가 %1$lld에 연결할 때 사용하는 이름 또는 공인 주소(포트 제외). 기기가 내 네트워크에서만 연결하거나 밖에서는 Krait로만 연결한다면 비워 두십시오. 페어링한 기기는 그곳에서 %2$lld의 주소를 사용합니다.";
+"The notes here are deleted." = "여기의 메모는 삭제됩니다.";
 "The one there is stops working at once. macOS has to trust the new one before sites open again." = "현재 인증서는 즉시 작동을 멈춥니다. macOS가 새 인증서를 신뢰해야 사이트가 다시 열립니다.";
 "The order of the rules is different, or how often one is there: see the whole new version below." = "규칙의 순서나 같은 규칙의 개수가 다릅니다. 아래의 새 버전 전체를 확인하십시오.";
 "The policies keep the order of the Policies page: the first that matches a connection decides." = "정책은 정책 페이지의 순서를 유지합니다. 연결과 처음으로 일치하는 정책이 결정합니다.";
@@ -961,6 +967,7 @@
 "Use This Device’s Everywhere" = "모든 기기에서 이 기기의 버전 사용";
 "Use This Mac" = "이 Mac 사용";
 "Use This Mac Instead…" = "대신 이 Mac 사용…";
+"Use Version 2" = "버전 2 사용";
 "Use an invite line instead" = "대신 초대 줄 사용";
 "Use in a Policy" = "정책에서 사용";
 "Use macOS’s Network Extension" = "macOS의 네트워크 확장 프로그램 사용";
@@ -974,6 +981,8 @@
 "Version" = "버전";
 "Version %@" = "버전 %1$@";
 "Version %lld" = "버전 %1$lld";
+"Version 1" = "버전 1";
+"Version 2 (Hiss)" = "버전 2(Hiss)";
 "Waiting for a device…" = "기기를 기다리는 중…";
 "Waiting for “%@”" = "“%1$@” 기다리는 중";
 "Waiting for “%lld”" = "“%1$lld” 기다리는 중";
@@ -983,12 +992,14 @@
 "What Happens" = "어떻게 되나요";
 "What It Does" = "동작";
 "What They Keep Here" = "여기에 보관된 내용";
+"What Version 2 Can Do" = "버전 2로 할 수 있는 일";
 "What it stores in iCloud still goes there, when you allowed it that." = "허용한 경우 이 확장 프로그램이 iCloud에 저장하는 데이터는 계속 iCloud로 전송됩니다.";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "도우미가 최근에 한 일이며 최신 항목이 먼저 나옵니다. 로그는 메모리에만 보관됩니다. 공유하기 전에 읽어 보십시오. 터널, 서버, 정책, 기기의 이름과 주소가 들어 있을 수 있습니다.";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "대신 이 기기에 있는 내용이 iCloud에 들어갑니다. 다른 기기는 다음에 동기화할 때 각자의 내용을 추가합니다.";
 "What this device has takes its place. Your other devices keep their policies, but they need the key of this device before they sync again." = "이 기기의 내용으로 바뀝니다. 다른 기기의 정책은 그대로 남지만, 다시 동기화하려면 이 기기의 키가 필요합니다.";
 "What to Pause" = "일시 정지할 항목";
 "What you changed here is not saved yet." = "여기에서 변경한 내용이 아직 저장되지 않았습니다.";
+"What you changed since you chose version 2 is lost." = "버전 2를 선택한 뒤에 변경한 내용은 사라집니다.";
 "When It Cannot Be Reached" = "도달할 수 없을 때";
 "When It Is Found" = "찾았을 때";
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "터널이 계속 끊겨 있을 때, 그 때문에 트래픽이 직접 나가거나 차단될 때, Snake가 스스로 멈췄을 때 알립니다. 알림에는 터널, 사이트, 주소가 표시되지 않습니다.";
@@ -1020,6 +1031,7 @@
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "이 정책들 대신 내 정책이 사용됩니다. 되돌리면 내 정책과 별도로 다시 라우터를 따릅니다.";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. 터널이 있는 기기에서 iCloud에 저장하거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. ‘iCloud에 저장된 터널 동기화’를 켜서 그중 iCloud에 저장된 터널을 가져오거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
+"Your rules in version 2" = "버전 2로 바꾼 규칙";
 "connected over %@" = "연결됨(%1$@)";
 "connected over %lld" = "연결됨(%1$lld)";
 "home.example.org or 203.0.113.7" = "home.example.org 또는 203.0.113.7";

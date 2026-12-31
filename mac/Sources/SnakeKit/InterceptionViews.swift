@@ -46,6 +46,8 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     private let here: String
     /// The policy's other tabs name no traffic.
     private let takesNothing: Bool
+    /// The rules are in version 2, which has no interception yet.
+    private let isHiss: Bool
     /// This is about another computer, which takes this only from itself.
     private let elsewhere: Bool
     /// The policy as it would be saved now.
@@ -56,12 +58,13 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     private let editor: () -> Editor
     private let apps: (Binding<String>) -> Apps
 
-    public init(host: any FollowHost, policy: Binding<Policy>, sites: Binding<String>, here: String = "", takesNothing: Bool, elsewhere: Bool, draft: @escaping () -> Policy,
+    public init(host: any FollowHost, policy: Binding<Policy>, sites: Binding<String>, here: String = "", takesNothing: Bool, isHiss: Bool = false, elsewhere: Bool, draft: @escaping () -> Policy,
                 @ViewBuilder editor: @escaping () -> Editor, @ViewBuilder apps: @escaping (Binding<String>) -> Apps) {
         self.host = host
         _policy = policy
         self.here = here
         self.takesNothing = takesNothing
+        self.isHiss = isHiss
         self.elsewhere = elsewhere
         self.draft = draft
         self.editor = editor
@@ -110,6 +113,16 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     }
 
     public var body: some View {
+        if isHiss {
+            Section {
+                Label { Text(verbatim: Hiss.noInterceptionYet) } icon: { Image(systemName: "info.circle") }
+            }
+        }
+        // What is set can still be taken out.
+        if !isHiss || policy.hasMITM || !Lines.split(all).isEmpty { rules }
+    }
+
+    @ViewBuilder private var rules: some View {
         if asks {
             Section {
                 Label(agreed == nil ? tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so.")

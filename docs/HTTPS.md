@@ -126,6 +126,6 @@ this one does not get to see them.
 - **iCloud Private Relay**, where it stays on, hides Safari's connections from Snake.
 - **Rules in version 2 (Hiss):** a policy that uses them has its MITM tab in version 2 too
   ([its rules](https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md#mitm-rules)),
-  and cannot use MITM rule lists. On Windows such a policy cannot intercept yet
+  and cannot use MITM rule lists. Only on Android can such a policy intercept yet
   ([where it works](FEATURES.md#what-works-where)).
 - **iPhone:** a rule for one app (`app=`) does nothing there.

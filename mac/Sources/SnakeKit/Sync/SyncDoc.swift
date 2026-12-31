@@ -141,6 +141,9 @@ public enum SyncError: Error, Equatable {
     case noExits, exitsPending
     /// Those of all devices together are more than the core takes.
     case extensionsTooLarge
+    /// A router's policy in version 2 asks its extension, whose name one of this
+    /// device has too: its rules are not rewritten.
+    case extensionNamedAlike(policy: String, name: String)
 }
 
 /// What this device keeps between two rounds of the sync. It stays on the

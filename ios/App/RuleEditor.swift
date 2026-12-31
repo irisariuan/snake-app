@@ -109,18 +109,18 @@ struct RuleProblems: View {
     }
 }
 
-/// Colours for the parts the core names.
+/// Colours for the parts of a line, in both versions of the rules, which the core names.
 enum RuleColors {
     static func color(_ kind: String) -> UIColor {
         switch kind {
         case "comment": return .secondaryLabel
-        case "keyword": return .systemPurple
-        case "negate": return .systemRed
+        case "keyword", "trigger", "action": return .systemPurple
+        case "negate", "mistake": return .systemRed
         case "operator", "wildcard": return .systemOrange
         case "regex": return .systemTeal
-        case "number": return .systemBlue
-        case "path": return .systemBrown
-        case "name": return .systemIndigo
+        case "number", "text", "escape": return .systemBlue
+        case "path", "argument": return .systemBrown
+        case "name", "fact", "function", "type", "variable": return .systemIndigo
         default: return .label
         }
     }
@@ -211,6 +211,19 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
 
         init(_ parent: RuleTextViewRepresentable) { self.parent = parent }
 
+        /// Rules in version 2 have more than one line, set in by two spaces: Return
+        /// keeps them, and so does Tab on a keyboard.
+        func textView(_ tv: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+            guard text == "\n" || text == "\t", tv.markedTextRange == nil, Hiss.isHiss(text: tv.text) else { return true }
+            let new = text == "\t" ? "  " : "\n" + Hiss.indent(of: tv.text, at: range.location)
+            guard new != text, let from = tv.position(from: tv.beginningOfDocument, offset: range.location),
+                  let to = tv.position(from: from, offset: range.length), let there = tv.textRange(from: from, to: to) else { return true }
+            tv.replace(there, withText: new)
+            // For the user's changes only, as in insert.
+            if parent.text != tv.text { textViewDidChange(tv) }
+            return false
+        }
+
         func textViewDidChange(_ tv: UITextView) {
             parent.text = tv.text
             (tv as? RuleTextView)?.setNeedsDisplay()
@@ -296,6 +309,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
                     let r = NSRange(location: base + p.start, length: p.len)
                     guard r.location >= 0, NSMaxRange(r) <= ns.length else { continue }
                     storage.addAttribute(.foregroundColor, value: RuleColors.color(p.kind), range: r)
+                    if p.kind == "action" { storage.addAttribute(.font, value: RuleTextView.bold, range: r) }
                 }
                 if idle.contains(l.line) {
                     let end = l.line < starts.count ? starts[l.line] - 1 : ns.length
@@ -345,8 +359,11 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
 /// The text view, with a bar of suggestions above the keyboard and a
 /// placeholder while empty.
 final class RuleTextView: UITextView {
-    static var font: UIFont {
-        UIFontMetrics(forTextStyle: .body).scaledFont(for: .monospacedSystemFont(ofSize: 15, weight: .regular))
+    static var font: UIFont { font(.regular) }
+    static var bold: UIFont { font(.bold) }
+
+    private static func font(_ weight: UIFont.Weight) -> UIFont {
+        UIFontMetrics(forTextStyle: .body).scaledFont(for: .monospacedSystemFont(ofSize: 15, weight: weight))
     }
 
     var placeholder = "" { didSet { setNeedsDisplay() } }

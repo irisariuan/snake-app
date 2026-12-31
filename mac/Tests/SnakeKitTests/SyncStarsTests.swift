@@ -3,7 +3,7 @@ import Testing
 @testable import SnakeKit
 
 struct SyncStarsTests {
-    /// The same as TestUpgradeStars in snake-core shared/sitelist.
+    /// The same as TestUpgradeStars in snake-hiss sitelist.
     @Test func upgraded() {
         for (line, want) in [
             "*": "**", " * ": " ** ", "* # all": "** # all", "**": "**", "!*": "!*", "*.com": "*.com", "": "", "# *": "# *",
