@@ -69,8 +69,11 @@ app("curl") and port == 22 -> drop   # only this app, on this port
   that, only a text without rules can go back.
 - **Rules by the clock:** `on time(22:00) -> turn_on("Work VPN")` turns a policy on, and
   `turn_off("…")` off, in the time zone of the device. They run while Snake routes, on a
-  phone while its VPN is on. What was due before that is not done later. On the iPhone and
-  iPad they go by UTC until their app tells the time zone (not yet).
+  phone while its VPN is on. What was due before that is not done later. After sleep, Snake
+  does what was due in the last 24 hours at most. If your devices sync the switches of
+  policies, a rule on one device switches them on all. Windows notices a new time zone
+  after a restart of Snake. On the iPhone and iPad these rules go by UTC until their app
+  tells the time zone (not yet).
 - **Format** puts a text in version 2 in the usual form.
 - A policy in version 2 can use rule lists in both versions, one in version 1 only those
   in version 1.
