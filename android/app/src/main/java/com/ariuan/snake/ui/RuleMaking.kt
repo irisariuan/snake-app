@@ -47,6 +47,7 @@ import com.ariuan.snake.FakeResponse
 import com.ariuan.snake.LiveTraffic
 import com.ariuan.snake.MadeRule
 import com.ariuan.snake.MessageChange
+import com.ariuan.snake.Policy
 import com.ariuan.snake.RuleForm
 import com.ariuan.snake.RuleTrial
 import com.ariuan.snake.addingRule
@@ -349,7 +350,7 @@ private fun RuleTester(model: AppModel, lines: List<String>, policy: Policy, onC
                     }
                 }
                 problem?.let { item { WarningLine(it) } }
-                trial?.let { trial(it, lines, content, null, dark) }
+                trial?.let { trial(it, lines, policy.content, null, dark) }
             }
         },
     )

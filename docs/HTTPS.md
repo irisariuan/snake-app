@@ -47,12 +47,13 @@ longer need it. Whoever has its key could pretend to be any site to this device.
 | Decide with a script | `extension:example.com;run:my-script` |
 | Change WebSocket messages with a script | `extension[part=message]:example.com;run:my-script` |
 
-In a path, `*` is any text up to the next `/`, and `**` is any text. Behind a command, `*` is
-every site that other lines open: `drop:*/ads`. `drop:**/ads` opens every site there is.
+In a path, `*` is any text up to the next `/`, and `**` is any text. At
+the end of a path both are any text. Behind a command, `*` is every site that other lines
+open: `drop:*/ads`. `drop:**/ads` opens every site there is.
 
 `*` alone on a line meant every site before. Snake writes such a line as `**` once, when you
 update, so your saved rules do the same as before. A device with an older Snake stops syncing
-when a policy uses the new `*`, until you update it there.
+when a rule uses the new `*`, or `**` behind a command, until you update it there.
 
 Every command and option is in
 [RULES.md, MITM rules](https://github.com/irisariuan/snake-core/blob/main/RULES.md#mitm-rules).
