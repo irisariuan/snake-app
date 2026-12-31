@@ -242,8 +242,9 @@ enum PolicySummary {
         } else if !policy.apps.isEmpty {
             what.append(policy.apps.count == 1 ? tr("1 app") : tr("\(policy.apps.count) apps"))
         }
-        let places = policy.domains.count + policy.cidrs.count + policy.asns.count
-        if places > 0 { what.append(places == 1 ? tr("1 site or address") : tr("\(places) sites or addresses")) }
+        let hiss = Hiss.isHiss(policy.domains)
+        let places = Hiss.places(policy.domains) + policy.cidrs.count + policy.asns.count
+        if places > 0 { what.append(hiss ? places == 1 ? tr("1 rule") : tr("\(places) rules") : places == 1 ? tr("1 site or address") : tr("\(places) sites or addresses")) }
         if !policy.lists.isEmpty { what.append(policy.lists.count == 1 ? tr("1 rule list") : tr("\(policy.lists.count) rule lists")) }
         if what.isEmpty { what.append(tr("nothing chosen yet")) }
         var line = what.joined(separator: tr(" and "))

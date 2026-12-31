@@ -75,18 +75,18 @@ struct RuleProblems: View {
     }
 }
 
-/// Colours for the parts the helper names.
+/// Colours for the parts of a line, in both versions of the rules, which the helper names.
 enum RuleColors {
     static func color(_ kind: String) -> NSColor {
         switch kind {
         case "comment": return .secondaryLabelColor
-        case "keyword": return .systemPurple
-        case "negate": return .systemRed
+        case "keyword", "trigger", "action": return .systemPurple
+        case "negate", "mistake": return .systemRed
         case "operator", "wildcard": return .systemOrange
         case "regex": return .systemTeal
-        case "number": return .systemBlue
-        case "path": return .systemBrown
-        case "name": return .systemIndigo
+        case "number", "text", "escape": return .systemBlue
+        case "path", "argument": return .systemBrown
+        case "name", "fact", "function", "type", "variable": return .systemIndigo
         default: return .labelColor
         }
     }
@@ -199,7 +199,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         }
         if tv.string != text {
             // Changed from outside (Add App…, the children toggle).
-            tv.string = text
+            context.coordinator.replace(with: text, in: tv)
             context.coordinator.recheck(cursor: nil)
         } else if tagsMayDiffer {
             context.coordinator.recheck(cursor: nil)
@@ -214,6 +214,8 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         /// The user typed a character that can start or go on with a word
         /// (not a deletion, a paste or a completion being inserted).
         private var typed = false
+        /// `parent.text` has this change already.
+        private var replacing = false
 
         init(_ parent: RuleTextViewRepresentable) { self.parent = parent }
 
@@ -224,8 +226,23 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
             return true
         }
 
+        /// The text comes from outside. The form of rules in version 2 (Format) can
+        /// be undone.
+        func replace(with text: String, in tv: RuleTextView) {
+            let all = NSRange(location: 0, length: (tv.string as NSString).length), at = tv.selectedRange().location
+            replacing = true
+            defer { replacing = false }
+            guard tv.isEditable, Hiss.isHiss(text: tv.string), Hiss.isHiss(text: text), tv.shouldChangeText(in: all, replacementString: text) else {
+                tv.string = text
+                return
+            }
+            tv.textStorage?.replaceCharacters(in: all, with: NSAttributedString(string: text, attributes: tv.typingAttributes))
+            tv.didChangeText()
+            tv.setSelectedRange(NSRange(location: min(at, (text as NSString).length), length: 0))
+        }
+
         func textDidChange(_ notification: Notification) {
-            guard let tv = view else { return }
+            guard let tv = view, !replacing else { return }
             parent.text = tv.string
             narrow(tv)
             recheck(cursor: typed ? tv.selectedRange().location : nil)
@@ -282,6 +299,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
                     let r = NSRange(location: base + p.start, length: p.len)
                     guard NSMaxRange(r) <= ns.length else { continue }
                     storage.addAttribute(.foregroundColor, value: RuleColors.color(p.kind), range: r)
+                    if p.kind == "action" { storage.addAttribute(.font, value: RuleTextView.bold, range: r) }
                 }
                 if let mark = l.mark, let problem = l.problem {
                     let r = NSRange(location: base + mark.start, length: max(mark.len, 1))
@@ -370,6 +388,8 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
 final class RuleTextView: NSTextView {
     static let font = NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
 
+    static let bold = NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .bold)
+
     /// The word the suggestions replace, from the last check.
     var pending: NSRange?
     /// A suggestion is being put in the text (not typing).
@@ -410,6 +430,11 @@ final class RuleTextView: NSTextView {
             case #selector(insertNewline(_:)), #selector(insertTab(_:)): suggestions.hide()
             default: break
             }
+        }
+        // Rules in version 2 have more than one line, set in by two spaces.
+        if isEditable, selector == #selector(insertNewline(_:)) || selector == #selector(insertTab(_:)), Hiss.isHiss(text: string) {
+            insertText(selector == #selector(insertTab(_:)) ? "  " : "\n" + Hiss.indent(of: string, at: selectedRange().location), replacementRange: selectedRange())
+            return
         }
         super.doCommand(by: selector)
     }

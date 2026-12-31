@@ -51,8 +51,19 @@ public enum Hiss {
         return !t.isEmpty && !t.hasPrefix("#") && !t.hasPrefix("@rules")
     }
 
+    /// The spaces that the line at the cursor (in UTF-16 units) begins with, for the
+    /// next one.
+    public static func indent(of text: String, at cursor: Int) -> String {
+        let ns = text as NSString, at = min(max(cursor, 0), ns.length)
+        let start = ns.lineRange(for: NSRange(location: at, length: 0)).location
+        return String(ns.substring(with: NSRange(location: start, length: at - start)).prefix { $0 == " " || $0 == "\t" })
+    }
+
     /// How many lines say something. A rule can have several.
     public static func count(_ lines: some Sequence<String>) -> Int { lines.reduce(0) { $0 + (isRule($1) ? 1 : 0) } }
+
+    /// How many rules for sites and addresses there are, in either version.
+    public static func places(_ lines: [String]) -> Int { isHiss(lines) ? count(lines) : lines.count }
 
     /// A text that is taken just as it stands. In `"…"` a `\` stands before each
     /// sign that means something there.
@@ -195,15 +206,21 @@ extension ClientConfig {
     /// The rule lists in version 2, by their names.
     public var hissLists: Set<String> { Set(ruleLists.filter { Hiss.isHiss($0.domains) }.map(\.name)) }
 
-    /// A list in version 2 that a policy in version 1 uses, which cannot read it.
+    /// What keeps a policy from being saved: a MITM tab beside rules in version 2,
+    /// or a list in version 2 beside rules in version 1.
     public func hissComplaint(about p: Policy) -> String? {
+        if Hiss.isHiss(p.domains), p.hasMITM { return Hiss.noInterception }
         guard !p.lists.isEmpty, !Hiss.isHiss(p.domains), let l = p.lists.first(where: hissLists.contains) else { return nil }
         return tr("The rule list “\(l)” is in version 2 of the rules, so only a policy in version 2 can use it. Change the version of this policy too, or switch the list off here.")
     }
 
     /// The same for a list as it is saved in place of `old`.
     func hissComplaint(about l: RuleList, replacing old: String) -> String? {
-        guard Hiss.isHiss(l.domains), let p = policies(usingList: old).first(where: { !Hiss.isHiss($0.domains) }) else { return nil }
+        Hiss.isHiss(l.domains) ? hissComplaint(usedBy: old) : nil
+    }
+
+    func hissComplaint(usedBy list: String) -> String? {
+        guard let p = policies(usingList: list).first(where: { !Hiss.isHiss($0.domains) }) else { return nil }
         return tr("The policy “\(p.name)” uses this list and is in version 1 of the rules, so it cannot read a list in version 2. Change the version of that policy first.")
     }
 }

@@ -30,6 +30,11 @@ struct PolicyEditor: View {
     /// hidden, and whether there were any then.
     @State private var apps: String
     @State private var hadApps: Bool
+    /// The version of the rule language, and the way back. In version 2 the box
+    /// has no app lines: they are always edited by themselves.
+    @State private var version = RulesVersion()
+    /// The box and the rules made of it, before version 2 was chosen.
+    @State private var mixed: (box: String, rules: RulesVersion.Rules)?
     /// The lines of both that only this device has.
     @State private var here: RulesHereText
     @State private var firstHere: RulesHereText
@@ -91,7 +96,7 @@ struct PolicyEditor: View {
         _tab = State(initialValue: tab)
         _policy = State(initialValue: policy)
         let text = PolicyRules.text(of: rest)
-        let apps = PolicyRules.splitApps(text).apps
+        let apps = Self.apps(of: rest)
         _rules = State(initialValue: text)
         _hidesRules = State(initialValue: policy.allTraffic == true && policy.allTrafficRules != true && !refused)
         _apps = State(initialValue: apps)
@@ -108,8 +113,48 @@ struct PolicyEditor: View {
     private var knowsPrivate: Bool { model.status?.knows("all_private") ?? true }
     private var knowsDropMode: Bool { model.status?.knows("drop_mode") ?? true }
 
-    private var lines: [PolicyRules.Line] { PolicyRules.parse(allRules) }
-    private var allRules: String { hidesRules ? PolicyRules.replacingApps(in: rules, with: apps) : rules }
+    private var isHiss: Bool { Hiss.isHiss(text: rules) }
+    private var lines: [PolicyRules.Line] { isHiss ? PolicyRules.parse(apps, mode: .apps) + PolicyRules.parse(rules) : PolicyRules.parse(allRules) }
+    private var allRules: String { hidesRules && !isHiss ? PolicyRules.replacingApps(in: rules, with: apps) : rules }
+    /// The app lines have a box of their own.
+    private var appsApart: Bool { hidesRules || isHiss }
+
+    private static func apps(of p: Policy) -> String {
+        Hiss.isHiss(p.domains) ? PolicyRules.appsText(of: p) : PolicyRules.splitApps(PolicyRules.text(of: p)).apps
+    }
+
+    /// The rules are not those of `p`.
+    private func differs(from p: Policy) -> Bool {
+        rules != PolicyRules.text(of: p) || appsApart && apps != (isHiss ? Self.apps(of: p) : PolicyRules.splitApps(rules).apps)
+    }
+
+    /// The box as it is typed in. Its first line can change the version too.
+    private var typedRules: Binding<String> {
+        Binding(get: { rules }, set: { new in
+            switch (isHiss, Hiss.isHiss(text: new)) {
+            // The app lines stand in the text, where they are marked.
+            case (false, true) where !hidesRules: (rules, apps) = (new, "")
+            case (true, false) where !hidesRules: rules = PolicyRules.replacingApps(in: new, with: apps)
+            default: rules = new
+            }
+        })
+    }
+
+    /// The rules for RulesVersionRow, which has the app lines apart.
+    private var versioned: Binding<RulesVersion.Rules> {
+        Binding(get: {
+            let parts = isHiss ? (apps: apps, rest: rules) : PolicyRules.splitApps(rules)
+            return .init(text: parts.rest, apps: parts.apps, intercepts: policy.mitmAuto)
+        }, set: { new in
+            if Hiss.isHiss(text: new.text) {
+                if !isHiss { mixed = (rules, versioned.wrappedValue) }
+                (rules, apps) = (new.text, new.apps)
+            } else {
+                rules = mixed?.rules == new ? mixed?.box ?? "" : PolicyRules.replacingApps(in: new.text, with: new.apps)
+            }
+            policy.mitmAuto = new.intercepts
+        })
+    }
 
     /// A router's policy (SnakeKit Follow.swift): where it goes is chosen
     /// there, and its rules and options are changed there too.
@@ -117,13 +162,13 @@ struct PolicyEditor: View {
     /// Something of a router's policy was changed and not saved.
     private var edited: Bool {
         guard let was = opened?.policies.first(where: { $0.id == policy.id }) else { return false }
-        return policy != was || rules != PolicyRules.text(of: was) || leak != oldLeak || dnsDraft.shown(leak).missing != nil || sites != was.sitesText
+        return policy != was || differs(from: was) || leak != oldLeak || dnsDraft.shown(leak).missing != nil || sites != was.sitesText
             || way.profiles != opened?.profiles(using: policy.id)
     }
     /// Something was changed and not saved: closing asks first.
     private var changed: Bool {
         let was = first.withoutHere
-        return refused || policy != first || rules != PolicyRules.text(of: was) || here != firstHere || (hidesRules && apps != PolicyRules.splitApps(rules).apps) || sites != was.sitesText || leak != oldLeak
+        return refused || policy != first || differs(from: was) || here != firstHere || sites != was.sitesText || leak != oldLeak
             || keep.takes || dnsDraft.shown(leak).missing != nil || (firstWay != nil && way != firstWay)
     }
 
@@ -141,7 +186,7 @@ struct PolicyEditor: View {
     }
 
     /// Of the box that shows the app lines alone.
-    private var wrongShownApp: String? { hidesRules ? wrongApp?.complaint(about: apps) : nil }
+    private var wrongShownApp: String? { appsApart ? wrongApp?.complaint(about: apps) : nil }
 
     /// A line that the helper would refuse stops the save here, where it can
     /// be put right. A router's unchanged rules are not this editor's matter.
@@ -273,6 +318,7 @@ struct PolicyEditor: View {
             if policy.from == nil, model.computer != nil || hadApps || !here.isUnused { appsSection }
         } else {
             ruleSections.disabled(locked)
+            if isHiss, policy.from == nil, model.computer != nil || !apps.isEmpty { appsSection }
         }
         Section {
             Picker(selection: $policy.pretends) {
@@ -287,29 +333,40 @@ struct PolicyEditor: View {
             .disabled(!knowsDropMode || locked)
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.")
-                Text("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")
-                Text("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it.")
-                Text(tr("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone."))
+                if isHiss {
+                    Text(verbatim: Hiss.blockedHelp)
+                    Text(verbatim: Hiss.redirectHelp)
+                } else {
+                    Text("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.")
+                    Text("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")
+                    Text("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it.")
+                    Text(tr("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone."))
+                }
             }
         }
     }
 
     /// The rules and the rule lists: what Route All Traffic hides.
     @ViewBuilder private var ruleSections: some View {
-        let parsed = lines
+        let parsed = lines, hiss = isHiss
         Section {
-            RuleEditor(text: $rules, mode: .any, others: here.rules, label: tr("Rules"), placeholder: "example.com", wrong: $wrongRule)
+            if policy.from == nil {
+                RulesVersionRow(helper: model.helper, stop: model.hissStop(policy, sites: sites, here: here), rules: versioned, version: $version,
+                                allTraffic: policy.allTraffic == true, lists: !policy.lists.isEmpty)
+            }
+            RuleEditor(text: typedRules, mode: .any, others: here.rules, label: tr("Rules"), placeholder: "example.com", wrong: $wrongRule)
             Text(PolicyRules.summary(parsed))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            hereBox
+            // In version 2 the rules count together: none of them is only here.
+            if !hiss || !here.isUnused { hereBox }
         } header: {
             Text("Rules")
         } footer: {
-            Text(tr("One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). ") + appsHelp)
+            Text(hiss ? Hiss.help + (model.computer == nil ? " " + tr("iOS does not tell Snake which app a connection is from, so app(…) never matches on this \(deviceName).") : "") : tr("One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). ") + appsHelp)
         }
         if !listNames.isEmpty {
+            let unread = hiss ? [] : model.config.hissLists
             Section {
                 ForEach(listNames, id: \.self) { name in
                     Toggle(isOn: Binding(
@@ -322,7 +379,9 @@ struct PolicyEditor: View {
                         if let n = ruleCounts[name] {
                             Text(n == 1 ? tr("1 rule") : tr("\(n) rules"))
                         }
+                        if unread.contains(name) { Text(verbatim: Hiss.listNeedsHiss) }
                     }
+                    .disabled(unread.contains(name) && !policy.lists.contains(name))
                 }
             } header: {
                 Text("Rule Lists")
@@ -336,7 +395,7 @@ struct PolicyEditor: View {
     @ViewBuilder private var appsSection: some View {
         Section {
             RuleEditor(text: $apps, mode: .any, label: tr("Apps"), placeholder: "app:/Applications/Safari.app", wrong: $wrongApp)
-            if !here.isUnused { hereBox }
+            if hidesRules, !here.isUnused { hereBox }
         } header: {
             Text("Apps")
         } footer: {
@@ -362,7 +421,9 @@ struct PolicyEditor: View {
     /// Hides the rules but the app lines, or shows them all again.
     private func hideRules(_ hide: Bool) {
         guard hide != hidesRules else { return }
-        if hide {
+        if isHiss {
+            hadApps = !apps.isEmpty
+        } else if hide {
             apps = PolicyRules.splitApps(rules).apps
             hadApps = !apps.isEmpty
         } else {
@@ -383,7 +444,7 @@ struct PolicyEditor: View {
 
     private var mitmTab: some View {
         let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps + here.rules).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, elsewhere: model.computer != nil, draft: { typed }) {
+        return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, isHiss: isHiss, elsewhere: model.computer != nil, draft: { typed }) {
             RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com", wrong: $wrongSite)
             if model.showsRulesHere(policy, here) {
                 RulesHereBox(host: model, here.sites) {
@@ -408,7 +469,7 @@ struct PolicyEditor: View {
     /// problem, with those that it had.
     private var typed: Policy {
         var p = policy.withoutHere
-        if p.from == nil || rules != PolicyRules.text(of: policy) { _ = PolicyRules.apply(lines, to: &p) }
+        if p.from == nil || differs(from: policy) { _ = PolicyRules.apply(lines, to: &p) }
         p.setSites(sites, here: here.sites)
         return here.added(to: p, was: policy)
     }
@@ -426,13 +487,13 @@ struct PolicyEditor: View {
         p.name = p.name.trimmingCharacters(in: .whitespaces)
         let parsed = lines
         // Unchanged, a router's rules stay as they are written there.
-        guard p.from != nil && rules == PolicyRules.text(of: policy) || PolicyRules.apply(parsed, to: &p) else {
+        guard p.from != nil && !differs(from: policy) || PolicyRules.apply(parsed, to: &p) else {
             complaint = PolicyRules.problems(parsed).first
             hideRules(false)
             tab = .rules
             return
         }
-        if let wrong = complaintAboutRules(p.from != nil && rules == PolicyRules.text(of: policy)) {
+        if let wrong = complaintAboutRules(p.from != nil && !differs(from: policy)) {
             complaint = wrong.text
             // Its line is in a box that does not show now.
             if wrong.tab == .rules, wrongShownApp == nil { hideRules(false) }
@@ -458,6 +519,10 @@ struct PolicyEditor: View {
             return
         }
         p = here.added(to: p, was: policy)
+        if p.from == nil, let why = model.config.hissComplaint(about: p) {
+            (complaint, tab) = (why, Hiss.isHiss(p.domains) ? .mitm : .rules)
+            return
+        }
         let was = opened?.policies.first { $0.id == p.id }
         // Of a router's policy, only a change of the router's part can
         // replace a newer one. No longer allowed, the router refuses it, and
@@ -780,7 +845,7 @@ struct CopySheet: View {
 
     private func summary(_ p: CopyPolicy) -> String {
         var parts: [String] = []
-        let places = p.domains.count + p.asns.count + p.cidrs.count
+        let places = Hiss.places(p.domains) + p.asns.count + p.cidrs.count
         parts.append(places == 1 ? tr("1 rule") : tr("\(places) rules"))
         if !p.tunnels.isEmpty { parts.append(tr("through ") + p.tunnels.joined(separator: tr(", then "))) }
         if !p.enabled { parts.append(tr("off")) }
