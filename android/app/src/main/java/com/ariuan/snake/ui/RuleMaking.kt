@@ -51,13 +51,15 @@ import com.ariuan.snake.Policy
 import com.ariuan.snake.RuleForm
 import com.ariuan.snake.RuleTrial
 import com.ariuan.snake.addingRule
+import com.ariuan.snake.inHiss
+import com.ariuan.snake.placeOf
+import com.ariuan.snake.tabWith
 import com.ariuan.snake.controlsShown
 import com.ariuan.snake.makeRule
 import com.ariuan.snake.outcomeOf
 import com.ariuan.snake.reason
 import com.ariuan.snake.said
 import com.ariuan.snake.tr
-import com.ariuan.snake.isHiss
 import com.ariuan.snake.mitmLines
 import com.ariuan.snake.tryRules
 import com.ariuan.snake.writeFake
@@ -167,7 +169,7 @@ private class Tried(val trial: RuleTrial, val lines: List<String>, val new: Int)
 internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: () -> Unit, saved: (String?) -> Unit) {
     val config by model.config.collectAsStateWithLifecycle()
     var form by remember { mutableStateOf(RuleForm()) }
-    var chosen by remember { mutableStateOf((policy ?: config.policies.singleOrNull()?.id)?.takeUnless { id -> config.policies.any { it.id == id && it.isHiss } }) }
+    var chosen by remember { mutableStateOf(policy ?: config.policies.singleOrNull()?.id) }
     var made by remember { mutableStateOf(MadeRule()) }
     // What made answers: until it is asked again after a change, it is not to be saved.
     var madeFor by remember { mutableStateOf<Triple<RuleForm, Int?, FakeResponse?>?>(null) }
@@ -195,15 +197,16 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
         outcomeOf {
             var m = model.makeRule(e.id, form)
             m.fake?.let { from -> m = outcomeOf { model.writeFake(answered(from)) }.fold({ m.copy(line = it) }, { m.copy(error = it.reason) }) }
+            if (into?.inHiss == true && m.line.isNotEmpty()) m = outcomeOf { model.inHiss(m.line) }.fold({ m.copy(line = it) }, { m.copy(line = "", error = it.reason) })
             ensureActive() // a failure that comes after a change ends here, as an outdated answer does
             made = m
             madeFor = question
             problem = null
             tried = if (m.line.isEmpty()) null else {
-                val own = addingRule(m.line, into?.mitm.orEmpty())
+                val own = into?.tabWith(m.line) ?: listOf(m.line)
                 val lines = own + config.mitmLines(into?.mitmLists.orEmpty())
                 // Without a test the rule can still be saved.
-                outcomeOf { Tried(model.tryRules(e.id, lines, into), lines, if (own.first() == m.line) 0 else own.lastIndex) }
+                outcomeOf { Tried(model.tryRules(e.id, lines, into), lines, placeOf(m.line, own)) }
                     .onFailure {
                         ensureActive()
                         problem = it.reason
@@ -256,10 +259,7 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
             }
 
             SectionTitle(tr("Save in"))
-            Pick(into?.name ?: tr("Choose a policy"), config.policies.filterNot { it.isHiss }.map { it.id to it.name }) { chosen = it }
-            config.policies.firstOrNull { it.id == policy && it.isHiss }?.let {
-                Note(tr("The connection of this request was taken by \u201c{0}\u201d. HTTPS interception does not work yet for a policy whose rules are in version 2.", it.name))
-            }
+            Pick(into?.name ?: tr("Choose a policy"), config.policies.map { it.id to it.name }) { chosen = it }
             if (into?.mitmHeld == true) Note(tr("The rules of this policy wait for your yes in its MITM tab, and this one waits with them."))
             if (chosen != null && chosen != policy) Note(tr("Another policy, or none, took the connection of this request. A rule counts only for the connections that its policy takes."))
             if (made.line.isNotEmpty()) SelectionContainer {

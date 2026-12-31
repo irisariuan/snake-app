@@ -129,10 +129,70 @@ class HissTest {
     }
 
     @Test
-    fun noMitmRulesYet() {
+    fun aMitmRuleIsInTheVersionOfItsPolicy() {
         val c = Config(policies = listOf(hiss("a.example"), policy.copy(id = 2)))
-        assertNull(c.addingRule("drop:a.example", 1))
+        val new = c.addingRule("a.example -> drop", 1)!!
+        assertEquals(listOf(HISS_HEAD, "a.example -> drop"), new.policies[0].mitm)
         assertEquals(listOf("drop:a.example"), c.addingRule("drop:a.example", 2)!!.policies[1].mitm)
+        assertNull(c.addingRule("drop:a.example", 3))
+        // The first fake() that fits answers; the version stays in front.
+        val more = new.addingRule("a.example/x -> fake('hi')", 1)!!.addingRule("b.example\n  -> record", 1)!!.policies[0].mitm
+        assertEquals(listOf(HISS_HEAD, "a.example/x -> fake('hi')", "a.example -> drop", "b.example", "  -> record"), more)
+        assertEquals(1, placeOf("a.example/x -> fake('hi')", more))
+        assertEquals(3, placeOf("b.example\n  -> record", more))
+        assertEquals(1, placeOf("drop:a.example", listOf("b.example", "drop:a.example")))
+    }
+
+    @Test
+    fun theMitmTabInVersion2() {
+        val text = "$HISS_HEAD\n\nif app('curl') {\n  a.example\n}\n# why\n"
+        val p = hiss("a.example").withSites(text)
+        // As it was typed: the indent and the empty lines too.
+        assertEquals(text.trimEnd().lines(), p.mitm)
+        assertTrue(p.hasSites && !p.mixesVersions)
+        assertEquals(text.trimEnd(), p.sitesTabText())
+        val none = p.withSites("$HISS_HEAD\n")
+        assertTrue(none.mitm.isEmpty() && !none.hasSites)
+        assertEquals("$HISS_HEAD\n", none.sitesTabText())
+        assertFalse(p.withSites("$HISS_HEAD\n# only a note").hasSites)
+    }
+
+    @Test
+    fun oneVersionForAPolicy() {
+        val tab = listOf(HISS_HEAD, "a.example")
+        assertTrue(hiss("a.example").copy(mitm = listOf("a.example")).mixesVersions)
+        assertTrue(Policy(id = 1, name = "P", domains = listOf("a.example"), mitm = tab).mixesVersions)
+        // Without other rules the tab says the version.
+        val alone = Policy(id = 1, name = "P", apps = listOf("id:a.b"), mitm = tab)
+        assertTrue(!alone.mixesVersions && alone.inHiss)
+        assertTrue(alone.copy(from = Origin("k")).mixesVersions)
+        assertFalse(Policy(id = 1, name = "P", mitm = listOf("a.example")).inHiss)
+    }
+
+    @Test
+    fun theConversionOfBothTexts() {
+        val rules = Conversion.parse("""{"apps":[],"text":"@rules 2\na.example\n","notes":[{"rule":"a","text":"x"}],"lost":0}""")
+        val tab = Conversion.parse("""{"apps":[],"text":"@rules 2\n# not converted: b\n","notes":[{"rule":"b","text":"this has no form","lost":true}],"lost":1}""")
+        val both = rules.copy(tab = tab)
+        assertEquals(1, both.allLost)
+        assertEquals(listOf("b", "a"), both.allNotes.map { it.rule })
+        assertEquals("a.example", rules.toAdd())
+        assertEquals("this has no form", runCatching { tab.toAdd() }.exceptionOrNull()?.message)
+        val q = Conversion.question("a.example", RULES_INTERCEPT)
+        assertEquals("intercept", q.getString("mode"))
+        assertFalse(q.has("apps"))
+    }
+
+    @Test
+    fun whatTheMitmTabNames() {
+        val c = Config(policies = listOf(hiss("a.example").copy(mitm = listOf(HISS_HEAD, "a.example -> run('clean')", "b.example and extension(\"pick\") == 'x' -> drop"))))
+        assertEquals(1, c.policiesAsking("clean").size)
+        assertEquals(1, c.policiesAsking("Pick").size)
+        assertEquals(0, c.policiesAsking("clea").size)
+        val leads = hiss("a.example -> redirect('b.example')", "# x -> redirect('y')", "c.example").copy(lists = listOf("L"))
+        val with = Config(policies = listOf(leads), ruleLists = listOf(RuleList("L", domains = listOf("redirect:d.example;to:e.example"))))
+        assertEquals(listOf("a.example -> redirect('b.example')", "redirect:d.example;to:e.example"), with.redirects(leads))
+        assertTrue(c.mitmListProblem(MitmList("L", lines = listOf(HISS_HEAD)), null)!!.contains(HISS_HEAD))
     }
 
     @Test

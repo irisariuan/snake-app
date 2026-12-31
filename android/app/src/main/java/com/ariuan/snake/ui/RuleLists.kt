@@ -343,7 +343,7 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
                 convert = { model.convertRules(emptyList(), text, allTraffic = false, lists = false) },
                 onConverted = { conversion = it },
                 onText = {
-                    if (isHiss(it)) beforeHiss = BeforeHiss("", text, false, "", it)
+                    if (isHiss(it)) beforeHiss = BeforeHiss("", text, "", it)
                     rules = it
                 },
                 before = beforeHiss?.let { was ->

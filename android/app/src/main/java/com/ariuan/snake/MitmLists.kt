@@ -157,6 +157,7 @@ fun Config.mitmListProblem(new: MitmList, old: String?): String? {
     val source = new.source.trim()
     return when {
         name.isEmpty() -> tr("The list needs a name.")
+        isHiss(new.lines) -> tr("MITM rule lists are in version 1 of the rules. Take the line {0} out, or write these rules in the MITM tab of a policy in version 2.", HISS_HEAD)
         source.isNotEmpty() && RuleListDownload.address(source) == null -> tr("The web address must start with https://.")
         name != old && mitmList(name) != null -> tr("There is a rule list named \u201c{0}\u201d already.", shownListName(name))
         else -> null

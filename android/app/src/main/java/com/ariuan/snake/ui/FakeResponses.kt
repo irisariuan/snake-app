@@ -27,7 +27,10 @@ import com.ariuan.snake.FakeResponse
 import com.ariuan.snake.RULES_APPS
 import com.ariuan.snake.RuleCheck
 import com.ariuan.snake.controlsShown
+import com.ariuan.snake.addingToTab
 import com.ariuan.snake.fakeLines
+import com.ariuan.snake.inHiss
+import com.ariuan.snake.isHiss
 import com.ariuan.snake.outcomeOf
 import com.ariuan.snake.puttingFake
 import com.ariuan.snake.readFake
@@ -40,6 +43,8 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun FakeResponses(model: AppModel, text: String, locked: Boolean, onChange: (String) -> Unit) {
     val known = knows(model, "fake")
+    // There the lines are only added: the app does not read the language.
+    val hiss = remember(text) { isHiss(text) }
     val scope = rememberCoroutineScope()
     var form by rememberDraft<FakeForm?>(model.drafts, "policy.fake") { null }
     var problem by remember { mutableStateOf<String?>(null) }
@@ -65,17 +70,18 @@ internal fun FakeResponses(model: AppModel, text: String, locked: Boolean, onCha
     }
     OutlinedButton(enabled = known && !locked, onClick = { form = FakeForm.of() }) { Text(tr("Add a fake response")) }
     problem?.let { WarningLine(it) }
+    if (hiss && known) Note(tr("The form writes the rule for you. To change it later, edit it in the box above."))
     Note(if (known) tr("Snake answers these requests itself, also when the site is down or does not exist. Only secure pages (https) can be answered.") else olderText())
     form?.let { f ->
         Dialog(onDismissRequest = { form = null }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-            FakeResponseEditor(model, f, set = { form = it }, onDone = { form = null }) { line, _ -> onChange(puttingFake(line, f.old, text)) }
+            FakeResponseEditor(model, f, set = { form = it }, onDone = { form = null }, hiss = hiss) { line, _ -> onChange(if (hiss) addingToTab(line, text.split("\n")).joinToString("\n") else puttingFake(line, f.old, text)) }
         }
     }
 }
 
-/** The form of a fake response. It gives back a line for the box, and what the line says. onlyAnswer: which requests it is for is chosen elsewhere. */
+/** The form of a fake response. It gives back a line for the box, and what the line says. onlyAnswer: which requests it is for is chosen elsewhere. hiss: the line is for a tab in version 2. */
 @Composable
-internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) -> Unit, onDone: () -> Unit, onlyAnswer: Boolean = false, put: (String, FakeResponse) -> Unit) {
+internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) -> Unit, onDone: () -> Unit, onlyAnswer: Boolean = false, hiss: Boolean = false, put: (String, FakeResponse) -> Unit) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var check by remember { mutableStateOf<RuleCheck?>(null) }
@@ -92,7 +98,7 @@ internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm)
         if (read == null || complaint != null) return@save
         asking = true
         scope.launch {
-            outcomeOf { model.writeFake(read) }
+            outcomeOf { model.writeFake(read).let { if (hiss) model.inHiss(it) else it } }
                 .onSuccess {
                     put(it, read)
                     leave()
