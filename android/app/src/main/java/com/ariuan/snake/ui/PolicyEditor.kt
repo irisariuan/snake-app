@@ -72,6 +72,7 @@ import com.ariuan.snake.AppModel
 import com.ariuan.snake.BeforeHiss
 import com.ariuan.snake.Conversion
 import com.ariuan.snake.isHiss
+import com.ariuan.snake.namesApps
 import com.ariuan.snake.listTooNew
 import com.ariuan.snake.Config
 import com.ariuan.snake.hasExits
@@ -221,6 +222,18 @@ fun PolicyEditor(
         if (from == null) model.config.value.listTooNew(p)?.let {
             model.report(Problem(tr("Could not save"), tr("The rule list \u201c{0}\u201d is in version 2, so only policies in version 2 can use it.", it)))
             tab = 0
+            return@save
+        }
+        // "@rules 2" can be typed too. The core refuses these with it.
+        val unfit = when {
+            from != null || !p.isHiss -> null
+            p.namesApps -> tr("With rules in version 2, route=false does not work for an app. Take that line out under Apps and write a rule for the app instead.") to 0
+            p.hasMitm || p.mitmAuto -> tr("HTTPS interception does not work yet for a policy whose rules are in version 2. Take the rules in the MITM tab out, and switch \u201cIntercept sites that need it\u201d off there.") to MITM_TAB
+            else -> null
+        }
+        if (unfit != null) {
+            model.report(Problem(tr("Could not save"), unfit.first))
+            tab = unfit.second
             return@save
         }
         dns.shown(if (p.from == null) p.leak else p.leak.withoutAnnounced()).missing?.let {
@@ -397,6 +410,7 @@ fun PolicyEditor(
                                 },
                                 loses = beforeHiss?.let { !it.isUntouched(if (it.apps == it.madeApps) it.madeApps else appsText, sitesText) } == true,
                             )
+                            if (p.isHiss && beforeHiss?.mitmAuto == true) Note(tr("\u201cIntercept sites that need it\u201d goes off: HTTPS interception does not work yet for a policy in version 2."))
                         }) { p = it }
                         MITM_TAB -> CompositionLocalProvider(LocalLocked provides (model.there != null)) {
                             SitesTab(model, config, p, opens, { opens = it; p = p.withSites(it) }, { opensCheck = it }, { editingRule = it ?: -1 }) { p = it }
@@ -671,10 +685,12 @@ private fun RulesTab(
         }
         if (there != null) {
             Note(
-                tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write the path of the app or its program on {0}; other ways to name one are suggested as you type. app[tag=web;route=false]: and a path only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. No apps: the policy covers every app.", there.here),
+                if (hiss) tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write the path of the app or its program on {0}; other ways to name one are suggested as you type. No apps: the policy covers every app.", there.here)
+                else tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write the path of the app or its program on {0}; other ways to name one are suggested as you type. app[tag=web;route=false]: and a path only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. No apps: the policy covers every app.", there.here),
             )
         } else Note(
-            tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. app[tag=web;route=false]:id:com.android.chrome only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app."),
+            if (hiss) tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. No apps: the policy covers every app.")
+            else tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. app[tag=web;route=false]:id:com.android.chrome only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app."),
         )
         if (hiss) Note(tr("With rules in version 2, route=false does not work here. Write a rule for one app among the rules below: {0}.", if (there == null) "app(id: 'com.android.chrome') and example.com" else "app('curl') and example.com"))
         // The apps named by package, with their icons, to see at a glance which they are.

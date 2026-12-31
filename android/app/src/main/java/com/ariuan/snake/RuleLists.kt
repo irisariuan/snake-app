@@ -29,6 +29,9 @@ data class RuleList(
     /** Its rules: comments do not count. It looks at each line, so what is drawn often keeps it. */
     val count: Int get() = (if (isHiss) hissRules(domains).size else domains.count { !it.startsWith("#") }) + asns.size + cidrs.size
 
+    /** What can be read of rules in version 2; null in version 1. Read once, because they can be long. */
+    val hissLines: HissLines? by lazy { if (isHiss) HissLines(domains) else null }
+
     val tooLongToEdit: Boolean get() = domains.size + asns.size + cidrs.size > EDIT_MAX
 
     /** The rules as the text of a rule editor (the sites box). */

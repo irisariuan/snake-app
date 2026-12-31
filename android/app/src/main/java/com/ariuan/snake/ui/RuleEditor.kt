@@ -167,7 +167,7 @@ fun RuleEditor(
             BasicTextField(
                 value = value,
                 onValueChange = {
-                    val indented = if (hiss && it.selection.collapsed) keepingIndent(value.text, it.text, it.selection.start) else null
+                    val indented = if (hiss && it.selection.collapsed) keepingIndent(value.text, value.selection.min, value.selection.max, it.text, it.selection.start) else null
                     if (indented != null) {
                         put(TextFieldValue(indented.first, TextRange(indented.second)))
                     } else {

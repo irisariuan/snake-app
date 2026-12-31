@@ -63,13 +63,12 @@ class HissTest {
         )
         assertEquals(listOf("a.example", "10.0.0.0/8", "2001:db8::1"), r.takes)
         assertEquals(listOf("b.example", "j.example"), r.leavesOut)
-        assertTrue(r.takesSome)
         assertFalse(r.unread)
         assertTrue(HissLines(listOf(HISS_HEAD, "a.example", "!(b.example|c.example)")).unread)
         val lost = HissLines(listOf(HISS_HEAD, "a.example", "/a(b/"))
-        assertTrue(lost.unread && !lost.takesSome && lost.takes.isEmpty())
+        assertTrue(lost.unread && lost.takes.isEmpty())
         val inside = HissLines(listOf(HISS_HEAD, "const a = (", "a.example", ")"))
-        assertFalse(inside.takesSome)
+        assertTrue(inside.takes.isEmpty())
     }
 
     private fun Policy.uses(rule: RecordRule, lists: List<RuleList> = emptyList()) =
@@ -87,6 +86,9 @@ class HissTest {
         // It would then take only that site.
         assertNull(hiss("ads.example -> drop").uses(site))
         assertNull(hiss().uses(site))
+        // Only for one app, or at times: the site would be for all of them.
+        assertNull(hiss("if app(id: 'x.y') {", "  b.example", "}").uses(site))
+        assertNull(hiss("app(id: 'x.y') and b.example").uses(site))
         assertNull(hiss("a.example", "!github.com").uses(site))
         assertNull(hiss("a.example", "!(github.com|b.example)").uses(site))
         assertEquals(1, hiss("a.example", "!b.example").uses(site)!!.id)
@@ -135,14 +137,19 @@ class HissTest {
 
     @Test
     fun aNewLineKeepsTheIndent() {
-        assertEquals("if a {\n  b\n  c" to 13, keepingIndent("if a {\n  bc", "if a {\n  b\nc", 11))
-        assertNull(keepingIndent("a", "a\n", 2))
-        assertNull(keepingIndent("  a", "  ab", 4))
+        assertEquals("if a {\n  b\n  c" to 13, keepingIndent("if a {\n  bc", 10, 10, "if a {\n  b\nc", 11))
+        assertNull(keepingIndent("a", 1, 1, "a\n", 2))
+        assertNull(keepingIndent("  a", 3, 3, "  ab", 4))
         // Pasted lines stay as they are.
-        assertNull(keepingIndent("  a", "  a\nb\n", 6))
+        assertNull(keepingIndent("  a", 3, 3, "  a\nb\n", 6))
         // In place of what was selected.
-        assertEquals("  a\n  d" to 6, keepingIndent("  abcd", "  a\nd", 4))
-        assertNull(keepingIndent("", "\n", 1))
+        assertEquals("  a\n  d" to 6, keepingIndent("  abcd", 3, 5, "  a\nd", 4))
+        assertNull(keepingIndent("", 0, 0, "\n", 1))
+        // Something deleted behind a line end is no Enter: Backspace, Delete, Cut.
+        assertNull(keepingIndent("  a\n ", 5, 5, "  a\n", 4))
+        assertNull(keepingIndent("  a\nb", 4, 4, "  a\n", 4))
+        assertNull(keepingIndent("  a\nbc", 4, 6, "  a\n", 4))
+        assertNull(keepingIndent("  a\n  b", 6, 6, "  a\n b", 5))
     }
 
     @Test

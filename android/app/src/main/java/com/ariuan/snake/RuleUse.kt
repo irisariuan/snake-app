@@ -72,9 +72,9 @@ private fun Config.firstTaker(lines: List<RuleText.Line>, taker: Int?, profile: 
 
 /** The policy, or a rule list it uses, leaves such a connection out. */
 private fun Config.leaves(p: Policy, lines: List<RuleText.Line>): Boolean {
-    val exceptions = (listOf(p.domains) + p.lists.mapNotNull { name -> ruleLists.firstOrNull { it.name == name }?.domains }).flatMap { sites ->
-        if (!isHiss(sites)) return@flatMap sites.filter { it.startsWith("!") }
-        val read = HissLines(sites)
+    val used = p.lists.mapNotNull { name -> ruleLists.firstOrNull { it.name == name } }
+    val exceptions = (listOf(p.domains to p.hissLines) + used.map { it.domains to it.hissLines }).flatMap { (sites, read) ->
+        if (read == null) return@flatMap sites.filter { it.startsWith("!") }
         // What cannot be read may leave it out: as a pattern in version 1, it counts.
         read.leavesOut.map { "!$it" } + if (read.unread) listOf("!*") else emptyList()
     }
@@ -112,13 +112,13 @@ private val Policy.narrowsApps: Boolean get() = (if (isHiss) hissRules(domains) 
  * exceptions and commands (drop:, redirect:), one site would change what it is for.
  */
 private val Policy.takesSites: Boolean
-    get() = apps.isEmpty() && excludeApps.isEmpty() && (asns.isNotEmpty() || lists.isNotEmpty() || cidrs.isNotEmpty() || if (isHiss) HissLines(domains).takesSome else domains.any(::isPlainSite))
+    get() = apps.isEmpty() && excludeApps.isEmpty() && (asns.isNotEmpty() || lists.isNotEmpty() || cidrs.isNotEmpty() || hissLines?.takes?.isNotEmpty() ?: domains.any(::isPlainSite))
 
 /** One of its rules says that it takes this. Only plain rules are read: not lists, network numbers and patterns. */
 private fun Policy.takes(line: RuleText.Line): Boolean {
     if (line.kind == RuleText.Kind.App) return !narrowsApps && line.value in apps
     if (apps.isNotEmpty()) return false
-    val plain = if (isHiss) HissLines(domains).takes else domains
+    val plain = hissLines?.takes ?: domains
     return when (line.kind) {
         RuleText.Kind.Site -> plain.any { isPlainSite(it) && covers(it, line.value) }
         RuleText.Kind.Address -> (if (isHiss) plain else cidrs).any { rangeHolds(it, line.value) }

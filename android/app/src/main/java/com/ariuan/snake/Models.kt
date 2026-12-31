@@ -326,6 +326,9 @@ data class Policy(
     val exit: String = "",
     val rest: Map<String, String> = emptyMap(),
 ) {
+    /** What can be read of rules in version 2; null in version 1. Read once, because they can be long. */
+    val hissLines: HissLines? by lazy { if (isHiss) HissLines(domains) else null }
+
     /** Blocked connections stay silent. */
     val pretends: Boolean get() = dropMode == "pretend"
 

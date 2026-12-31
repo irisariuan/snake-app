@@ -59,15 +59,11 @@ fun withoutHead(text: String): String {
  * that are one plain site or address, or leave one out.
  */
 class HissLines(lines: List<String>) {
-    /** Sites and addresses the rules take, whatever else is so. */
+    /** Sites and addresses the rules take, whatever else is so: none of those inside of { }. */
     val takes = ArrayList<String>()
 
     /** Those they leave out, some perhaps only at times. */
     val leavesOut = ArrayList<String>()
-
-    /** A plain line takes something, perhaps only at times. */
-    var takesSome = false
-        private set
 
     /** Something else may leave more out. */
     var unread = false
@@ -85,10 +81,7 @@ class HissLines(lines: List<String>) {
             val part = others != 0 || goesOnAfter.containsMatchIn(said.getOrElse(i - 1) { "" }) || goesOnBefore.containsMatchIn(said.getOrElse(i + 1) { "" })
             when {
                 plain && !part && out -> leavesOut += what
-                plain && !part -> {
-                    takesSome = true
-                    if (braces == 0) takes += what
-                }
+                plain && !part -> if (braces == 0) takes += what
                 else -> {
                     if (excludes.containsMatchIn(l)) unread = true
                     braces += l.count { it == '{' } - l.count { it == '}' }
@@ -100,7 +93,6 @@ class HissLines(lines: List<String>) {
         // where a rule ends is not known then.
         if (braces != 0 || others != 0) {
             takes.clear()
-            takesSome = false
             unread = true
         }
     }
@@ -169,14 +161,15 @@ data class BeforeHiss(
 
 /**
  * After Enter was typed in version 2: the new text and the place of the cursor,
- * with the new line as far in as the one above. null: it was no Enter, or
- * there is nothing to put in front.
+ * with the new line as far in as the one above. from and to: what was selected
+ * in the old text. null: it was no Enter, or there is nothing to put in front.
  */
-fun keepingIndent(old: String, new: String, cursor: Int): Pair<String, Int>? {
+fun keepingIndent(old: String, from: Int, to: Int, new: String, cursor: Int): Pair<String, Int>? {
     if (cursor < 1 || cursor > new.length || new[cursor - 1] != '\n') return null
-    val gone = old.length - (new.length - 1)
-    // Only one line end was put in, in place of what was selected.
-    if (gone < 0 || !old.startsWith(new.substring(0, cursor - 1)) || old.substring(cursor - 1 + gone) != new.substring(cursor)) return null
+    val gone = to - from
+    // Only one line end was put in, in place of what was selected: something
+    // deleted behind a line end looks alike.
+    if (from != cursor - 1 || gone != old.length - (new.length - 1) || !old.startsWith(new.substring(0, cursor - 1)) || old.substring(cursor - 1 + gone) != new.substring(cursor)) return null
     val above = new.substring(new.lastIndexOf('\n', cursor - 2) + 1, cursor - 1)
     val indent = above.takeWhile { it == ' ' || it == '\t' }
     return if (indent.isEmpty()) null else new.substring(0, cursor) + indent + new.substring(cursor) to cursor + indent.length

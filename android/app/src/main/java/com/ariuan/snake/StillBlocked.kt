@@ -87,6 +87,9 @@ private fun Config.coversEveryApp(p: Policy): Boolean {
 /** Without those that it only gives a name ([tag=a;route=false]:). */
 private val Policy.coveredApps: List<String> get() = apps.filterNot(onlyNamed::containsMatchIn)
 
+/** It has such an app, which version 2 of the rules does not know. */
+val Policy.namesApps: Boolean get() = apps.any(onlyNamed::containsMatchIn)
+
 /** Every connection of every app. */
 private val Policy.takesEverything: Boolean get() = allTraffic && !allTrafficRules && coveredApps.isEmpty() && excludeApps.isEmpty()
 

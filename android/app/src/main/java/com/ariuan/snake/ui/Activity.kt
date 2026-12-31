@@ -381,7 +381,7 @@ private fun UseRule(rule: RecordRule, all: List<RecordRule>, r: Record, model: A
         TextButton(onClick = { open = true }) { Text(tr("Add {0} to\u2026", rule.first)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             val profile = config.shownProfile(status)
-            config.usesOf(rule, all, r.policy, profile).forEach { use ->
+            remember(config, rule, all, r.policy, profile) { config.usesOf(rule, all, r.policy, profile) }.forEach { use ->
                 DropdownMenuItem(text = { Text(use.policy.name.ifBlank { tr("Policy") }) }, onClick = {
                     open = false
                     onUse(use)
