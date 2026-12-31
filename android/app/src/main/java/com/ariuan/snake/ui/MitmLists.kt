@@ -45,6 +45,7 @@ import com.ariuan.snake.MitmList
 import com.ariuan.snake.MitmListDraft
 import com.ariuan.snake.Policy
 import com.ariuan.snake.RULES_INTERCEPT
+import com.ariuan.snake.inHiss
 import com.ariuan.snake.RuleCheck
 import com.ariuan.snake.controlsShown
 import com.ariuan.snake.mitmList
@@ -286,7 +287,10 @@ internal fun MitmListEditor(model: AppModel, config: Config, name: String?, snac
 internal fun MitmListPicks(model: AppModel, config: Config, p: Policy, locked: Boolean, set: (Policy) -> Unit) {
     val known = knows(model, "mitm_lists")
     // One that is gone still shows, to be switched off.
-    val names = config.mitmLists.map { it.name } + p.mitmLists.filter { config.mitmList(it) == null }
+    // They are in version 1: a policy in version 2 can only let go of them.
+    val hiss = p.inHiss
+    val names = if (hiss) p.mitmLists else config.mitmLists.map { it.name } + p.mitmLists.filter { config.mitmList(it) == null }
+    if (hiss && names.isEmpty()) return
     SectionTitle(tr("MITM rule lists"))
     names.forEach { name ->
         val list = config.mitmList(name)
@@ -304,6 +308,7 @@ internal fun MitmListPicks(model: AppModel, config: Config, p: Policy, locked: B
     Note(
         when {
             !known -> olderText()
+            hiss -> tr("A policy in version 2 cannot use MITM rule lists yet. Copy the rules that you need into the MITM tab, and switch the lists off there.")
             names.isEmpty() -> tr("Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.")
             else -> tr("Their rules count here like the ones above. Edit them on the Rule Lists page.")
         },

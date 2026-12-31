@@ -14,7 +14,7 @@ object DemoHiss {
 
     private val words = Regex("""(#.*)|('[^']*'?|"(?:[^"\\]|\\.)*"?)|(@\w+)|(\$\w+)|(->|[!={},()/])|((?:AS)?\d[\w./]*(?=[\s,)]|$)|AS\d+)|([a-z_]+(?=\())|(\w+(?=:))|([\w*.-]+)""")
     private val keywords = setOf("const", "var", "fn", "if", "else", "and", "or", "not", "on")
-    private val actions = setOf("drop", "route", "redirect", "set")
+    private val actions = setOf("drop", "route", "redirect", "set", "record", "replace", "remove", "append", "set_header", "fake", "rewrite", "slow", "run")
     private val triggers = setOf("connect", "lookup", "join", "leave")
 
     private fun kindOf(m: MatchResult): String {
@@ -78,12 +78,17 @@ object DemoHiss {
         val out = q.optString("text").trimEnd().lines().map { raw ->
             val line = raw.trim()
             val redirect = Regex("^redirect:([^;]+);to:([^;]+)$").find(line)
+            val fake = Regex("^fake(?:\\[status=(\\d+)])?:([^;]+)(?:;body:\"?(.*?)\"?)?$").find(line)
+            val replace = Regex("^replace:([^;]+);text:([^;]+);to:([^;]+)$").find(line)
             when {
+                fake != null -> "${fake.groupValues[2]} -> fake('${fake.groupValues[3]}'${fake.groupValues[1].let { if (it.isEmpty()) "" else ", status: $it" }})"
+                replace != null -> "${replace.groupValues[1]} -> replace('${replace.groupValues[2]}', '${replace.groupValues[3]}')"
                 redirect != null -> "${redirect.groupValues[1]} -> redirect(${redirect.groupValues[2]})"
                 line.startsWith("drop:") -> "${line.removePrefix("drop:")} -> drop"
+                line.startsWith("record:") -> "${line.removePrefix("record:")} -> record"
                 line.startsWith("asn:") -> "AS${line.removePrefix("asn:")}"
                 line.startsWith("cidr:") -> line.removePrefix("cidr:")
-                line.isEmpty() || line.startsWith("#") || '.' in line && ':' !in line -> line
+                line.isEmpty() || line.startsWith("#") || line == "*" || '.' in line && ':' !in line -> line
                 else -> {
                     lost++
                     notes.put(JSONObject().put("rule", line).put("text", "this has no form in version 2").put("lost", true))

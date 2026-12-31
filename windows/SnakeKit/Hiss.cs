@@ -26,6 +26,20 @@ public static partial class Hiss
 
     public static bool InHiss(this RuleList l) => Is(l.Domains);
 
+    /// The policy is in version 2: its rules and its MITM tab always are together,
+    /// and either can be empty.
+    public static bool IsInHiss(this Policy p) => p.InHiss() || Is(p.Mitm);
+
+    /// Rules that say nothing go away, where the MITM tab says the version or has
+    /// something: with a line in it a policy does not count as one that names no traffic.
+    public static void SettleVersion(this Policy p)
+    {
+        if (p.InHiss() && p.Lists.Count == 0 && p.Mitm.Count + p.Content.Count > 0 && OnlyHeader(p.Domains)) p.Domains = [];
+    }
+
+    /// Nothing but the line that says the version, and no comment.
+    public static bool OnlyHeader(IEnumerable<string> lines) => lines.Select(Bare).Where(l => l.Length > 0).ToList() is [var only] && IsHeader(only);
+
     private static string Bare(string line) => line.TrimStart('\uFEFF').Trim();
 
     private static bool IsHeader(string line) => line.StartsWith("@rules", StringComparison.Ordinal);
@@ -50,6 +64,24 @@ public static partial class Hiss
         var at = lines.FindIndex(l => Bare(l).Length > 0);
         if (at >= 0 && IsHeader(Bare(lines[at]))) lines.RemoveAt(at);
         return string.Join("\n", lines).Trim('\n');
+    }
+
+    /// Where the second of two first lines with the same version begins; 0: there is one at most.
+    public static int SecondHeader(string text)
+    {
+        var (at, first) = (0, "");
+        foreach (var line in text.Split('\n'))
+        {
+            var bare = Bare(line);
+            if (bare.Length > 0)
+            {
+                if (first.Length > 0) return bare == first ? at : 0;
+                if (!IsHeader(bare)) return 0;
+                first = bare;
+            }
+            at += line.Length + 1;
+        }
+        return 0;
     }
 
     /// The lines that say something: not empty, no comment, not the version.
@@ -193,6 +225,15 @@ public partial interface IHelperApi
     Task<string> FormatRulesAsync(string text, CancellationToken ct = default);
     /// Rules of version 1 in version 2. Throws why they cannot be.
     Task<ConvertedRules> ConvertRulesAsync(RulesToConvert rules, CancellationToken ct = default);
+
+    /// A line that the helper made for a MITM tab, which is in version 1, in
+    /// version 2 with its first line; or why it has no form there.
+    async Task<(string? Rule, string? Why)> InHissAsync(string line, CancellationToken ct = default)
+    {
+        var got = await ConvertRulesAsync(new([], line, Mode: RulesText.ModeIntercept), ct);
+        return got.Lost == 0 ? (got.Text, null)
+            : (null, Tr.F($"This rule has no form in version 2: {Tr.Said(got.Notes.Find(n => n.Lost)?.Text ?? "")}"));
+    }
 }
 
 public sealed partial class HelperClient
