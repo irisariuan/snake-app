@@ -313,7 +313,7 @@
 "Forget the router “%@”?" = "ルーター「%1$@」の登録を解除しますか？";
 "Forget the router “%lld”?" = "ルーター「%1$lld」の登録を解除しますか？";
 "Forget…" = "登録を解除…";
-"Format" = "書式を整える";
+"Format" = "整形";
 "From the router “%@”" = "ルーター「%1$@」のポリシー";
 "From the router “%@”: it can be changed on the router only." = "ルーター「%1$@」のものです。変更はルーターでのみできます。";
 "From the router “%lld”" = "ルーター「%1$lld」のポリシー";

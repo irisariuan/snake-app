@@ -88,6 +88,10 @@ public static partial class StillBlockedText
         if (Covered(p).Any()) return false;
         if (p.AllTraffic == true) return true;
         var lists = c.RuleLists.Where(l => p.Lists.Contains(l.Name)).ToList();
+        // Which programs rules in version 2 are for is not read here: only when they name none, or a line stands by itself.
+        bool Named(List<string> rules) => Hiss.Is(rules) ? Hiss.NamesApps(rules) : rules.Exists(ForOneProgram().IsMatch);
+        if (p.InHiss() && !Named(p.Domains) && !lists.Exists(l => Named(l.Domains))) return true;
+        if (p.InHiss()) return Hiss.Plain(p.Domains).Count > 0 || lists.Exists(l => l.Asns.Count > 0 || l.Cidrs.Count > 0 || (l.InHiss() ? Hiss.Plain(l.Domains).Count > 0 : l.Domains.Exists(Acts)));
         static bool Acts(string line) => line.Length > 0 && line[0] is not ('#' or '!') && !ForOneProgram().IsMatch(line);
         if (p.Asns.Count > 0 || p.Domains.Exists(Acts) || p.Cidrs.Exists(Acts)) return true;
         if (lists.Exists(l => l.Asns.Count > 0 || l.Domains.Exists(Acts) || l.Cidrs.Exists(Acts))) return true;

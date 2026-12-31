@@ -20,6 +20,7 @@ Both modes can be on at once. The words are explained in the
 | Work with a Snake router | yes | yes | yes | yes |
 | HTTPS interception, live traffic | yes | yes | yes, [few apps allow it](HTTPS.md#limits) | yes |
 | Extensions (JavaScript rules) | yes | yes | yes | yes |
+| Rules in version 2 (Hiss) | yes (next release), without HTTPS interception | yes (next release), without HTTPS interception | not yet | yes (next release), without HTTPS interception |
 | Snake Server | yes | yes | no | no |
 | Manage another computer | yes | yes | yes | yes |
 | Be managed by another device | yes | yes | no | no |
@@ -48,8 +49,8 @@ follow the language of the system.
 
 ### Rules in version 2
 
-On Mac, iPhone and iPad, **Rule Language** above the rules of a policy or a rule list
-chooses the version. Version 1 is the usual one. Version 2 is
+A policy and a rule list say in which version of the rule language they are written. New
+ones start in version 1. **Rule Language** above the rules changes it. Version 2 is
 [Hiss](https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md), a language with
 conditions, constants, variables and functions:
 

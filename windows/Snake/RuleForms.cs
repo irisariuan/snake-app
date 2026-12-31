@@ -152,15 +152,19 @@ internal sealed class NewRuleDialog
         (this.model, exchange, policies) = (model, e, [.. model.Config.Policies]);
         took = policies.Exists(p => p.Id == policy) ? policy : null;
         method = new CheckBox { Content = Tr.F($"Only {e.ShownMethod} requests") };
-        foreach (var p in policies) into.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
-        into.SelectedIndex = took is { } id ? policies.FindIndex(p => p.Id == id) : policies.Count == 1 ? 0 : -1;
+        bool Takes(Policy p) => !p.InHiss() || model.Status?.Knows(Hiss.InMitm) != false;
+        foreach (var p in policies) into.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id, IsEnabled = Takes(p) });
+        var at = took is { } id ? policies.FindIndex(p => p.Id == id) : policies.Count == 1 ? 0 : -1;
+        into.SelectedIndex = at >= 0 && Takes(policies[at]) ? at : -1;
+        var notYet = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2."));
+        notYet.Visibility = Ui.Shown(!policies.TrueForAll(Takes));
         body.MaxHeight = headers.MaxHeight = 240;
         line.MaxLines = 6;
         var address = RuleViews.Code($"{e.ShownMethod} {e.Address}");
         address.MaxLines = 3;
         change = Ui.Stack(12, direction, what, find, fieldNote, remove, to);
         answer = Ui.Stack(12, Ui.Heading(Tr.T("Answer")), status, type, headers, Ui.Note(Tr.T("One per line, as in X-Test: 1.")), body);
-        dialog = Editors.Dialog(root, Tr.T("New rule"), Ui.Stack(12, problem, kind, kindNote, address, whole, wideNote, method, change, answer, into, heldNote, otherNote, line, warning, wrong, trial));
+        dialog = Editors.Dialog(root, Tr.T("New rule"), Ui.Stack(12, problem, kind, kindNote, address, whole, wideNote, method, change, answer, into, notYet, heldNote, otherNote, line, warning, wrong, trial));
         dialog.DefaultButton = ContentDialogButton.None; // Enter makes a new line in some boxes
         Editors.OnSave(dialog, problem, () => Task.FromResult(Save()));
 

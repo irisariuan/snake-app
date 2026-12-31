@@ -466,7 +466,7 @@ public class InterceptionTests
         Assert.Contains((await demo.ExchangeAsync(1)).Parsed!.Changes[0].Lines, l => l.Kind == MessageChange.New);
     }
 
-    /// The names are the helper's (sitelist.Make, tryrule).
+    /// The names are the helper's (snake-hiss sitelist.Make, snake-core tryrule).
     [Fact]
     public void WhatRulesWouldHaveDone()
     {

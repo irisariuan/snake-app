@@ -153,12 +153,14 @@ public static class PolicySites
     /// The redirect: rules of a policy, those in its rule lists too. With a yes to its MITM rules
     /// Snake shows where these lead under the old name.
     public static List<string> Redirects(this ClientConfig c, Policy p) =>
-        [.. p.Domains.Concat(p.Lists.SelectMany(n => c.RuleLists.Find(l => l.Name == n)?.Domains ?? []))
-            .Where(l => Regex.IsMatch(l, @"redirect\s*[:\[]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))];
+        [.. new[] { p.Domains }.Concat(p.Lists.Select(n => c.RuleLists.Find(l => l.Name == n)?.Domains ?? []))
+            .SelectMany(rules => rules.Where(Hiss.Is(rules)
+                ? l => !l.TrimStart().StartsWith('#') && Regex.IsMatch(l, @"(?<![\w.$-])redirect\s*\(")
+                : l => Regex.IsMatch(l, @"redirect\s*[:\[]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)))];
 
     /// It names no traffic: its MITM rules count for the connections that no policy takes.
     public static bool TakesNothing(this Policy p) =>
-        p.AllTraffic != true && p.Apps.Count + p.ExcludeApps.Count + p.Domains.Count + p.Asns.Count + p.Cidrs.Count + p.Lists.Count == 0;
+        p.AllTraffic != true && p.Apps.Count + p.ExcludeApps.Count + p.RuleCount() + p.Lists.Count == 0;
 }
 
 /// A site of a policy's rules that needs interception, and whether it is

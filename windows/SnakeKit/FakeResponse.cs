@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace SnakeKit;
 
-/// A fake: line in parts (sitelist.Fake): Snake answers a request itself.
+/// A fake: line in parts (snake-hiss sitelist.Fake): Snake answers a request itself.
 public sealed class FakeResponse
 {
     public sealed class Header

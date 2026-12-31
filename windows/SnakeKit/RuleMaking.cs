@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace SnakeKit;
 
 // Rules made from a request of the live traffic, and tried on one
-// (snake-core shared/tryrule, shared/sitelist/make.go, shared/parsed/compare.go).
+// (snake-core shared/tryrule and shared/parsed/compare.go, snake-hiss sitelist/make.go).
 // The helper does both; nothing is sent.
 
 /// What rules, extensions or the person changed of one part of a message.
@@ -62,7 +62,7 @@ public sealed class MessageChange
     };
 }
 
-/// The form of a rule that is made from a request (sitelist.Make).
+/// The form of a rule that is made from a request (snake-hiss sitelist.Make).
 public sealed record RuleForm
 {
     public const string Block = "block", Change = "change", Fake = "fake";

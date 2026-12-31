@@ -64,8 +64,8 @@ On **Policies**, make a new one:
 Policies are asked from top to bottom, and the first that fits wins. What no policy
 takes goes out directly. The editor colors the rules, marks mistakes and suggests how
 to go on. All rules are in
-[RULES.md](https://github.com/irisariuan/snake-core/blob/main/RULES.md). On Mac, iPhone
-and iPad you can also write them in [version 2 of the language](FEATURES.md#rules-in-version-2).
+[RULES.md](https://github.com/irisariuan/snake-core/blob/main/RULES.md). There is also a
+[version 2 of the language](FEATURES.md#rules-in-version-2), with conditions and variables.
 
 ## 4. See whether it works
 

@@ -271,7 +271,7 @@
 "For pictures and other files that are not text." = "画像など、テキストではないファイル用です。";
 "Forget" = "登録を解除";
 "Forget This Router" = "このルーターの登録を解除";
-"Format" = "書式を整える";
+"Format" = "整形";
 "From the router “%@”" = "ルーター「%1$@」のポリシー";
 "From the router “%@”: it can be changed on the router only." = "ルーター「%1$@」のものです。変更はルーターでのみできます。";
 "From the router “%lld”" = "ルーター「%1$lld」のポリシー";

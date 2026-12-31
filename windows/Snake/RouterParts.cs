@@ -182,7 +182,7 @@ public sealed class RouterParts(AppModel model, Action rebuild)
         }
         var boxes = copies.Policies.Select(p =>
         {
-            var n = p.Domains.Count + p.Asns.Count + p.Cidrs.Count;
+            var n = (Hiss.Is(p.Domains) ? Hiss.Count(p.Domains) : p.Domains.Count) + p.Asns.Count + p.Cidrs.Count;
             return (p.Name, box: new CheckBox { Content = Tr.F($"{p.Name}  ({(n == 1 ? Tr.T("1 rule") : Tr.F($"{n} rules"))}, through {(p.Tunnels.Count == 0 ? Tr.T("no tunnel") : string.Join(Tr.T(", then "), p.Tunnels))})"), IsChecked = true });
         }).ToList();
         var problem = Editors.Problem();

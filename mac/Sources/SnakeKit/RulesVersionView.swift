@@ -67,7 +67,12 @@ public struct RulesVersionRow: View {
             if !hiss, let stop { Text(verbatim: stop) }
         }
         .disabled(working != nil || !hiss && stop != nil)
+        // What was converted counts only for the policy as it was then.
         .onChange(of: rules) { if let c = converted, c.from != rules { converted = nil } }
+        .onChange(of: [allTraffic, lists]) {
+            working?.cancel()
+            converted = nil
+        }
         .onDisappear { working?.cancel() }
         .confirmationDialog(tr("Go back to the rules in version 1?"), isPresented: Binding(get: { returning != nil }, set: { if !$0 { returning = nil } }),
                             titleVisibility: .visible, presenting: returning) { old in
@@ -136,8 +141,8 @@ public struct RulesVersionRow: View {
     }
 
     private static func losing(_ n: Int) -> String {
-        n == 1 ? tr("1 rule has no form in version 2. It is only a comment there and does nothing.")
-            : tr("\(n) rules have no form in version 2. They are only comments there and do nothing.")
+        n == 1 ? tr("1 rule has no form in version 2. It would only be a comment and do nothing: a site that it blocks opens again, and one that it leads through a tunnel no longer goes there.")
+            : tr("\(n) rules have no form in version 2. They would only be comments and do nothing: sites that they block open again, and those that they lead through a tunnel no longer go there.")
     }
 
     private static var notIntercepting: String {
@@ -180,6 +185,7 @@ public struct RulesVersionRow: View {
         let q = RulesToConvert(apps: p.apps, text: from.text, allTraffic: allTraffic, lists: lists)
         run(from) {
             let got = try await helper.convertRules(q)
+            try Task.checkCancellation()
             p.apps = got.apps
             converted = Converted(result: got, from: from, new: .init(text: got.text, apps: PolicyRules.appsText(of: p)))
         }

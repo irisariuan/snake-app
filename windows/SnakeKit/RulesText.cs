@@ -33,6 +33,9 @@ public sealed class RulePart
 {
     public const string Comment = "comment", Keyword = "keyword", Negate = "negate", Operator = "operator", Wildcard = "wildcard",
         Regex = "regex", Number = "number", Path = "path", Name = "name", Domain = "domain";
+    /// Only rules in version 2 (Hiss) have these.
+    public const string Text = "text", Escape = "escape", Variable = "variable", Function = "function", Type = "type",
+        Trigger = "trigger", Fact = "fact", Action = "action", Argument = "argument", Mistake = "mistake";
 
     [JsonPropertyName("start")] public int Start { get; set; }
     [JsonPropertyName("len")] public int Len { get; set; }
@@ -135,7 +138,7 @@ public static class RulesText
     /// while "Route all traffic" hides them; null when there are none.
     public static string? HiddenNote(string sites, int lists)
     {
-        var n = Read("", sites).Count;
+        var n = Hiss.Is(sites) ? Hiss.Count(sites.Split('\n')) : Read("", sites).Count;
         List<string> parts = [];
         if (n > 0) parts.Add(n == 1 ? Tr.T("1 rule") : Tr.F($"{n} rules"));
         if (lists > 0) parts.Add(lists == 1 ? Tr.T("1 rule list") : Tr.F($"{lists} rule lists"));
@@ -217,6 +220,7 @@ public static class RulesText
     /// errors, and rule words. The helper's own check knows more.
     public static RulesCheck Local(string text, string mode, int? cursor)
     {
+        if (mode != ModeApps && Hiss.Is(text)) return Hiss.Local(text);
         var res = new RulesCheck();
         var lines = text.Split('\n');
         var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
