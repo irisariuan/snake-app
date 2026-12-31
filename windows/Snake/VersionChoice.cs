@@ -88,13 +88,23 @@ internal sealed class VersionChoice
 
     internal static HyperlinkButton Guide() => new() { Content = Tr.T("How to write version 2"), NavigateUri = new Uri(Hiss.Guide) };
 
-    /// "@rules 2" was typed or taken out: the first line decides. Without rules it is the MITM tab's.
+    /// "@rules 2" was typed or taken out: the first line decides, of the MITM tab too.
+    /// While only one of them is in version 2, the choice is on version 1, so that the
+    /// other one can be converted.
     private void Follow()
     {
         if (Asking) return;
         var text = sites.Text();
-        var hiss = Hiss.Is(text) || string.IsNullOrWhiteSpace(text) && Tab?.InHiss == true;
+        var hiss = (Hiss.Is(text) || Tab?.InHiss == true) && !Mixed(text, Tab);
         if (hiss != InHiss) Now(hiss);
+        else if (hiss) Begin();
+    }
+
+    /// A box of a policy in version 2 that was emptied: what is typed next is in this version too.
+    private void Begin()
+    {
+        if (string.IsNullOrWhiteSpace(sites.Text())) sites.BeginHiss();
+        Tab?.Begin(true);
     }
 
     private void Draw()
@@ -114,9 +124,8 @@ internal sealed class VersionChoice
     {
         InHiss = hiss;
         versions.SelectedIndex = hiss ? 1 : 0;
-        // The first line for a box without rules, so that what is typed there is in this version.
-        if (hiss && string.IsNullOrWhiteSpace(sites.Text())) sites.SetText(Hiss.Header + "\n");
-        Tab?.Begin(hiss);
+        if (hiss) Begin();
+        else Tab?.Begin(false);
         Draw();
         Changed?.Invoke();
     }
@@ -154,7 +163,7 @@ internal sealed class VersionChoice
         if (Asking) return;
         var text = sites.Text();
         var tab = Tab?.Text ?? "";
-        if (Tab?.Writing is { } first)
+        if (Tab?.Holds is { } first)
         {
             Stay(first);
             return;
@@ -248,7 +257,7 @@ internal sealed class VersionChoice
         Read(Tr.T("Your MITM tab in version 2"), tab.Text);
         var use = Ui.Button(Tr.T("Use version 2"), null, LabUse = () =>
         {
-            if (Refuses() is { } no)
+            if ((Refuses() ?? Tab?.Holds) is { } no)
             {
                 Stay(no);
                 return;
@@ -300,7 +309,7 @@ internal sealed class VersionChoice
     }
 
     /// Why an editor cannot save now. "@rules 2" can also be typed where it cannot be.
-    public string? Problem => Asking ? Tr.T("Choose first whether to use version 2 of the rules.") : (InHiss ? Refuses() : null) ?? (Mixed(sites.Text(), Tab) ? Tr.T("The rules and the MITM tab have to be in the same version, and only one of them begins with \u201c@rules 2\u201d. Take that line out, then choose version 2 here: both are converted.") : null);
+    public string? Problem => Asking ? Tr.T("Choose first whether to use version 2 of the rules.") : (InHiss || Hiss.Is(sites.Text()) || Tab?.InHiss == true ? Refuses() : null) ?? (Mixed(sites.Text(), Tab) ? Tr.T("The rules and the MITM tab have to be in the same version, and only one of them begins with \u201c@rules 2\u201d. To convert the other one, choose version 2 here. If it already is in version 2, write that line at its start.") : null);
 
     /// The rules and the MITM tab both say something, in two versions.
     internal static bool Mixed(string rules, SitesTab? tab) =>
