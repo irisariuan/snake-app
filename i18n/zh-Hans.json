@@ -3694,7 +3694,7 @@
   "With rules in version 2, route=false does not work for an app. Take that line out under Apps and write a rule for the app instead.": "规则为版本 2 时，App 不能使用 route=false。请在“App”下移除该行，改为给该 App 写一条规则。",
   "HTTPS interception does not work yet for a policy whose rules are in version 2. Take the rules in the MITM tab out, and switch “Intercept sites that need it” off there.": "规则为版本 2 的策略还不能使用 HTTPS 拦截。请移除 MITM 标签页中的规则，并在那里关闭“拦截需要拦截的网站”。",
   "The rules of “{0}” were changed to version 2 on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "“{0}”的规则在另一台设备上改成了版本 2。你在此设备上为它添加的规则已保留为“{1}”，处于关闭状态。",
-  "The rule list “{0}” was changed to version 2 on another device. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "规则列表“{0}”在另一台设备上改成了版本 2。有版本 1 的策略在使用它，但无法读取，因此该策略继续使用原来的列表，并保留为“{1}”。"
+  "The rule list “{0}” was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "规则列表“{0}”已改成版本 2。有版本 1 的策略在使用它，但无法读取。原来的列表已保留为“{1}”，该策略继续使用它。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

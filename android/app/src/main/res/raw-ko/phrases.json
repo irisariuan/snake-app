@@ -1239,7 +1239,7 @@
 "The rule is in the MITM tab of “{0}”.": "규칙이 “{0}”의 MITM 탭에 있습니다.",
 "The rule list “{0}” is in version 2, so only policies in version 2 can use it.": "규칙 목록 ‘{0}’은(는) 버전 2이므로 버전 2 정책에서만 사용할 수 있습니다.",
 "The rule list “{0}” was changed on two devices at the same time. The other device’s version is used, and the version of this device is kept as “{1}”.": "규칙 목록 “{0}”이(가) 두 기기에서 동시에 변경되었습니다. 다른 기기의 버전을 사용하고, 이 기기의 버전은 “{1}”(으)로 남겨 두었습니다.",
-"The rule list “{0}” was changed to version 2 on another device. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "규칙 목록 “{0}”이(가) 다른 기기에서 버전 2로 변경되었습니다. 이 목록을 쓰는 버전 1 정책은 읽을 수 없으므로, “{1}”(으)로 남겨 둔 원래 목록을 계속 사용합니다.",
+"The rule list “{0}” was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "규칙 목록 “{0}”이(가) 버전 2로 변경되었습니다. 이 목록을 쓰는 버전 1 정책은 읽을 수 없으므로, “{1}”(으)로 남겨 둔 원래 목록을 계속 사용합니다.",
 "The rule lists chosen below count too. Read them on the Rule Lists page.": "아래에서 선택한 규칙 목록도 적용됩니다. 내용은 ‘규칙 목록’ 페이지에서 확인하십시오.",
 "The rules from before come back. What you changed since then is lost.": "이전 규칙이 돌아옵니다. 그 이후에 바꾼 내용은 사라집니다.",
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule lists.": "목록의 규칙은 이 정책에 직접 적은 것과 똑같이 적용됩니다. 목록 자체는 ‘규칙 목록’에서 바꾸십시오.",
