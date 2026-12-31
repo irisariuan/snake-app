@@ -1156,7 +1156,7 @@ struct Notice: Identifiable {
 
 /// What an editor held when its save was refused.
 enum EditDraft {
-    case policy(Policy, isNew: Bool, way: PolicyExits? = nil, before: Int? = nil)
+    case policy(Policy, isNew: Bool, way: PolicyExits? = nil, before: Int? = nil, version: RulesVersion? = nil)
     /// A folder, under its name before the edit.
     case settings(folder: String, Folder)
     case tunnel(Tunnel)

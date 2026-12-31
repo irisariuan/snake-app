@@ -1,7 +1,7 @@
 import Foundation
 
 // Rules made from a request of the live traffic, and tried on one
-// (snake-core shared/tryrule, shared/sitelist/make.go, shared/parsed/compare.go).
+// (snake-core shared/tryrule and shared/parsed/compare.go, snake-hiss sitelist/make.go).
 // The helper does both; nothing is sent.
 
 extension HelperStatus {

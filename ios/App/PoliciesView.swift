@@ -411,7 +411,7 @@ struct PolicyRow: View {
     /// (PolicyWayText: the helper's phrases, the same on every app).
     private var summary: String {
         var idle = false
-        var what = policy.allTraffic == true ? tr("All traffic") : PolicyRules.summary(PolicyRules.parse(PolicyRules.text(of: policy)))
+        var what = policy.allTraffic == true ? tr("All traffic") : PolicyRules.summary(PolicyRules.lines(of: policy))
         if policy.allTraffic != true, !policy.lists.isEmpty {
             let lists = policy.lists.count == 1 ? tr("1 rule list") : tr("\(policy.lists.count) rule lists")
             what = policy.domains.isEmpty && policy.asns.isEmpty && policy.cidrs.isEmpty && policy.apps.isEmpty && policy.excludeApps.isEmpty
@@ -419,7 +419,8 @@ struct PolicyRow: View {
         }
         if what.isEmpty { what = tr("Nothing chosen yet") }
         if model.computer == nil {
-            let phone = PhoneRules(PolicyRules.text(of: policy))
+            // Of rules in version 2 only the apps beside them are known here.
+            let phone = PhoneRules(Hiss.isHiss(policy.domains) ? PolicyRules.appsText(of: policy) : PolicyRules.text(of: policy))
             if !phone.limiting.isEmpty {
                 idle = true
                 what += tr(" (only for apps: does nothing on this \(deviceName))")

@@ -313,6 +313,7 @@
 "Forget the router “%@”?" = "ルーター「%1$@」の登録を解除しますか？";
 "Forget the router “%lld”?" = "ルーター「%1$lld」の登録を解除しますか？";
 "Forget…" = "登録を解除…";
+"Format" = "整形";
 "From the router “%@”" = "ルーター「%1$@」のポリシー";
 "From the router “%@”: it can be changed on the router only." = "ルーター「%1$@」のものです。変更はルーターでのみできます。";
 "From the router “%lld”" = "ルーター「%1$lld」のポリシー";
@@ -320,6 +321,7 @@
 "Gateway" = "ゲートウェイ";
 "Get Snake Status" = "Snake の状態を取得";
 "Getting ready…" = "準備中…";
+"Go Back" = "戻る";
 "Goes Through" = "通り道";
 "Goes To" = "行き先";
 "Group" = "グループ";
@@ -383,6 +385,7 @@
 "Keep Mine" = "今のまま使う";
 "Keep Only on This Device" = "このデバイスにのみ残す";
 "Keep Them Only Here" = "ここにのみ残す";
+"Keep Version 1" = "バージョン 1 のままにする";
 "Keep iCloud and These Devices the Same" = "iCloud とこれらのデバイスを同じに保つ";
 "Keep in iCloud" = "iCloud に残す";
 "Keep of Each Body" = "各本文の保持量";
@@ -495,6 +498,7 @@
 "None (Every Policy)" = "なし（すべてのポリシー）";
 "Not Intercepted" = "傍受していないもの";
 "Not Now" = "今はしない";
+"Nothing is saved before you save." = "保存するまで、何も保存されません。";
 "Nothing matches “%@”." = "「%1$@」に一致するものはありません。";
 "Nothing matches “%lld”." = "「%1$lld」に一致するものはありません。";
 "Nothing yet." = "まだ何もありません。";
@@ -655,6 +659,7 @@
 "Router (Gateway)" = "ルーター（ゲートウェイ）";
 "Routers and Computers" = "ルーターとコンピュータ";
 "Routing" = "ルーティング";
+"Rule Language" = "ルールの言語";
 "Rule Lists" = "ルールリスト";
 "Rules" = "ルール";
 "Rules Not Applied" = "適用されていないルール";
@@ -839,6 +844,7 @@
 "The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "デバイスが%1$@に接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合や、外からは Krait だけで接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$lldのアドレスを使います。";
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "デバイスが%1$lldに接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合や、外からは Krait だけで接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$@のアドレスを使います。";
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "デバイスが%1$lldに接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合や、外からは Krait だけで接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$lldのアドレスを使います。";
+"The notes here are deleted." = "ここのメモは削除されます。";
 "The one there is stops working at once. macOS has to trust the new one before sites open again." = "現在の証明書はすぐに使えなくなります。サイトを再び開くには、macOS が新しい証明書を信頼する必要があります。";
 "The order of the rules is different, or how often one is there: see the whole new version below." = "ルールの順序か、同じルールの数が違います。下の新しいバージョン全体を確認してください。";
 "The policies keep the order of the Policies page: the first that matches a connection decides." = "ポリシーの順番は「ポリシー」ページと同じです。接続に最初に一致したものが使われます。";
@@ -961,6 +967,7 @@
 "Use This Device’s Everywhere" = "すべてのデバイスでこのデバイスのものを使う";
 "Use This Mac" = "この Mac を使用";
 "Use This Mac Instead…" = "代わりにこの Mac を使用…";
+"Use Version 2" = "バージョン 2 を使う";
 "Use an invite line instead" = "代わりに招待を使う";
 "Use in a Policy" = "ポリシーで使用";
 "Use macOS’s Network Extension" = "macOS のネットワーク機能拡張を使う";
@@ -974,6 +981,8 @@
 "Version" = "バージョン";
 "Version %@" = "バージョン %1$@";
 "Version %lld" = "バージョン %1$lld";
+"Version 1" = "バージョン 1";
+"Version 2 (Hiss)" = "バージョン 2（Hiss）";
 "Waiting for a device…" = "デバイスを待っています…";
 "Waiting for “%@”" = "「%1$@」を待っています";
 "Waiting for “%lld”" = "「%1$lld」を待っています";
@@ -983,12 +992,14 @@
 "What Happens" = "どうなるか";
 "What It Does" = "動作";
 "What They Keep Here" = "ここに保管されている内容";
+"What Version 2 Can Do" = "バージョン 2 でできること";
 "What it stores in iCloud still goes there, when you allowed it that." = "許可している場合、この拡張機能が iCloud に保存するデータは引き続き iCloud に送られます。";
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "ヘルパーの最近の動作です。新しいものから順に並びます。ログはメモリにだけ保存されます。共有する前に内容を確認してください。トンネル、サーバー、ポリシー、デバイスの名前やアドレスが含まれることがあります。";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "代わりに、このデバイスにある内容が iCloud に入ります。ほかのデバイスは、次に同期するときにそれぞれの内容を加えます。";
 "What this device has takes its place. Your other devices keep their policies, but they need the key of this device before they sync again." = "このデバイスの内容に置き換わります。ほかのデバイスのポリシーは残りますが、もう一度同期するにはこのデバイスの鍵が必要です。";
 "What to Pause" = "一時停止する対象";
 "What you changed here is not saved yet." = "ここで変更した内容はまだ保存されていません。";
+"What you changed since you chose version 2 is lost." = "バージョン 2 を選んでから行った変更は失われます。";
 "When It Cannot Be Reached" = "到達できないとき";
 "When It Is Found" = "見つかったとき";
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "トンネルが切れたままのとき、そのために通信が直接出ていく、またはブロックされるとき、Snake がひとりでに停止したときに通知します。通知にトンネル、サイト、アドレスの名前は表示されません。";
@@ -1020,6 +1031,7 @@
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "これらの代わりに自分のポリシーが使われます。元に戻すと、自分のポリシーとは別に、再びルーターをフォローします。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。そのトンネルがあるデバイスで iCloud に保存するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにして iCloud に保存されているものを取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
+"Your rules in version 2" = "バージョン 2 でのルール";
 "connected over %@" = "接続済み（%1$@）";
 "connected over %lld" = "接続済み（%1$lld）";
 "home.example.org or 203.0.113.7" = "home.example.org または 203.0.113.7";
