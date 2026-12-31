@@ -38,6 +38,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ariuan.snake.AppModel
+import com.ariuan.snake.BeforeHiss
+import com.ariuan.snake.Conversion
+import com.ariuan.snake.isHiss
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
 import com.ariuan.snake.Policy
@@ -264,6 +267,10 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
     var rules by rememberDraft(model.drafts, "list.rules") { draft.list.takeIf { !it.tooLongToEdit }?.text }
     var check by remember { mutableStateOf<RuleCheck?>(null) }
     var complaint by remember { mutableStateOf<String?>(null) }
+    // As in the policy editor.
+    var conversion by rememberDraft<Conversion?>(model.drafts, "list.conversion") { null }
+    var beforeHiss by rememberDraft<BeforeHiss?>(model.drafts, "list.beforeHiss") { null }
+    var converting by remember { mutableStateOf(false) }
 
     val save: () -> Unit = save@{
         val c = model.config.value
@@ -280,10 +287,19 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
         onDone()
     }
 
+    conversion?.let { made ->
+        ConversionPage(model, made, snackbar, onUse = {
+            beforeHiss = BeforeHiss("", rules.orEmpty(), false, "", made.text)
+            rules = made.text
+            conversion = null
+        }, onBack = { conversion = null })
+        return
+    }
+
     EditorPage(
         title = if (name == null) tr("New rule list") else tr("Rule list"),
         snackbar = snackbar,
-        canSave = draft.list.from == null && draft.list.name.isNotBlank(),
+        canSave = !converting && draft.list.from == null && draft.list.name.isNotBlank(),
         onSave = save,
         onBack = leaving(model.drafts, "list", { listOf(draft, rules) }, onDone),
     ) {
@@ -317,10 +333,32 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
         if (text == null) {
             Note(tr("This list has {0} rules, too many to edit here.", remember(draft.list) { draft.list.count }))
         } else {
-            RuleEditor(model = model, text = text, onChange = { rules = it }, mode = RULES_SITES, label = tr("Rules"), placeholder = "example.com", onCheck = { check = it }, readOnly = from != null)
+            if (from == null) RuleVersion(
+                model, text,
+                blocked = name?.let { config.policiesUsing(it) }?.firstOrNull { !it.isHiss }?.let {
+                    tr("The policy \u201c{0}\u201d uses this list and has rules in version 1, so the list has to stay in version 1. Change the policy to version 2 first.", it.name)
+                },
+                busy = converting,
+                setBusy = { converting = it },
+                convert = { model.convertRules(emptyList(), text, allTraffic = false, lists = false) },
+                onConverted = { conversion = it },
+                onText = {
+                    if (isHiss(it)) beforeHiss = BeforeHiss("", text, false, "", it)
+                    rules = it
+                },
+                before = beforeHiss?.let { was ->
+                    {
+                        rules = was.rules
+                        beforeHiss = null
+                    }
+                },
+                loses = beforeHiss?.isUntouched("", text) == false,
+            )
+            RuleEditor(model = model, text = text, onChange = { rules = it }, mode = RULES_SITES, label = tr("Rules"), placeholder = "example.com", onCheck = { check = it }, readOnly = from != null || converting)
             Note(remember(text) { RuleText.summary(RuleText.parse(text, RULES_SITES)) })
         }
         draft.note?.let { Note(it) }
-        Note(tr("One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment."))
+        if (text?.let { isHiss(it) } ?: draft.list.isHiss) HissHelp()
+        else Note(tr("One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment."))
     }
 }

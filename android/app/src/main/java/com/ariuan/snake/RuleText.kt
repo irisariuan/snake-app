@@ -22,6 +22,9 @@ import org.json.JSONObject
 //
 // The editor shows apps and sites in two boxes. Comments and blank lines
 // help while editing; the policy keeps only the rules.
+//
+// All this is version 1. A sites box that begins with "@rules 2" is in
+// version 2 (Hiss.kt) and is kept line by line, as it was typed.
 
 /** An app on this phone, for pickers and suggestions. */
 data class InstalledApp(val packageName: String, val label: String, val system: Boolean)
@@ -36,7 +39,12 @@ object RuleText {
     const val APP = "app:"
     const val LEFT_OUT = "!app:"
 
-    enum class Kind { App, LeftOut, Site, Asn, Address, Comment, Blank }
+    enum class Kind {
+        App, LeftOut, Site, Asn, Address, Comment, Blank,
+
+        /** A line of rules in version 2 that says something, and the first one, which says the version. */
+        Rule, Version,
+    }
 
     /** One line of rule text: what it is, its rule without prefix, and what is wrong with it (null when fine). */
     data class Line(val number: Int, val text: String, val kind: Kind, val value: String, val problem: String?)
@@ -69,8 +77,21 @@ object RuleText {
         p.cidrs.map { "cidr:$it" },
     ).filter { it.isNotEmpty() }.joinToString("\n\n") { it.joinToString("\n") }
 
+    /** The lines of a sites box in version 2: only told apart, not read. */
+    private fun hissLines(text: String): List<Line> {
+        var kind = Kind.Version // of the next line that says something
+        return text.split("\n").mapIndexed { i, raw ->
+            val t = raw.removePrefix("\uFEFF").trim()
+            when {
+                t.isEmpty() -> Line(i + 1, raw, Kind.Blank, "", null)
+                t.startsWith("#") -> Line(i + 1, raw, Kind.Comment, "", null)
+                else -> Line(i + 1, raw, kind, t, null).also { kind = Kind.Rule }
+            }
+        }
+    }
+
     /** Reads a box line by line; mode is which box (RULES_APPS, RULES_SITES, RULES_INTERCEPT). */
-    fun parse(text: String, mode: String): List<Line> = text.split("\n").mapIndexed { i, raw ->
+    fun parse(text: String, mode: String): List<Line> = if (mode == RULES_SITES && isHiss(text)) hissLines(text) else text.split("\n").mapIndexed { i, raw ->
         val t = raw.trim()
         val lower = t.lowercase()
         fun after(prefix: String) = t.substring(prefix.length).trim()
@@ -104,17 +125,21 @@ object RuleText {
      * left out (saving refuses them anyway); rule lists are kept.
      */
     fun apply(apps: String, sites: String, p: Policy): Policy {
-        val lines = (parse(apps, RULES_APPS) + parse(sites, RULES_SITES)).filter { it.problem == null }
+        val hiss = isHiss(sites)
+        val lines = (parse(apps, RULES_APPS) + if (hiss) emptyList() else parse(sites, RULES_SITES)).filter { it.problem == null }
         fun of(k: Kind) = lines.filter { it.kind == k }.map { it.value }
         return p.copy(
             apps = of(Kind.App).distinct(),
             excludeApps = of(Kind.LeftOut).distinct(),
             // Repeats stay: an if: rule may span lines and name a site twice.
-            domains = of(Kind.Site),
+            domains = if (hiss) keptLines(sites) else of(Kind.Site),
             asns = of(Kind.Asn).mapNotNull { networkNumber(it) }.distinct(),
             cidrs = of(Kind.Address).distinct(),
         )
     }
+
+    /** Every line of rules in version 2, as it is. */
+    fun keptLines(text: String): List<String> = text.split("\n").map { it.removeSuffix("\r") }
 
     /** "3 apps · 1 app left out · 2 site rules" */
     fun summary(lines: List<Line>): String {
@@ -125,6 +150,7 @@ object RuleText {
             count(Kind.Site) { if (it == 1) tr("1 site rule") else tr("{0} site rules", it) },
             count(Kind.Asn) { if (it == 1) tr("1 network") else tr("{0} networks", it) },
             count(Kind.Address) { if (it == 1) tr("1 address range") else tr("{0} address ranges", it) },
+            count(Kind.Rule) { if (it == 1) tr("1 rule") else tr("{0} rules", it) },
         )
         return if (parts.isEmpty()) tr("No rules") else parts.joinToString(" · ")
     }
@@ -134,12 +160,13 @@ object RuleText {
      * while "Route all traffic" hides them; null when there are none.
      */
     fun hiddenNote(sites: String, lists: Int): String? {
-        val lines = parse(sites, RULES_SITES).filter { it.kind == Kind.Site || it.kind == Kind.Asn || it.kind == Kind.Address }
+        val lines = parse(sites, RULES_SITES).filter { it.kind == Kind.Site || it.kind == Kind.Asn || it.kind == Kind.Address || it.kind == Kind.Rule }
         val parts = listOfNotNull(
             lines.takeIf { it.isNotEmpty() }?.let { summary(it) },
             if (lists == 0) null else if (lists == 1) tr("1 rule list") else tr("{0} rule lists", lists),
         )
         if (parts.isEmpty()) return null
+        if (isHiss(sites)) return tr("Your rules are saved but not used while this is on: {0}. This includes rules that block, so what they block opens again. Turn this off to see and use them.", parts.joinToString(" · "))
         return tr("Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.", parts.joinToString(" · "))
     }
 
@@ -285,6 +312,11 @@ private val appSiteStart = Regex("^(\\s*app:\\s*\\(\\s*)(id:)?([A-Za-z0-9_.]*)$"
  */
 fun packageCompletion(text: String, cursor: Int, apps: List<InstalledApp>, mode: String = RULES_APPS, limit: Int = 8): RuleCompletion? {
     if (cursor < 0 || cursor > text.length) return null
+    if (mode == RULES_SITES && isHiss(text)) {
+        val (start, end, typed) = hissAppAt(text, cursor) ?: return null
+        val found = appsLike(typed, apps, limit)
+        return if (found.isEmpty()) null else RuleCompletion(start, end, found.map { RuleSuggestion("id: '${it.packageName}'", it.label, "app") })
+    }
     val lineStart = text.lastIndexOf('\n', cursor - 1) + 1
     val m = (if (mode == RULES_SITES) appSiteStart else appLineStart).matchEntire(text.substring(lineStart, cursor)) ?: return null
     val typed = m.groupValues[3]
@@ -292,16 +324,20 @@ fun packageCompletion(text: String, cursor: Int, apps: List<InstalledApp>, mode:
     if (m.groupValues[2].isEmpty() && typed.isEmpty()) return null
     var end = cursor
     while (end < text.length && (text[end].isLetterOrDigit() || text[end] in "_.:")) end++
-    val q = typed.lowercase()
-    val found = apps.filter { q.isEmpty() || it.packageName.lowercase().contains(q) || it.label.lowercase().contains(q) }
-        .sortedBy { if (it.packageName.lowercase().startsWith(q) || it.label.lowercase().startsWith(q)) 0 else 1 }
-        .take(limit)
+    val found = appsLike(typed, apps, limit)
     if (found.isEmpty()) return null
     return RuleCompletion(
         start = lineStart + m.groupValues[1].length,
         end = end,
         items = found.map { RuleSuggestion(appRule(it.packageName), it.label, "app") },
     )
+}
+
+private fun appsLike(typed: String, apps: List<InstalledApp>, limit: Int): List<InstalledApp> {
+    val q = typed.lowercase()
+    return apps.filter { q.isEmpty() || it.packageName.lowercase().contains(q) || it.label.lowercase().contains(q) }
+        .sortedBy { if (it.packageName.lowercase().startsWith(q) || it.label.lowercase().startsWith(q)) 0 else 1 }
+        .take(limit)
 }
 
 /** The core's suggestions and the installed apps together, when they replace the same text. */

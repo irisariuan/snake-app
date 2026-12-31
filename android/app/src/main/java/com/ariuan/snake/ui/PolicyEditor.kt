@@ -69,6 +69,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
+import com.ariuan.snake.BeforeHiss
+import com.ariuan.snake.Conversion
+import com.ariuan.snake.isHiss
+import com.ariuan.snake.namesApps
+import com.ariuan.snake.listTooNew
 import com.ariuan.snake.Config
 import com.ariuan.snake.hasExits
 import com.ariuan.snake.DNS_ANNOUNCED
@@ -172,6 +177,10 @@ fun PolicyEditor(
     }
     var appsCheck by rememberDraft<RuleCheck?>(drafts, "policy.appsCheck") { null }
     var sitesCheck by rememberDraft<RuleCheck?>(drafts, "policy.sitesCheck") { null }
+    // What the core made of the rules for version 2, to look at; and what they were, until they are saved.
+    var conversion by rememberDraft<Conversion?>(drafts, "policy.conversion") { null }
+    var beforeHiss by rememberDraft<BeforeHiss?>(drafts, "policy.beforeHiss") { null }
+    var converting by remember { mutableStateOf(false) }
     var opens by rememberDraft(drafts, "policy.mitm") { p.mitm.joinToString("\n") }
     var opensCheck by remember { mutableStateOf<RuleCheck?>(null) }
     var showsSites by rememberSaveable { mutableStateOf(false) }
@@ -194,6 +203,7 @@ fun PolicyEditor(
         shown = showsSites,
         show = { showsSites = it },
         focusApps = sampleRules,
+        busy = converting,
     )
 
     val save: () -> Unit = save@{
@@ -207,6 +217,23 @@ fun PolicyEditor(
             model.report(Problem(tr("Could not save"), problem))
             if (appsProblem == null) showsSites = true
             tab = 0
+            return@save
+        }
+        if (from == null) model.config.value.listTooNew(p)?.let {
+            model.report(Problem(tr("Could not save"), tr("The rule list \u201c{0}\u201d is in version 2, so only policies in version 2 can use it.", it)))
+            tab = 0
+            return@save
+        }
+        // "@rules 2" can be typed too. The core refuses these with it.
+        val unfit = when {
+            from != null || !p.isHiss -> null
+            p.namesApps -> tr("With rules in version 2, route=false does not work for an app. Take that line out under Apps and write a rule for the app instead.") to 0
+            p.hasMitm || p.mitmAuto -> tr("HTTPS interception does not work yet for a policy whose rules are in version 2. Take the rules in the MITM tab out, and switch \u201cIntercept sites that need it\u201d off there.") to MITM_TAB
+            else -> null
+        }
+        if (unfit != null) {
+            model.report(Problem(tr("Could not save"), unfit.first))
+            tab = unfit.second
             return@save
         }
         dns.shown(if (p.from == null) p.leak else p.leak.withoutAnnounced()).missing?.let {
@@ -279,6 +306,24 @@ fun PolicyEditor(
         return
     }
 
+    conversion?.let { made ->
+        ConversionPage(
+            model, made, snackbar,
+            also = if (p.mitmAuto) tr("\u201cIntercept sites that need it\u201d goes off: HTTPS interception does not work yet for a policy in version 2.") else null,
+            onUse = {
+                // Rules with a name or for one app take the apps along.
+                val apps = if (made.apps == p.apps) appsText else RuleText.appsText(p.copy(apps = made.apps))
+                beforeHiss = BeforeHiss(appsText, sitesText, p.mitmAuto, apps, made.text)
+                p = RuleText.apply(apps, made.text, p).copy(mitmAuto = false)
+                appsText = apps
+                sitesText = made.text
+                conversion = null
+            },
+            onBack = { conversion = null },
+        )
+        return
+    }
+
     BackHandler { leave() }
     var deleting by rememberSaveable { mutableStateOf(false) }
     if (deleting && original != null) {
@@ -299,7 +344,7 @@ fun PolicyEditor(
                         IconButton(onClick = leave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back")) }
                     },
                     actions = {
-                        TextButton(onClick = save, enabled = !saving && p.name.isNotBlank()) { Text(tr("Save")) }
+                        TextButton(onClick = save, enabled = !saving && !converting && p.name.isNotBlank()) { Text(tr("Save")) }
                     },
                 )
                 PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOf(tab).coerceAtLeast(0), edgePadding = 8.dp) {
@@ -328,7 +373,45 @@ fun PolicyEditor(
                 }
                 CompositionLocalProvider(LocalLocked provides locked) {
                     when (tab) {
-                        0 -> RulesTab(model, config, p, rules, way, { way = it }) { p = it }
+                        0 -> RulesTab(model, config, p, rules, way, { way = it }, version = {
+                            // A router's rules are in the version that the router chose.
+                            if (from == null) RuleVersion(
+                                model, sitesText,
+                                blocked = when {
+                                    p.hasMitm -> tr("This policy has MITM rules, and HTTPS interception does not work yet for a policy in version 2. Take them out in the MITM tab first.")
+                                    p.mitmAuto && model.there != null -> tr("This policy intercepts sites that need it, and HTTPS interception does not work yet for a policy in version 2. It can be switched off only on {0} itself.", model.here)
+                                    else -> null
+                                },
+                                always = p.apps.any { RuleText.optionsEnd(it) > 0 },
+                                busy = converting,
+                                setBusy = { converting = it },
+                                convert = {
+                                    // Apps that cannot be read would be lost.
+                                    rulesProblem(tr("Apps"), RULES_APPS, appsText, appsCheck)?.let { throw Exception(it) }
+                                    model.convertRules(p.apps, sitesText, p.allTraffic, p.lists.isNotEmpty())
+                                },
+                                onConverted = { conversion = it },
+                                onText = {
+                                    if (isHiss(it)) {
+                                        beforeHiss = BeforeHiss(appsText, sitesText, p.mitmAuto, appsText, it)
+                                        p = p.copy(mitmAuto = false)
+                                    }
+                                    rules.setSites(it)
+                                },
+                                before = beforeHiss?.let { was ->
+                                    {
+                                        // Apps typed since stay where the conversion left the apps alone.
+                                        val apps = if (was.apps == was.madeApps) appsText else was.apps
+                                        p = RuleText.apply(apps, was.rules, p).copy(mitmAuto = was.mitmAuto)
+                                        appsText = apps
+                                        sitesText = was.rules
+                                        beforeHiss = null
+                                    }
+                                },
+                                loses = beforeHiss?.let { !it.isUntouched(if (it.apps == it.madeApps) it.madeApps else appsText, sitesText) } == true,
+                            )
+                            if (p.isHiss && beforeHiss?.mitmAuto == true) Note(tr("\u201cIntercept sites that need it\u201d goes off: HTTPS interception does not work yet for a policy in version 2."))
+                        }) { p = it }
                         MITM_TAB -> CompositionLocalProvider(LocalLocked provides (model.there != null)) {
                             SitesTab(model, config, p, opens, { opens = it; p = p.withSites(it) }, { opensCheck = it }, { editingRule = it ?: -1 }) { p = it }
                         }
@@ -402,6 +485,11 @@ private fun NeededSites(model: AppModel, config: Config, p: Policy, led: List<St
 /** What Snake opens of the connections the policy takes. Another computer takes this only from itself. */
 @Composable
 private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, onChange: (String) -> Unit, onCheck: (RuleCheck?) -> Unit, openRule: (Int?) -> Unit, set: (Policy) -> Unit) {
+    if (p.isHiss) {
+        WarningLine(tr("HTTPS interception does not work yet for a policy whose rules are in version 2."))
+        // Rules that are there all the same can be taken out.
+        if (!p.hasMitm && !p.mitmAuto) return
+    }
     val known = knows(model, "policy_mitm")
     val locked = LocalLocked.current
     // Rule lists can be long.
@@ -483,6 +571,8 @@ internal class RuleBoxes(
     val show: (Boolean) -> Unit = {},
     /** Put the cursor in the apps box at once (demo pictures). */
     val focusApps: Boolean = false,
+    /** The core converts the rules: they are not to be changed meanwhile. */
+    val busy: Boolean = false,
 )
 
 /** Why the rules of a box cannot be saved ("Line 3 of Sites: …"), or null. */
@@ -519,6 +609,8 @@ private fun RulesTab(
     rules: RuleBoxes,
     way: PolicyExits,
     setWay: (PolicyExits) -> Unit,
+    /** The choice of the rule language's version. */
+    version: @Composable () -> Unit,
     set: (Policy) -> Unit,
 ) {
     // A computer's apps are its own: nothing of this phone's is offered for them.
@@ -538,6 +630,7 @@ private fun RulesTab(
         modifier = Modifier.fillMaxWidth(),
     )
 
+    val hiss = p.isHiss
     // The switches and the folder are the person's, also of a router's policy.
     CompositionLocalProvider(LocalLocked provides false) { OwnPart(model, config, p, way, setWay, set) }
 
@@ -582,20 +675,24 @@ private fun RulesTab(
             label = tr("Apps"),
             placeholder = if (there == null) "app:id:com.android.chrome" else "app:/Applications/Safari.app",
             onCheck = rules.checkedApps,
+            readOnly = rules.busy,
             autoFocus = rules.focusApps,
         )
         if (there == null) FlowRow(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = { picking = RuleKind.App }) { Text(tr("Add app")) }
-            OutlinedButton(onClick = { picking = RuleKind.ExcludedApp }) { Text(tr("Exclude apps")) }
-            OutlinedButton(onClick = { addingFolder = true }) { Text(tr("Add folder")) }
+            FilledTonalButton(enabled = !rules.busy, onClick = { picking = RuleKind.App }) { Text(tr("Add app")) }
+            OutlinedButton(enabled = !rules.busy, onClick = { picking = RuleKind.ExcludedApp }) { Text(tr("Exclude apps")) }
+            OutlinedButton(enabled = !rules.busy, onClick = { addingFolder = true }) { Text(tr("Add folder")) }
         }
         if (there != null) {
             Note(
-                tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write the path of the app or its program on {0}; other ways to name one are suggested as you type. app[tag=web;route=false]: and a path only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. No apps: the policy covers every app.", there.here),
+                if (hiss) tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write the path of the app or its program on {0}; other ways to name one are suggested as you type. No apps: the policy covers every app.", there.here)
+                else tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write the path of the app or its program on {0}; other ways to name one are suggested as you type. app[tag=web;route=false]: and a path only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. No apps: the policy covers every app.", there.here),
             )
         } else Note(
-            tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. app[tag=web;route=false]:id:com.android.chrome only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app."),
+            if (hiss) tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. No apps: the policy covers every app.")
+            else tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. app[tag=web;route=false]:id:com.android.chrome only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app."),
         )
+        if (hiss) Note(tr("With rules in version 2, route=false does not work here. Write a rule for one app among the rules below: {0}.", if (there == null) "app(id: 'com.android.chrome') and example.com" else "app('curl') and example.com"))
         // The apps named by package, with their icons, to see at a glance which they are.
         val named = p.apps.mapNotNull { packageOfRule(it) } + p.excludeApps.mapNotNull { packageOfRule(it) }
         if (named.isNotEmpty() && there == null) {
@@ -616,6 +713,7 @@ private fun RulesTab(
 
     if (!hidesRules) {
         SectionTitle(tr("Sites and addresses"))
+        version()
         RuleEditor(
             model = model,
             text = rules.sites,
@@ -625,9 +723,9 @@ private fun RulesTab(
             placeholder = "example.com",
             onCheck = rules.checkedSites,
             appsText = rules.apps,
-            readOnly = locked,
+            readOnly = locked || rules.busy,
         )
-        Note(
+        if (hiss) HissHelp() else Note(
             tr("One rule per line; words and sites seen lately are suggested as you type, and a wavy underline marks a line that needs fixing. example.com is a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=web]:example.com is a site for the apps with that tag only, {0} for one app that needs no line above.", if (there == null) "app:(id:com.android.chrome):example.com" else "app:(name:curl):example.com"),
         )
         // The lists to choose from; one that is gone still shows, to be switched off.
@@ -637,7 +735,14 @@ private fun RulesTab(
             val counts = remember(config.ruleLists) { config.ruleCounts }
             SectionTitle(tr("Rule lists"))
             lists.forEach { name ->
-                SwitchRow(name, counts[name]?.let { rulesText(it) } ?: tr("No longer saved"), name in p.lists) { on ->
+                val tooNew = !hiss && config.ruleList(name)?.isHiss == true
+                SwitchRow(
+                    name,
+                    if (tooNew) tr("In version 2: only policies in version 2 can use it.") else counts[name]?.let { rulesText(it) } ?: tr("No longer saved"),
+                    name in p.lists,
+                    // One that is on can be switched off.
+                    enabled = !rules.busy && (!tooNew || name in p.lists),
+                ) { on ->
                     set(p.copy(lists = if (on) p.lists + name else p.lists - name))
                 }
             }
@@ -649,11 +754,18 @@ private fun RulesTab(
     SectionTitle(tr("Blocked connections are"))
     Choice(listOf(false to tr("Refused at once"), true to tr("Left unanswered")), p.pretends, enabled = knowsDrop) { set(p.pretending(it)) }
     Note(
-        if (knowsDrop) tr("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.") else olderText(),
+        if (knowsDrop && hiss) tr("For rules that block and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: ads.example.com -> drop(reply: pretend) or ads.example.com -> drop(reply: refuse).")
+        else if (knowsDrop) tr("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.") else olderText(),
     )
-    Note(tr("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com."))
-    Note(tr("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it."))
-    Note(tr("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone."))
+    if (hiss) {
+        Note(tr("A blocked site’s name is still looked up. To refuse the lookup too, write ads.example.com -> drop(dns: true)."))
+        Note(tr("To connect to another server in place of a site’s own, write old.example.com -> redirect(new.example.com). An address works on either side. The app keeps the old name, so the new server needs a certificate for it."))
+        Note(tr("Some apps use an address without looking up a name. A rule can match the address’s own name too: **.example.com -> route(reverse_dns: true). Many addresses have no such name or only a general one, so do not rely on it alone."))
+    } else {
+        Note(tr("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com."))
+        Note(tr("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it."))
+        Note(tr("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone."))
+    }
 
     if (addingFolder) {
         FolderRuleDialog(onDismiss = { addingFolder = false }) { rule ->

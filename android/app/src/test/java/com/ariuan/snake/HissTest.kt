@@ -1,0 +1,193 @@
+package com.ariuan.snake
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Rules in version 2 of the rule language. */
+class HissTest {
+    private val text = "@rules 2\n\n# mine\nif network(\"Home\") {\n  nas.example\n  nas.example\n}\nads.example -> drop\n"
+    private val policy = Policy(id = 1, name = "P", enabled = true)
+
+    private fun hiss(vararg lines: String) = policy.copy(domains = listOf(HISS_HEAD) + lines)
+
+    @Test
+    fun theFirstLineSaysTheVersion() {
+        assertTrue(isHiss("\uFEFF\n  @rules 2\r\na.example"))
+        assertTrue(isHiss(listOf("", "@rules 3")))
+        assertFalse(isHiss("# note\n@rules 2"))
+        assertFalse(isHiss(""))
+        assertFalse(isHiss("a.example\n@rules 2"))
+        assertEquals("a.example\n", withoutHead("\n@rules 2\n\na.example\n"))
+        assertEquals("", withoutHead("@rules 2"))
+    }
+
+    @Test
+    fun everyLineStays() {
+        val p = RuleText.apply("app:id:org.example.a", text, policy.copy(asns = listOf(5), cidrs = listOf("192.0.2.0/24")))
+        assertEquals(text.split("\n"), p.domains)
+        assertTrue(p.asns.isEmpty() && p.cidrs.isEmpty())
+        assertEquals(listOf("id:org.example.a"), p.apps)
+        assertEquals(text, RuleText.sitesText(p))
+        assertEquals(p.domains, Policy.from(p.toJson()).domains)
+        val list = RuleList("L", asns = listOf(5)).withText(text)
+        assertEquals(text, RuleList.from(list.toJson()).text)
+        assertNull(list.problemIn(text))
+        // Back in version 1 the lines are read again.
+        assertEquals(listOf("a.example"), RuleText.apply("", "a.example\n\nasn:5", p).domains)
+    }
+
+    @Test
+    fun countsWhatSaysSomething() {
+        assertEquals(5, RuleList("L", domains = text.split("\n")).count)
+        assertEquals("5 rules", RuleText.summary(RuleText.parse(text, RULES_SITES)))
+        assertEquals("No rules", RuleText.summary(RuleText.parse("@rules 2\n# a", RULES_SITES)))
+        assertTrue(hiss("# nothing").takesNothing)
+        assertFalse(hiss("a.example").takesNothing)
+        assertTrue(RuleText.hiddenNote(text, 0)!!.contains("5 rules"))
+        assertNull(RuleText.hiddenNote("@rules 2\n", 0))
+        // Apps are in a box of their own, which has no version.
+        assertEquals(RuleText.Kind.App, RuleText.parse("app:id:a.b", RULES_APPS).single().kind)
+    }
+
+    @Test
+    fun plainLinesAreRead() {
+        val r = HissLines(
+            listOf(
+                HISS_HEAD, "a.example # one", "10.0.0.0/8", "!b.example", "c.example", "  -> drop", "d.example,", "e.example -> drop",
+                "f.example and", "port == 443", "g.example", "or h.example", "if network(\"Home\") {", "  i.example", "  !j.example", "}", "2001:db8::1", "x.example and port != 5",
+            ),
+        )
+        assertEquals(listOf("a.example", "10.0.0.0/8", "2001:db8::1"), r.takes)
+        assertEquals(listOf("b.example", "j.example"), r.leavesOut)
+        assertFalse(r.unread)
+        assertTrue(HissLines(listOf(HISS_HEAD, "a.example", "!(b.example|c.example)")).unread)
+        val lost = HissLines(listOf(HISS_HEAD, "a.example", "/a(b/"))
+        assertTrue(lost.unread && lost.takes.isEmpty())
+        val inside = HissLines(listOf(HISS_HEAD, "const a = (", "a.example", ")"))
+        assertTrue(inside.takes.isEmpty())
+    }
+
+    private fun Policy.uses(rule: RecordRule, lists: List<RuleList> = emptyList()) =
+        Config(policies = listOf(this), ruleLists = lists).usesOf(rule, emptyList(), null, null).singleOrNull()?.policy
+
+    private val site = "github.com" to "github.com"
+    private val address = "203.0.113.9" to "cidr:203.0.113.9/32"
+
+    @Test
+    fun aConnectionsRuleIsAdded() {
+        assertEquals(listOf(HISS_HEAD, "a.example", "github.com"), hiss("a.example", "").uses(site)!!.domains)
+        val withAddress = hiss("a.example").uses(address)!!
+        assertEquals(listOf(HISS_HEAD, "a.example", "203.0.113.9/32"), withAddress.domains)
+        assertTrue(withAddress.cidrs.isEmpty())
+        // It would then take only that site.
+        assertNull(hiss("ads.example -> drop").uses(site))
+        assertNull(hiss().uses(site))
+        // Only for one app, or at times: the site would be for all of them.
+        assertNull(hiss("if app(id: 'x.y') {", "  b.example", "}").uses(site))
+        assertNull(hiss("app(id: 'x.y') and b.example").uses(site))
+        assertNull(hiss("a.example", "!github.com").uses(site))
+        assertNull(hiss("a.example", "!(github.com|b.example)").uses(site))
+        assertEquals(1, hiss("a.example", "!b.example").uses(site)!!.id)
+        assertNull(hiss("a.example").copy(lists = listOf("L")).uses(site, listOf(RuleList("L", domains = listOf(HISS_HEAD, "!github.com")))))
+        // Taken already.
+        assertNull(hiss("com.example", "github.com").uses(site))
+        // Only the first line: the apps are whole.
+        val apps = hiss().copy(apps = listOf("id:org.example.a"))
+        assertEquals(listOf("id:org.example.a", "id:org.example.b"), apps.uses("B" to "app:id:org.example.b")!!.apps)
+        assertNull(apps.copy(domains = apps.domains + "a.example").uses("B" to "app:id:org.example.b"))
+    }
+
+    @Test
+    fun aListKeepsToTheVersionOfItsPolicies() {
+        val new = RuleList("L", domains = listOf(HISS_HEAD, "a.example"))
+        fun with(p: Policy) = Config(policies = listOf(p.copy(lists = listOf("L"))), ruleLists = listOf(RuleList("L", domains = listOf("a.example"))))
+        assertTrue(with(policy).listProblem(new, "L")!!.contains("version 1"))
+        assertNull(with(hiss("b.example")).listProblem(new, "L"))
+        val c = with(policy).copy(ruleLists = listOf(new))
+        assertEquals("L", c.listTooNew(c.policies.single()))
+        assertNull(c.listTooNew(hiss().copy(lists = listOf("L"))))
+        assertTrue(with(policy).refreshList(RuleList("L", domains = listOf("a.example")), RuleListImport(new)) is RuleListRefresh.Refused)
+    }
+
+    @Test
+    fun extensionsAreFound() {
+        val c = Config(policies = listOf(hiss("extension('Pick') == \"work\" -> route", "extension(name: \"other\") == \"x\"")))
+        assertEquals(1, c.policiesAsking("pick").size)
+        assertEquals(1, c.policiesAsking("other").size)
+        assertEquals(0, c.policiesAsking("pic").size)
+        assertEquals("extension('new') == \"work\" -> route", c.policies.single().domains.asking("pick", "new")[1])
+    }
+
+    @Test
+    fun rulesThatAskWhoConnects() {
+        assertTrue(hissAsksWho(listOf(HISS_HEAD, "const a = app (id: 'x.y')")))
+        assertFalse(hissAsksWho(listOf(HISS_HEAD, "# app('x')", "my-app.example")))
+    }
+
+    @Test
+    fun noMitmRulesYet() {
+        val c = Config(policies = listOf(hiss("a.example"), policy.copy(id = 2)))
+        assertNull(c.addingRule("drop:a.example", 1))
+        assertEquals(listOf("drop:a.example"), c.addingRule("drop:a.example", 2)!!.policies[1].mitm)
+    }
+
+    @Test
+    fun aNewLineKeepsTheIndent() {
+        assertEquals("if a {\n  b\n  c" to 13, keepingIndent("if a {\n  bc", 10, 10, "if a {\n  b\nc", 11))
+        assertNull(keepingIndent("a", 1, 1, "a\n", 2))
+        assertNull(keepingIndent("  a", 3, 3, "  ab", 4))
+        // Pasted lines stay as they are.
+        assertNull(keepingIndent("  a", 3, 3, "  a\nb\n", 6))
+        // In place of what was selected.
+        assertEquals("  a\n  d" to 6, keepingIndent("  abcd", 3, 5, "  a\nd", 4))
+        assertNull(keepingIndent("", 0, 0, "\n", 1))
+        // Something deleted behind a line end is no Enter: Backspace, Delete, Cut.
+        assertNull(keepingIndent("  a\n ", 5, 5, "  a\n", 4))
+        assertNull(keepingIndent("  a\nb", 4, 4, "  a\n", 4))
+        assertNull(keepingIndent("  a\nbc", 4, 6, "  a\n", 4))
+        assertNull(keepingIndent("  a\n  b", 6, 6, "  a\n b", 5))
+    }
+
+    @Test
+    fun theCursorStaysInItsLine() {
+        val was = "@rules 2\na.example->drop\nb"
+        val now = "@rules 2\na.example -> drop\nb\n"
+        assertEquals(now.indexOf("drop"), samePlace(was, was.indexOf("drop"), now))
+        assertEquals(now.indexOf("\nb") + 2, samePlace(was, was.length, now))
+        assertEquals(1, samePlace("a\nb\nc", 5, "a"))
+    }
+
+    @Test
+    fun installedAppsAreSuggested() {
+        val apps = listOf(InstalledApp("com.android.chrome", "Chrome", false), InstalledApp("org.example.mail", "Mail", false))
+        fun at(line: String, behind: String = ""): String? {
+            val t = "@rules 2\n$line$behind"
+            val c = packageCompletion(t, t.length - behind.length, apps, RULES_SITES) ?: return null
+            return applySuggestion(t, c, c.items.first()).first.substringAfter('\n')
+        }
+        assertEquals("app(id: 'com.android.chrome'", at("app(id: 'chr"))
+        assertEquals("a.example or app(id: 'com.android.chrome')", at("a.example or app(chr", ")"))
+        assertEquals("app(id: 'org.example.mail') and x.example", at("app(\"mai", "l\") and x.example"))
+        assertNull(at("app("))
+        assertNull(at("my-app(chr"))
+        assertNull(at("app('chrome') and chr"))
+        assertNull(packageCompletion("app(chr", 7, apps, RULES_SITES))
+    }
+
+    @Test
+    fun theCoresConversion() {
+        val q = Conversion.question(listOf("id:a.b"), "a.example", allTraffic = true, lists = false)
+        assertEquals("""["id:a.b"]""", q.getJSONArray("apps").toString())
+        assertTrue(q.getBoolean("all_traffic") && !q.getBoolean("lists"))
+        val c = Conversion.parse(
+            JSONObject("""{"apps":[],"text":"@rules 2\na.example","notes":[{"rule":"","text":"apps"},{"rule":"x","text":"gone","lost":true}],"lost":1}""").toString(),
+        )
+        assertEquals(listOf("gone", "apps"), c.notes.map { it.text })
+        assertEquals(1, c.lost)
+        assertTrue(isHiss(c.text))
+    }
+}

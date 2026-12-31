@@ -37,7 +37,7 @@ Then follow [Get started](docs/GET-STARTED.md).
 | Install Snake and make a first policy | [docs/GET-STARTED.md](docs/GET-STARTED.md) |
 | See what Snake can do, and on which device | [docs/FEATURES.md](docs/FEATURES.md) |
 | Look into HTTPS connections, block or change parts | [docs/HTTPS.md](docs/HTTPS.md) |
-| Write rules | [RULES.md](https://github.com/irisariuan/snake-core/blob/main/RULES.md) in snake-core |
+| Write rules | [RULES.md](https://github.com/irisariuan/snake-core/blob/main/RULES.md) in snake-core. Version 2 (Hiss): [LANGUAGE.md](https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md) in snake-hiss |
 | Know what a word means | [GLOSSARY.md](GLOSSARY.md) |
 
 **For developers**
