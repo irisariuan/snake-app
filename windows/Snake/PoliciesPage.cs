@@ -356,12 +356,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var version = new VersionChoice(Model, sites, apps, RulesText.Sites(p))
         {
             Uses = () => (all.IsChecked == true, listBoxes.Any(x => x.box.IsChecked == true)),
-            Refuses = () =>
-            {
-                var q = p.Copy();
-                mitm?.Apply(q);
-                return !knowsMitm && q.Mitm.Count + q.Content.Count + q.MitmLists.Count > 0 ? Tr.T("This policy has rules in its MITM tab. They do not work yet with rules in version 2, so it stays in version 1.") : null;
-            },
+            Refuses = () => !knowsMitm && mitm?.HasRules == true ? Tr.T("This policy has rules in its MITM tab, which do not work yet with rules in version 2. Take them out, or use version 1.") : null,
         };
         var noMitm = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2, so “Intercept sites that need it” is off for it."));
         var noMitmTab = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2."));
@@ -434,7 +429,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             help1.Visibility = commands1.Visibility = tagsNote.Visibility = Ui.Shown(!two);
             help2.Visibility = commands2.Visibility = Ui.Shown(two);
             noMitm.Visibility = noMitmTab.Visibility = Ui.Shown(two && !knowsMitm);
-            if (mitm is not null) mitm.View.Visibility = Ui.Shown(!two || knowsMitm);
+            if (mitm is not null) mitm.View.Visibility = Ui.Shown(!two || knowsMitm || mitm.HasRules);
             // One that is chosen can always be switched off.
             var newer = false;
             foreach (var (called, box) in listBoxes)
@@ -514,6 +509,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             if (version.Problem is { } choose)
             {
                 tabs.SelectedItem = tabs.Items[0];
+                ShowSites(true);
+                version.BringIntoView();
                 return choose;
             }
             if (await apps.Problem() is { } appsBad) return appsBad;
@@ -680,12 +677,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             if (rulesSeen) q.Lists = [.. listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name)];
             return q;
         });
+        var noMitm = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2."));
         void ShowTab()
         {
             var at = tabs.Items.IndexOf(tabs.SelectedItem);
             rulesTab.Visibility = at < 1 ? Visibility.Visible : Visibility.Collapsed;
             rulesSeen |= at < 1;
-            mitm.View.Visibility = at == 2 ? Visibility.Visible : Visibility.Collapsed;
+            var none = p.InHiss() && Model.Status?.Knows(Hiss.InMitm) == false;
+            noMitm.Visibility = Ui.Shown(at == 2 && none);
+            mitm.View.Visibility = Ui.Shown(at == 2 && (!none || mitm.HasRules));
             if (at == 2) mitm.Shown();
             optionsTab.Visibility = at == 1 ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -734,7 +734,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         }
 
         var problem = Editors.Problem();
-        var dialog = Editors.Dialog(Root, Tr.T("Edit policy"), Ui.Stack(14, problem, tabs, rulesTab, optionsTab, mitm.View), 640);
+        var dialog = Editors.Dialog(Root, Tr.T("Edit policy"), Ui.Stack(14, problem, tabs, rulesTab, optionsTab, noMitm, mitm.View), 640);
         Editors.OnSave(dialog, problem, async () =>
         {
             if (Model.Config.Policies.Find(x => x.Id == id) is not { From: not null } has) return Tr.T("This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it.");

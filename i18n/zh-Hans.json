@@ -3629,7 +3629,6 @@
   "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, and read the tunnels that are saved for all devices, so enter them only on a device of yours.": "按此顺序，颜色也要相同。只有输入正确图标的设备才会得到密钥。有了密钥，该设备就能读取和更改你的策略，并读取为所有设备保存的隧道，因此请只在你自己的设备上输入。",
   "First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies and the tunnels that are saved for all devices.": "请先将另一台设备与“{0}”配对。然后此设备会把密钥交给它，有了密钥它就能读取你的策略，以及为所有设备保存的隧道。",
   "“{0}” is saved, but it is not shared as you chose.": "“{0}”已保存，但没有按你的选择共享。",
-  "This policy has rules in its MITM tab. They do not work yet with rules in version 2, so it stays in version 1.": "此策略的 MITM 标签页中有规则。它们还不能与版本 2 的规则一起使用，因此策略保持版本 1。",
   "HTTPS interception does not work yet for a policy whose rules are in version 2, so “Intercept sites that need it” is off for it.": "规则为版本 2 的策略还不能使用 HTTPS 拦截，因此它的“拦截需要拦截的网站”已关闭。",
   "HTTPS interception does not work yet for a policy whose rules are in version 2.": "规则为版本 2 的策略还不能使用 HTTPS 拦截。",
   "One rule per line. example.com takes a site and what is below it, !example.com leaves it out, and example.com -> drop blocks it. 203.0.113.0/24 is an address range and AS13335 a network. app('C:\\Program Files\\App\\app.exe') and example.com is for one program.": "每行一条规则。example.com 包含网站及其子域名，!example.com 将其排除，example.com -> drop 则拦截它。203.0.113.0/24 是地址段，AS13335 是网络。app('C:\\Program Files\\App\\app.exe') and example.com 仅适用于一个程序。",
@@ -3650,13 +3649,16 @@
   "Your rules in version 2": "版本 2 中的规则",
   "Nothing is changed yet. Read the rules, then choose below.": "尚未做任何更改。请先阅读规则，再在下方选择。",
   "Use version 2": "使用版本 2",
-  "1 rule has no form in version 2. It would only be a comment and do nothing: if it blocks a site, that site opens again.": "有 1 条规则在版本 2 中没有对应写法。它只会成为注释，不起任何作用：如果它拦截某个网站，该网站将重新可以打开。",
-  "{0} rules have no form in version 2. They would only be comments and do nothing: sites that they block open again.": "有 {0} 条规则在版本 2 中没有对应写法。它们只会成为注释，不起任何作用：被它们拦截的网站将重新可以打开。",
   "Go on without these rules": "不要这些规则，继续",
   "What is different": "有何不同",
   "Keep version 1": "保留版本 1",
   "Choose first whether to use version 2 of the rules.": "请先选择是否使用版本 2 的规则。",
-  "the running helper is older and does not know version 2 of the rules; update Snake there": "正在运行的辅助程序版本较旧，不支持版本 2 的规则；请在那里更新 Snake"
+  "the running helper is older and does not know version 2 of the rules; update Snake there": "正在运行的辅助程序版本较旧，不支持版本 2 的规则；请在那里更新 Snake",
+  "This policy has rules in its MITM tab, which do not work yet with rules in version 2. Take them out, or use version 1.": "此策略的 MITM 标签页中有规则，它们还不能与版本 2 的规则一起使用。请移除这些规则，或使用版本 1。",
+  "1 rule has no form in version 2. It would only be a comment and do nothing: a site that it blocks opens again, and one that it leads through a tunnel no longer goes there.": "有 1 条规则在版本 2 中没有对应写法。它只会成为注释，不起任何作用：被它拦截的网站将重新可以打开，经它走隧道的网站将不再走该隧道。",
+  "{0} rules have no form in version 2. They would only be comments and do nothing: sites that they block open again, and those that they lead through a tunnel no longer go there.": "有 {0} 条规则在版本 2 中没有对应写法。它们只会成为注释，不起任何作用：被它们拦截的网站将重新可以打开，经它们走隧道的网站将不再走该隧道。",
+  "These rules would do nothing": "这些规则将不起作用",
+  "Something else in this policy was changed, so the rules were converted again. Read them once more.": "此策略中的其他内容已更改，因此规则已重新转换。请再读一遍。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

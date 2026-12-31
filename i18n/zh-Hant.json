@@ -3629,7 +3629,6 @@
   "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, and read the tunnels that are saved for all devices, so enter them only on a device of yours.": "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會得到金鑰。有了金鑰，該裝置就能讀取和更改你的策略，並讀取為所有裝置儲存的通道，因此請只在你自己的裝置上輸入。",
   "First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies and the tunnels that are saved for all devices.": "請先將另一部裝置與「{0}」配對。然後此裝置會把金鑰交給它，有了金鑰它就能讀取你的策略，以及為所有裝置儲存的通道。",
   "“{0}” is saved, but it is not shared as you chose.": "「{0}」已儲存，但沒有按你的選擇共用。",
-  "This policy has rules in its MITM tab. They do not work yet with rules in version 2, so it stays in version 1.": "此策略的 MITM 分頁中有規則。它們還不能與版本 2 的規則一起使用，因此策略維持版本 1。",
   "HTTPS interception does not work yet for a policy whose rules are in version 2, so “Intercept sites that need it” is off for it.": "規則為版本 2 的策略還不能使用 HTTPS 攔截，因此它的「攔截需要攔截的網站」已關閉。",
   "HTTPS interception does not work yet for a policy whose rules are in version 2.": "規則為版本 2 的策略還不能使用 HTTPS 攔截。",
   "One rule per line. example.com takes a site and what is below it, !example.com leaves it out, and example.com -> drop blocks it. 203.0.113.0/24 is an address range and AS13335 a network. app('C:\\Program Files\\App\\app.exe') and example.com is for one program.": "每行一條規則。example.com 包含網站及其子網域，!example.com 將其排除，example.com -> drop 則阻擋它。203.0.113.0/24 是位址範圍，AS13335 是網路。app('C:\\Program Files\\App\\app.exe') and example.com 僅適用於一個程式。",
@@ -3650,13 +3649,16 @@
   "Your rules in version 2": "版本 2 中的規則",
   "Nothing is changed yet. Read the rules, then choose below.": "尚未做任何更改。請先閱讀規則，再在下方選擇。",
   "Use version 2": "使用版本 2",
-  "1 rule has no form in version 2. It would only be a comment and do nothing: if it blocks a site, that site opens again.": "有 1 條規則在版本 2 中沒有對應寫法。它只會成為註解，不起任何作用：如果它阻擋某個網站，該網站將重新可以開啟。",
-  "{0} rules have no form in version 2. They would only be comments and do nothing: sites that they block open again.": "有 {0} 條規則在版本 2 中沒有對應寫法。它們只會成為註解，不起任何作用：被它們阻擋的網站將重新可以開啟。",
   "Go on without these rules": "不要這些規則，繼續",
   "What is different": "有何不同",
   "Keep version 1": "保留版本 1",
   "Choose first whether to use version 2 of the rules.": "請先選擇是否使用版本 2 的規則。",
-  "the running helper is older and does not know version 2 of the rules; update Snake there": "正在執行的輔助程式版本較舊，不支援版本 2 的規則；請在那裡更新 Snake"
+  "the running helper is older and does not know version 2 of the rules; update Snake there": "正在執行的輔助程式版本較舊，不支援版本 2 的規則；請在那裡更新 Snake",
+  "This policy has rules in its MITM tab, which do not work yet with rules in version 2. Take them out, or use version 1.": "此策略的 MITM 分頁中有規則，它們還不能與版本 2 的規則一起使用。請移除這些規則，或使用版本 1。",
+  "1 rule has no form in version 2. It would only be a comment and do nothing: a site that it blocks opens again, and one that it leads through a tunnel no longer goes there.": "有 1 條規則在版本 2 中沒有對應寫法。它只會成為註解，不起任何作用：被它阻擋的網站將重新可以開啟，由它導向通道的網站將不再經過該通道。",
+  "{0} rules have no form in version 2. They would only be comments and do nothing: sites that they block open again, and those that they lead through a tunnel no longer go there.": "有 {0} 條規則在版本 2 中沒有對應寫法。它們只會成為註解，不起任何作用：被它們阻擋的網站將重新可以開啟，由它們導向通道的網站將不再經過該通道。",
+  "These rules would do nothing": "這些規則將不起作用",
+  "Something else in this policy was changed, so the rules were converted again. Read them once more.": "此策略中的其他內容已變更，因此規則已重新轉換。請再讀一遍。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

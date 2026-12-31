@@ -22,6 +22,10 @@ internal sealed class VersionChoice
     private readonly bool known;
     /// The texts that the other version had, while they can still come back.
     private (bool Hiss, string? Apps, string Sites)? other;
+    /// What was converted: while it is unchanged, what was made of it comes back too.
+    private (string Apps, string Sites, (bool All, bool Lists) Uses)? kept;
+    /// The lines that the conversion left in the Apps box, where it changed them.
+    private string appsMade = "";
     /// Counts the conversions: an answer to an earlier one is not shown.
     private int turn;
 
@@ -54,7 +58,8 @@ internal sealed class VersionChoice
         versions.IsEnabled = known || InHiss;
         // The text says it all: the choice by itself is no change.
         versions.Tag = preview.Tag = Editors.Holds.Nothing;
-        versions.SelectionChanged += (_, _) => Choose();
+        // Not at once: within its event the buttons do not take another choice.
+        versions.SelectionChanged += (_, _) => versions.DispatcherQueue.TryEnqueue(Choose);
         format = Ui.Button(Tr.T("Format"), null, () => _ = sites.Tidy());
         ToolTipService.SetToolTip(format, Tr.T("Puts spaces and indents in order (Ctrl+Shift+I)"));
         View = Ui.Stack(8, versions, Editors.Older(known || InHiss),
@@ -116,20 +121,24 @@ internal sealed class VersionChoice
             if (Asking) Stay(null);
             return;
         }
+        if (Asking) return;
         var text = sites.Text();
         if (InHiss)
         {
             if (other is { Hiss: false } was)
             {
-                other = (true, was.Apps is null ? null : apps?.Text(), text);
-                Put(false, was.Apps, was.Sites);
+                var now = apps?.Text() ?? "";
+                other = (true, was.Apps is null ? null : now, text);
+                // An app that was added since stays.
+                var added = now.Split('\n').Except(appsMade.Split('\n')).Where(l => l.Trim().Length > 0);
+                Put(false, was.Apps is null ? null : string.Join("\n", added.Prepend(was.Apps).Where(l => l.Length > 0)), was.Sites);
             }
             else if (Hiss.Count(text.Split('\n')) == 0) Put(false, null, Hiss.WithoutHeader(text));
             else Stay(Tr.T("Rules in version 2 cannot be turned into version 1. To use version 1, take these rules out first."));
             return;
         }
         if (Refuses() is { } no) Stay(no);
-        else if (other is { Hiss: true } wrote && kept == text)
+        else if (other is { Hiss: true } wrote && kept == Typed())
         {
             other = (false, wrote.Apps is null ? null : apps?.Text(), text);
             Put(true, wrote.Apps, wrote.Sites);
@@ -139,15 +148,14 @@ internal sealed class VersionChoice
             other = null;
             Put(true, null, Hiss.Header + "\n");
         }
-        else _ = Convert(text);
+        else _ = Convert();
     }
 
-    /// The rules of version 1 that were converted: while they are unchanged,
-    /// what was made of them comes back too.
-    private string? kept;
+    private (string Apps, string Sites, (bool All, bool Lists) Uses) Typed() => (apps?.Text() ?? "", sites.Text(), Uses());
 
-    private async Task Convert(string text)
+    private async Task Convert(string? note = null)
     {
+        preview.Children.Clear();
         var mine = ++turn;
         Asking = true;
         sites.Locked = true;
@@ -161,13 +169,13 @@ internal sealed class VersionChoice
             Stay(wrong);
             return;
         }
+        var sent = Typed();
         var typed = new Policy();
-        typed.SetRules(apps?.Text() ?? "", "", []);
+        typed.SetRules(sent.Apps, "", []);
         ConvertedRules got;
         try
         {
-            var (all, lists) = Uses();
-            got = await model.Helper.ConvertRulesAsync(new(typed.Apps, text, all, lists));
+            got = await model.Helper.ConvertRulesAsync(new(typed.Apps, sent.Sites, sent.Uses.All, sent.Uses.Lists));
         }
         catch (Exception e)
         {
@@ -175,13 +183,13 @@ internal sealed class VersionChoice
             return;
         }
         if (mine != turn) return;
-        Say(null);
-        Show(got, text, got.Apps.SequenceEqual(typed.Apps) ? null : RulesText.Apps(new Policy { Apps = got.Apps, ExcludeApps = typed.ExcludeApps }));
+        Say(note);
+        Show(got, sent, got.Apps.SequenceEqual(typed.Apps) ? null : RulesText.Apps(new Policy { Apps = got.Apps, ExcludeApps = typed.ExcludeApps }));
     }
 
     private const int NotesShown = 40;
 
-    private void Show(ConvertedRules got, string text, string? newApps)
+    private void Show(ConvertedRules got, (string Apps, string Sites, (bool All, bool Lists) Uses) sent, string? newApps)
     {
         preview.Children.Clear();
         preview.Children.Add(Ui.Heading(Tr.T("Your rules in version 2")));
@@ -191,7 +199,18 @@ internal sealed class VersionChoice
         preview.Children.Add(rules);
         var use = Ui.Button(Tr.T("Use version 2"), null, () =>
         {
-            (other, kept) = ((false, newApps is null ? null : apps?.Text(), text), text);
+            if (Refuses() is { } no)
+            {
+                Stay(no);
+                return;
+            }
+            // The buttons for apps, the lists and "Route all traffic" still work meanwhile.
+            if (Typed() != sent)
+            {
+                _ = Convert(Tr.T("Something else in this policy was changed, so the rules were converted again. Read them once more."));
+                return;
+            }
+            (other, kept, appsMade) = ((false, newApps is null ? null : sent.Apps, sent.Sites), sent, newApps ?? "");
             Put(true, newApps, Hiss.Boxed(got.Text));
         }, accent: true);
         LabUse = () =>
@@ -202,8 +221,8 @@ internal sealed class VersionChoice
         if (got.Lost > 0)
         {
             preview.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", got.Lost == 1
-                ? Tr.T("1 rule has no form in version 2. It would only be a comment and do nothing: if it blocks a site, that site opens again.")
-                : Tr.F($"{got.Lost} rules have no form in version 2. They would only be comments and do nothing: sites that they block open again.")));
+                ? Tr.T("1 rule has no form in version 2. It would only be a comment and do nothing: a site that it blocks opens again, and one that it leads through a tunnel no longer goes there.")
+                : Tr.F($"{got.Lost} rules have no form in version 2. They would only be comments and do nothing: sites that they block open again, and those that they lead through a tunnel no longer go there.")));
             var sure = new CheckBox { Content = Tr.T("Go on without these rules") };
             sure.Checked += (_, _) => use.IsEnabled = true;
             sure.Unchecked += (_, _) => use.IsEnabled = false;
@@ -212,20 +231,29 @@ internal sealed class VersionChoice
         }
         // What is lost comes first.
         var notes = got.Notes.OrderBy(n => !n.Lost).ToList();
-        if (notes.Count > 0) preview.Children.Add(Ui.Heading(Tr.T("What is different")));
+        bool? lost = null;
         foreach (var n in notes.Take(NotesShown))
         {
+            if (n.Lost != lost) preview.Children.Add(Ui.Heading((lost = n.Lost) == true ? Tr.T("These rules would do nothing") : Tr.T("What is different")));
             var why = Format.Sentence(n.Text);
             preview.Children.Add(n.Rule.Length == 0 ? Ui.Note(why) : Ui.Label((n.Rule.Length > 200 ? n.Rule[..200] + "…" : n.Rule).ControlsShown(), more: why, bad: n.Lost));
         }
         if (notes.Count > NotesShown) preview.Children.Add(Ui.Note(Tr.F($"and {notes.Count - NotesShown} more")));
         preview.Children.Add(Ui.Across(8, use, Ui.Button(Tr.T("Keep version 1"), null, () => Stay(null))));
         Draw();
-        preview.StartBringIntoView();
+        BringIntoView();
     }
 
-    /// Why an editor cannot save now.
-    public string? Problem => Asking ? Tr.T("Choose first whether to use version 2 of the rules.") : null;
+    /// Scrolls to the choice, with what is to be read below it.
+    public void BringIntoView()
+    {
+        // The new rows have no place before this.
+        View.UpdateLayout();
+        View.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0 });
+    }
+
+    /// Why an editor cannot save now. "@rules 2" can also be typed where it cannot be.
+    public string? Problem => Asking ? Tr.T("Choose first whether to use version 2 of the rules.") : InHiss ? Refuses() : null;
 
     /// For screenshots: asks for version 2.
     public void ChooseForPicture() => _ = Lab();

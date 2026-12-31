@@ -341,18 +341,38 @@ public static class Extensions
     private static Regex RuleAsking(string name) =>
         new(@"((?<![\p{L}\p{M}\p{N}_.-])extension(?:\s*\[[^\]]*\])?\s*:\s*)" + Regex.Escape(name) + NameEnds, AnyCase);
 
-    /// The same in version 2: extension("name").
-    private static Regex HissAsking(string name) =>
-        new(@"((?<![\p{L}\p{M}\p{N}_.$-])extension\s*\(\s*(?:name\s*:\s*)?(['""]))" + Regex.Escape(name) + @"(?=\2)", AnyCase);
+    /// The same in version 2: extension("name"), also with other arguments in
+    /// front, over several lines or by a constant.
+    private static Regex HissAsking(string name, string text)
+    {
+        var quoted = @"(['""]))" + Regex.Escape(name) + @"(?=\2)";
+        var call = @"(?<![\p{L}\p{M}\p{N}_.$-])extension\s*\(";
+        var constants = Regex.Matches(text, call + @"[^)]*?\$(\w+)").Select(m => m.Groups[1].Value).Distinct().ToList();
+        var by = constants.Count == 0 ? "" : @"|(?<![\w$.-])const\s+(?:" + string.Join("|", constants) + @")\b[^=\n]*=\s*";
+        return new("((?:" + call + @"\s*(?:(?!name\b)\w+\s*:[^,()]*,\s*)*(?:name\s*:\s*)?" + by + ")" + quoted, AnyCase);
+    }
 
-    private static Regex Asking(this Policy p, string name) => p.InHiss() ? HissAsking(name) : RuleAsking(name);
+    /// Its rules may name an extension: in version 2 rather once too often, so
+    /// that none that is in use goes away.
+    private static bool Names(this Policy p, string name)
+    {
+        if (!p.InHiss()) return p.Domains.Any(RuleAsking(name).IsMatch);
+        var said = string.Join("\n", p.Domains.Where(l => !l.TrimStart().StartsWith('#')));
+        return Regex.IsMatch(said, @"(?<![\p{L}\p{M}\p{N}_.$-])extension\s*\(", AnyCase) && Regex.IsMatch(said, @"(['""])" + Regex.Escape(name) + @"\1", AnyCase);
+    }
 
-    internal static bool Asks(this Policy p, ExtensionCode x) => p.Domains.Any(p.Asking(x.Name).IsMatch);
+    internal static bool Asks(this Policy p, ExtensionCode x) => p.Names(x.Name);
 
     /// Gives an extension another name in the rules of a policy.
-    internal static void AskInstead(this Policy p, string old, string now)
+    public static void AskInstead(this Policy p, string old, string now)
     {
-        var rule = p.Asking(old);
+        if (p.InHiss())
+        {
+            var text = string.Join("\n", p.Domains);
+            p.Domains = [.. HissAsking(old, text).Replace(text, m => m.Groups[1].Value + now).Split('\n')];
+            return;
+        }
+        var rule = RuleAsking(old);
         p.Domains = p.Domains.ConvertAll(d => rule.Replace(d, m => m.Groups[1].Value + now));
     }
 
@@ -360,7 +380,7 @@ public static class Extensions
     public static List<Policy> PoliciesAsking(this ClientConfig c, string name)
     {
         var runs = new Regex(@";\s*run:\s*[""']?" + Regex.Escape(name) + NameEnds, AnyCase);
-        return [.. c.Policies.Where(p => p.Domains.Any(p.Asking(name).IsMatch) || p.Mitm.Any(runs.IsMatch))];
+        return [.. c.Policies.Where(p => p.Names(name) || p.Mitm.Any(runs.IsMatch))];
     }
 
     /// Saves an extension in place of the one it was (null: a new one).

@@ -88,9 +88,10 @@ public static partial class Hiss
     /// The rules may be for some programs or devices only.
     public static bool NamesApps(IEnumerable<string> lines) => Said(lines).Any(l => App().IsMatch(l));
 
-    private static string WithoutComment(string line) => Comment().Replace(line, "");
+    private static string WithoutComment(string line) => Comment().Replace(line, "$1");
 
-    [GeneratedRegex(@"\s+#.*$")]
+    /// A # in quotes begins none.
+    [GeneratedRegex(@"^((?:'[^']*'|""(?:\\.|[^""\\])*""|[^'""])*?)\s+#.*$")]
     private static partial Regex Comment();
 
     /// example.com, 203.0.113.0/24, 2001:db8::/32 or AS13335.

@@ -43,6 +43,7 @@ public class HissTests
             "!left.example", "ads.example -> drop", "**", "*.example.net", "$web and a.example",
             "const all = [", "listed.example", "]",
             "if app('a}') {", "  inner.example", "}",
+            @"if app('C:\C #1\a.exe') {  # don't", "  inner.example", "}",
             "first.example,", "second.example", "-> drop")));
     }
 
@@ -141,6 +142,22 @@ public class HissTests
         Assert.Equal([1], c.PoliciesAsking("pick").Select(p => p.Id));
         c.Extensions = [new ExtensionCode { Name = "pick", Code = "x" }];
         Assert.Contains("P1", c.SaveExtension(new() { Name = "choose" }, "pick"));
+    }
+
+    [Theory]
+    [InlineData("extension(\"pick\") == \"pick\" -> route", "extension(\"r pick\") == \"pick\" -> route")]
+    [InlineData("extension(on_fail: drop, name: 'pick') == 'a' -> route", "extension(on_fail: drop, name: 'r pick') == 'a' -> route")]
+    [InlineData("const e = \"pick\"\nextension($e) == \"a\" -> route", "const e = \"r pick\"\nextension($e) == \"a\" -> route")]
+    [InlineData("extension(\n  \"pick\"\n) == \"a\" -> route", "extension(\n  \"r pick\"\n) == \"a\" -> route")]
+    [InlineData("# extension(\"pick\")\nexample.com", null)]
+    [InlineData("a.example -> drop(reply: \"pick\")", null)]
+    public void EveryWayToNameAnExtension(string rules, string? renamed)
+    {
+        var p = P(1, rules.Split('\n'));
+        Assert.Equal(renamed is not null, Of(p).PoliciesAsking("pick").Count == 1);
+        if (renamed is null) return;
+        Extensions.AskInstead(p, "pick", "r pick");
+        Assert.Equal(renamed, string.Join("\n", p.Domains.Skip(1)));
     }
 
     [Fact]
