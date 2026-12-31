@@ -3709,11 +3709,12 @@
   "MITM rule lists do not work in version 2 yet.": "MITM 規則列表還不能用於版本 2。",
   "Rules in version 2 cannot be turned into version 1. To use version 1, take the rules out first, here and in the MITM tab.": "版本 2 的規則無法轉換為版本 1。要使用版本 1，請先移除這裡和 MITM 分頁中的規則。",
   "Your MITM tab in version 2": "版本 2 中的 MITM 分頁",
-  "1 rule of the MITM tab has no form in version 2. It would only be a comment and do nothing: what it blocks or changes now would pass as it is.": "MITM 分頁中有 1 條規則在版本 2 中沒有對應寫法。它只會成為註解，不起任何作用：它現在封鎖或修改的內容將原樣通過。",
-  "{0} rules of the MITM tab have no form in version 2. They would only be comments and do nothing: what they block or change now would pass as it is.": "MITM 分頁中有 {0} 條規則在版本 2 中沒有對應寫法。它們只會成為註解，不起任何作用：它們現在封鎖或修改的內容將原樣通過。",
-  "The rules and the MITM tab have to be in the same version, and only one of them begins with “@rules 2”. Take that line out, then choose version 2 here: both are converted.": "規則和 MITM 分頁必須使用同一個版本，而現在只有其中一個以「@rules 2」開頭。請去掉這一行，然後在這裡選擇版本 2：兩者都會轉換。",
+  "1 rule of the MITM tab has no form in version 2. It would only be a comment and do nothing: what it blocks or changes now would pass as it is.": "MITM 分頁中有 1 條規則在版本 2 中沒有對應寫法。它只會成為註解，不起任何作用：它現在阻擋或修改的內容將原樣通過。",
+  "{0} rules of the MITM tab have no form in version 2. They would only be comments and do nothing: what they block or change now would pass as it is.": "MITM 分頁中有 {0} 條規則在版本 2 中沒有對應寫法。它們只會成為註解，不起任何作用：它們現在阻擋或修改的內容將原樣通過。",
   "This rule has no form in version 2: {0}": "此規則在版本 2 中沒有對應寫法：{0}",
-  "old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server needs a certificate for the old name.": "old.example.com -> redirect(new.example.com) 會連接到另一台伺服器，而不是網站自己的伺服器。App 仍使用舊名稱。Snake 攔截舊網站時（MITM 分頁），會用新名稱向新伺服器請求，並向 App 提供 Snake 自己的憑證。否則新伺服器需要有舊名稱的憑證。"
+  "old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server needs a certificate for the old name.": "old.example.com -> redirect(new.example.com) 會連接到另一台伺服器，而不是網站自己的伺服器。App 仍使用舊名稱。Snake 攔截舊網站時（MITM 分頁），會用新名稱向新伺服器請求，並向 App 提供 Snake 自己的憑證。否則新伺服器需要有舊名稱的憑證。",
+  "The rules and the MITM tab have to be in the same version, and only one of them begins with “@rules 2”. To convert the other one, choose version 2 here. If it already is in version 2, write that line at its start.": "規則和 MITM 分頁必須使用同一個版本，而現在只有其中一個以「@rules 2」開頭。要轉換另一個，請在這裡選擇版本 2。如果它已經是版本 2，請在它的開頭寫上這一行。",
+  "The rules in the MITM tab of this policy wait for your yes. Say yes there or take them out, then choose again.": "此策略 MITM 分頁中的規則正在等待你的同意。請在那裡同意或移除它們，然後重新選擇。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

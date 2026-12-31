@@ -138,6 +138,13 @@ public sealed class RuleEditor
     /// Nothing can be typed. Not IsReadOnly: that also refuses the colours.
     public bool Locked { set => edit.IsEnabled = !value; }
 
+    /// An empty box gets the first line of version 2, and typing goes on below it.
+    public void BeginHiss()
+    {
+        SetText(Hiss.Header + "\n");
+        edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
+    }
+
     /// Puts another text in the box (from a form for one of its lines).
     public void SetText(string text)
     {

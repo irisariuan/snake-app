@@ -47,8 +47,12 @@ internal sealed class SitesTab
 
     public bool Locked { set { if (sites is not null) sites.Locked = value; } }
 
-    /// Why its lines cannot be changed as a whole now.
-    public string? Writing => fakes?.Open == true ? Tr.T("Finish or cancel the fake response first (MITM).") : null;
+    /// Why its lines cannot get another version now. Those that were agreed to before are used
+    /// while new ones wait, but only in the version of the policy.
+    public string? Holds => Writing ?? (Waits(Now()) ? Tr.T("The rules in the MITM tab of this policy wait for your yes. Say yes there or take them out, then choose again.") : null);
+
+    /// A form is open.
+    private string? Writing => fakes?.Open == true ? Tr.T("Finish or cancel the fake response first (MITM).") : null;
 
     /// It uses rule lists, which are in version 1.
     public bool HasLists => lists.Count > 0;
@@ -63,7 +67,7 @@ internal sealed class SitesTab
     /// An empty box gets the first line of version 2, or loses it.
     public void Begin(bool hiss)
     {
-        if (hiss && string.IsNullOrWhiteSpace(Text)) SetText(Hiss.Header + "\n");
+        if (hiss && string.IsNullOrWhiteSpace(Text)) sites?.BeginHiss();
         else if (!hiss && Hiss.OnlyHeader(Hiss.Lines(Text))) SetText("");
     }
 
@@ -226,10 +230,9 @@ internal sealed class SitesTab
     /// Shows the sites that need interception, as the policy would be saved now.
     private async void Ask()
     {
-        var p = typed();
-        Apply(p);
+        var p = Now();
         // Without rules, and with only the switch, there is nothing to say yes to.
-        if (waits is not null) waits.Visibility = held && (p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0 || model.Config.Redirects(p).Count > 0) ? Visibility.Visible : Visibility.Collapsed;
+        if (waits is not null) waits.Visibility = Ui.Shown(Waits(p));
         if (!knowsAuto) return;
         var mine = ++asked;
         List<NeededSite> all;
@@ -255,6 +258,17 @@ internal sealed class SitesTab
         Writing is { } fake ? fake
         : content.Open ? Tr.T("Finish or cancel the content rule first (MITM).")
         : sites is not null && (seen || sites.Text() != Hiss.Boxed(start)) ? await sites.Problem() : null;
+
+    /// There is something to say yes to.
+    private bool Waits(Policy p) => held && (p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0 || model.Config.Redirects(p).Count > 0);
+
+    /// The policy as it would be saved now.
+    private Policy Now()
+    {
+        var p = typed();
+        Apply(p);
+        return p;
+    }
 
     /// There are rules here, or one is being written.
     public bool HasRules
