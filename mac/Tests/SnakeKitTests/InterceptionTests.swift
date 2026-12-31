@@ -503,7 +503,7 @@ import Testing
         #expect(line == #"replace[in=download;method=GET]:news.example;text:ads;to:"no ads""#)
         var p = Policy(id: 1, name: "A")
         p.mitm = ["news.example"]
-        p.add(rule: line)
+        p.add(rule: [line], isFake: false)
         let t = try await demo.tryRules(on: 1, lines: p.mitm, content: [ContentRule(pattern: "x")])
         #expect(t.lines.map(\.state) == ["opens", "matched"] && t.content.count == 1 && t.changes.first?.title == "Answer Body")
         #expect(t.outcome == "This would change:" && t.notes.isEmpty)
@@ -524,8 +524,8 @@ import Testing
     @Test func whereALineGoes() {
         var p = Policy(id: 1, name: "A")
         (p.mitm, p.mitmHeld) = (["example.com", "fake:example.com/a;body:1"], true)
-        p.add(rule: "fake[status=404]:example.com/a/b")
-        p.add(rule: "drop:example.com")
+        p.add(rule: ["fake[status=404]:example.com/a/b"], isFake: true)
+        p.add(rule: ["drop:example.com"], isFake: false)
         #expect(p.mitm == ["fake[status=404]:example.com/a/b", "example.com", "fake:example.com/a;body:1", "drop:example.com"] && p.mitmHeld == true)
     }
 

@@ -801,6 +801,7 @@
 "Test on a Request…" = "リクエストでテスト…";
 "Text to Look For" = "探すテキスト";
 "The Body Is Base64" = "本文は base64";
+"The MITM tab" = "MITM タブ";
 "The Router's Tunnels Here" = "ここでのルーターのトンネル";
 "The Router’s Own Rules" = "ルーター自身のルール";
 "The Rule" = "ルール";

@@ -42,9 +42,12 @@ import Testing
     @Test func thereAndBack() {
         var v = RulesVersion()
         typealias Rules = RulesVersion.Rules
-        #expect(v.toHiss(Rules(text: " \n", apps: "app:/x", intercepts: true)) == .take(Rules(text: "@rules 2\n", apps: "app:/x")))
+        #expect(v.toHiss(Rules(text: " \n", apps: "app:/x")) == .take(Rules(text: "@rules 2\n", apps: "app:/x", sites: "@rules 2\n")))
         #expect(v.toHiss(Rules(text: "", apps: "app[tag=a]:/x")) == .convert)
-        let old = Rules(text: "a.example", apps: "app:/x", intercepts: true)
+        #expect(v.toHiss(Rules(text: "", sites: "a.example")) == .convert)
+        #expect(v.toFirst(Rules(text: "@rules 2", sites: "@rules 2\na.example")) == .never)
+        #expect(v.toFirst(Rules(text: "@rules 2", sites: "@rules 2\n# note")) == .ask(Rules(text: "")))
+        let old = Rules(text: "a.example", apps: "app:/x", sites: "b.example")
         #expect(v.toHiss(old) == .convert)
         // Opened in version 2: only without rules.
         #expect(v.toFirst(Rules(text: "@rules 2\na.example")) == .never)
@@ -79,7 +82,12 @@ import Testing
         c.ruleLists = [l]
         #expect(c.hissComplaint(about: policy(["a.example"]) { $0.lists = ["L"] }) != nil)
         #expect(c.hissComplaint(about: policy(["@rules 2"]) { $0.lists = ["L"] }) == nil)
-        #expect(c.hissComplaint(about: policy(["@rules 2"]) { $0.mitmAuto = true }) != nil)
+        #expect(c.hissComplaint(about: policy(["@rules 2"]) { $0.mitmAuto = true }) == nil)
+        #expect(c.hissComplaint(about: policy(["@rules 2"]) { $0.mitm = ["a.example"] }) != nil)
+        #expect(c.hissComplaint(about: policy(["@rules 2"]) { $0.mitm = ["@rules 2", "a.example"] }) == nil)
+        #expect(c.hissComplaint(about: policy(["a.example"]) { $0.mitm = ["@rules 2", "a.example"] }) != nil)
+        #expect(c.hissComplaint(about: policy([]) { $0.mitm = ["@rules 2", "a.example"] }) == nil)
+        #expect(c.hissComplaint(about: policy(["@rules 2"]) { $0.mitmLists = ["M"] }) != nil)
         c.ruleLists[0].domains = ["a.example"]
         c.policies = [policy(["a.example"]) { $0.lists = ["L"] }]
         #expect(c.saveList(l, replacing: "L") != nil)
@@ -99,6 +107,62 @@ import Testing
         #expect(moved.with(h, was: was).rulesHere == h)
     }
 
+    /// The tab of a policy without other rules counts for what no policy takes: it
+    /// stays so in version 2.
+    @Test func tabOfAPolicyWithoutRules() {
+        let tab = ["@rules 2", "  a.example -> record", ""]
+        var p = policy([]) { $0.mitm = tab }
+        #expect(p.isHiss && p.sayingVersion.domains == ["@rules 2"] && p.sayingVersion.sitesText == tab.joined(separator: "\n"))
+        p = p.sayingVersion
+        p.setSites(p.sitesText)
+        #expect(p.mitm == tab && p.domains.isEmpty && p.takesNothing)
+        p = policy(["@rules 2"]) { $0.apps = ["/x"] }
+        #expect(p.sitesText == "@rules 2\n")
+        p.setSites(p.sitesText)
+        #expect(p.mitm.isEmpty && p.domains == ["@rules 2"])
+        p.setSites("@rules 2\na.example")
+        #expect(p.mitm.count == 2 && p.domains == ["@rules 2"])
+    }
+
+    @Test func newRuleInTheTab() async throws {
+        var p = policy(["@rules 2"])
+        p.add(rule: ["a.example -> drop"], isFake: false)
+        #expect(p.mitm == ["@rules 2", "a.example -> drop"] && p.domains.isEmpty)
+        p.mitm = ["", "@rules 2", "# note", "b.example", ""]
+        p.add(rule: ["c.example -> fake()"], isFake: true)
+        p.add(rule: ["d.example"], isFake: false)
+        #expect(p.mitm == ["", "@rules 2", "c.example -> fake()", "# note", "b.example", "d.example", ""])
+        var old = policy(["a.example"]) { $0.mitm = ["b.example"] }
+        old.add(rule: ["fake:c.example"], isFake: true)
+        old.add(rule: ["d.example"], isFake: false)
+        #expect(old.mitm == ["fake:c.example", "b.example", "d.example"])
+    }
+
+    /// Rules in version 2 that lead elsewhere are the same only as a whole, and a tab
+    /// in it ends as a whole when the policy takes other traffic.
+    @Test func whatGoesOnMeanwhile() {
+        var was = ClientConfig(), now = ClientConfig()
+        let rules = ["@rules 2", "const new = 'b.example'", "a.example -> redirect($new)"]
+        was.policies = [policy(rules) { ($0.mitm, $0.mitmAuto) = (["@rules 2", "!a.example", "b.example"], true) }]
+        #expect(was.redirects(of: was.policies[0]) == [rules.joined(separator: "\n")] && was.shownRedirects(of: was.policies[0]) == [rules[2]])
+        now.policies = [policy(rules + ["c.example"]) { ($0.mitm, $0.mitmAuto, $0.mitmHeld) = (was.policies[0].mitm, true, true) }]
+        #expect(now.needsYes(now.policies[0], after: was.policies[0], in: was))
+        let p = now.goingOn(now.policies[0], from: was.policies[0], in: was)
+        #expect(p.mitmAgreed?.isEmpty != false && p.mitmHeld == true)
+        var a = MITMAgreed()
+        (a.lines, a.redirects) = (["@rules 2", "b.example"], ["redirect:a.example;to:b.example"])
+        #expect(a.goesOn(isHiss: true, redirects: a.redirects) && !a.goesOn(isHiss: false, redirects: []))
+        #expect(!a.goesOn(isHiss: true, redirects: ["redirect:c.example;to:b.example"]) && !a.goesOn(isHiss: true, redirects: was.redirects(of: was.policies[0])))
+        let site = policy(["@rules 2", "redirect.example.com"])
+        #expect(!was.redirects(of: site).isEmpty && a.goesOn(isHiss: true, redirects: was.redirects(of: site)))
+        a.redirects.append("@rules 2 redirect 0123")
+        #expect(a.goesOn(isHiss: true, redirects: was.redirects(of: was.policies[0])))
+        var other = policy(["a.example"]) { $0.allTraffic = true }
+        let before = other
+        other.allTrafficRules = true
+        #expect(!other.takesSame(as: before))
+    }
+
     @Test func nextLineIsSetInAlike() {
         let t = "@rules 2\nif (é) {\n  a.example"
         #expect(Hiss.indent(of: t, at: (t as NSString).length) == "  ")
@@ -109,6 +173,7 @@ import Testing
     @Test func extensionsInTheRules() {
         let lines = ["@rules 2", "extension(\"sorter\") == \"x\" -> route", "# extension('other')"]
         #expect(Hiss.asks(lines, extension: "Sorter") && !Hiss.asks(lines, extension: "other") && !Hiss.asks(lines, extension: "sort"))
+        #expect(ClientConfig.asks(extension: "clean")([], ["@rules 2", "a.example -> run('Clean')"]))
     }
 
     @Test func convertedAnswer() throws {

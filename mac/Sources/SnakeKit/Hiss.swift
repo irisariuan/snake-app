@@ -13,6 +13,8 @@ public enum Hiss {
     public static let head = "@rules 2"
     /// The helper's word for it (HelperStatus.features).
     public static let feature = "hiss"
+    /// The same for the MITM tab.
+    public static let tabFeature = "hiss_mitm"
     /// What the language can do.
     public static let guide = URL(string: "https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md")!
     public static var olderHelper: String { tr("The Snake that runs the policies is older and does not know version 2 of the rules. Update it first.") }
@@ -49,6 +51,13 @@ public enum Hiss {
     static func isRule(_ line: String) -> Bool {
         let t = bare(line)
         return !t.isEmpty && !t.hasPrefix("#") && !t.hasPrefix("@rules")
+    }
+
+    /// There is no line but the first one, not even a note.
+    public static func isOnlyHead(_ text: String) -> Bool { isOnlyHead(text.components(separatedBy: "\n")) }
+
+    static func isOnlyHead(_ lines: [String]) -> Bool {
+        isHiss(lines) && lines.count { !bare($0).isEmpty } == 1
     }
 
     /// The spaces that the line at the cursor (in UTF-16 units) begins with, for the
@@ -91,6 +100,9 @@ public enum Hiss {
         return out + [line] + lines[out.count...]
     }
 
+    /// The lines with a redirect.
+    static func redirects(_ lines: [String]) -> [String] { lines.filter { isRule($0) && $0.contains("redirect") } }
+
     /// Whether rules name an extension, in quotation marks as its name stands in
     /// extension("…") and run("…"), or in a const that they use.
     static func asks(_ lines: [String], extension name: String) -> Bool {
@@ -102,11 +114,13 @@ public enum Hiss {
 
 // What the editors of the Mac and the iPhone say.
 extension Hiss {
-    public static var noInterception: String {
-        tr("HTTPS interception does not work yet for a policy whose rules are in version 2. Take out what its MITM tab has, and switch off “Intercept Sites That Need It” there.")
+    static var olderForTab: String {
+        tr("The Snake that runs the policies is older and does not know version 2 of the rules for the MITM tab. Update it first.")
     }
 
-    static var noInterceptionYet: String { tr("HTTPS interception does not work yet for a policy whose rules are in version 2.") }
+    static var noTabLists: String {
+        tr("MITM rule lists are in version 1, and a policy in version 2 cannot use them yet. Copy their rules into the MITM tab and switch the lists off there first.")
+    }
 
     static var notOnlyHere: String {
         tr("Rules in version 2 count together, so single ones cannot be only on this device. Take them out of that box, or keep the whole policy only here.")
@@ -127,6 +141,40 @@ extension Hiss {
 
     public static var redirectHelp: String {
         tr("To connect to another server in place of a site’s own, write old.example.com -> redirect(new.example.com). The new server is asked for the old name and needs a certificate for it. Some apps use an address without looking up a name: **.example.com -> route(reverse_dns: true) matches the address’s own name too. Many addresses have no such name or only a general one, so do not rely on it alone.")
+    }
+}
+
+extension Hiss {
+    /// Under the box of the MITM tab.
+    static var tabHelp: String {
+        tr("A site on a line of its own is opened with its subdomains, and !example.com leaves one alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too. * is every site that this policy’s rules name, and ** is every site there is.")
+    }
+
+    /// What can stand after a site there.
+    static var tabCommands: [String] {
+        [tr("After -> stands what happens with a site’s traffic: example.com/ads -> drop blocks what is below a path, example.com -> record marks it in the live traffic, example.com -> replace(\"old\", \"new\") changes what the site sends, and example.com/api -> fake(\"not here\", status: 404) has Snake answer instead of the site."),
+         tr("Conditions join with and, or and not: example.com and method == POST -> drop, or example.com and anywhere contains \"secret\" -> drop. The guide lists all of them, and what else a rule can do.")]
+    }
+}
+
+extension Policy {
+    /// Its rules are in version 2. Where it has no other rules than its MITM tab,
+    /// that one says it: the two are always in the same version.
+    var isHiss: Bool { Hiss.isHiss(domains) || Hiss.isHiss(mitm) }
+
+    /// For an editor, whose box of rules says the version.
+    public var sayingVersion: Policy {
+        guard from == nil, Hiss.isHiss(mitm), domains.isEmpty, asns.isEmpty, cidrs.isEmpty else { return self }
+        var p = self
+        p.domains = [Hiss.head]
+        return p
+    }
+
+    /// The tab of a policy that names no traffic counts for what no policy takes.
+    /// Its first line alone would make it one whose rules take nothing.
+    mutating func dropHead() {
+        guard from == nil, Hiss.isHiss(mitm), Hiss.isOnlyHead(domains), allTraffic != true, apps.isEmpty, excludeApps.isEmpty, lists.isEmpty else { return }
+        domains = []
     }
 }
 
@@ -174,23 +222,22 @@ public struct RulesToConvert: Codable, Equatable, Sendable {
         case allTraffic = "all_traffic"
     }
 
-    public init(apps: [String] = [], text: String, allTraffic: Bool = false, lists: Bool = false) {
-        (self.apps, self.text, self.allTraffic, self.lists) = (apps, text, allTraffic, lists)
+    public init(apps: [String] = [], text: String, mode: RuleCheck.Mode = .any, allTraffic: Bool = false, lists: Bool = false) {
+        (self.apps, self.text, self.mode, self.allTraffic, self.lists) = (apps, text, mode.rawValue, allTraffic, lists)
     }
 }
 
 /// The rules of an editor in one version and, until they are saved, those from
 /// before the change: version 2 cannot be converted back.
 public struct RulesVersion: Equatable, Sendable {
-    /// The rules, the policy's apps (as their box has them) and its switch for the
-    /// sites that need interception.
+    /// The rules, the policy's apps (as their box has them) and its MITM tab.
     public struct Rules: Equatable, Sendable {
         public var text: String
         public var apps: String
-        public var intercepts: Bool
+        public var sites: String
 
-        public init(text: String, apps: String = "", intercepts: Bool = false) {
-            (self.text, self.apps, self.intercepts) = (text, apps, intercepts)
+        public init(text: String, apps: String = "", sites: String = "") {
+            (self.text, self.apps, self.sites) = (text, apps, sites)
         }
     }
 
@@ -216,17 +263,17 @@ public struct RulesVersion: Equatable, Sendable {
     public func toHiss(_ now: Rules) -> Step {
         // An app with options is not allowed there; what they say moves into the rules.
         let named = PolicyRules.parse(now.apps, mode: .apps).contains { $0.kind == .app && $0.value.hasPrefix("[") || $0.problem != nil }
-        guard now.text.allSatisfy(\.isWhitespace), !named else { return .convert }
-        return .take(Rules(text: Hiss.head + "\n", apps: now.apps))
+        guard (now.text + now.sites).allSatisfy(\.isWhitespace), !named else { return .convert }
+        return .take(Rules(text: Hiss.head + "\n", apps: now.apps, sites: Hiss.head + "\n"))
     }
 
     /// The way back.
     public func toFirst(_ now: Rules) -> Step {
         if let before { return now == made ? .take(before) : .ask(before) }
-        let lines = now.text.components(separatedBy: "\n"), empty = Rules(text: "", apps: now.apps, intercepts: now.intercepts)
-        guard Hiss.count(lines) == 0 else { return .never }
+        let boxes = [now.text, now.sites].map { $0.components(separatedBy: "\n") }, empty = Rules(text: "", apps: now.apps)
+        guard boxes.allSatisfy({ Hiss.count($0) == 0 }) else { return .never }
         // Rules that got lost on the way here stand in the notes.
-        return lines.count(where: { !$0.allSatisfy(\.isWhitespace) }) > 1 ? .ask(empty) : .take(empty)
+        return boxes.contains { $0.count(where: { !$0.allSatisfy(\.isWhitespace) }) > 1 } ? .ask(empty) : .take(empty)
     }
 
     /// Notes what was before `new` took its place.
@@ -239,10 +286,17 @@ extension ClientConfig {
     /// The rule lists in version 2, by their names.
     public var hissLists: Set<String> { Set(ruleLists.filter { Hiss.isHiss($0.domains) }.map(\.name)) }
 
-    /// What keeps a policy from being saved: a MITM tab beside rules in version 2,
-    /// or a list in version 2 beside rules in version 1.
+    /// What keeps a policy from being saved: rules and a MITM tab in different
+    /// versions, or a list that its version cannot read.
     public func hissComplaint(about p: Policy) -> String? {
-        if Hiss.isHiss(p.domains), p.hasMITM { return Hiss.noInterception }
+        let rules = Hiss.isHiss(p.domains), tab = Hiss.isHiss(p.mitm)
+        if rules, !tab, !p.mitm.isEmpty {
+            return tr("The rules of this policy are in version 2, so its MITM tab has to begin with the line @rules 2 too. If you wrote both in version 1, take that line out of the rules and choose version 2 above them: this converts both.")
+        }
+        if tab, !rules, !(p.domains.isEmpty && p.asns.isEmpty && p.cidrs.isEmpty) {
+            return tr("The MITM tab is in version 2 of the rules and the other rules of this policy are in version 1. Change their version under Rules.")
+        }
+        if rules || tab, !p.mitmLists.isEmpty { return Hiss.noTabLists }
         guard !p.lists.isEmpty, !Hiss.isHiss(p.domains), let l = p.lists.first(where: hissLists.contains) else { return nil }
         return tr("The rule list “\(l)” is in version 2 of the rules, so only a policy in version 2 can use it. Change the version of this policy too, or switch the list off here.")
     }

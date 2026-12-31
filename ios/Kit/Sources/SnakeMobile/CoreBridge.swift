@@ -32,10 +32,28 @@ public final class TunnelCore: @unchecked Sendable {
 
     private let core: MobileCore
     private let host: Host
+    private var zoneChanges: (any NSObjectProtocol)?
 
     private init(core: MobileCore, host: Host) {
         self.core = core
         self.host = host
+        tellZone()
+        zoneChanges = NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: nil) { [weak self] _ in
+            self?.tellZone()
+        }
+    }
+
+    deinit {
+        if let zoneChanges { NotificationCenter.default.removeObserver(zoneChanges) }
+    }
+
+    /// The device's time zone, for rules that start by the clock: without it the
+    /// core goes by UTC. The core keeps it in memory only, and it is not logged.
+    /// Not NSTimeZone.system, whose value "is cached by the app".
+    /// https://developer.apple.com/documentation/foundation/nstimezone/system
+    private func tellZone() {
+        let zone = TimeZone.autoupdatingCurrent
+        core.setZone(zone.identifier, ahead: Int32(zone.secondsFromGMT()))
     }
 
     public static func open(directory: URL, log: @escaping @Sendable (String) -> Void) throws -> TunnelCore {
@@ -79,7 +97,11 @@ public final class TunnelCore: @unchecked Sendable {
     /// told, the core takes it that it does.
     public func setMetered(_ metered: Bool) { core.setMetered(metered) }
 
-    public func woke() { core.woke() }
+    public func woke() {
+        // It may have changed while the device slept.
+        tellZone()
+        core.woke()
+    }
     public func stop() { core.stop() }
 
     /// What the core asks of the app. On the iPhone only the log is

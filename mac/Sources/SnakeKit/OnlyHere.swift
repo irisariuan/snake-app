@@ -109,7 +109,7 @@ extension Policy {
         guard was.rulesHere != nil else { return self }
         var h = was.here, was = was
         let old = was.withoutHere
-        if Hiss.isHiss(domains) {
+        if isHiss {
             let on = Set(h.apps)
             h = fittingNew(hereOf: was)
             let fits = Set(h.apps)
@@ -156,13 +156,12 @@ extension Policy {
     ///   where they are.
     func with(_ here: RulesHere, was: Policy) -> Policy {
         guard !here.isEmpty else { return self }
-        let isHiss = Hiss.isHiss(domains)
-        if was.here == here, Hiss.isHiss(was.domains) == isHiss { return adding(hereOf: was) }
+        if was.here == here, was.isHiss == isHiss { return adding(hereOf: was) }
         var only = Policy(id: id, name: name)
         (only.domains, only.asns, only.cidrs) = (RuleLines.lines(here.domains), here.asns, here.cidrs)
         (only.apps, only.excludeApps, only.mitm, only.rulesHere) = (here.apps, here.excludeApps, here.mitm, here)
         // The person writes both: no version changed.
-        if isHiss, here.domains.isEmpty { only.domains = domains }
+        if isHiss, here.domains.isEmpty { only.domains = [Hiss.head] }
         return adding(hereOf: only)
     }
 
@@ -209,7 +208,7 @@ extension Policy {
     /// app of this device alone would limit all of them to itself.
     func fittingNew(hereOf was: Policy) -> RulesHere {
         var h = was.here.fitting
-        if !Hiss.isHiss(was.domains), !coversApps { h.apps = [] }
+        if !was.isHiss, !coversApps { h.apps = [] }
         return h
     }
 

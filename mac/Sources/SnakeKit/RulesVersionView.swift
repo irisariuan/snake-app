@@ -3,18 +3,70 @@ import SwiftUI
 
 extension FollowHost {
     /// Why the rules of a policy cannot be in version 2 now; nil: they can.
-    /// - Parameter sites: the text of its MITM tab.
-    public func hissStop(_ p: Policy, sites: String, here: RulesHereText) -> String? {
+    /// - Parameters:
+    ///   - sites: the text of its MITM tab.
+    ///   - elsewhere: it is about another computer, which takes that tab only from itself.
+    public func hissStop(_ p: Policy, sites: String, here: RulesHereText, elsewhere: Bool) -> String? {
         if status?.knows(Hiss.feature) == false { return Hiss.olderHelper }
-        if !p.content.isEmpty || !p.mitmLists.isEmpty || !Lines.split(sites).isEmpty || !Lines.split(here.sites).isEmpty { return Hiss.noInterception }
+        let tab = !Lines.split(sites).isEmpty
+        if tab || p.hasMITM, status?.knows(Hiss.tabFeature) == false { return Hiss.olderForTab }
+        if !p.mitmLists.isEmpty { return Hiss.noTabLists }
+        if tab, elsewhere { return tr("The MITM tab can be changed only on \(self.here) itself, so choose the version there.") }
         // The helper, which moves apps into the rules, does not know of these.
-        return Lines.split(here.apps + "\n" + here.rules).isEmpty ? nil : Hiss.notOnlyHere
+        return Lines.split([here.apps, here.rules, here.sites].joined(separator: "\n")).isEmpty ? nil : Hiss.notOnlyHere
     }
 
     /// The same for a rule list. old: its name as it is saved.
     public func hissStop(list old: String?) -> String? {
         if status?.knows(Hiss.feature) == false { return Hiss.olderHelper }
         return old.flatMap { config.hissComplaint(usedBy: $0) }
+    }
+}
+
+/// Under a box of rules: the guide of version 2 and, for rules in it, the button
+/// that puts them in the usual form.
+struct HissTools: View {
+    let helper: any HelperAPI
+    @Binding var text: String
+    var isWorking = false
+    @State private var formatting = false
+    @State private var problem: String?
+
+    var body: some View {
+        HStack {
+            Link("What Version 2 Can Do", destination: Hiss.guide)
+            Spacer()
+            if isWorking || formatting { ProgressView().controlSize(.small) }
+            if Hiss.isHiss(text: text) {
+                Button("Format") { format() }
+                    .keyboardShortcut("f", modifiers: [.command, .shift])
+                    .disabled(isWorking || formatting)
+            }
+        }
+        .buttonStyle(.borderless)
+        .onChange(of: text) { problem = nil }
+        if let problem { RulesProblem(text: problem) }
+    }
+
+    private func format() {
+        let from = text
+        (formatting, problem) = (true, nil)
+        Task {
+            do {
+                let new = try await helper.formatRules(from)
+                if text == from, new != from { text = new }
+            } catch { problem = error.localizedDescription }
+            formatting = false
+        }
+    }
+}
+
+private struct RulesProblem: View {
+    let text: String
+
+    var body: some View {
+        Label { Text(verbatim: text) } icon: { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange) }
+            .font(.callout)
     }
 }
 
@@ -33,11 +85,14 @@ public struct RulesVersionRow: View {
     private let lists: Bool
 
     private struct Converted {
-        var result: RuleConversion
+        /// Of the rules and of the MITM tab.
+        var parts: [RuleConversion]
         var from: RulesVersion.Rules
         var new: RulesVersion.Rules
         /// Route All Traffic, and whether the policy uses lists.
         var all: [Bool]
+        var lost: Int { parts.reduce(0) { $0 + $1.lost } }
+        var notes: [RuleConversion.Note] { parts.flatMap(\.notes) }
     }
 
     @State private var converted: Converted?
@@ -80,51 +135,32 @@ public struct RulesVersionRow: View {
         } message: { _ in
             if version.before != nil { Text("What you changed since you chose version 2 is lost.") } else { Text("The notes here are deleted.") }
         }
-        HStack {
-            Link("What Version 2 Can Do", destination: Hiss.guide)
-            Spacer()
-            if working != nil { ProgressView().controlSize(.small) }
-            if hiss {
-                Button("Format") { format() }
-                    .keyboardShortcut("f", modifiers: [.command, .shift])
-                    .disabled(working != nil)
-            }
-        }
-        .buttonStyle(.borderless)
-        if hiss, version.before?.intercepts == true, !now.intercepts { note(Self.notIntercepting, "exclamationmark.triangle.fill", .orange) }
-        if let problem {
-            Label { Text(verbatim: problem) } icon: { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange) }
-                .font(.callout)
-        }
-        if let converted { preview(converted, intercepts: now.intercepts) }
+        HissTools(helper: helper, text: $rules.text, isWorking: working != nil)
+        if let problem { RulesProblem(text: problem) }
+        if let converted { preview(converted) }
     }
 
-    @ViewBuilder private func preview(_ c: Converted, intercepts: Bool) -> some View {
+    @ViewBuilder private func preview(_ c: Converted) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Your rules in version 2").font(.headline)
-            ScrollView {
-                Text(verbatim: c.result.text)
-                    .font(.callout.monospaced())
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            text(c.new.text)
+            if !Lines.split(c.from.sites).isEmpty {
+                Text("The MITM tab").font(.subheadline)
+                text(c.new.sites)
             }
-            .frame(maxHeight: 220)
-            if c.result.lost > 0 {
-                note(Self.losing(c.result.lost), "exclamationmark.triangle.fill", .orange)
+            if c.lost > 0 {
+                note(Self.losing(c.lost), "exclamationmark.triangle.fill", .orange)
             }
-            if intercepts {
-                note(Self.notIntercepting, "exclamationmark.triangle.fill", .orange)
-            }
-            ForEach(Array(c.result.notes.prefix(50).enumerated()), id: \.offset) { _, n in
+            ForEach(Array(c.notes.prefix(50).enumerated()), id: \.offset) { _, n in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: n.rule).font(.caption.monospaced())
                     note(said(n.text), n.lost ? "exclamationmark.triangle.fill" : "info.circle", n.lost ? .orange : .secondary)
                 }
                 .accessibilityElement(children: .combine)
             }
-            if c.result.notes.count > 50 { Text(tr("and \(c.result.notes.count - 50) more")).font(.caption) }
+            if c.notes.count > 50 { Text(tr("and \(c.notes.count - 50) more")).font(.caption) }
             HStack {
-                Button("Use Version 2") { if c.result.lost > 0 { confirming = true } else { use(c) } }
+                Button("Use Version 2") { if c.lost > 0 { confirming = true } else { use(c) } }
                     .buttonStyle(.borderedProminent)
                 Button("Keep Version 1") { converted = nil }
                     .buttonStyle(.bordered)
@@ -136,7 +172,7 @@ public struct RulesVersionRow: View {
         .confirmationDialog(tr("Use version 2 without these rules?"), isPresented: $confirming, titleVisibility: .visible) {
             Button("Use Version 2", role: .destructive) { use(c) }
         } message: {
-            Text(verbatim: Self.losing(c.result.lost))
+            Text(verbatim: Self.losing(c.lost))
         }
     }
 
@@ -145,8 +181,14 @@ public struct RulesVersionRow: View {
             : tr("\(n) rules have no form in version 2. They would only be comments and do nothing: sites that they block open again, and those that they lead through a tunnel no longer go there.")
     }
 
-    private static var notIntercepting: String {
-        tr("“Intercept Sites That Need It” is switched off, as HTTPS interception does not work yet with version 2.")
+    private func text(_ s: String) -> some View {
+        ScrollView {
+            Text(verbatim: s)
+                .font(.callout.monospaced())
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxHeight: 220)
     }
 
     private func note(_ text: String, _ symbol: String, _ color: Color) -> some View {
@@ -162,7 +204,10 @@ public struct RulesVersionRow: View {
         switch hiss ? version.toHiss(now) : version.toFirst(now) {
         case .take(let new): take(new)
         case .ask(let old): returning = old
-        case .never: problem = tr("Rules in version 2 cannot be converted back. To write them in version 1, delete the rules here first.")
+        case .never:
+            problem = Hiss.count(now.text.components(separatedBy: "\n")) > 0
+                ? tr("Rules in version 2 cannot be converted back. To write them in version 1, delete the rules here first.")
+                : tr("Rules in version 2 cannot be converted back. To write them in version 1, delete the rules in the MITM tab first.")
         case .convert: convert()
         }
     }
@@ -190,19 +235,15 @@ public struct RulesVersionRow: View {
         let q = RulesToConvert(apps: p.apps, text: from.text, allTraffic: allTraffic, lists: lists)
         run(from) {
             let got = try await helper.convertRules(q)
+            var parts = [got], sites = Hiss.head + "\n"
+            if !Lines.split(from.sites).isEmpty {
+                let tab = try await helper.convertRules(RulesToConvert(text: from.sites, mode: .intercept))
+                parts.append(tab)
+                sites = tab.text
+            }
             try Task.checkCancellation()
             p.apps = got.apps
-            converted = Converted(result: got, from: from, new: .init(text: got.text, apps: PolicyRules.appsText(of: p)), all: all)
-        }
-    }
-
-    private func format() {
-        problem = nil
-        let from = rules
-        run(from) {
-            let text = try await helper.formatRules(from.text)
-            guard rules == from, text != from.text else { return }
-            rules.text = text
+            converted = Converted(parts: parts, from: from, new: .init(text: got.text, apps: PolicyRules.appsText(of: p), sites: sites), all: all)
         }
     }
 

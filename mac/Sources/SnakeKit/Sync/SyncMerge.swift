@@ -309,13 +309,13 @@ struct SyncMerge {
         // Nor do the rules of one version fit what the other device added in the
         // other one, such as an address or a MITM rule.
         let rules = SyncUnits.takes.union(SyncUnits.opens)
-        if Hiss.isHiss(m["domains"]?.strings ?? []) != Hiss.isHiss(t["domains"]?.strings ?? []),
+        if m.isHiss != t.isHiss,
            rules.contains(where: { m[$0] != b[$0] && m[$0] != t[$0] }), rules.contains(where: { t[$0] != b[$0] && m[$0] != t[$0] }) {
             for k in rules { (out[k], own[k]) = (t[k], m[k]) }
             clash = true
         }
         // The MITM tab goes with the version of the rules that is taken.
-        if Hiss.isHiss(m["domains"]?.strings ?? []) != Hiss.isHiss(t["domains"]?.strings ?? []) { about.formUnion(SyncUnits.opens) }
+        if m.isHiss != t.isHiss { about.formUnion(SyncUnits.opens) }
         if about.contains(where: { m[$0] != b[$0] && m[$0] != t[$0] }), about.contains(where: { t[$0] != b[$0] && m[$0] != t[$0] }),
            out.goesDirect(direct) || out.usesTags {
             // An exit given to it here in a profile that says nothing of one

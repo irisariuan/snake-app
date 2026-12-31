@@ -84,6 +84,7 @@ struct PolicyEditor: View {
 
     /// refused: it opens with a change that is not saved.
     init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, way: PolicyExits? = nil, version: RulesVersion? = nil, refused: Bool = false) {
+        let policy = policy.sayingVersion
         self.isNew = isNew
         self.before = before
         _first = State(initialValue: policy)
@@ -145,7 +146,7 @@ struct PolicyEditor: View {
     private var versioned: Binding<RulesVersion.Rules> {
         Binding(get: {
             let parts = isHiss ? (apps: apps, rest: rules) : PolicyRules.splitApps(rules)
-            return .init(text: parts.rest, apps: parts.apps, intercepts: policy.mitmAuto)
+            return .init(text: parts.rest, apps: parts.apps, sites: sites)
         }, set: { new in
             if Hiss.isHiss(text: new.text) {
                 if !isHiss { mixed = (rules, self.versioned.wrappedValue) }
@@ -154,7 +155,7 @@ struct PolicyEditor: View {
             } else {
                 rules = mixed?.rules == new ? mixed?.box ?? "" : PolicyRules.replacingApps(in: new.text, with: new.apps)
             }
-            policy.mitmAuto = new.intercepts
+            sites = new.sites
         })
     }
 
@@ -353,7 +354,7 @@ struct PolicyEditor: View {
         let parsed = lines, hiss = isHiss
         Section {
             if policy.from == nil {
-                RulesVersionRow(helper: model.helper, stop: model.hissStop(policy, sites: sites, here: here), rules: versioned, version: $version,
+                RulesVersionRow(helper: model.helper, stop: model.hissStop(policy, sites: sites, here: here, elsewhere: model.computer != nil), rules: versioned, version: $version,
                                 allTraffic: policy.allTraffic == true, lists: !policy.lists.isEmpty)
             }
             RuleEditor(text: typedRules, mode: .any, others: here.rules, label: tr("Rules"), placeholder: "example.com", wrong: $wrongRule)
@@ -445,10 +446,10 @@ struct PolicyEditor: View {
     // MARK: MITM: what is opened of the connections it takes
 
     private var mitmTab: some View {
-        let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps + here.rules).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, isHiss: isHiss, elsewhere: model.computer != nil, draft: { typed }) {
+        let named = policy.allTraffic == true || !policy.lists.isEmpty || !((Hiss.isOnlyHead(rules) ? "" : rules) + apps + here.rules).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, isHiss: isHiss || Hiss.isHiss(text: sites), elsewhere: model.computer != nil, draft: { typed }) {
             RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com", wrong: $wrongSite)
-            if model.showsRulesHere(policy, here) {
+            if model.showsRulesHere(policy, here), !isHiss || !here.sites.isEmpty {
                 RulesHereBox(host: model, here.sites) {
                     RuleEditor(text: $here.sites, mode: .intercept, label: model.rulesHereTitle, placeholder: "example.com", wrong: $wrongSiteHere)
                 }

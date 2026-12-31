@@ -801,6 +801,7 @@
 "Test on a Request…" = "用請求測試…";
 "Text to Look For" = "要尋找的文字";
 "The Body Is Base64" = "本文是 base64";
+"The MITM tab" = "MITM 分頁";
 "The Router's Tunnels Here" = "路由器的通道在這裡對應";
 "The Router’s Own Rules" = "路由器自己的規則";
 "The Rule" = "規則";
