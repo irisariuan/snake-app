@@ -213,11 +213,7 @@ internal sealed class VersionChoice
             (other, kept, appsMade) = ((false, newApps is null ? null : sent.Apps, sent.Sites), sent, newApps ?? "");
             Put(true, newApps, Hiss.Boxed(got.Text));
         }, accent: true);
-        LabUse = () =>
-        {
-            (other, kept) = ((false, newApps is null ? null : apps?.Text(), text), text);
-            Put(true, newApps, Hiss.Boxed(got.Text));
-        };
+        LabUse = () => new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(use).Invoke();
         if (got.Lost > 0)
         {
             preview.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", got.Lost == 1
@@ -268,6 +264,14 @@ internal sealed class VersionChoice
             await Task.Delay(1000);
             Log($"asking={Asking} hiss={InHiss} index={versions.SelectedIndex} said={said.Text}");
             if (what is null or "lost" or "") return;
+            if (what == "meanwhile")
+            {
+                apps!.AddLine("app:name:curl");
+                LabUse!();
+                await Task.Delay(1000);
+                Log($"changed meanwhile: asking={Asking} hiss={InHiss} said={said.Text}");
+                return;
+            }
             LabUse!();
             await Task.Delay(1000);
             Log($"used: hiss={InHiss} index={versions.SelectedIndex} text={Json.Write(sites.Text())}");
@@ -288,7 +292,9 @@ internal sealed class VersionChoice
                 versions.SelectedIndex = 0;
                 await Task.Delay(700);
                 Log($"no way back: hiss={InHiss} index={versions.SelectedIndex} said={said.Text}");
+                BringIntoView();
             }
+            if (what == "use") BringIntoView();
             if (what == "keys")
             {
                 sites.LabFocus();
