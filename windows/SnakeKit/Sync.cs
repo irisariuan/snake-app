@@ -39,6 +39,8 @@ public sealed class SyncNote
                 case "tunnel": return Tr.F($"The tunnel \u201c{name}\u201d was changed on two devices at the same time. The other device\u2019s version is used.");
                 case "tunnel_apart": return Tr.F($"The tunnel \u201c{name}\u201d is not the same on this device and on the others, so this device keeps its own and does not share it.");
                 case "rules_kept": return Tr.F($"\u201c{name}\u201d was deleted on another device. The rules that you added to it on this device are kept as \u201c{copy}\u201d, switched off.");
+                case "rules_apart": return Tr.F($"The rules of \u201c{name}\u201d were changed to version 2 on another device. The rules that you added to it on this device are kept as \u201c{copy}\u201d, switched off.");
+                case "list_kept": return Tr.F($"The rule list \u201c{name}\u201d was changed to version 2 on another device. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as \u201c{copy}\u201d.");
                 case "tunnels_removed": return Tr.T("Another device removed the tunnels that your devices shared, so they are no longer synced. The tunnels on this device stay.");
                 case "arrived_off":
                     var all = string.Join(", ", Names.Take(10).Select(n => n.ControlsShown())) + (Names.Count > 10 ? "\u2026" : "");
