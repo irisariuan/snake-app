@@ -3629,7 +3629,6 @@
   "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, and read the tunnels that are saved for all devices, so enter them only on a device of yours.": "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが鍵を受け取ります。鍵を持つデバイスはポリシーを読んで変更でき、すべてのデバイス用に保存したトンネルも読めるので、自分のデバイスでだけ入力してください。",
   "First pair the other device with “{0}”. Then this device hands it the key, with which it can read your policies and the tunnels that are saved for all devices.": "まず、もう一方のデバイスを「{0}」とペアリングします。次にこのデバイスが鍵を渡すと、そのデバイスでポリシーと、すべてのデバイス用に保存したトンネルを読めるようになります。",
   "“{0}” is saved, but it is not shared as you chose.": "「{0}」は保存されましたが、選んだとおりには共有されていません。",
-  "This policy has rules in its MITM tab. They do not work yet with rules in version 2, so it stays in version 1.": "このポリシーは「MITM」タブにルールがあります。それらはバージョン 2 のルールとはまだ一緒に使えないため、バージョン 1 のままにします。",
   "HTTPS interception does not work yet for a policy whose rules are in version 2, so “Intercept sites that need it” is off for it.": "ルールがバージョン 2 のポリシーでは HTTPS の傍受がまだ使えないため、「必要なサイトを傍受」はオフになります。",
   "HTTPS interception does not work yet for a policy whose rules are in version 2.": "ルールがバージョン 2 のポリシーでは、HTTPS の傍受はまだ使えません。",
   "One rule per line. example.com takes a site and what is below it, !example.com leaves it out, and example.com -> drop blocks it. 203.0.113.0/24 is an address range and AS13335 a network. app('C:\\Program Files\\App\\app.exe') and example.com is for one program.": "1 行に 1 ルールです。example.com はサイトとそのサブドメインを対象にし、!example.com は対象から外し、example.com -> drop はブロックします。203.0.113.0/24 はアドレス範囲、AS13335 はネットワークです。app('C:\\Program Files\\App\\app.exe') and example.com は 1 つのプログラムだけのルールです。",
@@ -3650,13 +3649,16 @@
   "Your rules in version 2": "バージョン 2 でのルール",
   "Nothing is changed yet. Read the rules, then choose below.": "まだ何も変更されていません。ルールを読んでから、下で選んでください。",
   "Use version 2": "バージョン 2 を使う",
-  "1 rule has no form in version 2. It would only be a comment and do nothing: if it blocks a site, that site opens again.": "1 件のルールはバージョン 2 で書き表せません。コメントになるだけで何もしません。サイトをブロックするルールなら、そのサイトは再び開けるようになります。",
-  "{0} rules have no form in version 2. They would only be comments and do nothing: sites that they block open again.": "{0} 件のルールはバージョン 2 で書き表せません。コメントになるだけで何もしません。それらがブロックしているサイトは再び開けるようになります。",
   "Go on without these rules": "これらのルールなしで続ける",
   "What is different": "変わる点",
   "Keep version 1": "バージョン 1 のままにする",
   "Choose first whether to use version 2 of the rules.": "先に、バージョン 2 のルールを使うかどうかを選んでください。",
-  "the running helper is older and does not know version 2 of the rules; update Snake there": "実行中のヘルパーが古く、バージョン 2 のルールに対応していません。そちらの Snake をアップデートしてください"
+  "the running helper is older and does not know version 2 of the rules; update Snake there": "実行中のヘルパーが古く、バージョン 2 のルールに対応していません。そちらの Snake をアップデートしてください",
+  "This policy has rules in its MITM tab, which do not work yet with rules in version 2. Take them out, or use version 1.": "このポリシーは「MITM」タブにルールがあり、それらはバージョン 2 のルールとはまだ一緒に使えません。それらを取り除くか、バージョン 1 を使ってください。",
+  "1 rule has no form in version 2. It would only be a comment and do nothing: a site that it blocks opens again, and one that it leads through a tunnel no longer goes there.": "1 件のルールはバージョン 2 で書き表せません。コメントになるだけで何もしません。ブロックしていたサイトは再び開けるようになり、トンネルに通していたサイトはトンネルを通らなくなります。",
+  "{0} rules have no form in version 2. They would only be comments and do nothing: sites that they block open again, and those that they lead through a tunnel no longer go there.": "{0} 件のルールはバージョン 2 で書き表せません。コメントになるだけで何もしません。ブロックしていたサイトは再び開けるようになり、トンネルに通していたサイトはトンネルを通らなくなります。",
+  "These rules would do nothing": "何もしなくなるルール",
+  "Something else in this policy was changed, so the rules were converted again. Read them once more.": "このポリシーのほかの部分が変更されたため、ルールをもう一度変換しました。もう一度読んでください。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
