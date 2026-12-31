@@ -475,7 +475,7 @@ data class Rule(val kind: RuleKind, val value: String)
 val Policy.rules: List<Rule>
     get() = apps.map { Rule(RuleKind.App, it) } +
         excludeApps.map { Rule(RuleKind.ExcludedApp, it) } +
-        domains.map { Rule(RuleKind.Site, it) } +
+        (if (isHiss) hissRules(domains) else domains).map { Rule(RuleKind.Site, it) } +
         asns.map { Rule(RuleKind.Asn, it.toString()) } +
         cidrs.map { Rule(RuleKind.Range, it) } +
         lists.map { Rule(RuleKind.RuleList, it) }

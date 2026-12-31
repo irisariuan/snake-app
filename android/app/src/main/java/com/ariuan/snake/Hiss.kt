@@ -1,0 +1,214 @@
+package com.ariuan.snake
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+// Hiss, version 2 of the rule language (https://github.com/irisariuan/snake-hiss).
+// The rules of a policy, and those of a rule list, are in one of the two
+// versions, and their first line says which: "@rules 2" is Hiss. A rule can
+// span lines and depend on others, so the lines stay as they were typed.
+//
+// The app does not read the language: colours, mistakes, suggestions, form
+// and conversion are the core's (rules/hiss.go). Here lines are only counted,
+// and those that are one plain site or address are told from the others.
+
+/** Of a core that takes rules in version 2. */
+const val FEATURE_HISS = "hiss"
+
+/** The first line of rules in version 2. */
+const val HISS_HEAD = "@rules 2"
+
+const val HISS_LANGUAGE = "https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md"
+
+private fun String.bare() = removePrefix("\uFEFF").trim()
+
+/** Whether rules are in version 2 (snake-core config.IsHiss). */
+fun isHiss(lines: List<String>): Boolean = startsHiss(lines.asSequence())
+
+fun isHiss(text: String): Boolean = startsHiss(text.lineSequence())
+
+private fun startsHiss(lines: Sequence<String>) = lines.map { it.bare() }.firstOrNull { it.isNotEmpty() }?.startsWith("@rules") == true
+
+/** The lines of rules in version 2 that say something: no notes, and not the one that says the version. */
+fun hissRules(lines: List<String>): List<String> {
+    var head = true
+    return lines.filter { l ->
+        val t = l.bare()
+        when {
+            t.isEmpty() || t.startsWith("#") -> false
+            head -> {
+                head = false
+                false
+            }
+            else -> true
+        }
+    }
+}
+
+val Policy.isHiss: Boolean get() = isHiss(domains)
+val RuleList.isHiss: Boolean get() = isHiss(domains)
+
+/** The rules without the line that says the version. */
+fun withoutHead(text: String): String {
+    val lines = text.split("\n")
+    return lines.drop(lines.indexOfFirst { it.bare().isNotEmpty() } + 1).joinToString("\n").trimStart('\n')
+}
+
+/**
+ * What of rules in version 2 can be read without knowing the language: the lines
+ * that are one plain site or address, or leave one out.
+ */
+class HissLines(lines: List<String>) {
+    /** Sites and addresses the rules take, whatever else is so. */
+    val takes = ArrayList<String>()
+
+    /** Those they leave out, some perhaps only at times. */
+    val leavesOut = ArrayList<String>()
+
+    /** A plain line takes something, perhaps only at times. */
+    var takesSome = false
+        private set
+
+    /** Something else may leave more out. */
+    var unread = false
+        private set
+
+    init {
+        val said = hissRules(lines).map { it.trim().replace(note, "") }.filter { it.isNotEmpty() }
+        var braces = 0
+        var others = 0
+        said.forEachIndexed { i, l ->
+            val out = l.startsWith("!")
+            val what = l.removePrefix("!")
+            val plain = isPlainSite(what) || RuleText.isAddress(what)
+            // A rule goes on in the next line after these words, and before them.
+            val part = others != 0 || goesOnAfter.containsMatchIn(said.getOrElse(i - 1) { "" }) || goesOnBefore.containsMatchIn(said.getOrElse(i + 1) { "" })
+            when {
+                plain && !part && out -> leavesOut += what
+                plain && !part -> {
+                    takesSome = true
+                    if (braces == 0) takes += what
+                }
+                else -> {
+                    if (excludes.containsMatchIn(l)) unread = true
+                    braces += l.count { it == '{' } - l.count { it == '}' }
+                    others += l.count { it == '(' || it == '[' } - l.count { it == ')' || it == ']' }
+                }
+            }
+        }
+        // Brackets that do not add up, as in a text or a regular expression:
+        // where a rule ends is not known then.
+        if (braces != 0 || others != 0) {
+            takes.clear()
+            takesSome = false
+            unread = true
+        }
+    }
+
+    private companion object {
+        val note = Regex("""(^|\s)#.*$""")
+        val goesOnAfter = Regex("""(->|,|(^|\s)(and|or|not))$""")
+        val goesOnBefore = Regex("""^(->|(and|or)(\s|$))""")
+
+        /** "!" that is not "!=". */
+        val excludes = Regex("""!(?!=)""")
+    }
+}
+
+/** Rules in version 2 with one more at their end: a site or an address is written as it is. */
+fun addingHiss(rule: String, lines: List<String>): List<String> = lines.dropLastWhile { it.isBlank() } + rule
+
+/** Rules for single apps, devices or groups. */
+private val forSome = Regex("""(?<![\w.-])(app|device|group)\s*\(""")
+
+/** Rules in version 2 that ask who connects: these may then not be for all. */
+fun hissAsksWho(lines: List<String>): Boolean = hissRules(lines).any { forSome.containsMatchIn(it) }
+
+/** Rules of version 1 in version 2, as the core wrote them (POST /v1/rules/convert). Nothing is saved. */
+data class Conversion(
+    /** The policy's apps after it. */
+    val apps: List<String>,
+    val text: String,
+    val notes: List<Note>,
+    /** How many rules have no form in version 2 and are only comments in the text. */
+    val lost: Int,
+) {
+    /** rule: as it was ("": about all of them). */
+    data class Note(val rule: String, val text: String, val lost: Boolean)
+
+    companion object {
+        fun question(apps: List<String>, text: String, allTraffic: Boolean, lists: Boolean): JSONObject =
+            JSONObject().put("apps", JSONArray(apps)).put("text", text).put("mode", "").put("all_traffic", allTraffic).put("lists", lists)
+
+        fun parse(text: String): Conversion = JSONObject(text).let { o ->
+            Conversion(
+                o.strings("apps"), o.getString("text"),
+                // What is lost first.
+                o.objects("notes").map { Note(it.optString("rule"), it.optString("text"), it.optBoolean("lost")) }.sortedByDescending { it.lost },
+                o.optInt("lost"),
+            )
+        }
+    }
+}
+
+/**
+ * What an editor held before its rules became version 2. There is no way to
+ * convert them back, so until they are saved this is given back instead.
+ */
+data class BeforeHiss(
+    val apps: String,
+    val rules: String,
+    val mitmAuto: Boolean,
+    /** What was made of them. */
+    val madeApps: String,
+    val madeRules: String,
+) {
+    /** Nothing was typed since. */
+    fun isUntouched(apps: String, rules: String): Boolean = apps == madeApps && rules == madeRules
+}
+
+/**
+ * After Enter was typed in version 2: the new text and the place of the cursor,
+ * with the new line as far in as the one above. null: it was no Enter, or
+ * there is nothing to put in front.
+ */
+fun keepingIndent(old: String, new: String, cursor: Int): Pair<String, Int>? {
+    if (cursor < 1 || cursor > new.length || new[cursor - 1] != '\n') return null
+    val gone = old.length - (new.length - 1)
+    // Only one line end was put in, in place of what was selected.
+    if (gone < 0 || !old.startsWith(new.substring(0, cursor - 1)) || old.substring(cursor - 1 + gone) != new.substring(cursor)) return null
+    val above = new.substring(new.lastIndexOf('\n', cursor - 2) + 1, cursor - 1)
+    val indent = above.takeWhile { it == ' ' || it == '\t' }
+    return if (indent.isEmpty()) null else new.substring(0, cursor) + indent + new.substring(cursor) to cursor + indent.length
+}
+
+/** The place in a text that has got another form: in the same line, as far from its end as before. */
+fun samePlace(old: String, cursor: Int, new: String): Int {
+    val at = cursor.coerceIn(0, old.length)
+    val line = old.substring(0, at).count { it == '\n' }
+    val behind = old.indexOf('\n', at).let { if (it < 0) old.length else it } - at
+    var start = 0
+    repeat(line) {
+        val n = new.indexOf('\n', start)
+        if (n < 0) return new.length
+        start = n + 1
+    }
+    val end = new.indexOf('\n', start).let { if (it < 0) new.length else it }
+    return (end - behind).coerceIn(start, end)
+}
+
+// The name of an app where a rule asks for one: app( or app(id: and what is typed of a text.
+private val hissApp = Regex("""^(.*(?<![\w.-])app\s*\(\s*)(id\s*:\s*)?(['"]?)([A-Za-z0-9_.]*)$""")
+
+/** Where app(...) in version 2 begins to name an app at the cursor, and what is typed of it. null: it does not. */
+internal fun hissAppAt(text: String, cursor: Int): Triple<Int, Int, String>? {
+    val lineStart = text.lastIndexOf('\n', cursor - 1) + 1
+    val m = hissApp.matchEntire(text.substring(lineStart, cursor)) ?: return null
+    val (before, id, quote, typed) = m.destructured
+    // Bare "app(": the core's words come first.
+    if (id.isEmpty() && quote.isEmpty() && typed.isEmpty()) return null
+    var end = cursor
+    while (end < text.length && (text[end].isLetterOrDigit() || text[end] in "_.")) end++
+    if (quote.isNotEmpty() && text.getOrNull(end) == quote[0]) end++
+    return Triple(lineStart + before.length, end, typed)
+}

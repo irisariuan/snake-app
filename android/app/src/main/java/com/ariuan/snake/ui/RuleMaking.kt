@@ -57,6 +57,7 @@ import com.ariuan.snake.outcomeOf
 import com.ariuan.snake.reason
 import com.ariuan.snake.said
 import com.ariuan.snake.tr
+import com.ariuan.snake.isHiss
 import com.ariuan.snake.mitmLines
 import com.ariuan.snake.tryRules
 import com.ariuan.snake.writeFake
@@ -166,7 +167,7 @@ private class Tried(val trial: RuleTrial, val lines: List<String>, val new: Int)
 internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: () -> Unit, saved: (String?) -> Unit) {
     val config by model.config.collectAsStateWithLifecycle()
     var form by remember { mutableStateOf(RuleForm()) }
-    var chosen by remember { mutableStateOf(policy ?: config.policies.singleOrNull()?.id) }
+    var chosen by remember { mutableStateOf((policy ?: config.policies.singleOrNull()?.id)?.takeUnless { id -> config.policies.any { it.id == id && it.isHiss } }) }
     var made by remember { mutableStateOf(MadeRule()) }
     // What made answers: until it is asked again after a change, it is not to be saved.
     var madeFor by remember { mutableStateOf<Triple<RuleForm, Int?, FakeResponse?>?>(null) }
@@ -255,7 +256,10 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
             }
 
             SectionTitle(tr("Save in"))
-            Pick(into?.name ?: tr("Choose a policy"), config.policies.map { it.id to it.name }) { chosen = it }
+            Pick(into?.name ?: tr("Choose a policy"), config.policies.filterNot { it.isHiss }.map { it.id to it.name }) { chosen = it }
+            config.policies.firstOrNull { it.id == policy && it.isHiss }?.let {
+                Note(tr("The connection of this request was taken by \u201c{0}\u201d. HTTPS interception does not work yet for a policy whose rules are in version 2.", it.name))
+            }
             if (into?.mitmHeld == true) Note(tr("The rules of this policy wait for your yes in its MITM tab, and this one waits with them."))
             if (chosen != null && chosen != policy) Note(tr("Another policy, or none, took the connection of this request. A rule counts only for the connections that its policy takes."))
             if (made.line.isNotEmpty()) SelectionContainer {

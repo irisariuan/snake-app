@@ -27,7 +27,7 @@ data class RuleList(
     val rest: Map<String, String> = emptyMap(),
 ) {
     /** Its rules: comments do not count. It looks at each line, so what is drawn often keeps it. */
-    val count: Int get() = domains.count { !it.startsWith("#") } + asns.size + cidrs.size
+    val count: Int get() = (if (isHiss) hissRules(domains).size else domains.count { !it.startsWith("#") }) + asns.size + cidrs.size
 
     val tooLongToEdit: Boolean get() = domains.size + asns.size + cidrs.size > EDIT_MAX
 
@@ -44,6 +44,7 @@ data class RuleList(
 
     /** The same list with the rules of an editor's text (one without a problem). */
     fun withText(text: String): RuleList {
+        if (isHiss(text)) return copy(domains = RuleText.keptLines(text), asns = emptyList(), cidrs = emptyList())
         val lines = RuleText.parse(text, RULES_SITES)
         fun of(k: RuleText.Kind) = lines.filter { it.kind == k }.map { it.value }
         return copy(
@@ -162,8 +163,16 @@ fun Config.listProblem(new: RuleList, old: String?): String? {
             return tr("The policy \u201c{0}\u201d uses this list, so it needs a rule. Without one the policy could take everything of its apps.", it.name)
         }
     }
+    if (old != null && new.isHiss) {
+        policiesUsing(old).firstOrNull { !it.isHiss }?.let {
+            return tr("The policy \u201c{0}\u201d uses this list and has rules in version 1, so the list has to stay in version 1. Change the policy to version 2 first.", it.name)
+        }
+    }
     return null
 }
+
+/** The first rule list in version 2 that a policy in version 1 names: it cannot use it. */
+fun Config.listTooNew(p: Policy): String? = if (p.isHiss) null else p.lists.firstOrNull { ruleList(it)?.isHiss == true }
 
 /** The configuration with that list (see listProblem); the policies follow a new name. */
 fun Config.withList(new: RuleList, old: String?): Config {

@@ -70,13 +70,15 @@ private fun Config.blocksForAll(p: Policy, option: WideOption, profile: Int?, ke
 
 /**
  * Not when it names apps, or has nothing but sites for single apps (snake-core
- * decide: policy.base).
+ * decide: policy.base). Rules in version 2 that ask for the app may be for that
+ * one alone (decide: policy.about), so nothing is said of them.
  */
 private fun Config.coversEveryApp(p: Policy): Boolean {
     if (p.coveredApps.isNotEmpty()) return false
     if (p.allTraffic) return true
     val lists = ruleLists.filter { it.name in p.lists }
     fun acts(line: String) = line.isNotEmpty() && !line.startsWith("#") && !line.startsWith("!") && !isForOneApp(line)
+    if (p.isHiss) return !hissAsksWho(p.domains) && lists.none { l -> if (l.isHiss) hissAsksWho(l.domains) else l.domains.any(::isForOneApp) }
     if (p.asns.isNotEmpty() || p.domains.any(::acts) || p.cidrs.any(::acts)) return true
     if (lists.any { l -> l.asns.isNotEmpty() || l.domains.any(::acts) || l.cidrs.any(::acts) }) return true
     return p.apps.isEmpty() && p.domains.none(::isForOneApp) && lists.none { l -> l.domains.any(::isForOneApp) }

@@ -15,12 +15,14 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,6 +34,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -51,7 +61,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.RuleCheck
+import com.ariuan.snake.Problem
 import com.ariuan.snake.RuleText
+import com.ariuan.snake.isHiss
+import com.ariuan.snake.keepingIndent
+import com.ariuan.snake.outcomeOf
+import com.ariuan.snake.reason
+import com.ariuan.snake.samePlace
 import com.ariuan.snake.applySuggestion
 import com.ariuan.snake.forAndroid
 import com.ariuan.snake.mergeCompletions
@@ -59,9 +75,10 @@ import com.ariuan.snake.packageCompletion
 import com.ariuan.snake.tr
 import com.ariuan.snake.said
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-// A sites line that names an app rule in brackets: app:(...
-private val appSiteLine = Regex("app:\\s*\\(", RegexOption.IGNORE_CASE)
+// A sites line that names an app rule in brackets: app:(..., in version 2 app(...
+private val appSiteLine = Regex("app:?\\s*\\(", RegexOption.IGNORE_CASE)
 
 /**
  * A rule box: one rule per line, coloured by the core's rule checker,
@@ -69,6 +86,9 @@ private val appSiteLine = Regex("app:\\s*\\(", RegexOption.IGNORE_CASE)
  * would refuse it; another colour: likely a mistake), and suggestions
  * at the cursor in a menu under the box. The keyboard's own corrections
  * are off: rules are not words.
+ *
+ * Rules in version 2 (Hiss.kt) also have a button that gives them the usual
+ * form; there a new line begins as far in as the one above, and Tab types two spaces.
  */
 @Composable
 fun RuleEditor(
@@ -119,6 +139,14 @@ fun RuleEditor(
         reportCheck(result)
     }
 
+    val hiss = remember(value.text, mode) { mode == com.ariuan.snake.RULES_SITES && isHiss(value.text) }
+    val scope = rememberCoroutineScope()
+    var formatting by remember { mutableStateOf(false) }
+    fun put(new: TextFieldValue) {
+        value = new
+        onChange(new.text)
+    }
+
     val colors = ruleColors()
     val current = check?.takeIf { checkedText == value.text }
     val transformation = remember(current, colors) {
@@ -139,14 +167,28 @@ fun RuleEditor(
             BasicTextField(
                 value = value,
                 onValueChange = {
-                    val changed = it.text != value.text
-                    value = it
-                    if (changed) onChange(it.text)
+                    val indented = if (hiss && it.selection.collapsed) keepingIndent(value.text, it.text, it.selection.start) else null
+                    if (indented != null) {
+                        put(TextFieldValue(indented.first, TextRange(indented.second)))
+                    } else {
+                        val changed = it.text != value.text
+                        value = it
+                        if (changed) onChange(it.text)
+                    }
                 },
                 readOnly = readOnly,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 112.dp)
+                    // Of a keyboard with keys; Shift and Tab still leave the box.
+                    .onPreviewKeyEvent {
+                        if (!hiss || readOnly || it.key != Key.Tab || it.isShiftPressed || it.isCtrlPressed || it.isAltPressed) return@onPreviewKeyEvent false
+                        if (it.type == KeyEventType.KeyDown) {
+                            val s = value.selection
+                            put(TextFieldValue(value.text.replaceRange(s.min, s.max, "  "), TextRange(s.min + 2)))
+                        }
+                        true
+                    }
                     .focusRequester(focus),
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     fontFamily = FontFamily.Monospace,
@@ -159,8 +201,8 @@ fun RuleEditor(
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.None,
                     autoCorrectEnabled = false,
-                    // A text to look for can be in any language.
-                    keyboardType = if (mode == com.ariuan.snake.RULES_INTERCEPT) KeyboardType.Text else KeyboardType.PasswordVisible,
+                    // A text to look for, and the name of a network, can be in any language.
+                    keyboardType = if (hiss || mode == com.ariuan.snake.RULES_INTERCEPT) KeyboardType.Text else KeyboardType.PasswordVisible,
                 ),
                 singleLine = false,
                 visualTransformation = transformation,
@@ -218,12 +260,24 @@ fun RuleEditor(
                         },
                         onClick = {
                             val (t, at) = applySuggestion(value.text, completion, item)
-                            value = TextFieldValue(t, TextRange(at))
-                            onChange(t)
+                            put(TextFieldValue(t, TextRange(at)))
                         },
                     )
                 }
             }
+        }
+        if (hiss && !readOnly) {
+            TextButton(enabled = !formatting, onClick = {
+                val was = value.text
+                formatting = true
+                scope.launch {
+                    outcomeOf { model.formatRules(was) }
+                        // What was typed meanwhile stays.
+                        .onSuccess { if (it != was && value.text == was) put(TextFieldValue(it, TextRange(samePlace(was, value.selection.start, it)))) }
+                        .onFailure { model.report(Problem(tr("Could not format the rules"), it.reason)) }
+                    formatting = false
+                }
+            }) { Text(tr("Format")) }
         }
         // What needs fixing, line by line (the first few).
         current?.lines?.filter { it.error.isNotEmpty() || it.warning.isNotEmpty() }?.take(4)?.forEach { l ->
@@ -247,6 +301,7 @@ internal data class RuleColors(
     val regex: Color,
     val number: Color,
     val path: Color,
+    val name: Color,
     val error: Color,
     val warning: Color,
 )
@@ -262,6 +317,7 @@ private fun ruleColors(): RuleColors {
         regex = c.secondary,
         number = c.tertiary,
         path = c.secondary,
+        name = c.tertiary,
         error = c.error,
         warning = c.tertiary,
     )
@@ -291,13 +347,21 @@ private fun highlight(t: AnnotatedString, check: RuleCheck?, colors: RuleColors)
                 if (e <= s) continue
                 val style = when (p.kind) {
                     "comment" -> SpanStyle(color = colors.comment, fontStyle = FontStyle.Italic)
-                    "keyword" -> SpanStyle(color = colors.keyword, fontWeight = FontWeight.SemiBold)
+                    "keyword", "trigger" -> SpanStyle(color = colors.keyword, fontWeight = FontWeight.SemiBold)
+                    "action" -> SpanStyle(color = colors.keyword, fontWeight = FontWeight.Bold)
                     "negate" -> SpanStyle(color = colors.negate, fontWeight = FontWeight.SemiBold)
                     "operator", "wildcard" -> SpanStyle(color = colors.operator)
                     "regex" -> SpanStyle(color = colors.regex)
                     "number" -> SpanStyle(color = colors.number)
                     "path", "name" -> SpanStyle(color = colors.path)
-                    else -> null // domain: plain text
+                    // Only in version 2.
+                    "fact", "function", "type" -> SpanStyle(color = colors.keyword)
+                    "argument" -> SpanStyle(color = colors.comment)
+                    "variable" -> SpanStyle(color = colors.name, fontWeight = FontWeight.SemiBold)
+                    "text" -> SpanStyle(color = colors.path)
+                    "escape" -> SpanStyle(color = colors.path, fontWeight = FontWeight.SemiBold)
+                    "mistake" -> SpanStyle(color = colors.error)
+                    else -> null // domain, and what a newer core tells apart: plain text
                 } ?: continue
                 addStyle(style, s, e)
             }

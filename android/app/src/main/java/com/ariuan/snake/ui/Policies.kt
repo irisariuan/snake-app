@@ -92,6 +92,8 @@ import com.ariuan.snake.Folder
 import com.ariuan.snake.R
 import com.ariuan.snake.depthOf
 import com.ariuan.snake.onlyHere
+import com.ariuan.snake.hissRules
+import com.ariuan.snake.isHiss
 import com.ariuan.snake.parentOf
 import com.ariuan.snake.folderIsIn
 import com.ariuan.snake.Policy
@@ -314,7 +316,9 @@ internal fun summary(p: Policy, config: Config, status: Status, shown: Int?, syn
     val what = buildList {
         if (p.allTraffic) add(tr("all traffic"))
         if (p.apps.isNotEmpty()) add(if (p.apps.size == 1) tr("1 app") else tr("{0} apps", p.apps.size))
-        if (p.domains.isNotEmpty()) add(if (p.domains.size == 1) tr("1 site") else tr("{0} sites", p.domains.size))
+        val rules = if (p.isHiss) hissRules(p.domains).size else 0
+        if (rules > 0) add(rulesText(rules))
+        if (p.domains.isNotEmpty() && !p.isHiss) add(if (p.domains.size == 1) tr("1 site") else tr("{0} sites", p.domains.size))
         if (p.asns.isNotEmpty()) add(if (p.asns.size == 1) tr("1 network") else tr("{0} networks", p.asns.size))
         if (p.cidrs.isNotEmpty()) add(if (p.cidrs.size == 1) tr("1 address range") else tr("{0} address ranges", p.cidrs.size))
         if (p.lists.isNotEmpty()) add(if (p.lists.size == 1) tr("1 list") else tr("{0} lists", p.lists.size))

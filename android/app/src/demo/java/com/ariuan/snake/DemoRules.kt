@@ -37,6 +37,7 @@ object DemoRules {
     fun check(body: String): String {
         val q = JSONObject(body)
         val text = q.optString("text")
+        if (isHiss(text)) return DemoHiss.check(text)
         val cursor = if (q.isNull("cursor")) -1 else q.optInt("cursor", -1)
         val intercept = q.optString("mode") == RULES_INTERCEPT
         val lines = JSONArray()
