@@ -85,6 +85,7 @@ struct PolicyEditor: View {
 
     /// refused: it opens with a change that is not saved.
     init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, way: PolicyExits? = nil, version: RulesVersion? = nil, refused: Bool = false) {
+        let policy = policy.sayingVersion
         typedWay = way
         _version = State(initialValue: version ?? RulesVersion())
         self.before = before
@@ -311,9 +312,9 @@ struct PolicyEditor: View {
         let parsed = lines, hiss = isHiss
         Section {
             if policy.from == nil {
-                RulesVersionRow(helper: model.helper, stop: model.hissStop(policy, sites: sites, here: here), rules: Binding(
-                    get: { .init(text: rules, apps: apps, intercepts: policy.mitmAuto) },
-                    set: { (rules, apps, policy.mitmAuto) = ($0.text, $0.apps, $0.intercepts) }), version: $version, allTraffic: policy.allTraffic == true, lists: !policy.lists.isEmpty)
+                RulesVersionRow(helper: model.helper, stop: model.hissStop(policy, sites: sites, here: here, elsewhere: model.computer != nil), rules: Binding(
+                    get: { .init(text: rules, apps: apps, sites: sites) },
+                    set: { (rules, apps, sites) = ($0.text, $0.apps, $0.sites) }), version: $version, allTraffic: policy.allTraffic == true, lists: !policy.lists.isEmpty)
             }
             RuleEditor(text: $rules, mode: .sites, apps: here.apps.isEmpty ? apps : apps + "\n" + here.apps, label: tr("Rules"), placeholder: "example.com", locked: locked, wrong: $wrongRule)
             Text(PolicyRules.summary(parsed))
@@ -427,10 +428,10 @@ struct PolicyEditor: View {
     // MARK: MITM: what is opened of the connections it takes
 
     private var mitmTab: some View {
-        let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps + here.rules + here.apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let named = policy.allTraffic == true || !policy.lists.isEmpty || !((Hiss.isOnlyHead(rules) ? "" : rules) + apps + here.rules + here.apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, isHiss: isHiss, elsewhere: model.computer != nil, draft: { typed }) {
             RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com", wrong: $wrongSite)
-            if model.showsRulesHere(policy, here) {
+            if model.showsRulesHere(policy, here), !isHiss || !here.sites.isEmpty {
                 RulesHereBox(host: model, here.sites) {
                     RuleEditor(text: $here.sites, mode: .intercept, label: model.rulesHereTitle, placeholder: "example.com", wrong: $wrongSiteHere)
                 }

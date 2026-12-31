@@ -95,13 +95,20 @@ public struct Interception: Codable, Equatable, Sendable {
 
 extension Policy {
     /// The rules of the MITM tab as its editor shows them, one per line.
-    public var sitesText: String { mitm.joined(separator: "\n") }
+    /// The box says the version too.
+    public var sitesText: String { mitm.isEmpty && Hiss.isHiss(domains) ? Hiss.head + "\n" : mitm.joined(separator: "\n") }
 
     /// Takes the editor's text. Rules that wait go on waiting: only the
     /// button in the tab is a yes.
     /// - Parameter here: the lines of this device alone, which are added later.
     public mutating func setSites(_ text: String, here: String = "") {
-        mitm = Lines.split(text)
+        if Hiss.isHiss(text: text) {
+            let lines = text.components(separatedBy: "\n")
+            mitm = Hiss.isOnlyHead(lines) ? [] : lines
+            dropHead()
+        } else {
+            mitm = Lines.split(text)
+        }
         if !hasMITM, Lines.split(here).isEmpty { useMITM() }
     }
 
@@ -125,7 +132,7 @@ extension Policy {
     /// It names the same traffic, but for its rule lists
     /// (ClientConfig.takesSame).
     func takesSame(as old: Policy) -> Bool {
-        allTraffic == old.allTraffic && apps == old.apps && excludeApps == old.excludeApps
+        allTraffic == old.allTraffic && allTrafficRules == old.allTrafficRules && apps == old.apps && excludeApps == old.excludeApps
             && domains == old.domains && asns == old.asns && cidrs == old.cidrs
     }
 
@@ -140,7 +147,7 @@ extension Policy {
         line.hasPrefix("!") || line.hasPrefix("#") || line.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-.".contains($0)) }
     }
 
-    public var hasSites: Bool { mitm.contains { !$0.hasPrefix("#") } }
+    public var hasSites: Bool { Hiss.isHiss(mitm) ? Hiss.count(mitm) > 0 : mitm.contains { !$0.hasPrefix("#") } }
 }
 
 extension ClientConfig {
@@ -158,9 +165,24 @@ extension ClientConfig {
 
     /// The redirect: rules of a policy, those in its rule lists too. With a
     /// yes to its MITM rules Snake shows where these lead under the old name.
+    ///
+    /// Of rules in version 2 it is the whole text: a const above such a rule can
+    /// say where it leads. The helper tells them apart by a mark of its own, and
+    /// opens nothing of what goes on where it does not find that (mitmAgreed).
     public func redirects(of p: Policy) -> [String] {
-        (p.domains + p.lists.flatMap { name in ruleLists.first { $0.name == name }?.domains ?? [] })
-            .filter(Self.isRedirect)
+        texts(of: p).flatMap { lines in
+            guard Hiss.isHiss(lines) else { return lines.filter(Self.isRedirect) }
+            return Hiss.redirects(lines).isEmpty ? [] : [lines.joined(separator: "\n")]
+        }
+    }
+
+    /// The same to look at.
+    public func shownRedirects(of p: Policy) -> [String] {
+        texts(of: p).flatMap { Hiss.isHiss($0) ? Hiss.redirects($0) : $0.filter(Self.isRedirect) }
+    }
+
+    private func texts(of p: Policy) -> [[String]] {
+        [p.domains] + p.lists.compactMap { name in ruleLists.first { $0.name == name }?.domains }
     }
 }
 

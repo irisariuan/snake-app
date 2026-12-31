@@ -519,7 +519,7 @@ extension ClientConfig {
         func has(_ r: NSRegularExpression, _ lines: [String]) -> Bool {
             lines.contains { r.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }
         }
-        return { (Hiss.isHiss($0) ? Hiss.asks($0, extension: name) : has(rule, $0)) || has(run, $1) }
+        return { (Hiss.isHiss($0) ? Hiss.asks($0, extension: name) : has(rule, $0)) || (Hiss.isHiss($1) ? Hiss.asks($1, extension: name) : has(run, $1)) }
     }
 
     /// Saves an extension in place of the one it was. Returns why it cannot be.

@@ -182,10 +182,13 @@ extension Policy {
     /// Adds a line to the MITM tab. The first fake: line that fits a request
     /// answers it, so a new one goes before the others. Rules that wait for a
     /// yes go on waiting, and this one with them.
-    public mutating func add(rule line: String) { mitm = Self.adding(line, to: mitm) }
+    public mutating func add(rule lines: [String], isFake: Bool) { mitm = adding(lines, isFake: isFake) }
 
-    static func adding(_ line: String, to lines: [String]) -> [String] {
-        FakeLines.all(in: line).isEmpty ? lines + [line] : [line] + lines
+    func adding(_ new: [String], isFake: Bool) -> [String] {
+        guard isHiss else { return isFake ? new + mitm : mitm + new }
+        let old = mitm.isEmpty ? [Hiss.head] : mitm
+        guard isFake, let head = old.firstIndex(where: { Hiss.isHiss([$0]) }) else { return new.reduce(old) { Hiss.adding($1, to: $0) } }
+        return Array(old[...head]) + new + Array(old[(head + 1)...])
     }
 }
 
@@ -207,8 +210,16 @@ extension HelperAPI {
         try await askInterception("POST", "/rule", JSONEncoder().encode(MakeQuestion(id: id, make: form)))
     }
 
+    /// The lines for a policy's MITM tab that say what a line of version 1 does.
+    func tabLines(for line: String, in p: Policy?) async throws -> [String] {
+        guard p?.isHiss == true else { return [line] }
+        let c = try await convertRules(RulesToConvert(text: line, mode: .intercept))
+        if c.lost > 0 { throw HelperError.refused(tr("This rule has no form in version 2 of the rules, which this policy uses.")) }
+        return c.text.components(separatedBy: "\n").filter { !$0.allSatisfy(\.isWhitespace) && !Hiss.isHiss([$0]) }
+    }
+
     /// Nothing is sent, saved or counted.
     public func tryRules(on id: UInt64, lines: [String], content: [ContentRule], of policy: Policy? = nil) async throws -> RuleTrial {
-        try await askInterception("POST", "/try", JSONEncoder().encode(TryQuestion(id: id, lines: lines, content: content, policy: lines.contains(where: Stars.isLone) ? policy : nil)))
+        try await askInterception("POST", "/try", JSONEncoder().encode(TryQuestion(id: id, lines: lines, content: content, policy: Hiss.isHiss(lines) || lines.contains(where: Stars.isLone) ? policy : nil)))
     }
 }

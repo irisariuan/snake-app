@@ -716,6 +716,7 @@
 "Test on a Request…" = "用请求测试…";
 "Text to Look For" = "要查找的文本";
 "The Body Is Base64" = "正文是 base64";
+"The MITM tab" = "MITM 标签页";
 "The Router's Tunnels Here" = "路由器的隧道在这里对应";
 "The Router’s Own Rules" = "路由器自己的规则";
 "The Rule" = "规则";

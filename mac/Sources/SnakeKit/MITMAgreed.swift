@@ -29,6 +29,8 @@ public struct MITMAgreed: Codable, Equatable, Sendable {
     /// sites say the same for it.
     mutating func takesOthers(_ p: Policy) {
         content = []
+        // The lines with ! hold for `auto` too, and none of them says the same alone.
+        if Hiss.isHiss(lines) { (lines, auto) = ([], false) }
         lines = lines.filter(Policy.isPlain)
         if p.takesNothing { self = MITMAgreed() }
     }
