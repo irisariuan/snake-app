@@ -260,6 +260,7 @@ public sealed partial class RuleListsPage : LivePage
                 ? Tr.F($"The policy \u201c{user.Name}\u201d uses this list and its rules are in version 1. Change the policy to version 2 first.") : null,
         };
         if (version is not null) form.Children.Add(version.View);
+        if (version is not null) form.Children.Add(version.Tidy);
         form.Children.Add(rules is null ? Ui.Note(Tr.F($"This list has {list.Count()} rules, too many to edit here.")) : rules.View);
         if (note is not null) form.Children.Add(Ui.Note(note));
         var help1 = Ui.Note(Tr.T("One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment."));

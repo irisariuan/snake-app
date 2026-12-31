@@ -42,7 +42,7 @@ public sealed partial class DemoHelper
     public Task<List<NeededSite>> NeededSitesAsync(Policy policy, CancellationToken ct = default) =>
         Task.FromResult(cfg.Redirects(policy).ConvertAll(rule =>
         {
-            var site = rule[(rule.IndexOf(':') + 1)..].Split(';')[0];
+            var site = rule.Contains("->") ? rule.Split(' ')[0] : rule[(rule.IndexOf(':') + 1)..].Split(';')[0];
             var listed = policy.Mitm.Contains(site);
             return new NeededSite
             {
@@ -84,6 +84,26 @@ public sealed partial class DemoHelper
         });
     }
 
+    // Only sites alone, drop:, record: and fake: with a status and a body.
+    private static ConvertedRules TabInHiss(string text)
+    {
+        var got = new ConvertedRules { Text = Hiss.Header + "\n" };
+        foreach (var line in text.Split('\n'))
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(line, @"^(?:(drop|record)|fake(?:\[status=(\d+)\])?):([^;\[\]]+)(?:;body:""([^""'\\]*)"")?$");
+            var form = !m.Success ? line : m.Groups[1].Success ? $"{m.Groups[3].Value} -> {m.Groups[1].Value}"
+                : $"{m.Groups[3].Value} -> fake('{m.Groups[4].Value}'" + (m.Groups[2].Success ? $", status: {m.Groups[2].Value})" : ")");
+            if (!m.Success && (line.Contains(':') || line.Contains('[')))
+            {
+                form = "# not converted: " + line;
+                got.Lost++;
+                got.Notes.Add(new() { Rule = line, Text = "sample data does not have this rule in version 2", Lost = true });
+            }
+            got.Text += form + "\n";
+        }
+        return got;
+    }
+
     // Whether a line is for the sample request, by its site and path alone.
     private static bool Fits(string line, long id)
     {
@@ -97,6 +117,8 @@ public sealed partial class DemoHelper
     // The first line with a command for it changes the sample answer, always the same way.
     public Task<RuleTrial> TryRulesAsync(long id, List<string> lines, List<ContentRule> content, Policy? of = null, CancellationToken ct = default)
     {
+        // Like that in version 1, for what there is of it.
+        if (Hiss.Is(lines)) lines = lines.ConvertAll(l => l.Trim() == Hiss.Header ? "" : System.Text.RegularExpressions.Regex.Replace(l, @"^(\S+)\s*->\s*(\w+).*$", "$2:$1"));
         var commands = lines.ConvertAll(l => l.Split(':', '[')[0]);
         var first = lines.FindIndex(l => l.Split(':', '[')[0] is "drop" or "fake" or "replace" or "remove" or "header" && Fits(l, id));
         var done = first < 0 ? "" : commands[first];

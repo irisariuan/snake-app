@@ -455,7 +455,7 @@ public class InterceptionTests
         c.AddRule("x", 2); // gone meanwhile
         Assert.Equal((2, true), (c.Policies[0].Mitm.Count, c.Policies[0].MitmHeld));
         // The first fake: line that fits answers.
-        Assert.Equal(["fake:b.example", "a.example"], RuleMaking.Adding("fake:b.example", ["a.example"]));
+        Assert.Equal(["fake:b.example", "a.example"], RuleMaking.Adding("fake:b.example", ["a.example"], out _));
 
         var t = await demo.TryRulesAsync(1, c.Policies[0].Mitm, [new ContentRule { Pattern = "x" }]);
         Assert.Equal(["opens", "matched"], t.Lines.Select(l => l.State));

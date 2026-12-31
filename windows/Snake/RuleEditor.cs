@@ -30,6 +30,8 @@ public sealed class RuleEditor
     /// The text at the start, and whether it can be another one now.
     private readonly string given;
     private bool touched;
+    /// The text while the box was never on the screen: it does not give it back before.
+    private string? unshown;
     private int version;
 
     /// The text and the word that the open list is for.
@@ -72,6 +74,8 @@ public sealed class RuleEditor
         timer.IsRepeating = false;
         timer.Tick += (_, _) => _ = Check();
         given = Lines(text);
+        unshown = given;
+        edit.SizeChanged += (_, e) => { if (e.NewSize.Height > 0) unshown = null; };
         edit.TextChanged += (_, _) =>
         {
             if (applying) return;
@@ -88,8 +92,8 @@ public sealed class RuleEditor
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
         edit.Loaded += (_, _) => _ = Check();
+        edit.LostFocus += (_, _) => Left?.Invoke();
         View = Ui.Stack(4, edit, problems);
-        // The text of a box that was never on the screen is not read back.
         View.Tag = new Editors.Holds(() => touched && Text() is var now && now != given ? now : null);
     }
 
@@ -108,12 +112,16 @@ public sealed class RuleEditor
     /// The text of this box was checked.
     public event Action? Checked;
 
+    /// The person is no longer in this box.
+    public event Action? Left;
+
     /// The Apps box's text at the last check of this one.
     private string? appsChecked;
 
     /// The text with \n between lines (the box keeps \r).
     public string Text()
     {
+        if (unshown is not null) return unshown;
         edit.Document.GetText(TextGetOptions.None, out var t);
         return Lines(t);
     }
@@ -128,19 +136,31 @@ public sealed class RuleEditor
     public void AddLine(string line)
     {
         var t = Text();
-        edit.Document.SetText(TextSetOptions.None, t.Length == 0 ? line : t.TrimEnd('\n') + "\n" + line);
-        typed = false;
-        touched = true;
-        _ = Check();
+        SetText(t.Length == 0 ? line : t.TrimEnd('\n') + "\n" + line);
     }
 
     /// Nothing can be typed. Not IsReadOnly: that also refuses the colours.
     public bool Locked { set => edit.IsEnabled = !value; }
 
+    /// An empty box gets the first line of version 2, and typing goes on below it.
+    public void BeginHiss()
+    {
+        if (unshown is not null) SetText(Hiss.Header + "\n");
+        else
+        {
+            // Not SetText: this can be undone, and what was there before it.
+            edit.Document.GetRange(0, Text().Length).Text = Hiss.Header + "\r";
+            touched = true;
+            _ = Check();
+        }
+        edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
+    }
+
     /// Puts another text in the box (from a form for one of its lines).
     public void SetText(string text)
     {
         edit.Document.SetText(TextSetOptions.None, text);
+        if (unshown is not null) unshown = Lines(text);
         typed = false;
         touched = true;
         _ = Check();
@@ -226,6 +246,8 @@ public sealed class RuleEditor
 
     private async Task Check()
     {
+        // Pasted below the one that the box had: once is enough.
+        if (unshown is null && mode != RulesText.ModeApps && Hiss.SecondHeader(Text()) is > 0 and var second) edit.Document.GetRange(0, second).Text = "";
         var text = Text();
         var mine = ++version;
         appsChecked = Apps?.Text();
@@ -329,6 +351,8 @@ public sealed class RuleEditor
     private void ShowList(string text, RuleCompletion? c, bool asked)
     {
         list.Items.Clear();
+        // Nobody types here any more.
+        if (edit.FocusState == FocusState.Unfocused) { popup.Hide(); return; }
         if (c is null || c.Start < 0 || c.End > text.Length || c.Start > c.End) { popup.Hide(); return; }
         var items = new List<RuleItem>(filesHere ? Paths(text[c.Start..c.End]) : []);
         items.AddRange(c.Items.Where(i => items.All(x => !x.Text.Equals(i.Text, StringComparison.OrdinalIgnoreCase))));

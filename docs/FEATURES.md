@@ -20,7 +20,7 @@ Both modes can be on at once. The words are explained in the
 | Work with a Snake router | yes | yes | yes | yes |
 | HTTPS interception, live traffic | yes | yes | yes, [few apps allow it](HTTPS.md#limits) | yes |
 | Extensions (JavaScript rules) | yes | yes | yes | yes |
-| Rules in version 2 (Hiss) | yes (next release), without HTTPS interception | yes (next release), without HTTPS interception | yes (next release) | yes (next release), without HTTPS interception |
+| Rules in version 2 (Hiss) | yes (next release), without HTTPS interception | yes (next release) | yes (next release) | yes (next release), without HTTPS interception |
 | Snake Server | yes | yes | no | no |
 | Manage another computer | yes | yes | yes | yes |
 | Be managed by another device | yes | yes | no | no |
@@ -70,9 +70,9 @@ app("curl") and port == 22 -> drop   # only this app, on this port
 - **Format** puts a text in version 2 in the usual form.
 - A policy in version 2 can use rule lists in both versions, one in version 1 only those
   in version 1.
-- The **MITM** tab of a policy is in the same version as its rules. On Android, both change
-  together, and a policy in version 2 cannot use MITM rule lists. On the other devices,
-  HTTPS interception does not work yet in version 2.
+- The **MITM** tab of a policy is in the same version as its rules. On Windows and
+  Android, both change together, and a policy in version 2 cannot use MITM rule lists. On
+  the other devices, HTTPS interception does not work yet in version 2.
 - Single rules in version 2 cannot be only on this device, but the whole policy can.
 - On iPhone and iPad, `app("…")` never matches.
 
