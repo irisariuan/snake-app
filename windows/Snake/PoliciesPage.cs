@@ -364,6 +364,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 : !mitm.CanChange && !mitm.InHiss && mitm.Text.Length > 0 ? Tr.T("The rules in the MITM tab of this policy cannot be changed here, and they need the same version.") : null,
         };
         var noMitm = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2, so “Intercept sites that need it” is off for it."));
+        version.View.Children.Insert(1, Ui.Note(Tr.T("The rules and the MITM tab of a policy are in the same version.")));
         var noMitmTab = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2."));
         // It is there with "Route all traffic" too: the MITM tab has the same version.
         var sitesPart = Ui.Stack(12, Ui.Heading(Tr.T("Sites")), version.Tidy);
@@ -391,7 +392,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         all.Unchecked += (_, _) => ShowSites(true);
         ShowSites(all.IsChecked != true);
         var tagsNote = Ui.Note(Tr.T(@"Only some sites of a program: app[tag=web;route=false]:C:\Program Files\App\app.exe gives the program a name, and lines such as app[tag=web]:example.com under Sites say what is routed for it. Without route=false the program is covered as usual. Programs with the same tag are a group."));
-        var rulesTab = Ui.Stack(12, name, folder, goesTo, version.View, Ui.Note(Tr.T("The rules and the MITM tab of a policy are in the same version.")), noMitm,
+        var rulesTab = Ui.Stack(12, name, folder, goesTo, version.View, noMitm,
             Ui.Stack(2, all, Ui.Note(Tr.T("Takes every destination of its programs, or of every program when it names none, private networks behind the tunnel included. Only the network the computer is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list it works like an ordinary VPN; last it catches what no other policy took.")), hiddenNote),
             both,
             Ui.Heading(Tr.T("Apps")),
