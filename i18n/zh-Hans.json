@@ -3634,7 +3634,6 @@
   "One rule per line. example.com takes a site and what is below it, !example.com leaves it out, and example.com -> drop blocks it. 203.0.113.0/24 is an address range and AS13335 a network. app('C:\\Program Files\\App\\app.exe') and example.com is for one program.": "每行一条规则。example.com 包含网站及其子域名，!example.com 将其排除，example.com -> drop 则拦截它。203.0.113.0/24 是地址段，AS13335 是网络。app('C:\\Program Files\\App\\app.exe') and example.com 仅适用于一个程序。",
   "A rule list in version 2 works only in a policy in version 2.": "版本 2 的规则列表只能用于版本 2 的策略。",
   "For rules with drop and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: ads.example.com -> drop(reply: pretend). To refuse the lookup of the name too, write ads.example.com -> drop(dns: true).": "适用于带有 drop 的规则和执行拦截的策略。选择不予应答时，连接会打开但一直没有回应，应用不会得知自己被拦截，只会等待。规则也可以单独指定：ads.example.com -> drop(reply: pretend)。如果还要拒绝查询该域名，请写 ads.example.com -> drop(dns: true)。",
-  "old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name, so the new server needs a certificate for it.": "old.example.com -> redirect(new.example.com) 会连接到另一台服务器，而不是网站自己的服务器。App 仍使用旧名称，因此新服务器需要有该名称的证书。",
   "Not formatted: {0}": "未能整理格式：{0}",
   "The policy “{0}” uses this list and its rules are in version 1. Change the policy to version 2 first.": "策略“{0}”使用此列表，而它的规则是版本 1。请先将该策略改为版本 2。",
   "One rule per line, as in a policy in version 2: example.com a site and its subdomains, AS13335 a network, 203.0.113.0/24 a range, # a comment.": "每行一条规则，与版本 2 的策略中相同：example.com 表示网站及其子域名，AS13335 表示一个网络，203.0.113.0/24 表示地址段，# 表示注释。",
@@ -3713,7 +3712,8 @@
   "1 rule of the MITM tab has no form in version 2. It would only be a comment and do nothing: what it blocks or changes now would pass as it is.": "MITM 标签页中有 1 条规则在版本 2 中没有对应写法。它只会成为注释，不起任何作用：它现在阻止或修改的内容将原样通过。",
   "{0} rules of the MITM tab have no form in version 2. They would only be comments and do nothing: what they block or change now would pass as it is.": "MITM 标签页中有 {0} 条规则在版本 2 中没有对应写法。它们只会成为注释，不起任何作用：它们现在阻止或修改的内容将原样通过。",
   "The rules and the MITM tab have to be in the same version, and only one of them begins with “@rules 2”. Take that line out, then choose version 2 here: both are converted.": "规则和 MITM 标签页必须使用同一个版本，而现在只有其中一个以“@rules 2”开头。请去掉这一行，然后在这里选择版本 2：两者都会转换。",
-  "This rule has no form in version 2: {0}": "此规则在版本 2 中没有对应写法：{0}"
+  "This rule has no form in version 2: {0}": "此规则在版本 2 中没有对应写法：{0}",
+  "old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server needs a certificate for the old name.": "old.example.com -> redirect(new.example.com) 会连接到另一台服务器，而不是网站自己的服务器。App 仍使用旧名称。Snake 拦截旧网站时（MITM 标签页），会用新名称向新服务器请求，并向 App 提供 Snake 自己的证书。否则新服务器需要有旧名称的证书。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

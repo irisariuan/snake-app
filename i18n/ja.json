@@ -3634,7 +3634,6 @@
   "One rule per line. example.com takes a site and what is below it, !example.com leaves it out, and example.com -> drop blocks it. 203.0.113.0/24 is an address range and AS13335 a network. app('C:\\Program Files\\App\\app.exe') and example.com is for one program.": "1 行に 1 ルールです。example.com はサイトとそのサブドメインを対象にし、!example.com は対象から外し、example.com -> drop はブロックします。203.0.113.0/24 はアドレス範囲、AS13335 はネットワークです。app('C:\\Program Files\\App\\app.exe') and example.com は 1 つのプログラムだけのルールです。",
   "A rule list in version 2 works only in a policy in version 2.": "バージョン 2 のルールリストは、バージョン 2 のポリシーでのみ使えます。",
   "For rules with drop and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: ads.example.com -> drop(reply: pretend). To refuse the lookup of the name too, write ads.example.com -> drop(dns: true).": "drop のあるルールと、ブロックするポリシーに適用されます。応答しない場合、接続は開いたまま何も返さないため、アプリはブロックされたことに気づかず待ち続けます。ルールごとに指定することもできます：ads.example.com -> drop(reply: pretend)。名前の検索も拒否するには ads.example.com -> drop(dns: true) と書きます。",
-  "old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name, so the new server needs a certificate for it.": "old.example.com -> redirect(new.example.com) と書くと、サイト本来のサーバーの代わりに別のサーバーに接続します。アプリは元の名前を使い続けるため、新しいサーバーに元の名前の証明書が必要です。",
   "Not formatted: {0}": "整形できませんでした：{0}",
   "The policy “{0}” uses this list and its rules are in version 1. Change the policy to version 2 first.": "ポリシー「{0}」がこのリストを使っていますが、そのルールはバージョン 1 です。先にポリシーをバージョン 2 に変更してください。",
   "One rule per line, as in a policy in version 2: example.com a site and its subdomains, AS13335 a network, 203.0.113.0/24 a range, # a comment.": "バージョン 2 のポリシーと同じく、1 行に 1 ルールです。example.com はサイトとそのサブドメイン、AS13335 はネットワーク、203.0.113.0/24 はアドレス範囲、# はコメントです。",
@@ -3713,7 +3712,8 @@
   "1 rule of the MITM tab has no form in version 2. It would only be a comment and do nothing: what it blocks or changes now would pass as it is.": "「MITM」タブの 1 件のルールはバージョン 2 で書き表せません。コメントになるだけで何もしません。今ブロックまたは変更している内容は、そのまま通るようになります。",
   "{0} rules of the MITM tab have no form in version 2. They would only be comments and do nothing: what they block or change now would pass as it is.": "「MITM」タブの {0} 件のルールはバージョン 2 で書き表せません。コメントになるだけで何もしません。今ブロックまたは変更している内容は、そのまま通るようになります。",
   "The rules and the MITM tab have to be in the same version, and only one of them begins with “@rules 2”. Take that line out, then choose version 2 here: both are converted.": "ルールと「MITM」タブは同じバージョンである必要がありますが、片方だけが「@rules 2」で始まっています。その行を取り除いてから、ここでバージョン 2 を選んでください。両方が変換されます。",
-  "This rule has no form in version 2: {0}": "このルールはバージョン 2 で書き表せません: {0}"
+  "This rule has no form in version 2: {0}": "このルールはバージョン 2 で書き表せません: {0}",
+  "old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server needs a certificate for the old name.": "old.example.com -> redirect(new.example.com) と書くと、サイト本来のサーバーの代わりに別のサーバーに接続します。アプリは元の名前を使い続けます。Snake が元のサイトを傍受しているとき（「MITM」タブ）は、新しいサーバーに新しい名前で要求し、アプリには Snake 自身の証明書を渡します。それ以外のときは、新しいサーバーに元の名前の証明書が必要です。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

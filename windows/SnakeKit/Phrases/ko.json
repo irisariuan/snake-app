@@ -1743,7 +1743,7 @@
 "no tunnel": "터널 없음",
 "no tunnel to it": "연결되는 터널 없음",
 "off": "끔",
-"old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name, so the new server needs a certificate for it.": "old.example.com -> redirect(new.example.com)은 사이트 자체의 서버 대신 다른 서버에 연결합니다. 앱은 이전 이름을 계속 사용하므로 새 서버에 그 이름의 인증서가 필요합니다.",
+"old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server needs a certificate for the old name.": "old.example.com -> redirect(new.example.com)은 사이트 자체의 서버 대신 다른 서버에 연결합니다. 앱은 이전 이름을 계속 사용합니다. Snake가 이전 사이트를 가로채는 동안에는(MITM 탭) 새 서버에 새 이름으로 요청하고 앱에는 Snake 자체 인증서를 제공합니다. 그렇지 않으면 새 서버에 이전 이름의 인증서가 필요합니다.",
 "on": "켬",
 "one file, nothing else": "그 파일 하나만",
 "one running process": "실행 중인 프로세스 하나",
