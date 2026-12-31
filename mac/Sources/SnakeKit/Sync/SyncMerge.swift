@@ -303,7 +303,7 @@ struct SyncMerge {
         // device sent out directly must not take what the other added to it.
         // Not by what only placeExits wrote down.
         let wrote = wrote[mine.text("uid") ?? ""] ?? []
-        let about = Set(b.parts.keys).union(m.parts.keys).union(t.parts.keys).filter {
+        var about = Set(b.parts.keys).union(m.parts.keys).union(t.parts.keys).filter {
             SyncUnits.takes.contains($0) || SyncUnits.isPlace($0) && (!$0.hasPrefix("exits/") || wrote.contains(String($0.dropFirst("exits/".count))))
         }
         // Nor do the rules of one version fit what the other device added in the
@@ -314,6 +314,8 @@ struct SyncMerge {
             for k in rules { (out[k], own[k]) = (t[k], m[k]) }
             clash = true
         }
+        // The MITM tab goes with the version of the rules that is taken.
+        if Hiss.isHiss(m["domains"]?.strings ?? []) != Hiss.isHiss(t["domains"]?.strings ?? []) { about.formUnion(SyncUnits.opens) }
         if about.contains(where: { m[$0] != b[$0] && m[$0] != t[$0] }), about.contains(where: { t[$0] != b[$0] && m[$0] != t[$0] }),
            out.goesDirect(direct) || out.usesTags {
             // An exit given to it here in a profile that says nothing of one
