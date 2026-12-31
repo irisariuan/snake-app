@@ -42,7 +42,7 @@ private class DemoCore : CoreApi {
           {"id":1,"name":"Browsers","enabled":true,"exit":"e1","apps":["id:com.android.chrome","id:org.mozilla.firefox"],"exclude_apps":["id:com.android.vending"],"domains":["example.jp","redirect:old.example.com;to:new.example.com"],"asns":[13335],"mitm":["example.com","!bank.example.com","news.example","drop:news.example/ads"],"mitm_lists":["No Ads in Pages"],"mitm_auto":true,"content":${DemoInterception.CONTENT}},
           {"id":2,"name":"Work","enabled":true,"exit":"e3","folder":"Office","domains":["corp.example.com","*.internal.example.com"],"cidrs":["10.20.0.0/16"]},
           {"id":3,"name":"Work chat","enabled":true,"folder":"Chat","apps":["id:com.example.chat"],"exit":"e4"},
-          {"id":4,"name":"Trackers","enabled":true,"exit":"block","domains":["ads.example.org","telemetry.example.org"],"lists":["Trackers"]},
+          {"id":4,"name":"Trackers","enabled":true,"exit":"block","domains":${DemoHiss.SAMPLE},"lists":["Trackers"]},
           {"id":5,"name":"Everything else","enabled":false,"all_traffic":true,"exit":"e1"}],
          "use_exits":true,"exits":[
           {"id":"e1","uid":"demo-e1","name":"Tokyo first","tunnels":["tokyo","office"],"kill_switch":true,"leak":{"block_dot":true,"block_quic":true,"ipv6":"block"}},
@@ -163,6 +163,8 @@ private class DemoCore : CoreApi {
         path == "/v1/dns/lists" -> ApiResult(200, if (method == "POST") body ?: "{}" else DNS_LISTS)
         method == "POST" && path.startsWith("/v1/lists/") -> DemoLists.answer(path.removePrefix("/v1/lists/"), body ?: "{}")
         method == "POST" && path == "/v1/rules/check" -> ApiResult(200, DemoRules.check(body ?: "{}"))
+        method == "POST" && path == "/v1/rules/format" -> ApiResult(200, DemoHiss.format(body ?: "{}"))
+        method == "POST" && path == "/v1/rules/convert" -> ApiResult(200, DemoHiss.convert(body ?: "{}"))
         method == "POST" && path == "/v1/snakey/import" -> {
             val q = JSONObject(body ?: "{}")
             if (!q.optString("invite").startsWith("snakey-invite:")) {
@@ -315,7 +317,7 @@ private class DemoCore : CoreApi {
             .also { o -> if (changes > 0) o.put("config_revision", "demo-$changes") }
             .put("follows", follow.status())
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
-            .put("features", JSONArray(listOf("named_stars", "site_groups", "mitm_accept", "exits", "country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "mitm_requests", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "keep_bodies", "all_private", "path", "extensions", "extensions_watch", "extensions_timer", "extensions_websocket", "policy_content", "mitm_lists", "mitm_try", "mitm_auto")))
+            .put("features", JSONArray(listOf("named_stars", "site_groups", "mitm_accept", "exits", "country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "mitm_requests", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "keep_bodies", "all_private", "path", "extensions", "extensions_watch", "extensions_timer", "extensions_websocket", "policy_content", "mitm_lists", "mitm_try", "mitm_auto", "hiss")))
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
             .put("policies", demoWays(parsed, running?.first?.id, connected && on))
             .put(

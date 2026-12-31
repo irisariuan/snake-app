@@ -217,4 +217,76 @@ public class HissTests
         };
         Assert.Equal(blocks, c.StillBlockedForExit(WideOption.Quic, "e2", null) is not null);
     }
+
+    [Fact]
+    public void TheMitmTabStaysAsItIsWritten()
+    {
+        var p = new Policy { Id = 1, Domains = ["@rules 2", "example.com"] };
+        p.SetSites("@rules 2\n\nif x {\n  example.com\n}");
+        Assert.Equal(["@rules 2", "", "if x {", "  example.com", "}"], p.Mitm);
+        Assert.True(p.HasSites());
+        // The first line alone says nothing.
+        p.SetSites("@rules 2\n");
+        Assert.Empty(p.Mitm);
+        Assert.False(p.HasMitm());
+        p.SetSites(" a.example \n\n");
+        Assert.Equal(["a.example"], p.Mitm);
+        p.Mitm = Two("# note");
+        Assert.False(p.HasSites());
+    }
+
+    [Fact]
+    public void ATabSaysTheVersionOfAPolicyWithoutRules()
+    {
+        var p = new Policy { Id = 1, Domains = Two(""), Mitm = Two("example.com") };
+        p.SettleVersion();
+        Assert.Empty(p.Domains);
+        Assert.True(p.IsInHiss());
+        Assert.True(p.TakesNothing());
+        // Nothing else has the version, or there is more.
+        foreach (var q in new Policy[] { new() { Domains = Two("") }, new() { Domains = Two("# note"), Mitm = Two("a.example") }, new() { Domains = Two(""), Mitm = Two("a.example"), Lists = ["x"] } })
+        {
+            q.SettleVersion();
+            Assert.True(q.InHiss());
+        }
+    }
+
+    [Fact]
+    public void ARuleFromARequest()
+    {
+        Assert.Equal(Two("a.example -> drop"), RuleMaking.Adding("@rules 2\na.example -> drop\n", [], out var at));
+        Assert.Equal(1, at);
+        Assert.Equal(Two("b.example", "a.example -> drop"), RuleMaking.Adding("@rules 2\na.example -> drop\n", Two("b.example", ""), out at));
+        Assert.Equal(2, at);
+        // The first one that fits answers.
+        Assert.Equal(Two("a.example -> fake('x')", "b.example"), RuleMaking.Adding("@rules 2\na.example -> fake('x')\n", Two("b.example"), out at));
+        Assert.Equal(1, at);
+        var c = Of(P(1, ""));
+        Assert.True(RuleMaking.Fits("@rules 2\na.example", c.Policies[0]));
+        Assert.False(RuleMaking.Fits("a.example", c.Policies[0]));
+        c.AddRule("@rules 2\na.example -> drop\n", 1);
+        Assert.Equal(Two("a.example -> drop"), c.Policies[0].Mitm);
+    }
+
+    [Theory]
+    [InlineData("example.com -> run('clean')", true)]
+    [InlineData("example.com -> run(extension: \"Clean\")", true)]
+    [InlineData("# example.com -> run('clean')", false)]
+    [InlineData("example.com -> run('cleaner')", false)]
+    [InlineData("clean.example", false)]
+    public void ExtensionsThatATabRuns(string line, bool runs)
+    {
+        var c = Of(new Policy { Id = 1, Mitm = Two(line) });
+        Assert.Equal(runs, c.PoliciesAsking("clean").Count == 1);
+    }
+
+    [Fact]
+    public async Task ALineOfVersion1InVersion2()
+    {
+        IHelperApi demo = new DemoHelper();
+        Assert.Equal(("@rules 2\nnews.example/ads -> drop\n", null), await demo.InHissAsync("drop:news.example/ads"));
+        var (rule, why) = await demo.InHissAsync("slow[delay=2s]:a.example");
+        Assert.Null(rule);
+        Assert.NotNull(why);
+    }
 }

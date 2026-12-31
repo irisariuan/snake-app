@@ -174,7 +174,7 @@ public sealed class RuleTrial
     }
 }
 
-public static class RuleMaking
+public static partial class RuleMaking
 {
     /// The feature of a helper that makes and tries rules, and says what they
     /// changed.
@@ -184,13 +184,35 @@ public static class RuleMaking
     public static bool IsLoneStar(string line) => System.Text.RegularExpressions.Regex.IsMatch(line, @"^\s*\*(\s*|\s+#.*)$");
 
     /// The lines with a new one. The first fake: line that fits a request
-    /// answers it, so a new one goes before the others.
-    public static List<string> Adding(string line, List<string> lines) =>
-        FakeLines.All(line).Count == 0 ? [.. lines, line] : [line, .. lines];
+    /// answers it, so a new one goes before the others. A line in version 2
+    /// comes with "@rules 2" before it, which stands once. at: where it is now.
+    public static List<string> Adding(string line, List<string> lines, out int at)
+    {
+        if (!Hiss.Is(line))
+        {
+            at = FakeLines.All(line).Count == 0 ? lines.Count : 0;
+            return [.. lines[..at], line, .. lines[at..]];
+        }
+        var all = lines.ToList();
+        while (all.Count > 0 && string.IsNullOrWhiteSpace(all[^1])) all.RemoveAt(all.Count - 1);
+        if (all.Count == 0) all.Add(Hiss.Header);
+        at = HissFake().IsMatch(line) ? all.FindIndex(l => !string.IsNullOrWhiteSpace(l)) + 1 : all.Count;
+        all.InsertRange(at, Hiss.Lines(Hiss.WithoutHeader(line)));
+        return all;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"->\s*fake\s*\(")]
+    private static partial System.Text.RegularExpressions.Regex HissFake();
 
     /// Rules that wait for a yes go on waiting, and this one with them.
+    /// The line has to be in the policy's version (Fits).
     public static void AddRule(this ClientConfig c, string line, int policy)
     {
-        if (c.Policies.Find(p => p.Id == policy) is { } p) p.Mitm = Adding(line, p.Mitm);
+        if (c.Policies.Find(p => p.Id == policy) is not { } p) return;
+        p.Mitm = Adding(line, p.Mitm, out _);
+        p.SettleVersion();
     }
+
+    /// A line is in the version of the policy it goes to.
+    public static bool Fits(string line, Policy p) => Hiss.Is(line) == p.IsInHiss();
 }

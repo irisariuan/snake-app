@@ -16,14 +16,13 @@ internal sealed class VersionChoice
     private readonly RuleEditor sites;
     private readonly RuleEditor? apps;
     private readonly RadioButtons versions = new() { Header = Tr.T("Rule language"), MaxColumns = 2 };
-    private readonly Button format;
     private readonly TextBlock said = Ui.Note("");
     private readonly StackPanel preview = Ui.Stack(8);
     private readonly bool known;
     /// The texts that the other version had, while they can still come back.
-    private (bool Hiss, string? Apps, string Sites)? other;
+    private (bool Hiss, string? Apps, string Sites, string Tab)? other;
     /// What was converted: while it is unchanged, what was made of it comes back too.
-    private (string Apps, string Sites, (bool All, bool Lists) Uses)? kept;
+    private (string Apps, string Sites, string Tab, (bool All, bool Lists) Uses)? kept;
     /// The lines that the conversion left in the Apps box, where it changed them.
     private string appsMade = "";
     /// Counts the conversions: an answer to an earlier one is not shown.
@@ -46,6 +45,20 @@ internal sealed class VersionChoice
     /// Why the rules have to stay in version 1.
     public Func<string?> Refuses { get; init; } = () => null;
 
+    /// The policy's MITM tab: it has the same version, and changes with the rules.
+    public SitesTab? Tab
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value is not null) value.Checked += Follow;
+        }
+    }
+
+    /// Puts the box in order. The form has it next to the box.
+    public Button Tidy { get; }
+
     /// text: what the box starts with. It is not read back before it is on the screen.
     public VersionChoice(AppModel model, RuleEditor sites, RuleEditor? apps, string text)
     {
@@ -60,21 +73,33 @@ internal sealed class VersionChoice
         versions.Tag = preview.Tag = Editors.Holds.Nothing;
         // Not at once: within its event the buttons do not take another choice.
         versions.SelectionChanged += (_, _) => versions.DispatcherQueue.TryEnqueue(Choose);
-        format = Ui.Button(Tr.T("Format"), null, () => _ = sites.Tidy());
-        ToolTipService.SetToolTip(format, Tr.T("Puts spaces and indents in order (Ctrl+Shift+I)"));
-        View = Ui.Stack(8, versions, Editors.Older(known || InHiss),
-            Ui.Across(8, new HyperlinkButton { Content = Tr.T("How to write version 2"), NavigateUri = new Uri(Hiss.Guide) }, format), said, preview);
-        sites.Checked += () =>
-        {
-            // Typed or taken out: the first line decides.
-            if (!Asking && Hiss.Is(sites.Text()) != InHiss) Now(!InHiss);
-        };
+        Tidy = FormatButton(sites);
+        View = Ui.Stack(8, versions, Editors.Older(known || InHiss), Guide(), said, preview);
+        sites.Checked += Follow;
         Draw();
+    }
+
+    internal static Button FormatButton(RuleEditor box)
+    {
+        var format = Ui.Button(Tr.T("Format"), null, () => _ = box.Tidy());
+        ToolTipService.SetToolTip(format, Tr.T("Puts spaces and indents in order (Ctrl+Shift+I)"));
+        return format;
+    }
+
+    internal static HyperlinkButton Guide() => new() { Content = Tr.T("How to write version 2"), NavigateUri = new Uri(Hiss.Guide) };
+
+    /// "@rules 2" was typed or taken out: the first line decides. Without rules it is the MITM tab's.
+    private void Follow()
+    {
+        if (Asking) return;
+        var text = sites.Text();
+        var hiss = Hiss.Is(text) || string.IsNullOrWhiteSpace(text) && Tab?.InHiss == true;
+        if (hiss != InHiss) Now(hiss);
     }
 
     private void Draw()
     {
-        format.Visibility = Ui.Shown(InHiss && !Asking);
+        Tidy.Visibility = Ui.Shown(InHiss && !Asking);
         said.Visibility = Ui.Shown(said.Text.Length > 0);
         preview.Visibility = Ui.Shown(preview.Children.Count > 0);
     }
@@ -89,6 +114,9 @@ internal sealed class VersionChoice
     {
         InHiss = hiss;
         versions.SelectedIndex = hiss ? 1 : 0;
+        // The first line for a box without rules, so that what is typed there is in this version.
+        if (hiss && string.IsNullOrWhiteSpace(sites.Text())) sites.SetText(Hiss.Header + "\n");
+        Tab?.Begin(hiss);
         Draw();
         Changed?.Invoke();
     }
@@ -100,15 +128,17 @@ internal sealed class VersionChoice
         Asking = false;
         sites.Locked = false;
         if (apps is not null) apps.Locked = false;
+        if (Tab is not null) Tab.Locked = false;
         preview.Children.Clear();
         versions.SelectedIndex = InHiss ? 1 : 0;
         Say(why);
     }
 
-    private void Put(bool hiss, string? appsText, string sitesText)
+    private void Put(bool hiss, string? appsText, string sitesText, string tabText)
     {
         if (appsText is not null) apps?.SetText(appsText);
         sites.SetText(sitesText);
+        Tab?.SetText(tabText);
         Stay(null);
         Now(hiss);
     }
@@ -123,38 +153,45 @@ internal sealed class VersionChoice
         }
         if (Asking) return;
         var text = sites.Text();
+        var tab = Tab?.Text ?? "";
+        if (Tab?.Writing is { } first)
+        {
+            Stay(first);
+            return;
+        }
         if (InHiss)
         {
             if (other is { Hiss: false } was)
             {
                 var now = apps?.Text() ?? "";
-                other = (true, was.Apps is null ? null : now, text);
+                other = (true, was.Apps is null ? null : now, text, tab);
                 // An app that was added since stays.
                 var added = now.Split('\n').Except(appsMade.Split('\n')).Where(l => l.Trim().Length > 0);
-                Put(false, was.Apps is null ? null : string.Join("\n", added.Prepend(was.Apps).Where(l => l.Length > 0)), was.Sites);
+                Put(false, was.Apps is null ? null : string.Join("\n", added.Prepend(was.Apps).Where(l => l.Length > 0)), was.Sites, was.Tab);
                 // What was written in version 2 belongs to version 1 as it is now.
                 kept = Typed();
             }
-            else if (Hiss.Count(text.Split('\n')) == 0) Put(false, null, Hiss.WithoutHeader(text));
-            else Stay(Tr.T("Rules in version 2 cannot be turned into version 1. To use version 1, take these rules out first."));
+            else if (Hiss.Count(text.Split('\n')) + (Hiss.Is(tab) ? Hiss.Count(tab.Split('\n')) : 0) == 0) Put(false, null, Hiss.WithoutHeader(text), Hiss.WithoutHeader(tab));
+            else Stay(Hiss.Is(tab) && Hiss.Count(tab.Split('\n')) > 0 ? Tr.T("Rules in version 2 cannot be turned into version 1. To use version 1, take the rules out first, here and in the MITM tab.")
+                : Tr.T("Rules in version 2 cannot be turned into version 1. To use version 1, take these rules out first."));
             return;
         }
         if (Refuses() is { } no) Stay(no);
         else if (other is { Hiss: true } wrote && kept == Typed())
         {
-            other = (false, wrote.Apps is null ? null : apps?.Text(), text);
+            other = (false, wrote.Apps is null ? null : apps?.Text(), text, tab);
             appsMade = wrote.Apps ?? "";
-            Put(true, wrote.Apps, wrote.Sites);
+            Put(true, wrote.Apps, wrote.Sites, wrote.Tab);
         }
-        else if (string.IsNullOrWhiteSpace(text))
+        else if (string.IsNullOrWhiteSpace(text + tab))
         {
             other = null;
-            Put(true, null, Hiss.Header + "\n");
+            Put(true, null, "", "");
         }
         else _ = Convert();
     }
 
-    private (string Apps, string Sites, (bool All, bool Lists) Uses) Typed() => (apps?.Text() ?? "", sites.Text(), Uses());
+    private (string Apps, string Sites, string Tab, (bool All, bool Lists) Uses) Typed() => (apps?.Text() ?? "", sites.Text(), Tab?.Text ?? "", Uses());
 
     private async Task Convert(string? note = null)
     {
@@ -163,6 +200,7 @@ internal sealed class VersionChoice
         Asking = true;
         sites.Locked = true;
         if (apps is not null) apps.Locked = true;
+        if (Tab is not null) Tab.Locked = true;
         Say(Tr.T("Converting the rules…"));
         // A line that is no app would be left out silently.
         var wrong = apps is null ? null : await apps.Problem();
@@ -175,10 +213,12 @@ internal sealed class VersionChoice
         var sent = Typed();
         var typed = new Policy();
         typed.SetRules(sent.Apps, "", []);
-        ConvertedRules got;
+        // What is empty stays so.
+        ConvertedRules got = new() { Apps = typed.Apps }, tab = new();
         try
         {
-            got = await model.Helper.ConvertRulesAsync(new(typed.Apps, sent.Sites, sent.Uses.All, sent.Uses.Lists));
+            if (!string.IsNullOrWhiteSpace(sent.Sites)) got = await model.Helper.ConvertRulesAsync(new(typed.Apps, sent.Sites, sent.Uses.All, sent.Uses.Lists));
+            if (!string.IsNullOrWhiteSpace(sent.Tab)) tab = await model.Helper.ConvertRulesAsync(new([], sent.Tab, Mode: RulesText.ModeIntercept));
         }
         catch (Exception e)
         {
@@ -187,20 +227,26 @@ internal sealed class VersionChoice
         }
         if (mine != turn) return;
         Say(note);
-        Show(got, sent, got.Apps.SequenceEqual(typed.Apps) ? null : RulesText.Apps(new Policy { Apps = got.Apps, ExcludeApps = typed.ExcludeApps }));
+        Show(got, tab, sent, got.Apps.SequenceEqual(typed.Apps) ? null : RulesText.Apps(new Policy { Apps = got.Apps, ExcludeApps = typed.ExcludeApps }));
     }
 
     private const int NotesShown = 40;
 
-    private void Show(ConvertedRules got, (string Apps, string Sites, (bool All, bool Lists) Uses) sent, string? newApps)
+    private void Show(ConvertedRules got, ConvertedRules tab, (string Apps, string Sites, string Tab, (bool All, bool Lists) Uses) sent, string? newApps)
     {
         preview.Children.Clear();
-        preview.Children.Add(Ui.Heading(Tr.T("Your rules in version 2")));
-        preview.Children.Add(Ui.Note(Tr.T("Nothing is changed yet. Read the rules, then choose below.")));
-        var rules = Editors.RulesToRead(Hiss.Boxed(got.Text));
-        AutomationProperties.SetName(rules, Tr.T("Your rules in version 2"));
-        preview.Children.Add(rules);
-        var use = Ui.Button(Tr.T("Use version 2"), null, () =>
+        void Read(string title, string text)
+        {
+            if (text.Length == 0) return;
+            preview.Children.Add(Ui.Heading(title));
+            if (preview.Children.Count == 1) preview.Children.Add(Ui.Note(Tr.T("Nothing is changed yet. Read the rules, then choose below.")));
+            var rules = Editors.RulesToRead(Hiss.Boxed(text));
+            AutomationProperties.SetName(rules, title);
+            preview.Children.Add(rules);
+        }
+        Read(Tr.T("Your rules in version 2"), got.Text);
+        Read(Tr.T("Your MITM tab in version 2"), tab.Text);
+        var use = Ui.Button(Tr.T("Use version 2"), null, LabUse = () =>
         {
             if (Refuses() is { } no)
             {
@@ -213,15 +259,17 @@ internal sealed class VersionChoice
                 _ = Convert(Tr.T("Something else in this policy was changed, so the rules were converted again. Read them once more."));
                 return;
             }
-            (other, kept, appsMade) = ((false, newApps is null ? null : sent.Apps, sent.Sites), sent, newApps ?? "");
-            Put(true, newApps, Hiss.Boxed(got.Text));
+            (other, kept, appsMade) = ((false, newApps is null ? null : sent.Apps, sent.Sites, sent.Tab), sent, newApps ?? "");
+            Put(true, newApps, Hiss.Boxed(got.Text), Hiss.Boxed(tab.Text));
         }, accent: true);
-        LabUse = () => new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(use).Invoke();
-        if (got.Lost > 0)
-        {
-            preview.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", got.Lost == 1
+        if (got.Lost > 0) preview.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", got.Lost == 1
                 ? Tr.T("1 rule has no form in version 2. It would only be a comment and do nothing: a site that it blocks opens again, and one that it leads through a tunnel no longer goes there.")
                 : Tr.F($"{got.Lost} rules have no form in version 2. They would only be comments and do nothing: sites that they block open again, and those that they lead through a tunnel no longer go there.")));
+        if (tab.Lost > 0) preview.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", tab.Lost == 1
+            ? Tr.T("1 rule of the MITM tab has no form in version 2. It would only be a comment and do nothing: what it blocks or changes now would pass as it is.")
+            : Tr.F($"{tab.Lost} rules of the MITM tab have no form in version 2. They would only be comments and do nothing: what they block or change now would pass as it is.")));
+        if (got.Lost + tab.Lost > 0)
+        {
             var sure = new CheckBox { Content = Tr.T("Go on without these rules") };
             sure.Checked += (_, _) => use.IsEnabled = true;
             sure.Unchecked += (_, _) => use.IsEnabled = false;
@@ -229,7 +277,7 @@ internal sealed class VersionChoice
             preview.Children.Add(sure);
         }
         // What is lost comes first.
-        var notes = got.Notes.OrderBy(n => !n.Lost).ToList();
+        var notes = got.Notes.Concat(tab.Notes).OrderBy(n => !n.Lost).ToList();
         bool? lost = null;
         foreach (var n in notes.Take(NotesShown))
         {
@@ -252,71 +300,16 @@ internal sealed class VersionChoice
     }
 
     /// Why an editor cannot save now. "@rules 2" can also be typed where it cannot be.
-    public string? Problem => Asking ? Tr.T("Choose first whether to use version 2 of the rules.") : InHiss ? Refuses() : null;
+    public string? Problem => Asking ? Tr.T("Choose first whether to use version 2 of the rules.") : (InHiss ? Refuses() : null) ?? (Mixed(sites.Text(), Tab) ? Tr.T("The rules and the MITM tab have to be in the same version, and only one of them begins with \u201c@rules 2\u201d. Take that line out, then choose version 2 here: both are converted.") : null);
+
+    /// The rules and the MITM tab both say something, in two versions.
+    internal static bool Mixed(string rules, SitesTab? tab) =>
+        tab is not null && !string.IsNullOrWhiteSpace(tab.Text) && Hiss.Is(tab.Text) != Hiss.Is(rules) && (Hiss.Is(rules) || RulesText.Read("", rules).Count > 0);
+
+    internal Action? LabUse;
+    internal void LabOne() => versions.SelectedIndex = 0;
+    internal void LabEnd() => preview.Children[^1].StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 1 });
 
     /// For screenshots: asks for version 2.
-    public void ChooseForPicture() => _ = Lab();
-    private async Task Lab()
-    {
-        var what = Environment.GetEnvironmentVariable("SNAKE_LAB");
-        var log = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "snake-lab.txt");
-        void Log(string s) => System.IO.File.AppendAllText(log, what + ": " + s + "\n");
-        try
-        {
-            versions.SelectedIndex = 1;
-            await Task.Delay(1000);
-            Log($"asking={Asking} hiss={InHiss} index={versions.SelectedIndex} said={said.Text}");
-            if (what is null or "lost" or "") return;
-            if (what == "meanwhile")
-            {
-                apps!.AddLine("app:name:curl");
-                LabUse!();
-                await Task.Delay(1000);
-                Log($"changed meanwhile: asking={Asking} hiss={InHiss} said={said.Text}");
-                return;
-            }
-            LabUse!();
-            await Task.Delay(1000);
-            Log($"used: hiss={InHiss} index={versions.SelectedIndex} text={Json.Write(sites.Text())}");
-            if (what == "back")
-            {
-                versions.SelectedIndex = 0;
-                await Task.Delay(700);
-                Log($"back: hiss={InHiss} index={versions.SelectedIndex} text={Json.Write(sites.Text())}");
-                versions.SelectedIndex = 1;
-                await Task.Delay(700);
-                Log($"again: asking={Asking} hiss={InHiss} index={versions.SelectedIndex} text={Json.Write(sites.Text())}");
-                sites.SetText("example.org");
-                await Task.Delay(1500);
-                Log($"header gone: hiss={InHiss} index={versions.SelectedIndex}");
-                sites.SetText("@rules 2\na.example");
-                await Task.Delay(1500);
-                other = null;
-                versions.SelectedIndex = 0;
-                await Task.Delay(700);
-                Log($"no way back: hiss={InHiss} index={versions.SelectedIndex} said={said.Text}");
-                BringIntoView();
-            }
-            if (what == "use") BringIntoView();
-            if (what == "apps")
-            {
-                sites.SetText(sites.Text() + "\nads.example -> drop");
-                apps!.AddLine("app:name:added");
-                versions.SelectedIndex = 0; await Task.Delay(600);
-                Log($"v1: hiss={InHiss} apps={apps.Text()}");
-                versions.SelectedIndex = 1; await Task.Delay(600);
-                Log($"v2 again: asking={Asking} hiss={InHiss} apps={apps.Text()} text={Json.Write(sites.Text())}");
-                versions.SelectedIndex = 0; await Task.Delay(600);
-                BringIntoView();
-            }
-            if (what == "keys")
-            {
-                sites.LabFocus();
-                await Task.Delay(5000);
-                Log($"keys: {Json.Write(sites.Text())}");
-            }
-        }
-        catch (Exception e) { Log(e.ToString()); }
-    }
-    private Action? LabUse;
+    public void ChooseForPicture() => versions.SelectedIndex = 1;
 }

@@ -40,13 +40,15 @@ fun Config.usesOf(rule: RecordRule, all: List<RecordRule>, taker: Int?, profile:
         if (p.from != null || p.allTraffic || !isOn(p, profile) || leaves(p, lines)) return@mapNotNull null
         val changed = when (line.kind) {
             RuleText.Kind.App -> if (p.takesApps && !p.narrowsApps) p.copy(apps = p.apps + line.value) else null
-            RuleText.Kind.Site -> if (p.takesSites) p.copy(domains = p.domains + line.value) else null
-            RuleText.Kind.Address -> if (p.takesSites) p.copy(cidrs = p.cidrs + line.value) else null
+            RuleText.Kind.Site -> if (p.takesSites) p.adding(line.value) else null
+            RuleText.Kind.Address -> if (!p.takesSites) null else if (p.isHiss) p.adding(line.value) else p.copy(cidrs = p.cidrs + line.value)
             else -> null
         }
         changed?.let { RuleUse(it, isNew = false) }
     }
 }
+
+private fun Policy.adding(site: String): Policy = copy(domains = if (isHiss) addingHiss(site, domains) else domains + site)
 
 /** A new policy with only this rule. */
 fun Config.newUseOf(rule: RecordRule, all: List<RecordRule>, taker: Int?, profile: Int?, intercepts: Boolean): RuleUse {
@@ -70,8 +72,12 @@ private fun Config.firstTaker(lines: List<RuleText.Line>, taker: Int?, profile: 
 
 /** The policy, or a rule list it uses, leaves such a connection out. */
 private fun Config.leaves(p: Policy, lines: List<RuleText.Line>): Boolean {
-    val sites = p.domains + p.lists.flatMap { name -> ruleLists.firstOrNull { it.name == name }?.domains.orEmpty() }
-    val exceptions = sites.filter { it.startsWith("!") }
+    val used = p.lists.mapNotNull { name -> ruleLists.firstOrNull { it.name == name } }
+    val exceptions = (listOf(p.domains to p.hissLines) + used.map { it.domains to it.hissLines }).flatMap { (sites, read) ->
+        if (read == null) return@flatMap sites.filter { it.startsWith("!") }
+        // What cannot be read may leave it out: as a pattern in version 1, it counts.
+        read.leavesOut.map { "!$it" } + if (read.unread) listOf("!*") else emptyList()
+    }
     return lines.any { p.leavesOut(it, exceptions) }
 }
 
@@ -99,21 +105,25 @@ fun Config.adding(p: Policy, before: Int?): List<Policy> {
 private val Policy.takesApps: Boolean get() = apps.any { RuleText.optionsEnd(it) == 0 }
 
 /** It has rules besides its apps, so it does not take them whole. */
-private val Policy.narrowsApps: Boolean get() = domains.isNotEmpty() || asns.isNotEmpty() || cidrs.isNotEmpty() || lists.isNotEmpty()
+private val Policy.narrowsApps: Boolean get() = (if (isHiss) hissRules(domains) else domains).isNotEmpty() || asns.isNotEmpty() || cidrs.isNotEmpty() || lists.isNotEmpty()
 
 /**
  * It has a rule that takes a site or address, and is for all apps: with only
  * exceptions and commands (drop:, redirect:), one site would change what it is for.
  */
 private val Policy.takesSites: Boolean
-    get() = apps.isEmpty() && excludeApps.isEmpty() && (asns.isNotEmpty() || lists.isNotEmpty() || cidrs.isNotEmpty() || domains.any(::isPlainSite))
+    get() = apps.isEmpty() && excludeApps.isEmpty() && (asns.isNotEmpty() || lists.isNotEmpty() || cidrs.isNotEmpty() || hissLines?.takes?.isNotEmpty() ?: domains.any(::isPlainSite))
 
 /** One of its rules says that it takes this. Only plain rules are read: not lists, network numbers and patterns. */
-private fun Policy.takes(line: RuleText.Line): Boolean = when (line.kind) {
-    RuleText.Kind.App -> !narrowsApps && line.value in apps
-    RuleText.Kind.Site -> apps.isEmpty() && domains.any { isPlainSite(it) && covers(it, line.value) }
-    RuleText.Kind.Address -> apps.isEmpty() && cidrs.any { rangeHolds(it, line.value) }
-    else -> false
+private fun Policy.takes(line: RuleText.Line): Boolean {
+    if (line.kind == RuleText.Kind.App) return !narrowsApps && line.value in apps
+    if (apps.isNotEmpty()) return false
+    val plain = hissLines?.takes ?: domains
+    return when (line.kind) {
+        RuleText.Kind.Site -> plain.any { isPlainSite(it) && covers(it, line.value) }
+        RuleText.Kind.Address -> (if (isHiss) plain else cidrs).any { rangeHolds(it, line.value) }
+        else -> false
+    }
 }
 
 /** It leaves this out, or may: an exception that is no plain name or address is not read, and counts too. */
@@ -130,7 +140,7 @@ private fun Policy.leavesOut(line: RuleText.Line, exceptions: List<String>): Boo
 }
 
 /** "example.com": a name and nothing else. */
-private fun isPlainSite(rule: String): Boolean = '.' in rule && rule.all { it.isLetterOrDigit() || it in "-._" }
+internal fun isPlainSite(rule: String): Boolean = '.' in rule && rule.all { it.isLetterOrDigit() || it in "-._" }
 
 /** A name stands for the names under it too. */
 private fun covers(rule: String, site: String): Boolean = site.equals(rule, ignoreCase = true) || site.endsWith(".$rule", ignoreCase = true)

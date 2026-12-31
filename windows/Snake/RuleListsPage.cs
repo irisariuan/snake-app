@@ -260,6 +260,7 @@ public sealed partial class RuleListsPage : LivePage
                 ? Tr.F($"The policy \u201c{user.Name}\u201d uses this list and its rules are in version 1. Change the policy to version 2 first.") : null,
         };
         if (version is not null) form.Children.Add(version.View);
+        if (version is not null) form.Children.Add(version.Tidy);
         form.Children.Add(rules is null ? Ui.Note(Tr.F($"This list has {list.Count()} rules, too many to edit here.")) : rules.View);
         if (note is not null) form.Children.Add(Ui.Note(note));
         var help1 = Ui.Note(Tr.T("One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment."));
@@ -269,7 +270,6 @@ public sealed partial class RuleListsPage : LivePage
         void ShowVersion() => (help1.Visibility, help2.Visibility) = (Ui.Shown(version?.InHiss != true), Ui.Shown(version?.InHiss == true));
         if (version is not null) version.Changed += ShowVersion;
         ShowVersion();
-        if (Environment.GetEnvironmentVariable("SNAKE_LAB") is not null) DispatcherQueue.TryEnqueue(async () => { await Task.Delay(1500); version?.ChooseForPicture(); });
 
         var dialog = Editors.Dialog(Root, old is null ? Tr.T("New rule list") : Tr.T("Edit rule list"), form);
         Editors.OnSave(dialog, problem, async () =>

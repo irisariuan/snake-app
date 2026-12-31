@@ -80,7 +80,7 @@ data class ExtensionCode(
 
         """.trimIndent()
 
-        // As snake-core shared/match CheckExtensionName.
+        // As snake-hiss match CheckExtensionName.
         private fun begins(c: Int): Boolean =
             Character.isLetterOrDigit(c) || Character.getType(c).toByte().let { it == Character.LETTER_NUMBER || it == Character.OTHER_NUMBER }
 
@@ -356,14 +356,20 @@ private const val NAME_ENDS = """(?![\p{L}\p{M}\p{N}_.-])"""
 private fun ruleAsking(name: String) =
     Regex("""((?<![\p{L}\p{M}\p{N}_.-])extension(?:\s*\[[^\]]*\])?\s*:\s*)${Regex.escape(name)}$NAME_ENDS""", RegexOption.IGNORE_CASE)
 
+/** The same in version 2 of the rules: extension("NAME"). */
+private fun hissAsking(name: String) =
+    Regex("""((?<![\p{L}\p{M}\p{N}_.-])extension\s*\(\s*(?:name\s*:\s*)?["'])${Regex.escape(name)}(?=["'])""", RegexOption.IGNORE_CASE)
+
 /** The rules with another name for an extension. */
-internal fun List<String>.asking(old: String, now: String): List<String> = ruleAsking(old).let { r -> map { line -> r.replace(line) { it.groupValues[1] + now } } }
+internal fun List<String>.asking(old: String, now: String): List<String> =
+    (if (isHiss(this)) hissAsking(old) else ruleAsking(old)).let { r -> map { line -> r.replace(line) { it.groupValues[1] + now } } }
 
 /** The policies whose rules name an extension. */
 fun Config.policiesAsking(name: String): List<Policy> {
     val asks = ruleAsking(name)
+    val hiss = hissAsking(name)
     val runs = Regex(""";\s*run:\s*["']?${Regex.escape(name)}$NAME_ENDS""", RegexOption.IGNORE_CASE)
-    return policies.filter { p -> p.domains.any { asks.containsMatchIn(it) } || p.mitm.any { runs.containsMatchIn(it) } }
+    return policies.filter { p -> p.domains.any { (if (p.isHiss) hiss else asks).containsMatchIn(it) } || p.mitm.any { runs.containsMatchIn(it) } }
 }
 
 /**

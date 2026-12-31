@@ -24,12 +24,12 @@ jobs:
           $env:SNAKE_WINDOW = "0,0,$($screen.Width),$($screen.Height)"
           $crash = Join-Path $env:TEMP 'snake-crash.txt'
           $trace = Join-Path $env:TEMP 'snake-trace.txt'
-          foreach ($shot in 'policies=policy:2:0:hiss=use=used', 'policies=policy:2:0:hiss=apps=apps') {
+          foreach ($shot in 'policies=policy:2:0=hiss=refused', 'policies=policy:2:0=nolists,hiss=preview', 'policies=policy:2:0=nolists,hiss,end=previewend', 'policies=policy:2:0=nolists,hiss,use,text=used', 'policies=policy:2:0=nolists,hiss,use,mitm,box,text=tab', 'policies=policy:2:0=nolists,hiss,use,mitm,help=help', 'policies=policy:2:0=nolists,hiss,use,mitm,lists=lists', 'policies=policy:2:0=nolists,hiss,use,one,text=back', 'policies=policy:2:0=nolists,header,text,bad,text=mixed', 'policies=policy:2:2=nolists=v1tab') {
             $page, $open, $lab, $name = $shot.Split('=')
             $env:SNAKE_PAGE = $page; $env:SNAKE_OPEN = $open
             if ($lab) { $env:SNAKE_LAB = $lab } else { Remove-Item env:SNAKE_LAB -ErrorAction SilentlyContinue }
             $p = Start-Process build/Snake/Snake.exe -PassThru
-            Start-Sleep 7
+            Start-Sleep 11
             if ($lab -eq 'keys') {
               Start-Sleep 1
               [System.Windows.Forms.SendKeys]::SendWait('{ENTER}if a {{}')

@@ -31,6 +31,18 @@ public class SyncTests
         Assert.Null(new SyncNote { Kind = "later" }.Text);
     }
 
+    /// Another device changed rules to version 2: the note names what was kept.
+    [Theory]
+    [InlineData("rules_apart", "Work (only here)", ", switched off.")]
+    [InlineData("list_kept", "Work (version 1)", "goes on with the list as it was")]
+    public void SaysWhatVersion2LeftApart(string kind, string copy, string says)
+    {
+        var text = new SyncNote { Kind = kind, Name = "Work\u202e", Copy = copy }.Text!;
+        Assert.Contains($"\u201c{copy}\u201d", text);
+        Assert.Contains(says, text);
+        Assert.DoesNotContain('\u202e', text);
+    }
+
     [Fact]
     public void Addresses()
     {

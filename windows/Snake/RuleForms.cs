@@ -152,7 +152,7 @@ internal sealed class NewRuleDialog
         (this.model, exchange, policies) = (model, e, [.. model.Config.Policies]);
         took = policies.Exists(p => p.Id == policy) ? policy : null;
         method = new CheckBox { Content = Tr.F($"Only {e.ShownMethod} requests") };
-        bool Takes(Policy p) => !p.InHiss() || model.Status?.Knows(Hiss.InMitm) != false;
+        bool Takes(Policy p) => !p.IsInHiss() || model.Status?.Knows(Hiss.InMitm) != false;
         foreach (var p in policies) into.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id, IsEnabled = Takes(p) });
         var at = took is { } id ? policies.FindIndex(p => p.Id == id) : policies.Count == 1 ? 0 : -1;
         into.SelectedIndex = at >= 0 && Takes(policies[at]) ? at : -1;
@@ -248,13 +248,20 @@ internal sealed class NewRuleDialog
                     }
                 }
                 if (mine != round) return;
+                if (rule.Line is { Length: > 0 } && Into?.IsInHiss() == true)
+                {
+                    (var two, why) = await model.Helper.InHissAsync(rule.Line);
+                    if (mine != round) return;
+                    rule.Line = two;
+                }
                 if (rule.Line is { Length: > 0 } made)
                 {
-                    var lines = RuleMaking.Adding(made, Into?.Mitm ?? []);
-                    var at = lines[0] == made ? 0 : lines.Count - 1;
-                    lines.AddRange(model.Config.MitmListLines(Into?.MitmLists ?? []));
+                    var lines = RuleMaking.Adding(made, Into?.Mitm ?? [], out var at);
+                    if (!Hiss.Is(lines)) lines.AddRange(model.Config.MitmListLines(Into?.MitmLists ?? []));
                     try { tried = (await model.Helper.TryRulesAsync(exchange.Id, lines, Into?.Content ?? [], (model.Status?.Knows(RuleMaking.Stars) ?? true) ? Into : null), lines, at); }
                     catch (Exception e) { untried = model.Said(e); } // the rule can still be saved
+                    // In version 2 two rules for the very same are a mistake, and then none is taken.
+                    if (Hiss.Is(lines) && tried?.Trial.Lines.Find(l => l.IsWrong) is { } bad) why = bad.Words;
                 }
             }
         }
@@ -264,7 +271,8 @@ internal sealed class NewRuleDialog
         why ??= string.IsNullOrEmpty(rule.Error) ? null : Tr.Said(rule.Error);
         wideNote.Text = rule.Wider ? Tr.T("A rule cannot name this address exactly, so it is also for others that begin the same.")
             : Tr.T("Also for the addresses below it, and whatever stands after the ? in it.");
-        line.Text = rule.Line is { } l ? (l.Length > 500 ? l[..500] + "…" : l).ControlsShown() : "";
+        var shown = Hiss.WithoutHeader(rule.Line ?? "");
+        line.Text = (shown.Length > 500 ? shown[..500] + "…" : shown).ControlsShown();
         Show(line, line.Text.Length > 0);
         (warning.Message, warning.IsOpen) = (Tr.Said(rule.Warning ?? ""), !string.IsNullOrEmpty(rule.Warning));
         (wrong.Message, wrong.IsOpen) = (why ?? untried ?? "", (why ?? untried) is not null);
@@ -303,6 +311,11 @@ internal sealed class NewRuleDialog
 
         async Task<string?> Finish()
         {
+            if (model.Config.Policies.Find(x => x.Id == p.Id) is { } now && !RuleMaking.Fits(rule, now))
+            {
+                saved("");
+                return Tr.T("The rules of this policy are in another version now. Close this and make the rule again.");
+            }
             var why = await model.Save(c => c.AddRule(rule, p.Id));
             if (why is not null) saved("");
             return why;

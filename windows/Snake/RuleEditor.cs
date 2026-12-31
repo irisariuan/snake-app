@@ -30,6 +30,8 @@ public sealed class RuleEditor
     /// The text at the start, and whether it can be another one now.
     private readonly string given;
     private bool touched;
+    /// The text while the box was never on the screen: it does not give it back before.
+    private string? unshown;
     private int version;
 
     /// The text and the word that the open list is for.
@@ -72,6 +74,8 @@ public sealed class RuleEditor
         timer.IsRepeating = false;
         timer.Tick += (_, _) => _ = Check();
         given = Lines(text);
+        unshown = given;
+        edit.SizeChanged += (_, e) => { if (e.NewSize.Height > 0) unshown = null; };
         edit.TextChanged += (_, _) =>
         {
             if (applying) return;
@@ -89,7 +93,6 @@ public sealed class RuleEditor
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
         edit.Loaded += (_, _) => _ = Check();
         View = Ui.Stack(4, edit, problems);
-        // The text of a box that was never on the screen is not read back.
         View.Tag = new Editors.Holds(() => touched && Text() is var now && now != given ? now : null);
     }
 
@@ -114,6 +117,7 @@ public sealed class RuleEditor
     /// The text with \n between lines (the box keeps \r).
     public string Text()
     {
+        if (unshown is not null) return unshown;
         edit.Document.GetText(TextGetOptions.None, out var t);
         return Lines(t);
     }
@@ -128,10 +132,7 @@ public sealed class RuleEditor
     public void AddLine(string line)
     {
         var t = Text();
-        edit.Document.SetText(TextSetOptions.None, t.Length == 0 ? line : t.TrimEnd('\n') + "\n" + line);
-        typed = false;
-        touched = true;
-        _ = Check();
+        SetText(t.Length == 0 ? line : t.TrimEnd('\n') + "\n" + line);
     }
 
     /// Nothing can be typed. Not IsReadOnly: that also refuses the colours.
@@ -141,6 +142,7 @@ public sealed class RuleEditor
     public void SetText(string text)
     {
         edit.Document.SetText(TextSetOptions.None, text);
+        if (unshown is not null) unshown = Lines(text);
         typed = false;
         touched = true;
         _ = Check();
@@ -148,7 +150,6 @@ public sealed class RuleEditor
 
     /// Gives rules in version 2 the usual form. Other text stays, and so does
     /// one that was changed while the helper worked.
-    public void LabFocus() { edit.Focus(FocusState.Programmatic); edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue); }
     public async Task Tidy()
     {
         var text = Text();

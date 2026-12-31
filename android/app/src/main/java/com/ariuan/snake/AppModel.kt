@@ -1053,6 +1053,15 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
     }
 
+    /** Rules in version 2 in the usual form; what they say stays the same. */
+    suspend fun formatRules(text: String): String = JSONObject(asked("POST", "/rules/format", JSONObject().put("text", text), olderLists)).getString("text")
+
+    /** Rules of version 1 in version 2, for the person to look at. */
+    suspend fun convertRules(apps: List<String>, text: String, allTraffic: Boolean, lists: Boolean): Conversion {
+        val got = asked("POST", "/rules/convert", Conversion.question(apps, text, allTraffic, lists), olderLists)
+        return withContext(Dispatchers.Default) { Conversion.parse(got) }
+    }
+
     /** The sites of a policy, maybe one that is not saved, that need interception; null when the core does not say. */
     suspend fun neededSites(p: Policy): List<NeededSite>? = withContext(Dispatchers.IO) {
         try {

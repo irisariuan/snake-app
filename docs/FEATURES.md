@@ -20,7 +20,7 @@ Both modes can be on at once. The words are explained in the
 | Work with a Snake router | yes | yes | yes | yes |
 | HTTPS interception, live traffic | yes | yes | yes, [few apps allow it](HTTPS.md#limits) | yes |
 | Extensions (JavaScript rules) | yes | yes | yes | yes |
-| Rules in version 2 (Hiss) | not yet | yes (next release), without HTTPS interception | not yet | not yet |
+| Rules in version 2 (Hiss) | not yet | yes (next release), without MITM rule lists | yes (next release), without HTTPS interception | not yet |
 | Snake Server | yes | yes | no | no |
 | Manage another computer | yes | yes | yes | yes |
 | Be managed by another device | yes | yes | no | no |
@@ -54,7 +54,8 @@ A policy and a rule list say in which version of the rule language they are writ
 version 1, or version 2, which is called
 [Hiss](https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md). New ones start in
 version 1. **Rule language** above the rules changes it: Snake converts the rules and shows
-them before anything changes. Once version 2 is saved, only a policy or list without
+them before anything changes. A policy's MITM tab has the version of its rules and
+changes with them. Once version 2 is saved, only a policy or list without
 rules can go back. A list in version 2 works only in a policy in version 2.
 
 **Show Path** in the menu of a policy, an exit or a tunnel (a button on Windows) shows

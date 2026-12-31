@@ -134,7 +134,8 @@ public static class PolicySites
     /// button in the tab is a yes.
     public static void SetSites(this Policy p, string text)
     {
-        p.Mitm = Interception.Lines(text);
+        // In version 2 they stay as they are written.
+        p.Mitm = !Hiss.Is(text) ? Interception.Lines(text) : Hiss.OnlyHeader(Hiss.Lines(text)) ? [] : Hiss.Lines(text);
         if (!p.HasMitm()) p.MitmHeld = null;
     }
 
@@ -143,7 +144,7 @@ public static class PolicySites
     /// Something of its MITM tab is set.
     public static bool HasMitm(this Policy p) => p.MitmAuto || p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0;
 
-    public static bool HasSites(this Policy p) => p.Mitm.Exists(l => !l.StartsWith('#'));
+    public static bool HasSites(this Policy p) => Hiss.Is(p.Mitm) ? Hiss.Count(p.Mitm) > 0 : p.Mitm.Exists(l => !l.StartsWith('#'));
 
     /// The policies whose rules came from elsewhere and are not used until
     /// the person says yes in their MITM tab.
@@ -748,7 +749,7 @@ public sealed partial class HelperClient
     public Task<MadeRule> MakeRuleAsync(long id, RuleForm form, CancellationToken ct = default) => Mitm<MadeRule>(HttpMethod.Post, "/rule", Json.Write(new { id, make = form }), ct);
 
     public Task<RuleTrial> TryRulesAsync(long id, List<string> lines, List<ContentRule> content, Policy? of = null, CancellationToken ct = default) =>
-        Mitm<RuleTrial>(HttpMethod.Post, "/try", of is null || !lines.Exists(RuleMaking.IsLoneStar) ? Json.Write(new { id, lines, content }) : Json.Write(new { id, lines, content, policy = of }), ct);
+        Mitm<RuleTrial>(HttpMethod.Post, "/try", of is null || !Hiss.Is(lines) && !lines.Exists(RuleMaking.IsLoneStar) ? Json.Write(new { id, lines, content }) : Json.Write(new { id, lines, content, policy = of }), ct);
 
     public Task<Authority> AuthorityAsync(CancellationToken ct = default) => Mitm<Authority>(HttpMethod.Get, "/ca", null, ct);
 
