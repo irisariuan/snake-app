@@ -3693,6 +3693,8 @@
   "One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. No apps: the policy covers every app.": "한 줄에 앱 하나. app:은 이 정책이 적용되는 앱, !app:은 제외하는 앱, #는 설명(저장하면 사라짐)입니다. app: 뒤에 id:<패키지 이름>(입력할 때 제안됨), folder:/path(그 안에 설치된 모든 앱. 예: /system은 휴대폰에 기본으로 포함된 앱), exact:/path/base.apk(해당 파일) 또는 where:패턴(**는 폴더 개수 제한 없음)을 쓰십시오. Android는 Snake에 연결이 어떤 앱의 것인지만 알려 주므로, 여기에는 실행 중인 프로세스, 프로세스 ID, 프로그램 이름 또는 상위 프로그램 규칙이 없습니다. 앱 없음: 정책이 모든 앱에 적용됩니다.",
   "With rules in version 2, route=false does not work for an app. Take that line out under Apps and write a rule for the app instead.": "규칙이 버전 2이면 앱에 route=false를 사용할 수 없습니다. ‘앱’에서 그 줄을 제거하고 대신 그 앱의 규칙을 쓰십시오.",
   "HTTPS interception does not work yet for a policy whose rules are in version 2. Take the rules in the MITM tab out, and switch “Intercept sites that need it” off there.": "규칙이 버전 2인 정책에서는 아직 HTTPS 가로채기를 쓸 수 없습니다. MITM 탭의 규칙을 제거하고 그곳에서 ‘필요한 사이트 가로채기’를 끄십시오.",
+  "The rules of “{0}” were changed to version 2 on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "“{0}”의 규칙이 다른 기기에서 버전 2로 변경되었습니다. 이 기기에서 추가한 규칙은 “{1}”(으)로 꺼진 상태로 남겨 두었습니다.",
+  "The rule list “{0}” was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "규칙 목록 “{0}”이(가) 버전 2로 변경되었습니다. 이 목록을 쓰는 버전 1 정책은 읽을 수 없으므로, “{1}”(으)로 남겨 둔 원래 목록을 계속 사용합니다.",
   "Rule Language": "규칙 언어",
   "What you changed since you chose version 2 is lost.": "버전 2를 선택한 뒤에 변경한 내용은 사라집니다.",
   "What Version 2 Can Do": "버전 2로 할 수 있는 일",
@@ -3716,8 +3718,6 @@
   "Rules in version 2 cannot be converted back. To write them in version 1, delete the rules here first.": "버전 2 규칙은 다시 변환할 수 없습니다. 버전 1로 쓰려면 먼저 여기의 규칙을 삭제하십시오.",
   "Put the rules right first: {0}": "먼저 규칙을 바로잡으십시오: {0}",
   "The policy “{0}” asks the router’s extension “{1}”, and one of this device has the same name. Give that one another name to sync again.": "정책 “{0}”은(는) 라우터의 확장 기능 “{1}”에 묻는데, 이 기기에도 이름이 같은 확장 기능이 있습니다. 다시 동기화하려면 이 기기의 확장 기능 이름을 바꾸십시오.",
-  "The rules of “{0}” were changed to version 2 on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "“{0}”의 규칙이 다른 기기에서 버전 2로 변경되었습니다. 이 기기에서 추가한 규칙은 “{1}”(으)로 꺼진 상태로 남겨 두었습니다.",
-  "The rule list “{0}” was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "규칙 목록 “{0}”이(가) 버전 2로 변경되었습니다. 이 목록을 쓰는 버전 1 정책은 읽을 수 없으므로, “{1}”(으)로 남겨 둔 원래 목록을 계속 사용합니다.",
   "{0} (version 1)": "{0} (버전 1)",
   "iOS does not tell Snake which app a connection is from, so app(…) never matches on this {0}.": "iOS는 연결이 어떤 앱의 것인지 Snake에 알려 주지 않으므로 이 {0}에서는 app(…)이 일치하는 일이 없습니다.",
   "The notes here are deleted.": "여기의 메모는 삭제됩니다."

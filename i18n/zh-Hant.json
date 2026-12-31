@@ -3693,6 +3693,8 @@
   "One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. No apps: the policy covers every app.": "每行一個 App。app: 表示此策略覆蓋的 App，!app: 表示排除的 App，# 表示註釋（儲存時不會保留）。在 app: 後寫 id:<包名>（輸入時會提示）、folder:/path（安裝在其中的所有應用，例如 /system 表示手機自帶的應用）、exact:/path/base.apk（該檔案）或 where:模式（** 表示任意多層資料夾）。Android 只告訴 Snake 連線屬於哪個應用，因此這裡沒有按執行中的程序、程序 ID、程式名稱或父程式的規則。沒有 App：策略覆蓋所有 App。",
   "With rules in version 2, route=false does not work for an app. Take that line out under Apps and write a rule for the app instead.": "規則為版本 2 時，App 不能使用 route=false。請在「App」下移除該行，改為給該 App 寫一條規則。",
   "HTTPS interception does not work yet for a policy whose rules are in version 2. Take the rules in the MITM tab out, and switch “Intercept sites that need it” off there.": "規則為版本 2 的策略還不能使用 HTTPS 攔截。請移除 MITM 分頁中的規則，並在那裡關閉「攔截需要攔截的網站」。",
+  "The rules of “{0}” were changed to version 2 on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "「{0}」的規則在另一部裝置上改成了版本 2。你在此裝置上為它加入的規則已保留為「{1}」，處於關閉狀態。",
+  "The rule list “{0}” was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "規則清單「{0}」已改成版本 2。有版本 1 的策略在使用它，但無法讀取。原來的清單已保留為「{1}」，該策略繼續使用它。",
   "Rule Language": "規則語言",
   "What you changed since you chose version 2 is lost.": "選擇版本 2 之後所做的更改會遺失。",
   "What Version 2 Can Do": "版本 2 能做什麼",
@@ -3716,8 +3718,6 @@
   "Rules in version 2 cannot be converted back. To write them in version 1, delete the rules here first.": "版本 2 的規則無法轉換回去。要用版本 1 編寫，請先刪除此處的規則。",
   "Put the rules right first: {0}": "請先修正規則：{0}",
   "The policy “{0}” asks the router’s extension “{1}”, and one of this device has the same name. Give that one another name to sync again.": "策略「{0}」會詢問路由器的擴充功能「{1}」，而此裝置上有一個同名的擴充功能。請給此裝置上的那個換一個名稱，以再次同步。",
-  "The rules of “{0}” were changed to version 2 on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "「{0}」的規則在另一部裝置上改成了版本 2。你在此裝置上為它加入的規則已保留為「{1}」，處於關閉狀態。",
-  "The rule list “{0}” was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "規則清單「{0}」已改成版本 2。有版本 1 的策略在使用它，但無法讀取。原來的清單已保留為「{1}」，該策略繼續使用它。",
   "{0} (version 1)": "{0}（版本 1）",
   "iOS does not tell Snake which app a connection is from, so app(…) never matches on this {0}.": "iOS 不會告訴 Snake 連線來自哪個 App，因此 app(…) 在這台{0}上永遠不會符合。",
   "The notes here are deleted.": "這裡的備註會被刪除。"
