@@ -3694,7 +3694,7 @@
   "With rules in version 2, route=false does not work for an app. Take that line out under Apps and write a rule for the app instead.": "ルールがバージョン 2 の場合、アプリに route=false は使えません。「アプリ」でその行を取り除き、代わりにそのアプリのルールを書いてください。",
   "HTTPS interception does not work yet for a policy whose rules are in version 2. Take the rules in the MITM tab out, and switch “Intercept sites that need it” off there.": "ルールがバージョン 2 のポリシーでは、HTTPS の傍受はまだ使えません。「MITM」タブのルールを取り除き、そこで「必要なサイトを傍受」をオフにしてください。",
   "The rules of “{0}” were changed to version 2 on another device. The rules that you added to it on this device are kept as “{1}”, switched off.": "「{0}」のルールが別のデバイスでバージョン 2 に変更されました。このデバイスで追加したルールは「{1}」としてオフの状態で残しています。",
-  "The rule list “{0}” was changed to version 2 on another device. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "ルールリスト「{0}」が別のデバイスでバージョン 2 に変更されました。これを使うバージョン 1 のポリシーは読めないため、「{1}」として残した元のリストを使い続けます。"
+  "The rule list “{0}” was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "ルールリスト「{0}」がバージョン 2 に変更されました。これを使うバージョン 1 のポリシーは読めないため、「{1}」として残した元のリストを使い続けます。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

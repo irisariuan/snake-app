@@ -1349,7 +1349,7 @@
 "The router’s own rules": "路由器自己的规则",
 "The rule is in the MITM tab of “{0}”.": "规则已在“{0}”的 MITM 标签页中。",
 "The rule list “{0}” was changed on two devices at the same time. The other device’s version is used, and the version of this device is kept as “{1}”.": "规则列表“{0}”在两台设备上同时被更改。现在使用另一台设备的版本，此设备的版本已保留为“{1}”。",
-"The rule list “{0}” was changed to version 2 on another device. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "规则列表“{0}”在另一台设备上改成了版本 2。有版本 1 的策略在使用它，但无法读取，因此该策略继续使用原来的列表，并保留为“{1}”。",
+"The rule list “{0}” was changed to version 2. A policy in version 1 uses it and cannot read that, so it goes on with the list as it was, kept as “{1}”.": "规则列表“{0}”已改成版本 2。有版本 1 的策略在使用它，但无法读取。原来的列表已保留为“{1}”，该策略继续使用它。",
 "The rule lists chosen below count too. Read them on the Rule Lists page.": "下方选择的规则列表也会生效。请在“规则列表”页面查看其内容。",
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule lists.": "列表中的规则就像写在此策略里一样生效。要更改列表本身，请前往“规则列表”。",
 "The rules of this policy wait for your yes in its MITM tab, and this one waits with them.": "此策略的规则需要你在其 MITM 标签页中同意后才会使用，这条规则也一样。",
