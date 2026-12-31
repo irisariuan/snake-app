@@ -801,6 +801,7 @@
 "Test on a Request…" = "요청으로 테스트…";
 "Text to Look For" = "찾을 텍스트";
 "The Body Is Base64" = "본문이 base64임";
+"The MITM tab" = "MITM 탭";
 "The Router's Tunnels Here" = "여기에서의 라우터 터널";
 "The Router’s Own Rules" = "라우터의 자체 규칙";
 "The Rule" = "규칙";

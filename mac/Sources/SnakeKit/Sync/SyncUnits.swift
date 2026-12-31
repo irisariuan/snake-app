@@ -83,6 +83,10 @@ struct SyncUnits: Equatable {
         }
     }
 
+    /// In version 2. A policy without rules of its own can have only its MITM tab
+    /// in it.
+    var isHiss: Bool { ["domains", "mitm"].contains { Hiss.isHiss(parts[$0]?.strings ?? []) } }
+
     /// A site line for a tag of the policy's apps means nothing without them.
     var usesTags: Bool { (parts["domains"]?.strings ?? []).contains { $0.range(of: "tag=", options: .caseInsensitive) != nil } }
 }

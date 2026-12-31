@@ -306,7 +306,7 @@ extension FollowHost {
     /// What keeps the rules of these boxes from being saved with `p`, which has
     /// those of the others.
     public func complaint(about here: RulesHereText, in p: Policy, was: Policy) -> String? {
-        if Hiss.isHiss(p.domains), here.lines != here.lines.fitting {
+        if p.isHiss, here.lines != here.lines.fitting {
             return Hiss.notOnlyHere
         }
         if let problem = PolicyRules.problems(here.appLines).first ?? PolicyRules.problems(here.ruleLines).first { return "\(rulesHereTitle), \(problem)" }
