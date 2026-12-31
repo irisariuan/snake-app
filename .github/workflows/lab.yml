@@ -24,7 +24,7 @@ jobs:
           $env:SNAKE_WINDOW = "0,0,$($screen.Width),$($screen.Height)"
           $crash = Join-Path $env:TEMP 'snake-crash.txt'
           $trace = Join-Path $env:TEMP 'snake-trace.txt'
-          foreach ($shot in 'policies=policy:2:0:hiss==preview', 'policies=policy:2:0:hiss=lost=lost', 'policies=policy:2:0:hiss=use=used', 'policies=policy:2:0:hiss=back=back', 'policies=policy:2:0:hiss=meanwhile=meanwhile', 'policies=policy:1:0:hiss==refused', 'lists=list:Trackers=lost=list-lost') {
+          foreach ($shot in 'policies=policy:2:0:hiss=use=used', 'policies=policy:2:0:hiss=apps=apps') {
             $page, $open, $lab, $name = $shot.Split('=')
             $env:SNAKE_PAGE = $page; $env:SNAKE_OPEN = $open
             if ($lab) { $env:SNAKE_LAB = $lab } else { Remove-Item env:SNAKE_LAB -ErrorAction SilentlyContinue }

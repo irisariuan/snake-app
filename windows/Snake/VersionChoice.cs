@@ -298,6 +298,17 @@ internal sealed class VersionChoice
                 BringIntoView();
             }
             if (what == "use") BringIntoView();
+            if (what == "apps")
+            {
+                sites.SetText(sites.Text() + "\nads.example -> drop");
+                apps!.AddLine("app:name:added");
+                versions.SelectedIndex = 0; await Task.Delay(600);
+                Log($"v1: hiss={InHiss} apps={apps.Text()}");
+                versions.SelectedIndex = 1; await Task.Delay(600);
+                Log($"v2 again: asking={Asking} hiss={InHiss} apps={apps.Text()} text={Json.Write(sites.Text())}");
+                versions.SelectedIndex = 0; await Task.Delay(600);
+                BringIntoView();
+            }
             if (what == "keys")
             {
                 sites.LabFocus();
