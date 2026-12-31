@@ -12,6 +12,8 @@ internal sealed class FakeForm
     private readonly RuleEditor sites;
     private readonly bool known;
     private readonly StackPanel list = Ui.Stack(4);
+    /// In version 2 the form only adds: the box is where they are changed.
+    private readonly TextBlock inRules = Ui.Note(Tr.T("In version 2 a fake response is a rule like the others. Change it in the box above."));
     private readonly StackPanel form = Ui.Stack(12);
     private readonly InfoBar problem = Editors.Problem();
     private readonly Button add;
@@ -28,7 +30,7 @@ internal sealed class FakeForm
         add = Ui.Button(Tr.T("Add a fake response"), null, () => Show(new FakeResponse(), null));
         add.IsEnabled = known;
         problem.Title = "";
-        View = Ui.Stack(8, Ui.Heading(Tr.T("Fake responses")), list, add, form, problem,
+        View = Ui.Stack(8, Ui.Heading(Tr.T("Fake responses")), list, inRules, add, form, problem,
             Ui.Note(known ? Tr.T("Snake answers these requests itself, also when the site is down or does not exist. Only secure pages (https) can be answered.")
                 : Tr.T("The Snake that runs the policies is older and would not keep this. Update it first.")));
         sites.Checked += List;
@@ -38,6 +40,8 @@ internal sealed class FakeForm
     public void List()
     {
         list.Children.Clear();
+        inRules.Visibility = Ui.Shown(Hiss.Is(sites.Text()));
+        if (Hiss.Is(sites.Text())) return;
         foreach (var e in FakeLines.All(sites.Text()))
         {
             var row = Ui.Button((e.Line.Length > 200 ? e.Line[..200] + "…" : e.Line).ControlsShown(), null, () => _ = Edit(e));
@@ -159,6 +163,19 @@ internal sealed class FakeForm
                 if (said.Line is not { } line)
                 {
                     Say(Tr.Said(said.Error ?? ""));
+                    return;
+                }
+                if (Hiss.Is(sites.Text()))
+                {
+                    var (rule, why) = await model.Helper.InHissAsync(line);
+                    if (shown != f) return;
+                    if (rule is null)
+                    {
+                        Say(why);
+                        return;
+                    }
+                    Close();
+                    sites.SetText(string.Join("\n", RuleMaking.Adding(rule, Hiss.Lines(sites.Text()), out _)));
                     return;
                 }
                 Close();

@@ -312,7 +312,9 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var (folder, readFolder) = Editors.Named(Tr.T("Folder"), c.OpenFolders(), p.Folder, Tr.T("New folder…"));
         var all = new CheckBox { Content = Tr.T("Route all traffic"), IsChecked = p.AllTraffic == true };
         var apps = new RuleEditor(Model.Helper, RulesText.ModeApps, Tr.T("Apps"), RulesText.Apps(p), @"app:C:\Program Files\App\app.exe", filesHere: Model.Computer is null);
-        var sites = new RuleEditor(Model.Helper, RulesText.ModeSites, Tr.T("Sites"), RulesText.Sites(p), "example.com", filesHere: Model.Computer is null) { Apps = apps };
+        // Without rules, its MITM tab says the version.
+        var startSites = !p.InHiss() && p.IsInHiss() && RulesText.Sites(p).Length == 0 ? Hiss.Header + "\n" : RulesText.Sites(p);
+        var sites = new RuleEditor(Model.Helper, RulesText.ModeSites, Tr.T("Sites"), startSites, "example.com", filesHere: Model.Computer is null) { Apps = apps };
         var pick = Ui.Button(Tr.T("Add app…"), Ui.Glyph.OpenFile, () => { });
         pick.Click += async (_, _) =>
         {
@@ -353,14 +355,18 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         // Rules in version 2 have no MITM tab before the helper can do that.
         SitesTab? mitm = null;
         var knowsMitm = Model.Status?.Knows(Hiss.InMitm) ?? true;
-        var version = new VersionChoice(Model, sites, apps, RulesText.Sites(p))
+        var version = new VersionChoice(Model, sites, apps, startSites)
         {
             Uses = () => (all.IsChecked == true, listBoxes.Any(x => x.box.IsChecked == true)),
-            Refuses = () => !knowsMitm && mitm?.HasRules == true ? Tr.T("This policy has rules in its MITM tab, which do not work yet with rules in version 2. Take them out, or use version 1.") : null,
+            Refuses = () => mitm is null ? null
+                : !knowsMitm ? (mitm.HasRules ? Tr.T("This policy has rules in its MITM tab, which do not work yet with rules in version 2. Take them out, or use version 1.") : null)
+                : mitm.HasLists ? Tr.T("MITM rule lists do not work in version 2 yet. Copy the rules of the chosen lists into the MITM tab of this policy and switch the lists off there. Then choose version 2 again.")
+                : !mitm.CanChange && !mitm.InHiss && mitm.Text.Length > 0 ? Tr.T("The rules in the MITM tab of this policy cannot be changed here, and they need the same version.") : null,
         };
         var noMitm = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2, so “Intercept sites that need it” is off for it."));
         var noMitmTab = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2."));
-        var sitesPart = Ui.Stack(12, Ui.Heading(Tr.T("Sites")), version.View, noMitm);
+        // It is there with "Route all traffic" too: the MITM tab has the same version.
+        var sitesPart = Ui.Stack(12, Ui.Heading(Tr.T("Sites")), version.Tidy);
         var help1 = Ui.Note(Tr.T("Names (example.com, *.example.org), networks (asn:13335) and address ranges (cidr:203.0.113.0/24). app[tag=web]:example.com is for the programs with that tag only, app:(name:curl):example.com for one program that needs no line above."));
         var help2 = Ui.Note(Tr.T("One rule per line. example.com takes a site and what is below it, !example.com leaves it out, and example.com -> drop blocks it. 203.0.113.0/24 is an address range and AS13335 a network. app('C:\\Program Files\\App\\app.exe') and example.com is for one program."));
         sitesPart.Children.Add(help1);
@@ -374,15 +380,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         }
         var newerLists = Ui.Note(Tr.T("A rule list in version 2 works only in a policy in version 2."));
         sitesPart.Children.Add(newerLists);
-        // The text of a box that was never on the screen is not read back.
-        var savedSites = RulesText.Sites(p);
-        var sitesSeen = false;
-        string SitesText() => sitesSeen ? sites.Text() : savedSites;
         void ShowSites(bool show)
         {
-            sitesSeen |= show;
             both.Visibility = sitesPart.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-            var note = show ? null : !knowsPrivate ? Tr.T("The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.") : RulesText.HiddenNote(SitesText(), listBoxes.Count(x => x.box.IsChecked == true));
+            var note = show ? null : !knowsPrivate ? Tr.T("The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.") : RulesText.HiddenNote(sites.Text(), listBoxes.Count(x => x.box.IsChecked == true));
             hiddenNote.Text = note ?? "";
             hiddenNote.Visibility = note is null ? Visibility.Collapsed : Visibility.Visible;
         }
@@ -390,7 +391,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         all.Unchecked += (_, _) => ShowSites(true);
         ShowSites(all.IsChecked != true);
         var tagsNote = Ui.Note(Tr.T(@"Only some sites of a program: app[tag=web;route=false]:C:\Program Files\App\app.exe gives the program a name, and lines such as app[tag=web]:example.com under Sites say what is routed for it. Without route=false the program is covered as usual. Programs with the same tag are a group."));
-        var rulesTab = Ui.Stack(12, name, folder, goesTo,
+        var rulesTab = Ui.Stack(12, name, folder, goesTo, version.View, Ui.Note(Tr.T("The rules and the MITM tab of a policy are in the same version.")), noMitm,
             Ui.Stack(2, all, Ui.Note(Tr.T("Takes every destination of its programs, or of every program when it names none, private networks behind the tunnel included. Only the network the computer is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list it works like an ordinary VPN; last it catches what no other policy took.")), hiddenNote),
             both,
             Ui.Heading(Tr.T("Apps")),
@@ -444,15 +445,18 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         // What it opens
         var rulesSeen = false;
         mitm = new SitesTab(Model, p, () => !rulesSeen ? p.TakesNothing()
-            : all.IsChecked != true && string.IsNullOrWhiteSpace(apps.Text() + SitesText()) && !listBoxes.Any(x => x.box.IsChecked == true), () =>
+            : all.IsChecked != true && string.IsNullOrWhiteSpace(apps.Text()) && NoSites() && !listBoxes.Any(x => x.box.IsChecked == true), () =>
             {
                 var q = p.Copy();
                 if (!rulesSeen) return q;
                 // The apps do not count here. A line with a mistake leaves the rules as they were.
-                q.SetRules("", SitesText(), listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name));
+                q.SetRules("", sites.Text(), listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name));
                 q.AllTraffic = all.IsChecked == true;
                 return q;
             });
+
+        version.Tab = mitm;
+        bool NoSites() => string.IsNullOrWhiteSpace(sites.Text()) || Hiss.Is(sites.Text()) && Hiss.Count(sites.Text().Split('\n')) == 0;
 
         var tabs = new SelectorBar();
         (string, UIElement)[] panes = [(Tr.T("Rules"), rulesTab), (Tr.T("MITM"), Ui.Stack(12, noMitmTab, mitm.View))];
@@ -509,7 +513,6 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             if (version.Problem is { } choose)
             {
                 tabs.SelectedItem = tabs.Items[0];
-                ShowSites(true);
                 version.BringIntoView();
                 return choose;
             }
@@ -519,11 +522,11 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 ShowSites(true);
                 return sitesBad;
             }
-            if (p.SetRules(apps.Text(), SitesText(), listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name)) is { } bad) return bad;
+            if (p.SetRules(apps.Text(), sites.Text(), listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name)) is { } bad) return bad;
             if (c.UseExits == true && string.IsNullOrEmpty(p.Exit)) return Tr.T("Choose where the policy goes.");
             if (await mitm.Problem() is { } mitmBad) return mitmBad;
             mitm.Apply(p);
-            if (p.InHiss() && !knowsMitm) p.MitmAuto = false;
+            if (p.IsInHiss() && !knowsMitm) p.MitmAuto = false;
             p.Name = name.Text.Trim();
             p.Folder = inFolder;
             p.AllTraffic = all.IsChecked == true;
@@ -747,6 +750,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 if (typed.SameOnRouter(opened)) typed = null;
             }
             if (await mitm.Problem() is { } mitmBad) return mitmBad;
+            if (VersionChoice.Mixed(sites?.Text() ?? savedSites, mitm) || !Hiss.Is(sites?.Text() ?? savedSites) && mitm.InHiss)
+                return Tr.T("The MITM tab of a policy from a router has to be in the same version as its rules on the router.");
             // Only a change of the router's part can replace a newer one.
             if (typed is not null && changed() is { } elsewhere) return elsewhere;
             var to = folderFixed ? opened.Folder ?? "" : folder.SelectedIndex > 0 ? folders[folder.SelectedIndex - 1] : "";

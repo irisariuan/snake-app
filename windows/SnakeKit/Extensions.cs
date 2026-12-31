@@ -356,9 +356,13 @@ public static class Extensions
     /// that none that is in use goes away.
     private static bool Names(this Policy p, string name)
     {
-        if (!p.InHiss()) return p.Domains.Any(RuleAsking(name).IsMatch);
-        var said = string.Join("\n", p.Domains.Where(l => !l.TrimStart().StartsWith('#')));
-        return Regex.IsMatch(said, @"(?<![\p{L}\p{M}\p{N}_.$-])extension\s*\(", AnyCase) && Regex.IsMatch(said, @"(['""])" + Regex.Escape(name) + @"\1", AnyCase);
+        return p.InHiss() ? NamedInHiss(p.Domains, "extension", name) : p.Domains.Any(RuleAsking(name).IsMatch);
+    }
+
+    private static bool NamedInHiss(List<string> rules, string by, string name)
+    {
+        var said = string.Join("\n", rules.Where(l => !l.TrimStart().StartsWith('#')));
+        return Regex.IsMatch(said, @"(?<![\p{L}\p{M}\p{N}_.$-])" + by + @"\s*\(", AnyCase) && Regex.IsMatch(said, @"(['""])" + Regex.Escape(name) + @"\1", AnyCase);
     }
 
     internal static bool Asks(this Policy p, ExtensionCode x) => p.Names(x.Name);
@@ -380,7 +384,7 @@ public static class Extensions
     public static List<Policy> PoliciesAsking(this ClientConfig c, string name)
     {
         var runs = new Regex(@";\s*run:\s*[""']?" + Regex.Escape(name) + NameEnds, AnyCase);
-        return [.. c.Policies.Where(p => p.Names(name) || p.Mitm.Any(runs.IsMatch))];
+        return [.. c.Policies.Where(p => p.Names(name) || (Hiss.Is(p.Mitm) ? NamedInHiss(p.Mitm, "(?:run|extension)", name) : p.Mitm.Any(runs.IsMatch)))];
     }
 
     /// Saves an extension in place of the one it was (null: a new one).
