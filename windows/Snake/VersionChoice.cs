@@ -162,6 +162,10 @@ internal sealed class VersionChoice
         sites.SetText(sitesText);
         Tab?.SetText(tabText);
         putting = false;
+        // Undone in one box only, the rules could take other apps than before.
+        if (appsText is not null) apps?.Forget();
+        sites.Forget();
+        Tab?.Forget();
         Stay(null);
         Now(hiss);
     }

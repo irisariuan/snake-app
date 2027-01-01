@@ -26,20 +26,40 @@ jobs:
           $trace = Join-Path $env:TEMP 'snake-trace.txt'
           $wsh = New-Object -ComObject WScript.Shell
           function Keys($k, $ms) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds $ms }
+          function Shot($n) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$PWD/shots/$n.png")
+          }
           foreach ($old in @('')) {
             $env:SNAKE_PAGE = 'policies'; $env:SNAKE_OPEN = 'policy:2:0'; $env:SNAKE_LAB = 'undo'
             if ($old) { $env:SNAKE_OLD = '1' } else { Remove-Item env:SNAKE_OLD -ErrorAction SilentlyContinue }
             $p = Start-Process build/Snake/Snake.exe -PassThru
             Start-Sleep 9
+            Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+            function Menu($name) {
+              Keys '+{F10}' 1500
+              $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+              $all = [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Descendants', $c)
+              "menu $name found $($all.Count)"
+              foreach ($b in $all) { try { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); "invoked"; break } catch { "$_" } }
+              Start-Sleep 1
+            }
             Keys '{ENTER}b.example{ESC}' 1200
             Keys '{ENTER}drop:c.example{ESC}' 1200
-            Keys '{ENTER}drop:d.example{ESC}' 1200
-            1..9 | ForEach-Object { Keys '^z' 700 }
-            1..9 | ForEach-Object { Keys '^y' 700 }
-            Keys '^z' 200; Keys '^z' 200; Keys '^z' 900
-            Keys '^y' 150; Keys '^y' 900
-            Keys '{ENTER}drop:e.example{ESC}' 1200
-            Keys '^z' 900; Keys '^y' 900
+            Keys '+{F10}' 1500; Shot 'menu'; Keys '{ESC}' 500
+            Menu 'Undo'
+            Menu 'Redo'
+            Keys '^z' 900
+            Keys '{F6}' 1200
+            Shot 'dark1'
+            Keys '^z' 1200
+            Shot 'dark2'
+            Keys 'x{ESC}' 100; Keys '^z' 1200
+            Shot 'quick'
+            Keys '{F7}' 1500
             $p.Refresh()
             if ($p.HasExited) { "STOPPED $old $($p.ExitCode)" } else {
               $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
