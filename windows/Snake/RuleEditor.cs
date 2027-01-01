@@ -35,6 +35,9 @@ public sealed class RuleEditor
     /// The text that undo or redo gave, which has its colours of then.
     private string? stepped;
     private readonly PaintedTexts painted = new();
+    private readonly Strokes strokes = new();
+    /// Letters came or went. The box also says that it changed once for each colour, later.
+    private bool typedIn;
     private int version;
 
     /// The text and the word that the open list is for.
@@ -83,10 +86,20 @@ public sealed class RuleEditor
             if (unshown is null || e.NewSize.Height <= 0) return;
             unshown = null;
             Forget(); // undo does not empty the box
+            if (Last is null) return;
+            // Painted before it was shown: it is not known whether that stayed.
+            strokes.Lost();
+            timer.Start();
         };
+        edit.TextChanging += (_, e) => typedIn |= e.IsContentChanging;
+        // All that is pasted or dropped, and not only where it is another text than before.
+        edit.Paste += (_, _) => strokes.Lost();
+        edit.AddHandler(UIElement.DropEvent, new DragEventHandler((_, _) => strokes.Lost()), handledEventsToo: true);
         edit.TextChanged += (_, _) =>
         {
-            if (applying) return;
+            if (applying || !typedIn) return;
+            typedIn = false;
+            if (Text() != stepped) strokes.Typed(Text());
             touched = true;
             Narrow();
             if (Text() != stepped) stepped = null;
@@ -97,7 +110,11 @@ public sealed class RuleEditor
             timer.Start();
         };
         edit.PreviewKeyDown += KeyDown;
-        void PaintAgain() { if (Last is not null && Text() == checkedText) Paint(Last); }
+        void PaintAgain()
+        {
+            strokes.Lost();
+            if (Last is not null && Text() == checkedText) Paint(Last);
+        }
         Ui.ThemeChanged(edit, PaintAgain);
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
@@ -159,6 +176,7 @@ public sealed class RuleEditor
         else
         {
             // This can be undone, and what was there before it.
+            strokes.Lost();
             edit.Document.GetRange(0, Text().Length).Text = Hiss.Header + "\r";
             touched = true;
             _ = Check();
@@ -172,6 +190,7 @@ public sealed class RuleEditor
     /// Puts another text in the box (from a form for one of its lines).
     public void SetText(string text)
     {
+        strokes.Lost();
         edit.Document.SetText(TextSetOptions.None, text);
         if (unshown is not null) unshown = Lines(text);
         typed = false;
@@ -195,6 +214,7 @@ public sealed class RuleEditor
         if (tidy == text || text != Text()) return;
         var at = edit.Document.Selection.StartPosition;
         // This can be undone.
+        strokes.Lost();
         edit.Document.GetRange(0, text.Length).Text = tidy;
         at = Math.Min(at, tidy.Length);
         edit.Document.Selection.SetRange(at, at);
@@ -270,7 +290,9 @@ public sealed class RuleEditor
         checkedText = text;
         Last = r;
         // Painted again, nothing could be redone: only where its colours are others now.
-        if (text != stepped || !painted.IsRight(text, r.Look(edit.ActualTheme == ElementTheme.Dark))) Paint(r);
+        var dark = edit.ActualTheme == ElementTheme.Dark;
+        if (text == stepped && painted.IsRight(text, r.Look(dark))) strokes.Right(text, Inks(text, r, dark));
+        else Paint(r);
         stepped = null;
         ShowProblems(r);
         if (typed || wantList) ShowList(text, r.Completion, asked: wantList);
@@ -278,80 +300,64 @@ public sealed class RuleEditor
         Checked?.Invoke();
     }
 
-    private static readonly Dictionary<string, (Color light, Color dark)> Colours = new()
+    private static readonly Dictionary<string, (uint light, uint dark)> Colours = new()
     {
-        [RulePart.Keyword] = (Rgb(0xAF00DB), Rgb(0xC586C0)),
-        [RulePart.Negate] = (Rgb(0xCD3131), Rgb(0xF48771)),
-        [RulePart.Wildcard] = (Rgb(0x795E26), Rgb(0xDCDCAA)),
-        [RulePart.Regex] = (Rgb(0x811F3F), Rgb(0xD16969)),
-        [RulePart.Number] = (Rgb(0x098658), Rgb(0xB5CEA8)),
-        [RulePart.Path] = (Rgb(0xA31515), Rgb(0xCE9178)),
-        [RulePart.Name] = (Rgb(0x267F99), Rgb(0x4EC9B0)),
-        [RulePart.Domain] = (Rgb(0x001080), Rgb(0x9CDCFE)),
-        [RulePart.Comment] = (Rgb(0x008000), Rgb(0x6A9955)),
-        [RulePart.Action] = (Rgb(0xAF00DB), Rgb(0xC586C0)),
-        [RulePart.Trigger] = (Rgb(0xAF00DB), Rgb(0xC586C0)),
-        [RulePart.Fact] = (Rgb(0x795E26), Rgb(0xDCDCAA)),
-        [RulePart.Function] = (Rgb(0x795E26), Rgb(0xDCDCAA)),
-        [RulePart.Type] = (Rgb(0x795E26), Rgb(0xDCDCAA)),
-        [RulePart.Argument] = (Rgb(0x267F99), Rgb(0x4EC9B0)),
-        [RulePart.Variable] = (Rgb(0x0451A5), Rgb(0x4FC1FF)),
-        [RulePart.Text] = (Rgb(0xA31515), Rgb(0xCE9178)),
-        [RulePart.Escape] = (Rgb(0x811F3F), Rgb(0xD7BA7D)),
-        [RulePart.Mistake] = (Rgb(0xC42B1C), Rgb(0xFF99A4)),
+        [RulePart.Keyword] = (0xAF00DB, 0xC586C0),
+        [RulePart.Negate] = (0xCD3131, 0xF48771),
+        [RulePart.Wildcard] = (0x795E26, 0xDCDCAA),
+        [RulePart.Regex] = (0x811F3F, 0xD16969),
+        [RulePart.Number] = (0x098658, 0xB5CEA8),
+        [RulePart.Path] = (0xA31515, 0xCE9178),
+        [RulePart.Name] = (0x267F99, 0x4EC9B0),
+        [RulePart.Domain] = (0x001080, 0x9CDCFE),
+        [RulePart.Comment] = (0x008000, 0x6A9955),
+        [RulePart.Action] = (0xAF00DB, 0xC586C0),
+        [RulePart.Trigger] = (0xAF00DB, 0xC586C0),
+        [RulePart.Fact] = (0x795E26, 0xDCDCAA),
+        [RulePart.Function] = (0x795E26, 0xDCDCAA),
+        [RulePart.Type] = (0x795E26, 0xDCDCAA),
+        [RulePart.Argument] = (0x267F99, 0x4EC9B0),
+        [RulePart.Variable] = (0x0451A5, 0x4FC1FF),
+        [RulePart.Text] = (0xA31515, 0xCE9178),
+        [RulePart.Escape] = (0x811F3F, 0xD7BA7D),
+        [RulePart.Mistake] = (0xC42B1C, 0xFF99A4),
     };
 
-    private static Color Rgb(int v) => Color.FromArgb(255, (byte)(v >> 16), (byte)(v >> 8), (byte)v);
-
     /// Colours the parts and underlines marked stretches with a wavy line
-    /// in the problem's colour.
+    /// in the problem's colour. Only where the box does not have that yet.
     private void Paint(RulesCheck r)
     {
         var dark = edit.ActualTheme == ElementTheme.Dark;
-        var plain = dark ? Colors.White : Colors.Black;
         var text = Text();
-        var starts = new List<int> { 0 };
-        for (var i = 0; i < text.Length; i++) if (text[i] == '\n') starts.Add(i + 1);
-        var doc = edit.Document;
         painted.Painted(text, r.Look(dark));
         applying = true;
-        doc.BatchDisplayUpdates();
-        try
-        {
-            UndoSteps.AsOne(doc, Colour);
-        }
-        finally
-        {
-            doc.ApplyDisplayUpdates();
-            applying = false;
-        }
+        try { UndoSteps.Draw(edit.Document, strokes.To(text, Inks(text, r, dark))); }
+        finally { applying = false; }
+    }
 
-        void Colour()
+    /// How each letter has to look.
+    private static Ink[] Inks(string text, RulesCheck r, bool dark)
+    {
+        var all = new Ink[text.Length];
+        Array.Fill(all, new Ink(dark ? 0xFFFFFFu : 0u));
+        var starts = new List<int> { 0 };
+        for (var i = 0; i < text.Length; i++) if (text[i] == '\n') starts.Add(i + 1);
+        foreach (var line in r.Lines)
         {
-            var all = doc.GetRange(0, int.MaxValue);
-            all.CharacterFormat.ForegroundColor = plain;
-            all.CharacterFormat.Underline = UnderlineType.None;
-            all.CharacterFormat.Bold = FormatEffect.Off;
-            foreach (var line in r.Lines)
+            if (line.Line < 1 || line.Line > starts.Count) continue;
+            var at = starts[line.Line - 1];
+            Span<Ink> Of(RulePart p) => all.AsSpan(Math.Clamp(at + p.Start, 0, all.Length)..Math.Clamp(at + p.Start + Math.Max(p.Len, 0), 0, all.Length));
+            foreach (var p in line.Parts)
+                if (p.Len > 0 && Colours.TryGetValue(p.Kind, out var c))
+                    Of(p).Fill(new Ink(dark ? c.dark : c.light, Bold: p.Kind == RulePart.Action));
+            if (line.Mark is { Len: > 0 } m && (line.Error ?? line.Warning) is not null)
             {
-                if (line.Line < 1 || line.Line > starts.Count) continue;
-                var at = starts[line.Line - 1];
-                foreach (var p in line.Parts)
-                    if (p.Len > 0 && Colours.TryGetValue(p.Kind, out var c))
-                    {
-                        var format = doc.GetRange(at + p.Start, at + p.Start + p.Len).CharacterFormat;
-                        format.ForegroundColor = dark ? c.dark : c.light;
-                        if (p.Kind == RulePart.Action) format.Bold = FormatEffect.On;
-                    }
-                if (line.Mark is { Len: > 0 } m && (line.Error ?? line.Warning) is not null)
-                {
-                    var range = doc.GetRange(at + m.Start, at + m.Start + m.Len);
-                    range.CharacterFormat.Underline = UnderlineType.Wave;
-                    // A wavy line takes the text's colour: red for errors, orange for warnings.
-                    range.CharacterFormat.ForegroundColor = line.Error is not null ? (dark ? Rgb(0xFF99A4) : Rgb(0xC42B1C)) : (dark ? Rgb(0xFCE100) : Rgb(0x9D5D00));
-                }
+                // A wavy line takes the text's colour: red for errors, orange for warnings.
+                var problem = line.Error is not null ? (dark ? 0xFF99A4u : 0xC42B1Cu) : (dark ? 0xFCE100u : 0x9D5D00u);
+                foreach (ref var ink in Of(m)) ink = ink with { Rgb = problem, Wavy = true };
             }
         }
+        return all;
     }
 
     private void ShowProblems(RulesCheck r)
@@ -449,7 +455,7 @@ public sealed class RuleEditor
         popup.Hide();
         if (Text() != listText) return;
         var range = edit.Document.GetRange(listStart, listEnd);
-        range.Text = it.Text;
+        if (range.Text != it.Text) range.Text = it.Text; // the same word keeps its colours
         edit.Document.Selection.SetRange(listStart + it.Text.Length, listStart + it.Text.Length);
         edit.Focus(FocusState.Programmatic);
         // A rule word, an option or a folder usually goes on: offer what comes next.
@@ -462,6 +468,7 @@ public sealed class RuleEditor
         popup.Hide();
         if (!UndoSteps.Take(edit.Document, back, Text)) return;
         stepped = Text();
+        strokes.Lost();
         typed = wantList = false;
         timer.Stop();
         timer.Start(); // also where it is the checked text again

@@ -755,6 +755,9 @@ internal sealed class CodeBox
     /// Painted again, nothing could be redone: only where they are others now.
     private string? stepped;
     private readonly PaintedTexts inks = new(), marks = new();
+    private readonly Strokes strokes = new();
+    /// Letters came or went. The box also says that it changed once for each colour, later.
+    private bool typedIn;
     /// There was ever a colour or a mark: before, no text can have one.
     private bool inked, marked;
     /// The line that is marked (0: none, null: not known).
@@ -812,10 +815,13 @@ internal sealed class CodeBox
             args.Handled = true;
             _ = Paste();
         };
+        edit.TextChanging += (_, e) => typedIn |= e.IsContentChanging;
         edit.TextChanged += (_, _) =>
         {
             // Before it is seen only the program changes it.
-            if (applying || unseen || Now() == shown) return;
+            if (applying || unseen || !typedIn) return;
+            typedIn = false;
+            if (Now() == shown) return;
             shown = Now();
             if (shown != stepped) WasTyped();
             Touched = true;
@@ -853,10 +859,15 @@ internal sealed class CodeBox
         {
             if (read.Count > 0) Paint(read);
             else if (badLine is > 0 and var line) BadLine = line;
-            PaintLetters();
+            PaintAgain();
         });
         // The box puts all its text in one colour then.
-        edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintLetters);
+        edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
+        void PaintAgain()
+        {
+            strokes.Lost();
+            PaintLetters();
+        }
     }
 
     /// A box in a form, for a body or the like.
@@ -876,6 +887,7 @@ internal sealed class CodeBox
         stepped = Now();
         // It came with its colours and mark of then.
         (coloured, badLine) = (null, null);
+        strokes.Lost();
         Recolour();
     }
 
@@ -884,6 +896,7 @@ internal sealed class CodeBox
     {
         (stepped, retyped) = (null, true);
         inks.Typed(shown);
+        strokes.Typed(shown);
         marks.Typed(shown);
     }
 
@@ -891,6 +904,7 @@ internal sealed class CodeBox
     private void Anew()
     {
         WasTyped();
+        strokes.Lost();
         (coloured, badLine) = (null, null);
     }
 
@@ -921,37 +935,42 @@ internal sealed class CodeBox
         (coloured, retyped) = ((text, kind), false);
         (parts, length) = (got, text.Length);
         var look = CodeColours.Look(parts, Dark);
-        if (got.Count == 0 && plain || text == stepped && inks.IsRight(text, look)) inks.Painted(text, look);
+        if (got.Count == 0 && plain || text == stepped && inks.IsRight(text, look))
+        {
+            inks.Painted(text, look);
+            strokes.Right(text, Inks(text));
+        }
         else PaintLetters();
     }
 
-    /// Colours the letters. The marks of lines are behind them and stay.
+    /// Colours the letters that do not have their colour yet. The marks of
+    /// lines are behind them and stay.
     private void PaintLetters()
     {
         if (parts.Count == 0 && coloured is null) return;
-        var dark = Dark;
-        var (doc, reading) = (edit.Document, edit.IsReadOnly);
+        var (text, reading) = (Now(), edit.IsReadOnly);
         applying = true;
         edit.IsReadOnly = false;
-        doc.BatchDisplayUpdates();
-        doc.BeginUndoGroup(); // or each colour is a step to undo, and pushes out what was typed
-        try
-        {
-            doc.GetRange(0, int.MaxValue).CharacterFormat.ForegroundColor = dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
-            foreach (var p in CodeColours.Fitting(parts, length).Take(MostParts))
-                if (CodeColours.Rgb(p.Kind, dark) is { } c)
-                    doc.GetRange(p.Start, p.Start + p.Len).CharacterFormat.ForegroundColor = Color.FromArgb(255, (byte)(c >> 16), (byte)(c >> 8), (byte)c);
-        }
+        try { UndoSteps.Draw(edit.Document, strokes.To(text, Inks(text))); }
         finally
         {
-            doc.EndUndoGroup();
-            doc.ApplyDisplayUpdates();
             edit.IsReadOnly = reading;
             applying = false;
         }
         if (helper is null) return;
         inked |= parts.Count > 0;
-        inks.Painted(Now(), CodeColours.Look(parts, dark));
+        inks.Painted(text, CodeColours.Look(parts, Dark));
+    }
+
+    /// How each letter has to look.
+    private Ink[] Inks(string text)
+    {
+        var dark = Dark;
+        var all = new Ink[text.Length];
+        Array.Fill(all, new Ink(dark ? 0xFFFFFFu : 0u));
+        foreach (var p in CodeColours.Fitting(parts, Math.Min(length, text.Length)).Take(MostParts))
+            if (CodeColours.Rgb(p.Kind, dark) is { } c) all.AsSpan(p.Start, p.Len).Fill(new Ink(c));
+        return all;
     }
 
     private async Task Paste()
@@ -962,6 +981,7 @@ internal sealed class CodeBox
             if (!from.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.Text)) return;
             var at = edit.Document.Selection;
             at.SetText(TextSetOptions.None, await from.GetTextAsync());
+            strokes.Lost();
             at.SetRange(at.EndPosition, at.EndPosition);
             if (Now() != shown) return;
             // The same text, pasted over itself: nothing else notices it.
@@ -1042,6 +1062,7 @@ internal sealed class CodeBox
         // A box that is only for reading refuses a text too.
         edit.IsReadOnly = false;
         edit.Document.SetText(TextSetOptions.None, text.ToString());
+        strokes.Lost();
         Paint(read);
         length = text.Length;
         PaintLetters();
