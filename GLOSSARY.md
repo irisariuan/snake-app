@@ -65,7 +65,8 @@ understand each other.
 The words for the parts of a rule (command, option, site, part, value), with every
 command and option, are in
 [RULES.md of snake-core](https://github.com/irisariuan/snake-core/blob/main/RULES.md).
-Version 2 of the rules is named **Hiss**. Its words are in
-[LANGUAGE.md of snake-hiss](https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md).
+Version 2 of the rules is named **Hiss**. Its words, with every
+trigger, fact and action, are in
+[GLOSSARY.md of snake-hiss](https://github.com/irisariuan/snake-hiss/blob/main/GLOSSARY.md).
 
 The translations of these names are in [i18n/README.md](i18n/README.md).
