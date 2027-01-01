@@ -92,6 +92,7 @@ public sealed class RuleEditor
             if (Text() != stepped) stepped = null;
             if (Text() == checkedText) return;
             typed = Text() != stepped;
+            if (typed) painted.Typed(Text());
             timer.Stop();
             timer.Start();
         };
@@ -101,8 +102,7 @@ public sealed class RuleEditor
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
         edit.Loaded += (_, _) => _ = Check();
-        UndoSteps.InMenu(edit, Step);
-        edit.LostFocus += (_, _) => Left?.Invoke();
+        UndoSteps.InMenus(edit, Step, () => Left?.Invoke());
         View = Ui.Stack(4, edit, problems);
         View.Tag = new Editors.Holds(() => touched && Text() is var now && now != given ? now : null);
     }
@@ -531,6 +531,8 @@ public sealed class RuleEditor
         {
             if (e.Key == VirtualKey.Z || e.Key == VirtualKey.Y) LabWrite($"after {e.Key}: {Text().Replace("\n", " | ")}");
             if (e.Key == VirtualKey.F8) edit.RequestedTheme = ElementTheme.Dark;
+            if (e.Key == VirtualKey.F10) return;
+            if (e.Key == VirtualKey.F7) { SetText("@rules 2\nexample.org\n"); }
             if (e.Key == VirtualKey.F9)
             {
                 Forget();

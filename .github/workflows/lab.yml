@@ -47,17 +47,14 @@ jobs:
               foreach ($b in $all) { try { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); "invoked"; break } catch { "not this" } }
               Start-Sleep 1
             }
-            Keys '{ENTER}b.example{ESC}' 1200
-            Keys '{ENTER}drop:c.example{ESC}' 1200
-            Keys '+{F10}' 1500; Shot 'menu'; Keys '{ESC}' 500
+            Keys '{F7}' 1500
+            Keys '^a' 300; Keys '{DEL}' 1500
             Menu 'Undo'
-            Menu 'Redo'
-            Keys '{ENTER}drop:f.example{ESC}' 1200
             Shot 'aftermenu'
-            Set-ItemProperty HKCU:/Software/Microsoft/Windows/CurrentVersion/Themes/Personalize AppsUseLightTheme 0
-            Add-Type -Namespace L -Name U -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);'
-            $o = [IntPtr]::Zero; [void][L.U]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [IntPtr]::Zero, 'ImmersiveColorSet', 2, 2000, [ref]$o)
-            Start-Sleep 3; Shot 'dark1'; Shot 'dark2'; Shot 'quick'
+            Keys 'z.example{ESC}' 1200
+            Keys '^a' 300; Keys '{DEL}' 1500
+            Keys '{TAB}' 1500
+            Shot 'dark1'; Shot 'dark2'; Shot 'quick'
             $p.Refresh()
             if ($p.HasExited) { "STOPPED $old $($p.ExitCode)" } else {
               $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
