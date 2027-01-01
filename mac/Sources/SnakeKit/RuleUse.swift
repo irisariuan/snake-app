@@ -38,6 +38,12 @@ extension ClientConfig {
         return policies[..<firstTaker(of: lines, taker: taker, profile: profile)].compactMap { p in
             guard p.from == nil, p.allTraffic != true, runs(p, in: profile), !leaves(p, out: lines) else { return nil }
             var changed = p
+            if p.isHiss {
+                // An app's rule is one more there: it does not narrow the others.
+                guard p.apps.isEmpty, p.excludeApps.isEmpty, p.takesSites, let new = Hiss.line(line) else { return nil }
+                changed.domains = Hiss.adding(new, to: p.sayingVersion.domains)
+                return RuleUse(rule: rule, policy: changed, isNew: false, before: nil)
+            }
             switch line.kind {
             case .app:
                 guard p.takesApps, !p.narrowsApps else { return nil }
@@ -75,7 +81,9 @@ extension ClientConfig {
     /// The policy, or a rule list it uses, leaves such a connection out.
     private func leaves(_ p: Policy, out lines: [PolicyRules.Line]) -> Bool {
         let sites = p.domains + p.lists.flatMap { name in ruleLists.first { $0.name == name }?.domains ?? [] }
-        let exceptions = sites.filter { $0.hasPrefix("!") }
+        // In version 2 such a line can have spaces in front and a note behind it.
+        let exceptions = sites.map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("!") }
+            .map { $0.components(separatedBy: " #")[0] }
         return lines.contains { p.leavesOut($0, exceptions) }
     }
 
@@ -121,13 +129,24 @@ extension Policy {
     /// It has a rule that takes a site or address: with only exceptions and
     /// commands (drop:, redirect:), one site would change what it is for.
     fileprivate var takesSites: Bool {
-        !asns.isEmpty || !lists.isEmpty || !cidrs.isEmpty || domains.contains { SitePattern.isPlain($0) }
+        !asns.isEmpty || !lists.isEmpty || !cidrs.isEmpty || domains.contains { SitePattern.isPlain($0) } || !plainInHiss.isEmpty
+    }
+
+    /// Of rules in version 2, the lines that are a site or an address and nothing
+    /// else. None where some count only in an if { }: which ones is not read.
+    private var plainInHiss: [String] {
+        guard Hiss.isHiss(domains), !domains.contains(where: { $0.contains("{") }) else { return [] }
+        return domains.map { $0.components(separatedBy: " #")[0].trimmingCharacters(in: .whitespaces) }.filter { SitePattern.isPlain($0) || PolicyRules.isAddress($0) }
     }
 
     /// One of its rules says that it takes this. Only plain rules are read:
     /// not lists, network numbers and patterns.
     fileprivate func takes(_ line: PolicyRules.Line) -> Bool {
-        switch line.kind {
+        if Hiss.isHiss(domains) {
+            guard apps.isEmpty else { return false }
+            return plainInHiss.contains { line.kind == .address ? PolicyRules.range($0, contains: line.value) : line.kind == .site && SitePattern.isPlain($0) && SitePattern.covers($0, line.value) }
+        }
+        return switch line.kind {
         case .app: !narrowsApps && apps.contains(line.value)
         case .site: apps.isEmpty && domains.contains { SitePattern.isPlain($0) && SitePattern.covers($0, line.value) }
         case .address: apps.isEmpty && cidrs.contains { PolicyRules.range($0, contains: line.value) }

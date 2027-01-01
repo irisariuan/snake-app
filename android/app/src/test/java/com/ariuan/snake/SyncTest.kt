@@ -26,6 +26,7 @@ private class SyncCore(val answer: (String, JSONObject) -> ApiResult) : CoreApi 
     override fun setNetworks(networks: String) {}
     override fun setOnline(online: Boolean) {}
     override fun setMetered(metered: Boolean) {}
+    override fun setZone(name: String, ahead: Int) {}
     override fun call(method: String, path: String, body: String?): ApiResult {
         val call = "$method ${path.removePrefix("/v1/sync")}"
         calls += call + (body?.takeIf { it != "null" } ?: "")
@@ -73,6 +74,17 @@ class SyncTest {
     fun namesOfOtherDevicesAreShownPlainly() {
         val note = SyncNote("1", null, "exit", "A\u202Eb")
         assertFalse(note.text!!.contains('\u202E'))
+    }
+
+    /** The kinds in snake-core's policysync.NoticeKind. */
+    @Test
+    fun everyNoticeHasWords() {
+        val kinds = listOf(
+            "policy_twice", "list_twice", "extension_twice", "folder", "exit", "defaults", "order", "default_profile_deleted",
+            "tunnel", "tunnel_apart", "tunnels_removed", "rules_kept", "rules_apart", "list_kept", "arrived_off",
+        )
+        assertEquals(emptyList<String>(), kinds.filter { SyncNote("1", null, it, "A", "B", listOf("A")).text == null })
+        assertTrue(listOf("rules_apart", "list_kept").all { SyncNote("1", null, it, "Work", "Work 2").text!!.contains("\u201cWork 2\u201d") })
     }
 
     @Test

@@ -32,6 +32,8 @@ public sealed class RuleEditor
     private bool touched;
     /// The text while the box was never on the screen: it does not give it back before.
     private string? unshown;
+    /// The text that Ctrl+Z or Ctrl+Y gave, which has its colours of then.
+    private string? stepped;
     private int version;
 
     /// The text and the word that the open list is for.
@@ -75,14 +77,20 @@ public sealed class RuleEditor
         timer.Tick += (_, _) => _ = Check();
         given = Lines(text);
         unshown = given;
-        edit.SizeChanged += (_, e) => { if (e.NewSize.Height > 0) unshown = null; };
+        edit.SizeChanged += (_, e) =>
+        {
+            if (unshown is null || e.NewSize.Height <= 0) return;
+            unshown = null;
+            edit.Document.ClearUndoRedoHistory(); // Ctrl+Z does not empty the box
+        };
         edit.TextChanged += (_, _) =>
         {
             if (applying) return;
             touched = true;
             Narrow();
+            if (Text() != stepped) stepped = null;
             if (Text() == checkedText) return;
-            typed = true;
+            typed = Text() != stepped;
             timer.Stop();
             timer.Start();
         };
@@ -141,11 +149,6 @@ public sealed class RuleEditor
 
     /// Nothing can be typed. Not IsReadOnly: that also refuses the colours.
     public bool Locked { set => edit.IsEnabled = !value; }
-
-    internal void LabClear() => edit.Document.GetRange(0, int.MaxValue).Text = "";
-    internal void LabFocus() => edit.Focus(FocusState.Programmatic);
-    internal void LabPaste(string t) => edit.Document.Selection.TypeText(t);
-    internal void LabUndo() => edit.Document.Undo();
 
     /// An empty box gets the first line of version 2, and typing goes on below it.
     public void BeginHiss()
@@ -252,7 +255,7 @@ public sealed class RuleEditor
     private async Task Check()
     {
         // Pasted below the one that the box had: once is enough.
-        if (unshown is null && mode != RulesText.ModeApps && Hiss.SecondHeader(Text()) is > 0 and var second) edit.Document.GetRange(0, second).Text = "";
+        if (unshown is null && mode != RulesText.ModeApps && Text() != stepped && Hiss.SecondHeader(Text()) is > 0 and var second) edit.Document.GetRange(0, second).Text = "";
         var text = Text();
         var mine = ++version;
         appsChecked = Apps?.Text();
@@ -261,7 +264,9 @@ public sealed class RuleEditor
         if (mine != version || text != Text()) return; // typed on meanwhile: a newer check follows
         checkedText = text;
         Last = r;
-        Paint(r);
+        // Painted again, nothing could be redone.
+        if (text != stepped) Paint(r);
+        stepped = null;
         ShowProblems(r);
         if (typed || wantList) ShowList(text, r.Completion, asked: wantList);
         typed = wantList = false;
@@ -307,6 +312,16 @@ public sealed class RuleEditor
         doc.BatchDisplayUpdates();
         try
         {
+            if (LabOld) Colour(); else UndoSteps.AsOne(doc, Colour);
+        }
+        finally
+        {
+            doc.ApplyDisplayUpdates();
+            applying = false;
+        }
+
+        void Colour()
+        {
             var all = doc.GetRange(0, int.MaxValue);
             all.CharacterFormat.ForegroundColor = plain;
             all.CharacterFormat.Underline = UnderlineType.None;
@@ -330,11 +345,6 @@ public sealed class RuleEditor
                     range.CharacterFormat.ForegroundColor = line.Error is not null ? (dark ? Rgb(0xFF99A4) : Rgb(0xC42B1C)) : (dark ? Rgb(0xFCE100) : Rgb(0x9D5D00));
                 }
             }
-        }
-        finally
-        {
-            doc.ApplyDisplayUpdates();
-            applying = false;
         }
     }
 
@@ -442,6 +452,15 @@ public sealed class RuleEditor
 
     private void KeyDown(object sender, KeyRoutedEventArgs e)
     {
+        LabLog($"key {e.Key}");
+        if (!LabOld && UndoSteps.Take(edit.Document, e.Key, Text) is { } stepTaken)
+        {
+            popup.Hide();
+            if (stepTaken) stepped = Text();
+            else if (e.Key == VirtualKey.Z && Last is not null && Text() == checkedText) Paint(Last); // only the colours went
+            e.Handled = true;
+            return;
+        }
         var ctrl = Down(VirtualKey.Control);
         if (ctrl && e.Key == VirtualKey.Space)
         {
@@ -485,6 +504,23 @@ public sealed class RuleEditor
                 e.Handled = true;
                 break;
         }
+    }
+
+    private static readonly bool LabOld = Environment.GetEnvironmentVariable("SNAKE_OLD") == "1";
+    private bool lab;
+    private void LabLog(string what)
+    {
+        if (!lab || what is "key Control") return;
+        System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "snake-lab.txt"), $"old={LabOld} {what}: {Text().Replace("\n", " | ")}\n");
+    }
+    internal void LabStart()
+    {
+        lab = true;
+        edit.Focus(FocusState.Programmatic);
+        edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
+        edit.StartBringIntoView();
+        LabLog("start");
+        edit.PreviewKeyUp += (_, e) => LabLog($"  after {e.Key}");
     }
 
     /// For screenshots: puts the cursor at the end and shows the list.

@@ -17,6 +17,19 @@ public struct MITMAgreed: Codable, Equatable, Sendable {
     /// Nothing is used meanwhile.
     public var isEmpty: Bool { lines.isEmpty && content.isEmpty && !auto }
 
+    /// The helper uses it for a policy that has these redirects now. In version 2 it
+    /// opens nothing beside one that was not agreed to, nor lines of another
+    /// version. It knows rules in version 2 by a mark that only it can make: with
+    /// one, they may be the same.
+    func goesOn(isHiss: Bool, redirects now: [String]) -> Bool {
+        guard !isEmpty, lines.isEmpty || Hiss.isHiss(lines) == isHiss else { return false }
+        let isMarked = redirects.contains { $0.hasPrefix(Hiss.head + " redirect ") }
+        // The whole text is there for each line with that word: a site can have it too.
+        return !isHiss || now.allSatisfy {
+            Hiss.isHiss(text: $0) ? isMarked || $0.range(of: #"\bredirect\s*\("#, options: .regularExpression) == nil : redirects.contains($0)
+        }
+    }
+
     /// The first of its lines and of the names of its content rules, as they are
     /// shown (another device may have written them), and how many more there are.
     func shown(_ most: Int) -> (texts: [String], more: Int) {
@@ -29,6 +42,8 @@ public struct MITMAgreed: Codable, Equatable, Sendable {
     /// sites say the same for it.
     mutating func takesOthers(_ p: Policy) {
         content = []
+        // The lines with ! hold for `auto` too, and none of them says the same alone.
+        if Hiss.isHiss(lines) { (lines, auto) = ([], false) }
         lines = lines.filter(Policy.isPlain)
         if p.takesNothing { self = MITMAgreed() }
     }

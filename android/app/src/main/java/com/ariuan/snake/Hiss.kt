@@ -4,9 +4,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 // Hiss, version 2 of the rule language (https://github.com/irisariuan/snake-hiss).
-// The rules of a policy, and those of a rule list, are in one of the two
-// versions, and their first line says which: "@rules 2" is Hiss. A rule can
-// span lines and depend on others, so the lines stay as they were typed.
+// The rules of a policy with those of its MITM tab, and those of a rule list, are
+// in one of the two versions, and the first line of each text says which:
+// "@rules 2" is Hiss. A MITM rule list is in version 1. A rule can span lines and depend on others, so the lines stay as they were typed.
 //
 // The app does not read the language: colours, mistakes, suggestions, form
 // and conversion are the core's (rules/hiss.go). Here lines are only counted,
@@ -14,6 +14,9 @@ import org.json.JSONObject
 
 /** Of a core that takes rules in version 2. */
 const val FEATURE_HISS = "hiss"
+
+/** Of one that takes them in the MITM tab too. */
+const val FEATURE_HISS_MITM = "hiss_mitm"
 
 /** The first line of rules in version 2. */
 const val HISS_HEAD = "@rules 2"
@@ -46,6 +49,16 @@ fun hissRules(lines: List<String>): List<String> {
 }
 
 val Policy.isHiss: Boolean get() = isHiss(domains)
+
+/** Its rules or, when it has none, those of its MITM tab are in version 2. */
+val Policy.inHiss: Boolean get() = isHiss || isHiss(mitm)
+
+/** The core refuses it: its rules and its MITM tab are in one version, unless one of them is empty (config.checkMITMVersion). */
+val Policy.mixesVersions: Boolean
+    get() = if (isHiss) mitm.isNotEmpty() && !isHiss(mitm) else isHiss(mitm) && (from != null || domains.isNotEmpty() || asns.isNotEmpty() || cidrs.isNotEmpty())
+
+/** The text of the MITM tab as an editor begins with it: an empty one says its version. */
+fun Policy.sitesTabText(): String = if (mitm.isEmpty() && isHiss) "$HISS_HEAD\n" else mitm.joinToString("\n")
 val RuleList.isHiss: Boolean get() = isHiss(domains)
 
 /** The rules without the line that says the version. */
@@ -110,6 +123,32 @@ class HissLines(lines: List<String>) {
 /** Rules in version 2 with one more at their end: a site or an address is written as it is. */
 fun addingHiss(rule: String, lines: List<String>): List<String> = lines.dropLastWhile { it.isBlank() } + rule
 
+/**
+ * A MITM tab in version 2 with one more rule. The first fake() that fits a
+ * request answers it, so a new one goes before the others.
+ */
+fun addingToTab(rule: String, lines: List<String>): List<String> {
+    val new = rule.trimEnd().lines()
+    // A tab that was emptied has lost the line that says the version.
+    val old = if (isHiss(lines)) lines else listOf(HISS_HEAD) + lines.filter { it.isNotBlank() }
+    if (!answers(rule)) return addingHiss(new.first(), old) + new.drop(1)
+    val head = old.indexOfFirst { it.bare().isNotEmpty() }
+    return old.take(head + 1) + new + old.drop(head + 1)
+}
+
+/** The rule answers in place of the site. */
+internal fun answers(rule: String): Boolean = fakes.containsMatchIn(rule)
+
+private val fakes = Regex("""->\s*fake\s*\(""")
+
+/** A rule that starts by the clock. */
+private val byClock = Regex("""(?<![\w.-])on\s+time\s*\(""")
+
+/** Rules that start by the clock: with them the core turns policies on and off by itself. */
+val Config.goesByClock: Boolean
+    get() = (policies.asSequence().map { it.domains } + ruleLists.asSequence().map { it.domains })
+        .any { rules -> isHiss(rules) && hissRules(rules).any { byClock.containsMatchIn(it) } }
+
 /** Rules for single apps, devices or groups. */
 private val forSome = Regex("""(?<![\w.-])(app|device|group)\s*\(""")
 
@@ -124,13 +163,28 @@ data class Conversion(
     val notes: List<Note>,
     /** How many rules have no form in version 2 and are only comments in the text. */
     val lost: Int,
+    /** The same of the policy's MITM tab, if that has something. */
+    val tab: Conversion? = null,
 ) {
+    /** Of both texts, what is lost first. */
+    val allNotes: List<Note> get() = (notes + tab?.notes.orEmpty()).sortedByDescending { it.lost }
+    val allLost: Int get() = lost + (tab?.lost ?: 0)
+
+    /** The text without the line that says the version, to add to other rules. */
+    fun toAdd(): String {
+        notes.firstOrNull { it.lost }?.let { throw Exception(said(it.text)) }
+        return withoutHead(text).trim()
+    }
+
     /** rule: as it was ("": about all of them). */
     data class Note(val rule: String, val text: String, val lost: Boolean)
 
     companion object {
-        fun question(apps: List<String>, text: String, allTraffic: Boolean, lists: Boolean): JSONObject =
-            JSONObject().put("apps", JSONArray(apps)).put("text", text).put("mode", "").put("all_traffic", allTraffic).put("lists", lists)
+        fun question(apps: List<String>, text: String, allTraffic: Boolean, lists: Boolean): JSONObject = question(text, "").put("apps", JSONArray(apps)).put("all_traffic", allTraffic).put("lists", lists)
+
+        /** mode: "" for the rules of a policy, RULES_INTERCEPT for its MITM tab. */
+        fun question(text: String, mode: String): JSONObject =
+            JSONObject().put("text", text).put("mode", mode)
 
         fun parse(text: String): Conversion = JSONObject(text).let { o ->
             Conversion(
@@ -150,13 +204,15 @@ data class Conversion(
 data class BeforeHiss(
     val apps: String,
     val rules: String,
-    val mitmAuto: Boolean,
     /** What was made of them. */
     val madeApps: String,
     val madeRules: String,
+    /** The same for the MITM tab of a policy. */
+    val tab: String = "",
+    val madeTab: String = "",
 ) {
     /** Nothing was typed since. */
-    fun isUntouched(apps: String, rules: String): Boolean = apps == madeApps && rules == madeRules
+    fun isUntouched(apps: String, rules: String, tab: String = ""): Boolean = apps == madeApps && rules == madeRules && tab == madeTab
 }
 
 /**

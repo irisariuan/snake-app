@@ -488,35 +488,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             await Task.Delay(800);
             version.ChooseForPicture();
         };
-        if (Environment.GetEnvironmentVariable("SNAKE_LAB") is { Length: > 0 } lab) dialog.Opened += async (_, _) =>
-        {
-            foreach (var step in lab.Split(','))
-            {
-                await Task.Delay(700);
-                switch (step)
-                {
-                    case "nolists": mitm.LabNoLists(); break;
-                    case "hiss": version.ChooseForPicture(); break;
-                    case "one": version.LabOne(); break;
-                    case "use": version.LabUse?.Invoke(); break;
-                    case "end": version.LabEnd(); break;
-                    case "rules": tabs.SelectedItem = tabs.Items[0]; break;
-                    case "mitm": tabs.SelectedItem = tabs.Items[^1]; break;
-                    case "box": mitm.LabSee("box"); break;
-                    case "help": mitm.LabSee("help"); break;
-                    case "lists": mitm.LabSee("lists"); break;
-                    case "header": sites.SetText("@rules 2\nexample.org"); await Task.Delay(700); break;
-                    case "clear": sites.SetText(""); await Task.Delay(700); break;
-                    case "cleartab": mitm.LabBox.LabClear(); await Task.Delay(700); break;
-                    case "paste": mitm.LabBox.LabFocus(); mitm.LabBox.LabPaste("@rules 2\rpasted.example"); await Task.Delay(900); break;
-                    case "focus": mitm.LabBox.LabFocus(); await Task.Delay(500); break;
-                    case "unfocus": tabs.Focus(FocusState.Programmatic); await Task.Delay(900); break;
-                    case "undo": mitm.LabBox.LabUndo(); await Task.Delay(700); break;
-                    case "bad": await Task.Delay(300); problem.Message = version.Problem ?? "none"; problem.IsOpen = true; break;
-                    case "text": System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "snake-lab.txt"), $"{lab}: hiss={version.InHiss} asking={version.Asking} problem={version.Problem}\n[{sites.Text()}]\n[{mitm.Text}]\n"); break;
-                }
-            }
-        };
+        if (Environment.GetEnvironmentVariable("SNAKE_LAB") == "undo") dialog.Opened += async (_, _) => { await Task.Delay(1500); sites.LabStart(); };
         if (tryRules)
             dialog.Opened += async (_, _) =>
             {

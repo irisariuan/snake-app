@@ -158,7 +158,13 @@ class DemoInterception {
 
     // The first line with a command for it changes the sample answer, always the same way.
     private fun trial(id: Long, lines: JSONArray, content: JSONArray): JSONObject {
-        val all = (0 until lines.length()).map { lines.getString(it) }
+        val given = (0 until lines.length()).map { lines.getString(it) }
+        // In version 2 the command is behind the site; here it goes in front.
+        val all = if (!isHiss(given)) given else given.map { l ->
+            if (l.isBlank() || l.startsWith("#") || l.startsWith("@")) ""
+            else if ("->" !in l) l.trim()
+            else l.substringAfter("->").trim().takeWhile { it.isLetter() || it == '_' }.removePrefix("set_") + ":" + l.substringBefore("->").trim()
+        }
         val commands = all.map { l -> l.takeWhile { it != ':' && it != '[' } }
         val first = all.indices.indexOfFirst { commands[it] in listOf("drop", "fake", "replace", "remove", "header") && fits(all[it], id) }
         val states = all.mapIndexed { i, l -> if (i == first) "matched" else if (l.isBlank()) "blank" else if (!fits(l, id)) "other" else if (l.startsWith("!")) "leaves" else if (':' in l) "unreached" else "opens" }

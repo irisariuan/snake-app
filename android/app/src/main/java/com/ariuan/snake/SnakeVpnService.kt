@@ -26,6 +26,8 @@ import org.json.JSONObject
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.time.ZoneId
+import java.util.TimeZone
 import kotlin.concurrent.thread
 
 /**
@@ -106,6 +108,15 @@ class SnakeVpnService : VpnService() {
     // https://developer.android.com/reference/android/content/Intent#ACTION_SCREEN_ON
     private val screenOn = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = startPolling()
+    }
+
+    // Rules can go by the time of day. Only the system can send this one:
+    // https://developer.android.com/reference/android/content/Intent#ACTION_TIMEZONE_CHANGED
+    private val zoneChanged = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val zone = intent.getStringExtra(Intent.EXTRA_TIMEZONE)?.let { TimeZone.getTimeZone(it).toZoneId() } ?: ZoneId.systemDefault()
+            tell?.post { Snake.core(this@SnakeVpnService).tellZone(zone) }
+        }
     }
     private val lock = Any()
     private var started = false
@@ -218,6 +229,7 @@ class SnakeVpnService : VpnService() {
         }
         ContextCompat.registerReceiver(this, appsChanged, apps, ContextCompat.RECEIVER_EXPORTED)
         ContextCompat.registerReceiver(this, screenOn, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(this, zoneChanged, IntentFilter(Intent.ACTION_TIMEZONE_CHANGED), ContextCompat.RECEIVER_EXPORTED)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -380,6 +392,7 @@ class SnakeVpnService : VpnService() {
         // From here the core owns the descriptor and closes it.
         val atStart = network != null
         synchronized(networksLock) { core.setNetworks(networks) }
+        core.tellZone()
         core.start(pfd.detachFd())
         // A new core takes it that there is a network. Read again when
         // the turn comes, so a network that came meanwhile counts.
@@ -437,7 +450,7 @@ class SnakeVpnService : VpnService() {
             // Was not registered.
         }
         callbackThread?.quitSafely()
-        for (receiver in listOf(appsChanged, screenOn)) {
+        for (receiver in listOf(appsChanged, screenOn, zoneChanged)) {
             try {
                 unregisterReceiver(receiver)
             } catch (e: Exception) {

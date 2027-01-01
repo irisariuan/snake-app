@@ -269,7 +269,7 @@ internal sealed class VersionChoice
         }
         Read(Tr.T("Your rules in version 2"), got.Text);
         Read(Tr.T("Your MITM tab in version 2"), tab.Text);
-        var use = Ui.Button(Tr.T("Use version 2"), null, LabUse = () =>
+        var use = Ui.Button(Tr.T("Use version 2"), null, () =>
         {
             if ((Refuses() ?? Tab?.Holds) is { } no)
             {
@@ -328,10 +328,6 @@ internal sealed class VersionChoice
     /// The rules and the MITM tab both say something, in two versions.
     internal static bool Mixed(string rules, SitesTab? tab) =>
         tab is not null && !string.IsNullOrWhiteSpace(tab.Text) && Hiss.Is(tab.Text) != Hiss.Is(rules) && (Hiss.Is(rules) || RulesText.Read("", rules).Count > 0);
-
-    internal Action? LabUse;
-    internal void LabOne() => versions.SelectedIndex = 0;
-    internal void LabEnd() => preview.Children[^1].StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 1 });
 
     /// For screenshots: asks for version 2.
     public void ChooseForPicture() => versions.SelectedIndex = 1;

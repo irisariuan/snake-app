@@ -2,6 +2,7 @@ package com.ariuan.snake
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Collections
 
 // Rules made from a request of the live traffic, and tried on one
 // (snake-core shared/tryrule and shared/parsed/compare.go, snake-hiss sitelist/make.go).
@@ -190,9 +191,23 @@ data class RuleTrial(
  */
 fun addingRule(line: String, lines: List<String>): List<String> = if (fakeLines(line).isEmpty()) lines + line else listOf(line) + lines
 
-/** Rules that wait for a yes go on waiting, and this one with them. null: the policy is gone, or has rules in version 2, which have no MITM rules yet. */
+/** line: in the version of the policy (AppModel.lineFor). Rules that wait for a yes go on waiting, and this one with them. null: the policy is gone. */
 fun Config.addingRule(line: String, policy: Int): Config? =
-    if (policies.none { it.id == policy && !it.isHiss }) null else copy(policies = policies.map { if (it.id == policy) it.copy(mitm = addingRule(line, it.mitm)) else it })
+    if (policies.none { it.id == policy }) null else copy(policies = policies.map { if (it.id == policy) it.copy(mitm = it.tabWith(line)) else it })
+
+/** The MITM tab with a new line, which is in the version of the policy. */
+fun Policy.tabWith(line: String): List<String> = if (inHiss) addingToTab(line, mitm) else addingRule(line, mitm)
+
+/** Where a line that tabWith added is among the lines. */
+fun placeOf(line: String, lines: List<String>): Int {
+    val new = line.lines()
+    val before = if (isHiss(lines)) answers(line) else fakeLines(line).isNotEmpty()
+    val at = if (before) Collections.indexOfSubList(lines, new) else Collections.lastIndexOfSubList(lines, new)
+    return at + maxOf(0, new.indexOfFirst { it.isNotBlank() && !it.startsWith("#") })
+}
+
+/** A line that the core wrote for a MITM tab, for one in version 2. It fails with what has no form there. */
+suspend fun AppModel.inHiss(line: String): String = convertTab(line).toAdd()
 
 suspend fun AppModel.makeRule(id: Long, form: RuleForm): MadeRule =
     MadeRule.parse(mitm("POST", "/rule", JSONObject().put("id", id).put("make", form.toJson())))
@@ -201,6 +216,6 @@ suspend fun AppModel.makeRule(id: Long, form: RuleForm): MadeRule =
 suspend fun AppModel.tryRules(id: Long, lines: List<String>, of: Policy?): RuleTrial {
     val ask = JSONObject().put("id", id).put("lines", JSONArray(lines)).put("content", JSONArray(of?.content.orEmpty().map { it.toJson() }))
     // "*" stands for the sites in the policy's rules. They can be many: only where it is used.
-    if (of != null && lines.any(loneStar::matches)) ask.put("policy", of.toJson())
+    if (of != null && (if (isHiss(lines)) lines.any { '*' in it } else lines.any(loneStar::matches))) ask.put("policy", of.toJson())
     return RuleTrial.parse(mitm("POST", "/try", ask))
 }

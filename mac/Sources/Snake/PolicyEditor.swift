@@ -27,6 +27,8 @@ struct PolicyEditor: View {
     @State private var sites: String
     /// app: and !app: lines.
     @State private var apps: String
+    /// The version of the rule language they are in, and the way back.
+    @State private var version: RulesVersion
     /// The lines of the three that only this device has.
     @State private var here: RulesHereText
     @State private var firstHere: RulesHereText
@@ -82,8 +84,10 @@ struct PolicyEditor: View {
     private let typedWay: PolicyExits?
 
     /// refused: it opens with a change that is not saved.
-    init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, way: PolicyExits? = nil, refused: Bool = false) {
+    init(policy: Policy, isNew: Bool, before: Int? = nil, tab: Tab = .rules, way: PolicyExits? = nil, version: RulesVersion? = nil, refused: Bool = false) {
+        let policy = policy.sayingVersion
         typedWay = way
+        _version = State(initialValue: version ?? RulesVersion())
         self.before = before
         _showsRules = State(initialValue: refused)
         self.isNew = isNew
@@ -113,7 +117,8 @@ struct PolicyEditor: View {
     /// Route All Traffic takes every site, so the site rules are hidden. They
     /// stay in the policy and are not used meanwhile.
     private var hidesRules: Bool { policy.allTraffic == true && policy.allTrafficRules != true && !showsRules }
-    private var appLines: [PolicyRules.Line] { PolicyRules.parse(apps, mode: .apps) }
+    private var isHiss: Bool { Hiss.isHiss(text: rules) }
+    private var appLines: [PolicyRules.Line] { isHiss ? PolicyRules.appLines(apps) : PolicyRules.parse(apps, mode: .apps) }
 
     /// A router's policy (SnakeKit Follow.swift): where it goes is chosen
     /// there, and its rules and options are changed there too.
@@ -289,23 +294,34 @@ struct PolicyEditor: View {
             .disabled(!knowsDropMode || locked)
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.")
-                Text("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")
-                Text("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it.")
-                Text(tr("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone."))
+                if isHiss {
+                    Text(verbatim: Hiss.blockedHelp)
+                    Text(verbatim: Hiss.redirectHelp)
+                } else {
+                    Text("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.")
+                    Text("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")
+                    Text("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it.")
+                    Text(tr("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone."))
+                }
             }
         }
     }
 
     /// The sites and the rule lists: what Route All Traffic hides.
     @ViewBuilder private var siteSections: some View {
-        let parsed = lines
+        let parsed = lines, hiss = isHiss
         Section {
+            if policy.from == nil {
+                RulesVersionRow(helper: model.helper, stop: model.hissStop(policy, sites: sites, here: here, elsewhere: model.computer != nil), rules: Binding(
+                    get: { .init(text: rules, apps: apps, sites: sites) },
+                    set: { (rules, apps, sites) = ($0.text, $0.apps, $0.sites) }), version: $version, allTraffic: policy.allTraffic == true, lists: !policy.lists.isEmpty)
+            }
             RuleEditor(text: $rules, mode: .sites, apps: here.apps.isEmpty ? apps : apps + "\n" + here.apps, label: tr("Rules"), placeholder: "example.com", locked: locked, wrong: $wrongRule)
             Text(PolicyRules.summary(parsed))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            if model.showsRulesHere(policy, here) {
+            // In version 2 the rules count together: none of them is only here.
+            if model.showsRulesHere(policy, here), !hiss || !here.ruleLines.allSatisfy({ $0.kind == .blank }) {
                 RulesHereBox(host: model, here.rules) {
                     RuleEditor(text: $here.rules, mode: .sites, apps: apps + "\n" + here.apps, label: model.rulesHereTitle, placeholder: "example.com", wrong: $wrongHere)
                 }
@@ -313,9 +329,10 @@ struct PolicyEditor: View {
         } header: {
             Text("Sites and Addresses")
         } footer: {
-            Text(tr("One rule per line; words, sites and paths are suggested as you type (F5 shows them again), and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=safari]:example.com is a site for the apps with that tag only, app:(name:curl):example.com for one app that needs no line above."))
+            Text(hiss ? Hiss.help : tr("One rule per line; words, sites and paths are suggested as you type (F5 shows them again), and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=safari]:example.com is a site for the apps with that tag only, app:(name:curl):example.com for one app that needs no line above."))
         }
         if !listNames.isEmpty {
+            let unread = hiss ? [] : model.config.hissLists
             Section {
                 ForEach(listNames, id: \.self) { name in
                     Toggle(isOn: Binding(
@@ -328,7 +345,9 @@ struct PolicyEditor: View {
                         if let n = ruleCounts[name] {
                             Text(n == 1 ? tr("1 rule") : tr("\(n) rules"))
                         }
+                        if unread.contains(name) { Text(verbatim: Hiss.listNeedsHiss) }
                     }
+                    .disabled(unread.contains(name) && !policy.lists.contains(name))
                 }
             } header: {
                 Text("Rule Lists")
@@ -409,10 +428,10 @@ struct PolicyEditor: View {
     // MARK: MITM: what is opened of the connections it takes
 
     private var mitmTab: some View {
-        let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps + here.rules + here.apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, elsewhere: model.computer != nil, draft: { typed }) {
+        let named = policy.allTraffic == true || !policy.lists.isEmpty || !((Hiss.isOnlyHead(rules) ? "" : rules) + apps + here.rules + here.apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return PolicySitesTab(host: model, policy: $policy, sites: $sites, here: here.sites, takesNothing: !named, isHiss: isHiss || Hiss.isHiss(text: sites), elsewhere: model.computer != nil, draft: { typed }) {
             RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com", wrong: $wrongSite)
-            if model.showsRulesHere(policy, here) {
+            if model.showsRulesHere(policy, here), !isHiss || !here.sites.isEmpty {
                 RulesHereBox(host: model, here.sites) {
                     RuleEditor(text: $here.sites, mode: .intercept, label: model.rulesHereTitle, placeholder: "example.com", wrong: $wrongSiteHere)
                 }
@@ -491,6 +510,10 @@ struct PolicyEditor: View {
             return
         }
         p = here.added(to: p, was: policy)
+        if p.from == nil, let why = model.config.hissComplaint(about: p) {
+            (complaint, showsRules, tab) = (why, true, Hiss.isHiss(p.domains) ? .mitm : .rules)
+            return
+        }
         let was = opened?.policies.first { $0.id == p.id }
         // Of a router's policy, only a change of the router's part can
         // replace a newer one. No longer allowed, the router refuses it, and
@@ -545,7 +568,7 @@ struct PolicyEditor: View {
             return
         }
         // Shown at once; a refusal is undone with an alert (AppModel.apply).
-        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, way: way, before: before), base: base, onSaved: { [sync = model.sync] in
+        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew, way: way, before: before, version: version), base: base, onSaved: { [sync = model.sync] in
             if let saving, let sync { Task { await sync.saveInICloud(saving) } }
         })
         model.settle(keep.choice, of: isNew ? nil : policy.synced)
@@ -779,7 +802,7 @@ struct CopySheet: View {
 
     private func summary(_ p: CopyPolicy) -> String {
         var parts: [String] = []
-        let places = p.domains.count + p.asns.count + p.cidrs.count
+        let places = Hiss.places(p.domains) + p.asns.count + p.cidrs.count
         parts.append(places == 1 ? tr("1 rule") : tr("\(places) rules"))
         if !p.tunnels.isEmpty { parts.append(tr("through ") + p.tunnels.joined(separator: tr(", then "))) }
         if !p.enabled { parts.append(tr("off")) }

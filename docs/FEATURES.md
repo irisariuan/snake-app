@@ -20,7 +20,7 @@ Both modes can be on at once. The words are explained in the
 | Work with a Snake router | yes | yes | yes | yes |
 | HTTPS interception, live traffic | yes | yes | yes, [few apps allow it](HTTPS.md#limits) | yes |
 | Extensions (JavaScript rules) | yes | yes | yes | yes |
-| Rules in version 2 (Hiss) | not yet | yes (next release), without MITM rule lists | yes (next release), without HTTPS interception | not yet |
+| Rules in version 2 (Hiss) | yes (next release) | yes (next release) | yes (next release) | yes (next release) |
 | Snake Server | yes | yes | no | no |
 | Manage another computer | yes | yes | yes | yes |
 | Be managed by another device | yes | yes | no | no |
@@ -47,16 +47,43 @@ follow the language of the system.
 | **Profile** | Which policies are on, and by which exit they go. You switch between them by hand, by the router you are at, or with a Focus on Apple devices |
 | **Rule list** | Rules that several policies use. It can come from a web address |
 
+### Rules in version 2
+
+A policy and a rule list say in which version of the rule language they are written. New
+ones start in version 1. **Rule Language** above the rules changes it. Version 2 is
+[Hiss](https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md), a language with
+conditions, constants, variables and functions:
+
+```
+@rules 2
+
+example.com                          # this site, with everything below it
+ads.example.com -> drop              # blocked
+app("curl") and port == 22 -> drop   # only this app, on this port
+```
+
+- **From 1 to 2,** Snake converts the rules and shows them first, with notes where
+  something is not quite the same. A rule that has no form in version 2 becomes a comment
+  and does nothing, so Snake asks before you use such a text.
+- **From 2 to 1** nothing is converted. You get the old rules back until you save. After
+  that, only a text without rules can go back.
+- **Rules by the clock:** `on time(22:00) -> turn_on("Work VPN")` turns a policy on, and
+  `turn_off("…")` off, in the time zone of the device. They run while Snake routes, on a
+  phone while its VPN is on. What was due before that is not done later. After sleep, Snake
+  does what was due in the last 24 hours at most. If your devices sync the switches of
+  policies, a rule on one device switches them on all. Windows notices a new time zone
+  after a restart of Snake.
+- **Format** puts a text in version 2 in the usual form.
+- A policy in version 2 can use rule lists in both versions, one in version 1 only those
+  in version 1.
+- The **MITM** tab is always in the same version as the policy's other rules: Snake converts
+  and shows both together. MITM rule lists stay in version 1, so a policy in version 2 cannot
+  use them: copy their rules into the tab.
+- Single rules in version 2 cannot be only on this device, but the whole policy can.
+- On iPhone and iPad, `app("…")` never matches.
+
 An exit can choose its tunnel by order or by what was measured, and can want a
 certain country. [What Snake asks other servers for that](https://github.com/irisariuan/snake-core/blob/main/docs/ARCHITECTURE.md#what-the-core-sends-by-itself).
-
-A policy and a rule list say in which version of the rule language they are written:
-version 1, or version 2, which is called
-[Hiss](https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md). New ones start in
-version 1. **Rule language** above the rules changes it: Snake converts the rules and shows
-them before anything changes. A policy's MITM tab has the version of its rules and
-changes with them. Once version 2 is saved, only a policy or list without
-rules can go back. A list in version 2 works only in a policy in version 2.
 
 **Show Path** in the menu of a policy, an exit or a tunnel (a button on Windows) shows
 which routers and servers its connections pass now, and which of them are skipped.
@@ -138,7 +165,11 @@ switch it on.
   save when the rest would mean something else there: a synced app whose sites are all only
   here (the others would take the whole app), synced sites whose apps are all only here,
   MITM rules left with no traffic, or a rule that uses the tag of an app that is only here. If another device deletes the
-  policy, these rules stay as a policy of this device, switched off.
+  policy, these rules stay as a policy of this device, switched off. They do too when another
+  device changes the policy to version 2 of the rules; its apps stay in the policy, unless
+  the change moved all shared apps into the rules.
+- A rule list that another device changed to version 2 stays as it was for your policies in
+  version 1, under a name of its own.
 - What an extension stores in iCloud goes there also when the extension itself is only on one
   device, if you allowed that.
 - If a synced policy uses a list, extension or exit that only this device has, Snake asks.

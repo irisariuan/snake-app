@@ -40,7 +40,7 @@ private class DemoCore : CoreApi {
           {"id":"home-vps","name":"Home VPS","type":"snakey","enabled":true,"conf":"__SNAKEY__"}],
          "policies":[
           {"id":1,"name":"Browsers","enabled":true,"exit":"e1","apps":["id:com.android.chrome","id:org.mozilla.firefox"],"exclude_apps":["id:com.android.vending"],"domains":["example.jp","redirect:old.example.com;to:new.example.com"],"asns":[13335],"mitm":["example.com","!bank.example.com","news.example","drop:news.example/ads"],"mitm_lists":["No Ads in Pages"],"mitm_auto":true,"content":${DemoInterception.CONTENT}},
-          {"id":2,"name":"Work","enabled":true,"exit":"e3","folder":"Office","domains":["corp.example.com","*.internal.example.com"],"cidrs":["10.20.0.0/16"]},
+          {"id":2,"name":"Work","enabled":true,"exit":"e3","folder":"Office","domains":["corp.example.com","*.internal.example.com"],"cidrs":["10.20.0.0/16"],"mitm":["corp.example.com","!pay.corp.example.com","record:corp.example.com/reports"]},
           {"id":3,"name":"Work chat","enabled":true,"folder":"Chat","apps":["id:com.example.chat"],"exit":"e4"},
           {"id":4,"name":"Trackers","enabled":true,"exit":"block","domains":${DemoHiss.SAMPLE},"lists":["Trackers"]},
           {"id":5,"name":"Everything else","enabled":false,"all_traffic":true,"exit":"e1"}],
@@ -317,7 +317,7 @@ private class DemoCore : CoreApi {
             .also { o -> if (changes > 0) o.put("config_revision", "demo-$changes") }
             .put("follows", follow.status())
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
-            .put("features", JSONArray(listOf("named_stars", "site_groups", "mitm_accept", "exits", "country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "mitm_requests", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "keep_bodies", "all_private", "path", "extensions", "extensions_watch", "extensions_timer", "extensions_websocket", "policy_content", "mitm_lists", "mitm_try", "mitm_auto", "hiss")))
+            .put("features", JSONArray(listOf("named_stars", "site_groups", "mitm_accept", "exits", "country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "mitm_requests", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "keep_bodies", "all_private", "path", "extensions", "extensions_watch", "extensions_timer", "extensions_websocket", "policy_content", "mitm_lists", "mitm_try", "mitm_auto", "hiss", "hiss_mitm")))
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
             .put("policies", demoWays(parsed, running?.first?.id, connected && on))
             .put(
@@ -354,6 +354,7 @@ private class DemoCore : CoreApi {
     override fun setNetworks(networks: String) {}
     override fun setOnline(online: Boolean) {}
     override fun setMetered(metered: Boolean) {}
+    override fun setZone(name: String, ahead: Int) {}
 }
 
 /** Sample lists of encrypted DNS servers. */

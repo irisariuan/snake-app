@@ -124,6 +124,7 @@ this one does not get to see them.
 - **Revoked certificates:** Snake checks a site's certificate against those that the
   system trusts. It does not look up whether it was revoked. A browser may do more.
 - **iCloud Private Relay**, where it stays on, hides Safari's connections from Snake.
-- **Rules in version 2 (Hiss):** a policy that uses them can intercept only on Windows for
-  now ([where they work](FEATURES.md#what-works-where)), and cannot use MITM rule lists yet.
+- **Rules in version 2 (Hiss):** a policy that uses them has its MITM tab in version 2 too
+  ([its rules](https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md#mitm-rules)),
+  and cannot use MITM rule lists.
 - **iPhone:** a rule for one app (`app=`) does nothing there.

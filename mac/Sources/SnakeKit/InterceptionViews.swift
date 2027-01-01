@@ -46,22 +46,27 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     private let here: String
     /// The policy's other tabs name no traffic.
     private let takesNothing: Bool
+    /// The policy's rules are in version 2, and so is this tab.
+    private let isHiss: Bool
     /// This is about another computer, which takes this only from itself.
     private let elsewhere: Bool
     /// The policy as it would be saved now.
     private let draft: () -> Policy
     /// Its redirect: rules. They are looked for once, as rule lists can be long.
     @State private var led: [String] = []
+    /// The same as MITMAgreed.redirects has them.
+    @State private var leading: [String] = []
     @State private var pictured: ContentRuleDraft?
     private let editor: () -> Editor
     private let apps: (Binding<String>) -> Apps
 
-    public init(host: any FollowHost, policy: Binding<Policy>, sites: Binding<String>, here: String = "", takesNothing: Bool, elsewhere: Bool, draft: @escaping () -> Policy,
+    public init(host: any FollowHost, policy: Binding<Policy>, sites: Binding<String>, here: String = "", takesNothing: Bool, isHiss: Bool = false, elsewhere: Bool, draft: @escaping () -> Policy,
                 @ViewBuilder editor: @escaping () -> Editor, @ViewBuilder apps: @escaping (Binding<String>) -> Apps) {
         self.host = host
         _policy = policy
         self.here = here
         self.takesNothing = takesNothing
+        self.isHiss = isHiss
         self.elsewhere = elsewhere
         self.draft = draft
         self.editor = editor
@@ -69,22 +74,29 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
         _sites = sites
     }
 
-    private var known: Bool { host.status?.knows("policy_mitm") ?? true }
+    private var known: Bool { (host.status?.knows("policy_mitm") ?? true) && (!isHiss || host.status?.knows(Hiss.tabFeature) ?? true) }
     private var knowsStars: Bool { host.status?.canTryStars ?? true }
 
     /// There is something to say yes to: a policy that waits may have no rules
     /// any more, and only the switch for the sites that need interception.
     private var asks: Bool {
-        policy.mitmHeld == true && (policy.hasMITMRules || !all.isEmpty || !host.config.redirects(of: draft()).isEmpty)
+        policy.mitmHeld == true && (policy.hasMITMRules || hasLines || !host.config.redirects(of: draft()).isEmpty)
     }
 
     /// As they count: this device's first.
     private var all: String { here.isEmpty ? sites : here + "\n" + sites }
 
-    private func look() { led = host.config.redirects(of: draft()) }
+    private func look() {
+        let p = draft()
+        (led, leading) = (host.config.shownRedirects(of: p), host.config.redirects(of: p))
+    }
 
     /// The rules used meanwhile, if any.
-    private var agreed: MITMAgreed? { policy.mitmAgreed.flatMap { $0.isEmpty ? nil : $0 } }
+    private var agreed: MITMAgreed? {
+        policy.mitmAgreed.flatMap { $0.goesOn(isHiss: isHiss, redirects: leading) ? $0 : nil }
+    }
+
+    private var hasLines: Bool { isHiss ? Hiss.count(all.components(separatedBy: "\n")) > 0 : !Lines.split(all).isEmpty }
 
     @ViewBuilder private func inUse(_ a: MITMAgreed) -> some View {
         DisclosureGroup("Rules in Use Now") {
@@ -107,6 +119,24 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
             Text(verbatim: led.prefix(20).map { String($0.prefix(200)).escapingControls }.joined(separator: "\n")).monospaced()
             if led.count > 20 { Text(tr("and \(led.count - 20) more")) }
         }
+    }
+
+    @ViewBuilder private var commands: some View {
+        Text(tr("A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open."))
+        if known, knowsStars { Text(tr("In a path, * is any text up to the next / and ** is any text: drop:example.com/a/*/b. ** behind a command is every site there is.")) }
+        if known, host.status?.knows("mitm_edit") ?? true {
+            Text(tr("Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers."))
+        }
+        if known, host.status?.knows("mitm_where") ?? true {
+            Text(tr("The brackets also limit a line to some requests: param=\"id=1\" to those with this in the address, reqheader=\"X-Test: 1\" to those with this header, and respheader=\"Content-Type: text/html*\" to answers with this header. * is any text."))
+        }
+        if known, host.status?.knows("mitm_rewrite") ?? true {
+            Text(tr("rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address."))
+        }
+        if known, host.status?.knows("mitm_rewrite_site") ?? true {
+            Text(tr("rewrite:example.com/v1;to:example.net/v2 asks another site instead, by the same tunnel. Cookies and sign-in headers of the first site are left out. Lead only to sites you trust: to the app, the answer comes from the first site."))
+        }
+        Text(tr("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash."))
     }
 
     public var body: some View {
@@ -135,23 +165,10 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
                     pictured = ContentRuleDraft(r, old: r)
                 }
                 .sheet(item: $pictured) { ContentRuleEditor(draft: $0, apps: apps) { _ in nil } }
+            if isHiss { HissTools(helper: host.helper, text: $sites).disabled(!known || elsewhere) }
             DisclosureGroup("How to Write Commands") {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(tr("A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open."))
-                    if known, knowsStars { Text(tr("In a path, * is any text up to the next / and ** is any text: drop:example.com/a/*/b. ** behind a command is every site there is.")) }
-                    if known, host.status?.knows("mitm_edit") ?? true {
-                        Text(tr("Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers."))
-                    }
-                    if known, host.status?.knows("mitm_where") ?? true {
-                        Text(tr("The brackets also limit a line to some requests: param=\"id=1\" to those with this in the address, reqheader=\"X-Test: 1\" to those with this header, and respheader=\"Content-Type: text/html*\" to answers with this header. * is any text."))
-                    }
-                    if known, host.status?.knows("mitm_rewrite") ?? true {
-                        Text(tr("rewrite:example.com/v1;to:/v2 asks the same site for another path: /v1/a becomes /v2/a, and the app keeps the old address."))
-                    }
-                    if known, host.status?.knows("mitm_rewrite_site") ?? true {
-                        Text(tr("rewrite:example.com/v1;to:example.net/v2 asks another site instead, by the same tunnel. Cookies and sign-in headers of the first site are left out. Lead only to sites you trust: to the app, the answer comes from the first site."))
-                    }
-                    Text(tr("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash."))
+                    if isHiss { ForEach(Hiss.tabCommands, id: \.self) { Text(verbatim: $0) } } else { commands }
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -174,17 +191,25 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
                 Text(takesNothing
                     ? tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
                     : tr("These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves."))
-                Text(tr("One site per line. A name covers its subdomains too, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
-                Text(knowsStars ? tr("(a.com|b.com) stands for both names. * alone on a line is every site that the other rules of this policy name, and ** is every site there is.") : tr("* alone on a line is every site."))
+                if isHiss { Text(verbatim: Hiss.tabHelp) } else {
+                    Text(tr("One site per line. A name covers its subdomains too, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
+                    Text(knowsStars ? tr("(a.com|b.com) stands for both names. * alone on a line is every site that the other rules of this policy name, and ** is every site there is.") : tr("* alone on a line is every site."))
+                }
             }
         }
-        FakeResponsesSection(host: host, text: $sites, known: known && host.status?.knows("fake") ?? true, apps: apps)
-            .disabled(!known || elsewhere)
-        MITMListPicks(policy: $policy, lists: host.config.mitmLists, known: host.status?.knows("mitm_lists") ?? true)
-            .disabled(elsewhere)
+        // The form for a fake answer and the lists are of version 1. What is chosen
+        // can still be switched off.
+        if !isHiss {
+            FakeResponsesSection(host: host, text: $sites, known: known && host.status?.knows("fake") ?? true, apps: apps)
+                .disabled(!known || elsewhere)
+        }
+        if !isHiss || !policy.mitmLists.isEmpty {
+            MITMListPicks(policy: $policy, lists: host.config.mitmLists, known: host.status?.knows("mitm_lists") ?? true)
+                .disabled(elsewhere)
+        }
         ContentRulesSection(policy: $policy, known: host.status?.knows("policy_content") ?? true, apps: apps)
             .disabled(elsewhere)
-        if !elsewhere, policy.hasMITMRules || !all.isEmpty {
+        if !elsewhere, policy.hasMITMRules || hasLines {
             TryRulesButton(host: host, text: all, policy: policy)
         }
     }

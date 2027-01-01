@@ -183,16 +183,6 @@ internal sealed class SitesTab
         ShowVersion();
     }
 
-    internal RuleEditor LabBox => sites!;
-    internal void LabNoLists() { foreach (var (_, box) in listBoxes) box.IsChecked = false; }
-    internal void LabSee(string what)
-    {
-        var at = what == "box" ? sites!.View : what == "help" ? View.Children.OfType<Expander>().Last() : (UIElement)listBoxes[0].Box;
-        if (at is Expander e) e.IsExpanded = true;
-        View.UpdateLayout();
-        at.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0 });
-    }
-
     private static StackPanel HissCommands() => Ui.Stack(6,
         Ui.Note(Tr.T("What stands behind -> says what to do with a site\u2019s traffic: example.com/ads -> drop blocks what is below a path, example.com and anywhere contains 'secret' -> drop what contains a text, example.com -> record marks it in the live traffic, example.com -> replace('old', 'new') changes what the site sends, remove('old') takes a text out, and example.com/api -> fake('not here', status: 404) has Snake answer instead of the site.")),
         Ui.Note(Tr.T("Rules can also change more: append('<p>hi</p>') adds to the end of what the site sends, set_header('User-Agent', 'Test') changes a header of what you send, slow(delay: 2s, speed: 50KB) slows a site down, and set_field('user.name', 'Bob') changes one field in JSON.")),

@@ -372,7 +372,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                 val sent = statusLine.mark()
                 val on = revisions.newest(new.revision)
                 lastSent = new
-                val r = calls.raw("PUT", "/config" + named(on), new.sent().toString())
+                val r = calls.raw("PUT", "/config" + named(on, new), new.sent().toString())
                 if (r.ok) {
                     // Taken, whatever the answer reads like: the next refresh shows the state.
                     // Its state is not shown over an action's result that is newer than the save.
@@ -405,8 +405,8 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         unsure = { reread = true },
     )
 
-    /** What a save says of the settings it was made from. This phone's own core is told nothing unless it syncs (see Revisions). */
-    private fun named(revision: String?): String = revision?.takeIf { sync?.mayPair != false }?.let { "?revision=" + pathPart(it) } ?: ""
+    /** What a save says of the settings it was made from. This phone's own core is told nothing unless it may change them by itself (see Revisions). */
+    private fun named(revision: String?, new: Config): String = revision?.takeIf { sync?.mayPair != false || Snake.routing.value && new.goesByClock }?.let { "?revision=" + pathPart(it) } ?: ""
 
     /** Which settings this app's saves made (see Revisions). */
     private val revisions = Revisions()
@@ -744,7 +744,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                 if (!has.ok) return@withContext apiError(has.body)
                 val from = parsed(has.body)
                 val (next, t) = from.withSnakey(name, made)
-                val r = calls.raw("PUT", "/config" + named(from.revision), next.sent().toString())
+                val r = calls.raw("PUT", "/config" + named(from.revision, from), next.sent().toString())
                 if (!r.ok) return@withContext apiError(r.body)
                 id = t.id
                 null
@@ -1059,6 +1059,12 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** Rules of version 1 in version 2, for the person to look at. */
     suspend fun convertRules(apps: List<String>, text: String, allTraffic: Boolean, lists: Boolean): Conversion {
         val got = asked("POST", "/rules/convert", Conversion.question(apps, text, allTraffic, lists), olderLists)
+        return withContext(Dispatchers.Default) { Conversion.parse(got) }
+    }
+
+    /** The same for the text of a MITM tab. */
+    suspend fun convertTab(text: String): Conversion {
+        val got = asked("POST", "/rules/convert", Conversion.question(text, RULES_INTERCEPT), olderLists)
         return withContext(Dispatchers.Default) { Conversion.parse(got) }
     }
 

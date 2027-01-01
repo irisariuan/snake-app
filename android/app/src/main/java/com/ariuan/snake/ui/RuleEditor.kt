@@ -139,7 +139,7 @@ fun RuleEditor(
         reportCheck(result)
     }
 
-    val hiss = remember(value.text, mode) { mode == com.ariuan.snake.RULES_SITES && isHiss(value.text) }
+    val hiss = remember(value.text, mode) { mode != com.ariuan.snake.RULES_APPS && isHiss(value.text) }
     val scope = rememberCoroutineScope()
     var formatting by remember { mutableStateOf(false) }
     fun put(new: TextFieldValue) {

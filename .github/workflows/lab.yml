@@ -24,27 +24,27 @@ jobs:
           $env:SNAKE_WINDOW = "0,0,$($screen.Width),$($screen.Height)"
           $crash = Join-Path $env:TEMP 'snake-crash.txt'
           $trace = Join-Path $env:TEMP 'snake-trace.txt'
-          foreach ($shot in 'policies=policy:1:0=nolists,hiss,use,mitm,cleartab,focus,unfocus,paste,text=paste', 'policies=policy:1:0=nolists,header,text,hiss,text,use,text=convertother', 'policies=policy:1:0=nolists,hiss,use,mitm,cleartab,focus,text,unfocus,text=cleared', 'policies=policy:1:0=nolists,hiss,use,mitm,box,cleartab,focus,unfocus,undo,text,undo,text=undo', 'policies=policy:1:0=nolists,hiss,use,cleartab,one,text=back') {
-            $page, $open, $lab, $name = $shot.Split('=')
-            $env:SNAKE_PAGE = $page; $env:SNAKE_OPEN = $open
-            if ($lab) { $env:SNAKE_LAB = $lab } else { Remove-Item env:SNAKE_LAB -ErrorAction SilentlyContinue }
+          $wsh = New-Object -ComObject WScript.Shell
+          function Keys($k, $ms) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds $ms }
+          foreach ($old in '1', '') {
+            $env:SNAKE_PAGE = 'policies'; $env:SNAKE_OPEN = 'policy:2:0'; $env:SNAKE_LAB = 'undo'
+            if ($old) { $env:SNAKE_OLD = '1' } else { Remove-Item env:SNAKE_OLD -ErrorAction SilentlyContinue }
             $p = Start-Process build/Snake/Snake.exe -PassThru
-            Start-Sleep 11
-            if ($lab -eq 'keys') {
-              Start-Sleep 1
-              [System.Windows.Forms.SendKeys]::SendWait('{ENTER}if a {{}')
-              Start-Sleep -Milliseconds 500
-              [System.Windows.Forms.SendKeys]::SendWait('{ESC}{ENTER}{TAB}b.example{ESC}{ENTER}c.example')
-              Start-Sleep 3
-            }
-            if ($lab -eq 'back') { Start-Sleep 6 }
+            Start-Sleep 9
+            Keys '{ENTER}b.example{ESC}' 1200
+            Keys '{ENTER}drop:c.example{ESC}' 1200
+            Keys '{ENTER}drop:d.example{ESC}' 1200
+            1..9 | ForEach-Object { Keys '^z' 700 }
+            1..9 | ForEach-Object { Keys '^y' 700 }
+            Keys '^z' 200; Keys '^z' 200; Keys '^z' 900
+            Keys '{ENTER}drop:e.example{ESC}' 1200
             $p.Refresh()
-            if ($p.HasExited) { "STOPPED on $name $($p.ExitCode)" } else {
+            if ($p.HasExited) { "STOPPED $old $($p.ExitCode)" } else {
               $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
               $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
               $g = [System.Drawing.Graphics]::FromImage($bmp)
               $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-              $bmp.Save("$PWD/shots/$name.png")
+              $bmp.Save("$PWD/shots/undo$old.png")
               Stop-Process -Id $p.Id -Force; $p.WaitForExit()
             }
           }

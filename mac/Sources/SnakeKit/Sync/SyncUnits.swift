@@ -72,6 +72,9 @@ struct SyncUnits: Equatable {
     /// Which traffic the policy takes.
     static let takes: Set<String> = ["all_traffic", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists"]
 
+    /// What it opens of that.
+    static let opens: Set<String> = ["mitm", "mitm_lists", "mitm_auto", "content"]
+
     /// Somewhere the traffic goes out as it is.
     /// - Parameter exits: those that do so.
     func goesDirect(_ exits: Set<String>) -> Bool {
@@ -79,6 +82,10 @@ struct SyncUnits: Equatable {
             Self.isPlace(k) && (v.string.map(exits.contains) ?? false) || Self.isPlace(k) && ["direct", "router_decides"].contains(v.fields?.text("action"))
         }
     }
+
+    /// In version 2. A policy without rules of its own can have only its MITM tab
+    /// in it.
+    var isHiss: Bool { ["domains", "mitm"].contains { Hiss.isHiss(parts[$0]?.strings ?? []) } }
 
     /// A site line for a tag of the policy's apps means nothing without them.
     var usesTags: Bool { (parts["domains"]?.strings ?? []).contains { $0.range(of: "tag=", options: .caseInsensitive) != nil } }

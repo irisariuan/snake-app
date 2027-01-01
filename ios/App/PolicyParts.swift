@@ -38,6 +38,7 @@ struct RulesPreview: View {
         case .address: return "address"
         case .comment: return "comment"
         case .blank: return ""
+        case .hiss: return "rule"
         }
     }
 }

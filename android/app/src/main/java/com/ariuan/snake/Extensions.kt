@@ -360,6 +360,10 @@ private fun ruleAsking(name: String) =
 private fun hissAsking(name: String) =
     Regex("""((?<![\p{L}\p{M}\p{N}_.-])extension\s*\(\s*(?:name\s*:\s*)?["'])${Regex.escape(name)}(?=["'])""", RegexOption.IGNORE_CASE)
 
+/** In a MITM tab in version 2 also: run("NAME"). */
+private fun hissRunning(name: String) =
+    Regex("""(?<![\p{L}\p{M}\p{N}_.-])(?:extension\s*\(\s*(?:name\s*:\s*)?|run\s*\(\s*(?:extension\s*:\s*)?)["']${Regex.escape(name)}["']""", RegexOption.IGNORE_CASE)
+
 /** The rules with another name for an extension. */
 internal fun List<String>.asking(old: String, now: String): List<String> =
     (if (isHiss(this)) hissAsking(old) else ruleAsking(old)).let { r -> map { line -> r.replace(line) { it.groupValues[1] + now } } }
@@ -369,7 +373,8 @@ fun Config.policiesAsking(name: String): List<Policy> {
     val asks = ruleAsking(name)
     val hiss = hissAsking(name)
     val runs = Regex(""";\s*run:\s*["']?${Regex.escape(name)}$NAME_ENDS""", RegexOption.IGNORE_CASE)
-    return policies.filter { p -> p.domains.any { (if (p.isHiss) hiss else asks).containsMatchIn(it) } || p.mitm.any { runs.containsMatchIn(it) } }
+    val hissRuns = hissRunning(name)
+    return policies.filter { p -> p.domains.any { (if (p.isHiss) hiss else asks).containsMatchIn(it) } || p.mitm.any { (if (isHiss(p.mitm)) hissRuns else runs).containsMatchIn(it) } }
 }
 
 /**
