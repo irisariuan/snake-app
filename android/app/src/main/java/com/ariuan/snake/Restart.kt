@@ -40,6 +40,11 @@ object Restart {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(RESUME, false)) return
         prefs.edit().remove(RESUME).apply()
+        resume(context)
+    }
+
+    /** Routing on again. Also after an update (AppUpdater). */
+    fun resume(context: Context) {
         if (Snake.routing.value) return
         // Android may have started the VPN again by itself (always-on);
         // otherwise only when it still lets Snake be the VPN without asking.
