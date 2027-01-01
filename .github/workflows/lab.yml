@@ -45,6 +45,10 @@ jobs:
           $done = Join-Path $env:TEMP 'snake-lab.txt'
           foreach ($i in 1..150) { Start-Sleep 2; if ($p.HasExited) { "STOPPED $($p.ExitCode)"; break }; if ((Test-Path $done) -and (Select-String -Quiet 'step done' $done)) { break } }
           Shot 'big'
+          [System.Windows.Forms.SendKeys]::SendWait('{ENTER}drop:b.example{ESC}'); Start-Sleep 2; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}app:{ESC}'); Start-Sleep 2; Shot 'typed'
+          1..3 | ForEach-Object { [System.Windows.Forms.SendKeys]::SendWait('^z'); Start-Sleep 1 }
+          Shot 'undone'
+          foreach ($i in 1..60) { Start-Sleep 2; if (Select-String -Quiet 'step all' $done) { break } }
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; $p.WaitForExit() }
           $lab = Join-Path $env:TEMP 'snake-lab.txt'
           if (Test-Path $lab) { Get-Content $lab }

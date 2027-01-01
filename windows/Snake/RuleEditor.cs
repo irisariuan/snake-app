@@ -35,6 +35,9 @@ public sealed class RuleEditor
     /// The text that undo or redo gave, which has its colours of then.
     private string? stepped;
     private readonly PaintedTexts painted = new();
+    private readonly Strokes strokes = new();
+    /// Letters came or went. The box also says that it changed once for each colour, later.
+    private bool typedIn;
     private int version;
 
     /// The text and the word that the open list is for.
@@ -84,18 +87,15 @@ public sealed class RuleEditor
             unshown = null;
             Forget(); // undo does not empty the box
         };
-        edit.TextChanging += (_, e) => { labChanging++; labContent |= e.IsContentChanging; };
+        edit.TextChanging += (_, e) => typedIn |= e.IsContentChanging;
+        // All that is pasted, and not only where it is another text than before.
+        edit.Paste += (_, _) => strokes.Lost();
         edit.TextChanged += (_, _) =>
         {
             labEvents++;
-            if (labNew) { if (!labContent) return; labContent = false; }
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            LabChanged();
-            labEventTime += clock.Elapsed.TotalMilliseconds;
-        };
-        void LabChanged()
-        {
-            if (applying) return;
+            if (applying || !typedIn) return;
+            typedIn = false;
+            if (Text() != stepped) strokes.Typed(Text());
             touched = true;
             Narrow();
             if (Text() != stepped) stepped = null;
@@ -104,9 +104,13 @@ public sealed class RuleEditor
             if (typed) painted.Typed(Text());
             timer.Stop();
             timer.Start();
-        }
+        };
         edit.PreviewKeyDown += KeyDown;
-        void PaintAgain() { if (Last is not null && Text() == checkedText) Paint(Last); }
+        void PaintAgain()
+        {
+            strokes.Lost();
+            if (Last is not null && Text() == checkedText) Paint(Last);
+        }
         Ui.ThemeChanged(edit, PaintAgain);
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
@@ -168,6 +172,7 @@ public sealed class RuleEditor
         else
         {
             // This can be undone, and what was there before it.
+            strokes.Lost();
             edit.Document.GetRange(0, Text().Length).Text = Hiss.Header + "\r";
             touched = true;
             _ = Check();
@@ -204,6 +209,7 @@ public sealed class RuleEditor
         if (tidy == text || text != Text()) return;
         var at = edit.Document.Selection.StartPosition;
         // This can be undone.
+        strokes.Lost();
         edit.Document.GetRange(0, text.Length).Text = tidy;
         at = Math.Min(at, tidy.Length);
         edit.Document.Selection.SetRange(at, at);
@@ -274,14 +280,14 @@ public sealed class RuleEditor
         var mine = ++version;
         appsChecked = Apps?.Text();
         var cursor = typed || wantList ? edit.Document.Selection.StartPosition : (int?)null;
-        var labClock = System.Diagnostics.Stopwatch.StartNew();
         var r = await Ask(text, cursor);
-        labAsk = labClock.Elapsed.TotalMilliseconds;
         if (mine != version || text != Text()) return; // typed on meanwhile: a newer check follows
         checkedText = text;
         Last = r;
         // Painted again, nothing could be redone: only where its colours are others now.
-        if (text != stepped || !painted.IsRight(text, r.Look(edit.ActualTheme == ElementTheme.Dark))) Paint(r);
+        var dark = edit.ActualTheme == ElementTheme.Dark;
+        if (text == stepped && painted.IsRight(text, r.Look(dark))) strokes.Right(text, Inks(text, r, dark));
+        else Paint(r);
         stepped = null;
         ShowProblems(r);
         if (typed || wantList) ShowList(text, r.Completion, asked: wantList);
@@ -289,88 +295,125 @@ public sealed class RuleEditor
         Checked?.Invoke();
     }
 
-    private static readonly Dictionary<string, (Color light, Color dark)> Colours = new()
+    private static readonly Dictionary<string, (uint light, uint dark)> Colours = new()
     {
-        [RulePart.Keyword] = (Rgb(0xAF00DB), Rgb(0xC586C0)),
-        [RulePart.Negate] = (Rgb(0xCD3131), Rgb(0xF48771)),
-        [RulePart.Wildcard] = (Rgb(0x795E26), Rgb(0xDCDCAA)),
-        [RulePart.Regex] = (Rgb(0x811F3F), Rgb(0xD16969)),
-        [RulePart.Number] = (Rgb(0x098658), Rgb(0xB5CEA8)),
-        [RulePart.Path] = (Rgb(0xA31515), Rgb(0xCE9178)),
-        [RulePart.Name] = (Rgb(0x267F99), Rgb(0x4EC9B0)),
-        [RulePart.Domain] = (Rgb(0x001080), Rgb(0x9CDCFE)),
-        [RulePart.Comment] = (Rgb(0x008000), Rgb(0x6A9955)),
-        [RulePart.Action] = (Rgb(0xAF00DB), Rgb(0xC586C0)),
-        [RulePart.Trigger] = (Rgb(0xAF00DB), Rgb(0xC586C0)),
-        [RulePart.Fact] = (Rgb(0x795E26), Rgb(0xDCDCAA)),
-        [RulePart.Function] = (Rgb(0x795E26), Rgb(0xDCDCAA)),
-        [RulePart.Type] = (Rgb(0x795E26), Rgb(0xDCDCAA)),
-        [RulePart.Argument] = (Rgb(0x267F99), Rgb(0x4EC9B0)),
-        [RulePart.Variable] = (Rgb(0x0451A5), Rgb(0x4FC1FF)),
-        [RulePart.Text] = (Rgb(0xA31515), Rgb(0xCE9178)),
-        [RulePart.Escape] = (Rgb(0x811F3F), Rgb(0xD7BA7D)),
-        [RulePart.Mistake] = (Rgb(0xC42B1C), Rgb(0xFF99A4)),
+        [RulePart.Keyword] = (0xAF00DB, 0xC586C0),
+        [RulePart.Negate] = (0xCD3131, 0xF48771),
+        [RulePart.Wildcard] = (0x795E26, 0xDCDCAA),
+        [RulePart.Regex] = (0x811F3F, 0xD16969),
+        [RulePart.Number] = (0x098658, 0xB5CEA8),
+        [RulePart.Path] = (0xA31515, 0xCE9178),
+        [RulePart.Name] = (0x267F99, 0x4EC9B0),
+        [RulePart.Domain] = (0x001080, 0x9CDCFE),
+        [RulePart.Comment] = (0x008000, 0x6A9955),
+        [RulePart.Action] = (0xAF00DB, 0xC586C0),
+        [RulePart.Trigger] = (0xAF00DB, 0xC586C0),
+        [RulePart.Fact] = (0x795E26, 0xDCDCAA),
+        [RulePart.Function] = (0x795E26, 0xDCDCAA),
+        [RulePart.Type] = (0x795E26, 0xDCDCAA),
+        [RulePart.Argument] = (0x267F99, 0x4EC9B0),
+        [RulePart.Variable] = (0x0451A5, 0x4FC1FF),
+        [RulePart.Text] = (0xA31515, 0xCE9178),
+        [RulePart.Escape] = (0x811F3F, 0xD7BA7D),
+        [RulePart.Mistake] = (0xC42B1C, 0xFF99A4),
     };
 
     private static Color Rgb(int v) => Color.FromArgb(255, (byte)(v >> 16), (byte)(v >> 8), (byte)v);
 
     /// Colours the parts and underlines marked stretches with a wavy line
-    /// in the problem's colour.
+    /// in the problem's colour. Only where the box does not have that yet.
+    private int labEvents, labStrokes;
+    private double labPaint;
+    internal static void LabWrite(string what) => System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "snake-lab.txt"), what + "\n");
+    internal async void LabStart()
+    {
+        edit.Focus(FocusState.Programmatic);
+        var beat = System.Diagnostics.Stopwatch.StartNew();
+        double longest = 0;
+        var timer2 = edit.DispatcherQueue.CreateTimer();
+        timer2.Interval = TimeSpan.FromMilliseconds(5);
+        timer2.Tick += (_, _) => { longest = Math.Max(longest, beat.Elapsed.TotalMilliseconds); beat.Restart(); };
+        timer2.Start();
+        async Task Idle() { int was; do { was = labEvents; await Task.Delay(1200); } while (was != labEvents); }
+        foreach (var n in new[] { 100, 1000, 3000, 5000, 10000 })
+        {
+            string Rule(int i) => (i % 4) switch { 0 => $"drop:ads{i}.example.com", 1 => $"*.site{i}.example.net", 2 => $"cidr:10.{i / 250 % 250}.{i % 250}.0/24", _ => $"shop{i}.example.org" };
+            labPaint = 0;
+            SetText(string.Join("\n", Enumerable.Range(0, n).Select(Rule)));
+            await Idle();
+            LabWrite($"step {n} rules: first paint {labPaint:F0} ms, strokes {labStrokes}, right {LabRight()}");
+            edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
+            edit.Document.Selection.ScrollIntoView(PointOptions.None);
+            await Idle();
+            foreach (var what in new[] { "x", "x", "\rdrop:z", "(mid)a", "(undo)", "(undo)" })
+            {
+                (labEvents, labPaint, longest, labStrokes) = (0, 0, 0, 0);
+                if (what == "(undo)") Step(true);
+                else if (what == "(mid)a") { edit.Document.Selection.SetRange(5, 5); edit.Document.Selection.TypeText("a"); }
+                else edit.Document.Selection.TypeText(what);
+                await Idle();
+                LabWrite($"step   {n} {what.Replace('\r', '|')}: longest stop {longest:F0} ms, paint {labPaint:F0} ms, strokes {labStrokes}, events {labEvents}, letters {Text().Length}, right {LabRight()}");
+            }
+            edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
+            if (n == 1000) { LabWrite("step done"); await Task.Delay(20000); }
+        }
+        LabWrite("step all");
+    }
+
+    /// Every 7th letter looks as the check says.
+    private bool LabRight()
+    {
+        var t = Text();
+        var inks = Inks(t, Last!, edit.ActualTheme == ElementTheme.Dark);
+        for (var i = 0; i < t.Length; i += 1 + t.Length / 3000)
+        {
+            if (t[i] == '\n') continue;
+            var c = edit.Document.GetRange(i, i + 1).CharacterFormat.ForegroundColor;
+            if ((uint)(c.R << 16 | c.G << 8 | c.B) != inks[i].Rgb) { LabWrite($"step WRONG at {i}"); return false; }
+        }
+        return true;
+    }
+
     private void Paint(RulesCheck r)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
         PaintLab(r);
         labPaint += clock.Elapsed.TotalMilliseconds;
-        labParts = r.Lines.Sum(l => l.Parts.Count);
     }
 
     private void PaintLab(RulesCheck r)
     {
         var dark = edit.ActualTheme == ElementTheme.Dark;
-        var plain = dark ? Colors.White : Colors.Black;
         var text = Text();
-        var starts = new List<int> { 0 };
-        for (var i = 0; i < text.Length; i++) if (text[i] == '\n') starts.Add(i + 1);
-        var doc = edit.Document;
         painted.Painted(text, r.Look(dark));
         applying = true;
-        doc.BatchDisplayUpdates();
-        try
-        {
-            UndoSteps.AsOne(doc, Colour);
-        }
-        finally
-        {
-            doc.ApplyDisplayUpdates();
-            applying = false;
-        }
+        try { var all = strokes.To(text, Inks(text, r, dark)); labStrokes = all.Count; UndoSteps.Draw(edit.Document, all); }
+        finally { applying = false; }
+    }
 
-        void Colour()
+    /// How each letter has to look.
+    private static Ink[] Inks(string text, RulesCheck r, bool dark)
+    {
+        var all = new Ink[text.Length];
+        Array.Fill(all, new Ink(dark ? 0xFFFFFFu : 0u));
+        var starts = new List<int> { 0 };
+        for (var i = 0; i < text.Length; i++) if (text[i] == '\n') starts.Add(i + 1);
+        foreach (var line in r.Lines)
         {
-            var all = doc.GetRange(0, int.MaxValue);
-            all.CharacterFormat.ForegroundColor = plain;
-            all.CharacterFormat.Underline = UnderlineType.None;
-            all.CharacterFormat.Bold = FormatEffect.Off;
-            foreach (var line in r.Lines)
+            if (line.Line < 1 || line.Line > starts.Count) continue;
+            var at = starts[line.Line - 1];
+            Span<Ink> Of(RulePart p) => all.AsSpan(Math.Clamp(at + p.Start, 0, all.Length)..Math.Clamp(at + p.Start + Math.Max(p.Len, 0), 0, all.Length));
+            foreach (var p in line.Parts)
+                if (p.Len > 0 && Colours.TryGetValue(p.Kind, out var c))
+                    Of(p).Fill(new Ink(dark ? c.dark : c.light, Bold: p.Kind == RulePart.Action));
+            if (line.Mark is { Len: > 0 } m && (line.Error ?? line.Warning) is not null)
             {
-                if (line.Line < 1 || line.Line > starts.Count) continue;
-                var at = starts[line.Line - 1];
-                foreach (var p in line.Parts)
-                    if (p.Len > 0 && Colours.TryGetValue(p.Kind, out var c))
-                    {
-                        var format = doc.GetRange(at + p.Start, at + p.Start + p.Len).CharacterFormat;
-                        format.ForegroundColor = dark ? c.dark : c.light;
-                        if (p.Kind == RulePart.Action) format.Bold = FormatEffect.On;
-                    }
-                if (line.Mark is { Len: > 0 } m && (line.Error ?? line.Warning) is not null)
-                {
-                    var range = doc.GetRange(at + m.Start, at + m.Start + m.Len);
-                    range.CharacterFormat.Underline = UnderlineType.Wave;
-                    // A wavy line takes the text's colour: red for errors, orange for warnings.
-                    range.CharacterFormat.ForegroundColor = line.Error is not null ? (dark ? Rgb(0xFF99A4) : Rgb(0xC42B1C)) : (dark ? Rgb(0xFCE100) : Rgb(0x9D5D00));
-                }
+                // A wavy line takes the text's colour: red for errors, orange for warnings.
+                var problem = line.Error is not null ? (dark ? 0xFF99A4u : 0xC42B1Cu) : (dark ? 0xFCE100u : 0x9D5D00u);
+                foreach (ref var ink in Of(m)) ink = ink with { Rgb = problem, Wavy = true };
             }
         }
+        return all;
     }
 
     private void ShowProblems(RulesCheck r)
@@ -481,6 +524,7 @@ public sealed class RuleEditor
         popup.Hide();
         if (!UndoSteps.Take(edit.Document, back, Text)) return;
         stepped = Text();
+        strokes.Lost();
         typed = wantList = false;
         timer.Stop();
         timer.Start(); // also where it is the checked text again
@@ -537,65 +581,6 @@ public sealed class RuleEditor
                 e.Handled = true;
                 break;
         }
-    }
-
-    private int labEvents, labChanging, labParts;
-    private double labEventTime, labPaint, labAsk;
-    private bool labContent, labNew;
-    internal static void LabWrite(string what) => System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "snake-lab.txt"), what + "\n");
-    internal async void LabStart()
-    {
-        edit.Focus(FocusState.Programmatic);
-        async Task Idle() { int was; do { was = labEvents; await Task.Delay(700); } while (was != labEvents); }
-        var doc = edit.Document;
-        applying = true;
-        labNew = true;
-        string Rule(int i) => (i % 4) switch { 0 => $"drop:ads{i}.example.com", 1 => $"*.site{i}.example.net", 2 => $"cidr:10.{i / 250 % 250}.{i % 250}.0/24", _ => $"shop{i}.example.org" };
-        foreach (var n in new[] { 1000, 4000 })
-        {
-            var text = string.Join("\r", Enumerable.Range(0, n).Select(Rule));
-            async Task Try(string name, Action<int, int> one, int ops = 1000, Action? before = null, Action? after = null, int from = 0)
-            {
-                doc.SetText(TextSetOptions.None, text);
-                doc.ClearUndoRedoHistory();
-                await Idle();
-                labChanging = labEvents = 0;
-                var c = System.Diagnostics.Stopwatch.StartNew();
-                before?.Invoke();
-                for (var k = 0; k < ops; k++) { var at = from + k * 20; one(at, at + 10); }
-                var mid = c.Elapsed.TotalMilliseconds;
-                after?.Invoke();
-                var end = c.Elapsed.TotalMilliseconds;
-                await Idle();
-                LabWrite($"step {n} {name}: {ops} ops {mid:F0} ms, end {end - mid:F0} ms, until idle {c.Elapsed.TotalMilliseconds - 700:F0} ms, events {labEvents}");
-            }
-            void Batch() => doc.BatchDisplayUpdates();
-            void Unbatch() => doc.ApplyDisplayUpdates();
-            var red = Colors.Red;
-            void Plain(int a, int b) => doc.GetRange(a, b).CharacterFormat.ForegroundColor = red;
-            await Try("only GetRange", (a, b) => doc.GetRange(a, b), 1000, Batch, Unbatch);
-            await Try("read format", (a, b) => { _ = doc.GetRange(a, b).CharacterFormat.ForegroundColor; }, 1000, Batch, Unbatch);
-            await Try("batch+group", Plain, 1000, () => { Batch(); doc.BeginUndoGroup(); }, () => { doc.EndUndoGroup(); Unbatch(); });
-            await Try("batch", Plain, 1000, Batch, Unbatch);
-            await Try("batch, 250 ops", Plain, 250, Batch, Unbatch);
-            await Try("batch, at 15000", Plain, 250, Batch, Unbatch, 15000);
-            await Try("nothing", Plain);
-            var limit = doc.UndoLimit;
-            await Try("batch, no undo", Plain, 1000, () => { doc.UndoLimit = 0; Batch(); }, () => { Unbatch(); doc.UndoLimit = limit; });
-            ITextRange? range = null;
-            await Try("one range", (a, b) => { range!.SetRange(a, b); range.CharacterFormat.ForegroundColor = red; }, 1000, () => { Batch(); range = doc.GetRange(0, 0); }, Unbatch);
-            ITextCharacterFormat? format = null;
-            await Try("clone", (a, b) => { range!.SetRange(a, b); range.CharacterFormat = format; }, 1000, () => { Batch(); range = doc.GetRange(0, 0); format = range.CharacterFormat.GetClone(); format.ForegroundColor = red; }, Unbatch);
-            await Try("collapsed", Plain, 1000, () => { edit.Visibility = Visibility.Collapsed; edit.UpdateLayout(); Batch(); }, () => { Unbatch(); edit.Visibility = Visibility.Visible; });
-            var rtf = new System.Text.StringBuilder("{\\rtf1\\ansi\\uc0{\\colortbl;\\red255\\green0\\blue0;\\red0\\green0\\blue255;}");
-            foreach (var l in text.Split('\r')) rtf.Append("{\\cf1 ").Append(l[..3]).Append("}{\\cf2\\b ").Append(l[3..]).Append("}\\par\n");
-            rtf.Append('}');
-            await Try("rtf whole", (_, _) => doc.SetText(TextSetOptions.FormatRtf, rtf.ToString()), 1, Batch, Unbatch);
-            doc.GetText(TextGetOptions.None, out var got);
-            LabWrite($"step rtf text {got.Length} of {text.Length}, font {doc.GetRange(0, 1).CharacterFormat.Name} {doc.GetRange(0, 1).CharacterFormat.Size}");
-            await Try("rtf range", (_, _) => doc.GetRange(0, int.MaxValue).SetText(TextSetOptions.FormatRtf, rtf.ToString()), 1, Batch, Unbatch);
-        }
-        LabWrite("step done");
     }
 
     /// For screenshots: puts the cursor at the end and shows the list.
