@@ -92,7 +92,6 @@ public sealed class RuleEditor
         edit.Paste += (_, _) => strokes.Lost();
         edit.TextChanged += (_, _) =>
         {
-            labEvents++;
             if (applying || !typedIn) return;
             typedIn = false;
             if (Text() != stepped) strokes.Typed(Text());
@@ -323,72 +322,13 @@ public sealed class RuleEditor
 
     /// Colours the parts and underlines marked stretches with a wavy line
     /// in the problem's colour. Only where the box does not have that yet.
-    private int labEvents, labStrokes;
-    private double labPaint;
-    internal static void LabWrite(string what) => System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "snake-lab.txt"), what + "\n");
-    internal async void LabStart()
-    {
-        edit.Focus(FocusState.Programmatic);
-        var beat = System.Diagnostics.Stopwatch.StartNew();
-        double longest = 0;
-        var timer2 = edit.DispatcherQueue.CreateTimer();
-        timer2.Interval = TimeSpan.FromMilliseconds(5);
-        timer2.Tick += (_, _) => { longest = Math.Max(longest, beat.Elapsed.TotalMilliseconds); beat.Restart(); };
-        timer2.Start();
-        async Task Idle() { int was; do { was = labEvents; await Task.Delay(1200); } while (was != labEvents); }
-        foreach (var n in new[] { 100, 1000, 3000, 5000 })
-        {
-            string Rule(int i) => (i % 4) switch { 0 => $"drop:ads{i}.example.com", 1 => $"*.site{i}.example.net", 2 => $"cidr:10.{i / 250 % 250}.{i % 250}.0/24", _ => $"shop{i}.example.org" };
-            labPaint = 0;
-            SetText(string.Join("\n", Enumerable.Range(0, n).Select(Rule)));
-            await Idle();
-            LabWrite($"step {n} rules: first paint {labPaint:F0} ms, strokes {labStrokes}, right {LabRight()}");
-            edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
-            edit.Document.Selection.ScrollIntoView(PointOptions.None);
-            await Idle();
-            foreach (var what in new[] { "x", "x", "\rdrop:z", "(mid)a", "(redo)", "(undo)", "(undo)" })
-            {
-                (labEvents, labPaint, longest, labStrokes) = (0, 0, 0, 0);
-                if (what == "(undo)") Step(true); else if (what == "(redo)") Step(false);
-                else if (what == "(mid)a") { edit.Document.Selection.SetRange(5, 5); edit.Document.Selection.TypeText("a"); }
-                else edit.Document.Selection.TypeText(what);
-                await Idle();
-                LabWrite($"step   {n} {what.Replace('\r', '|')}: longest stop {longest:F0} ms, paint {labPaint:F0} ms, strokes {labStrokes}, events {labEvents}, letters {Text().Length}, right {LabRight()}");
-            }
-            edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
-            if (n == 1000) { LabWrite("step done"); await Task.Delay(20000); }
-        }
-        LabWrite("step all");
-    }
-
-    /// Every 7th letter looks as the check says.
-    private bool LabRight()
-    {
-        var t = Text();
-        var inks = Inks(t, Last!, edit.ActualTheme == ElementTheme.Dark);
-        for (var i = 0; i < t.Length; i += 1 + t.Length / 3000)
-        {
-            if (t[i] == '\n') continue;
-            var c = edit.Document.GetRange(i, i + 1).CharacterFormat.ForegroundColor;
-            if ((uint)(c.R << 16 | c.G << 8 | c.B) != inks[i].Rgb) { LabWrite($"step WRONG at {i}"); return false; }
-        }
-        return true;
-    }
-
     private void Paint(RulesCheck r)
-    {
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        PaintLab(r);
-        labPaint += clock.Elapsed.TotalMilliseconds;
-    }
-
-    private void PaintLab(RulesCheck r)
     {
         var dark = edit.ActualTheme == ElementTheme.Dark;
         var text = Text();
         painted.Painted(text, r.Look(dark));
         applying = true;
-        try { var all = strokes.To(text, Inks(text, r, dark)); labStrokes = all.Count; UndoSteps.Draw(edit.Document, all); }
+        try { UndoSteps.Draw(edit.Document, strokes.To(text, Inks(text, r, dark))); }
         finally { applying = false; }
     }
 

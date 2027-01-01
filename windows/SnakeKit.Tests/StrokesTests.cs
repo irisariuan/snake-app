@@ -112,6 +112,7 @@ public class StrokesTests
                 var delete = random.Next(Math.Min(4, box.Text.Length - at) + 1);
                 var add = string.Concat(Enumerable.Range(0, random.Next(6)).Select(_ => letters[random.Next(letters.Length)]));
                 if (delete > 0 && add.Length > 0 && (box.Text.Substring(at, delete) + add).Contains('\n')) add = "";
+                if (add == box.Text.Substring(at, delete)) continue;
                 box.Type(at, delete, add);
                 if (random.Next(3) == 0) box.Paint();
             }
