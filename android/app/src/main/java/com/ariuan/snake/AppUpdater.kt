@@ -65,6 +65,9 @@ object AppUpdater {
     // The install that waits for its end.
     private const val SESSION = "session"
 
+    // An install was handed to Android. Stays after a failure, as what Android says does not always settle it.
+    private const val TRIED = "tried"
+
     // For the app that replaces this one: this versionCode, and whether routing is on.
     private const val FROM = "from"
     private const val ROUTING = "routing"
@@ -90,7 +93,10 @@ object AppUpdater {
         val from = p.getLong(FROM, 0)
         if (from != 0L && from != mine) return
         // An earlier process handed an install to Android, which may still end well.
-        waiting(context)?.let { if (standing(context, it) == null) forget(context) }
+        if (waiting(context)?.let { standing(context, it) } == null) {
+            forget(context)
+            p.edit().remove(TRIED).apply()
+        }
         follow(context.applicationContext)
     }
 
@@ -179,7 +185,7 @@ object AppUpdater {
                 val made = withContext(Dispatchers.IO) { fetch(app, release) }
                 state.value = state.value.copy(work = Work.INSTALLING)
                 // Before the commit: Android may end this process right after it.
-                prefs(app).edit().putInt(SESSION, made).commit()
+                prefs(app).edit().putInt(SESSION, made).putBoolean(TRIED, true).commit()
                 withContext(Dispatchers.IO) {
                     app.packageManager.packageInstaller.openSession(made).use { it.commit(answerTo(app, made).intentSender) }
                 }
@@ -194,11 +200,16 @@ object AppUpdater {
         state.value = state.value.copy(work = null, ask = null, problem = why)
     }
 
-    /** In the new app, once: whether routing was on in the old one, and whether it came from Update. */
+    /**
+     * In the new app, once: whether to switch routing on again, and whether
+     * it came from Update. Not after an APK installed by hand: what was
+     * noted may be from before the phone restarted.
+     */
     fun finished(context: Context): Pair<Boolean, Boolean> {
         open(context)
-        val found = prefs(context).getBoolean(ROUTING, false) to (waiting(context) != null)
-        prefs(context).edit().remove(FROM).remove(ROUTING).apply()
+        val p = prefs(context)
+        val found = (p.getBoolean(TRIED, false) && p.getBoolean(ROUTING, false)) to (waiting(context) != null)
+        p.edit().remove(FROM).remove(ROUTING).remove(TRIED).apply()
         forget(context)
         follow(context.applicationContext)
         return found
