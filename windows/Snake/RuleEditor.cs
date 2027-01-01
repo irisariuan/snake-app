@@ -86,10 +86,15 @@ public sealed class RuleEditor
             if (unshown is null || e.NewSize.Height <= 0) return;
             unshown = null;
             Forget(); // undo does not empty the box
+            if (Last is null) return;
+            // Painted before it was shown: it is not known whether that stayed.
+            strokes.Lost();
+            timer.Start();
         };
         edit.TextChanging += (_, e) => typedIn |= e.IsContentChanging;
-        // All that is pasted, and not only where it is another text than before.
+        // All that is pasted or dropped, and not only where it is another text than before.
         edit.Paste += (_, _) => strokes.Lost();
+        edit.AddHandler(UIElement.DropEvent, new DragEventHandler((_, _) => strokes.Lost()), handledEventsToo: true);
         edit.TextChanged += (_, _) =>
         {
             if (applying || !typedIn) return;
@@ -318,8 +323,6 @@ public sealed class RuleEditor
         [RulePart.Mistake] = (0xC42B1C, 0xFF99A4),
     };
 
-    private static Color Rgb(int v) => Color.FromArgb(255, (byte)(v >> 16), (byte)(v >> 8), (byte)v);
-
     /// Colours the parts and underlines marked stretches with a wavy line
     /// in the problem's colour. Only where the box does not have that yet.
     private void Paint(RulesCheck r)
@@ -452,7 +455,7 @@ public sealed class RuleEditor
         popup.Hide();
         if (Text() != listText) return;
         var range = edit.Document.GetRange(listStart, listEnd);
-        range.Text = it.Text;
+        if (range.Text != it.Text) range.Text = it.Text; // the same word keeps its colours
         edit.Document.Selection.SetRange(listStart + it.Text.Length, listStart + it.Text.Length);
         edit.Focus(FocusState.Programmatic);
         // A rule word, an option or a folder usually goes on: offer what comes next.

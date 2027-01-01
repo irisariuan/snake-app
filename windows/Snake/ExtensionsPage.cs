@@ -981,6 +981,7 @@ internal sealed class CodeBox
             if (!from.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.Text)) return;
             var at = edit.Document.Selection;
             at.SetText(TextSetOptions.None, await from.GetTextAsync());
+            strokes.Lost();
             at.SetRange(at.EndPosition, at.EndPosition);
             if (Now() != shown) return;
             // The same text, pasted over itself: nothing else notices it.

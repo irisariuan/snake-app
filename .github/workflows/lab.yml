@@ -47,13 +47,14 @@ jobs:
           $p = Start-Process build/Snake/Snake.exe -PassThru
           Start-Sleep 11
           Keys '{TAB}' 500; Keys '^{HOME}' 300
-          Keys '{DOWN}{DOWN}{END}{ENTER}' 800
-          Shot 'c1'
-          Keys '  if {(}c.hour > 5{)} return "no";' 1500
+          Set-Clipboard "function a`r`nfunction 7"
+          Keys '^{END}{ENTER}function a{ENTER}function b{ENTER}function c' 1500
+          Keys '+{UP}' 200; Keys '{LEFT}' 200; Keys '{HOME}{UP}' 200; Keys '+{DOWN}+{END}' 300; Shot 'c1'
+          Keys '^v' 1500
           Shot 'c2'
-          Keys '{BS}{BS}{BS}{BS}{BS}{BS}{BS}{BS}{BS}{BS}{BS}' 100; Keys 'rn 7; // late' 1500
+          Keys '%{BS}' 1500
           Shot 'c3'
-          Keys '^z' 1200; Keys '^z' 1200
+          Keys '^y' 1500
           Shot 'c4'
           Stop-Process -Id $p.Id -Force; $p.WaitForExit()
           $lab = Join-Path $env:TEMP 'snake-lab.txt'
