@@ -41,17 +41,11 @@ jobs:
           }
           function Keys($k, $ms) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds $ms }
           $env:SNAKE_PAGE = 'policies'; $env:SNAKE_OPEN = 'policy:2:0'; $env:SNAKE_LAB = 'undo'
-          foreach ($old in '1', '0') {
-            $env:SNAKE_OLD = $old
-            $p = Start-Process build/Snake/Snake.exe -PassThru
-            Start-Sleep 9
-            Keys '{ENTER}b.example{ESC}' 1500
-            Keys '{BS}{BS}{BS}' 60; Keys 'ple' 1500
-            Shot "letter$old"
-            Keys '{ESC}' 200; Keys '^z' 1000; Keys '^y' 1000
-            Shot "after$old"
-            Stop-Process -Id $p.Id -Force; $p.WaitForExit()
-          }
+          $p = Start-Process build/Snake/Snake.exe -PassThru
+          $done = Join-Path $env:TEMP 'snake-lab.txt'
+          foreach ($i in 1..150) { Start-Sleep 2; if ($p.HasExited) { "STOPPED $($p.ExitCode)"; break }; if ((Test-Path $done) -and (Select-String -Quiet 'step done' $done)) { break } }
+          Shot 'big'
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; $p.WaitForExit() }
           $lab = Join-Path $env:TEMP 'snake-lab.txt'
           if (Test-Path $lab) { Get-Content $lab }
           if (Test-Path $trace) { 'TRACE'; Get-Content $trace -TotalCount 80 }

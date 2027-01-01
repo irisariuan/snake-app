@@ -26,8 +26,6 @@ public sealed class RuleEditor
     private readonly Flyout popup;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer timer;
     private string checkedText = "";
-    /// The text at the last change or check: another one now means that it was typed in since.
-    private string seen = "";
     private bool applying, typed, wantList;
     /// The text at the start, and whether it can be another one now.
     private readonly string given;
@@ -86,22 +84,27 @@ public sealed class RuleEditor
             unshown = null;
             Forget(); // undo does not empty the box
         };
+        edit.TextChanging += (_, e) => { labChanging++; labContent |= e.IsContentChanging; };
         edit.TextChanged += (_, _) =>
+        {
+            labEvents++;
+            if (labNew) { if (!labContent) return; labContent = false; }
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            LabChanged();
+            labEventTime += clock.Elapsed.TotalMilliseconds;
+        };
+        void LabChanged()
         {
             if (applying) return;
             touched = true;
             Narrow();
             if (Text() != stepped) stepped = null;
-            // Not where only colours changed. A letter that was deleted and typed again has none of its own.
-            var same = Text() == seen;
-            seen = Text();
-            LabWrite($"step changed same {same} checked {seen == checkedText} {(seen.Length > 9 ? seen[^9..] : seen)}");
-            if ((same || Environment.GetEnvironmentVariable("SNAKE_OLD") == "1") && seen == checkedText) return;
+            if (Text() == checkedText) return;
             typed = Text() != stepped;
             if (typed) painted.Typed(Text());
             timer.Stop();
             timer.Start();
-        };
+        }
         edit.PreviewKeyDown += KeyDown;
         void PaintAgain() { if (Last is not null && Text() == checkedText) Paint(Last); }
         Ui.ThemeChanged(edit, PaintAgain);
@@ -271,9 +274,11 @@ public sealed class RuleEditor
         var mine = ++version;
         appsChecked = Apps?.Text();
         var cursor = typed || wantList ? edit.Document.Selection.StartPosition : (int?)null;
+        var labClock = System.Diagnostics.Stopwatch.StartNew();
         var r = await Ask(text, cursor);
+        labAsk = labClock.Elapsed.TotalMilliseconds;
         if (mine != version || text != Text()) return; // typed on meanwhile: a newer check follows
-        checkedText = seen = text;
+        checkedText = text;
         Last = r;
         // Painted again, nothing could be redone: only where its colours are others now.
         if (text != stepped || !painted.IsRight(text, r.Look(edit.ActualTheme == ElementTheme.Dark))) Paint(r);
@@ -312,6 +317,14 @@ public sealed class RuleEditor
     /// Colours the parts and underlines marked stretches with a wavy line
     /// in the problem's colour.
     private void Paint(RulesCheck r)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        PaintLab(r);
+        labPaint += clock.Elapsed.TotalMilliseconds;
+        labParts = r.Lines.Sum(l => l.Parts.Count);
+    }
+
+    private void PaintLab(RulesCheck r)
     {
         var dark = edit.ActualTheme == ElementTheme.Dark;
         var plain = dark ? Colors.White : Colors.Black;
@@ -526,12 +539,40 @@ public sealed class RuleEditor
         }
     }
 
+    private int labEvents, labChanging, labParts;
+    private double labEventTime, labPaint, labAsk;
+    private bool labContent, labNew;
     internal static void LabWrite(string what) => System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "snake-lab.txt"), what + "\n");
-    internal void LabStart()
+    internal async void LabStart()
     {
         edit.Focus(FocusState.Programmatic);
-        edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
-        edit.StartBringIntoView();
+        var beat = System.Diagnostics.Stopwatch.StartNew();
+        double longest = 0, blocked = 0;
+        var timer2 = edit.DispatcherQueue.CreateTimer();
+        timer2.Interval = TimeSpan.FromMilliseconds(5);
+        timer2.Tick += (_, _) => { var gap = beat.Elapsed.TotalMilliseconds; if (gap > longest) longest = gap; if (gap > 50) blocked += gap; beat.Restart(); };
+        timer2.Start();
+        async Task Idle() { int was; do { was = labEvents; await Task.Delay(1500); } while (was != labEvents); }
+        foreach (var n in new[] { 100, 1000, 3000, 5000 })
+            foreach (var mode in new[] { false, true })
+            {
+                labNew = mode;
+                string Rule(int i) => (i % 4) switch { 0 => $"drop:ads{i}.example.com", 1 => $"*.site{i}.example.net", 2 => $"cidr:10.{i / 250 % 250}.{i % 250}.0/24", _ => $"shop{i}.example.org" };
+                var open = System.Diagnostics.Stopwatch.StartNew();
+                SetText(string.Join("\n", Enumerable.Range(0, n).Select(Rule)));
+                await Idle();
+                var opened = open.Elapsed.TotalMilliseconds - 1500;
+                edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
+                await Idle();
+                for (var turn = 0; turn < 2; turn++)
+                {
+                    (labEvents, labChanging, labEventTime, labPaint, longest, blocked) = (0, 0, 0, 0, 0, 0);
+                    edit.Document.Selection.TypeText("x");
+                    await Idle();
+                    LabWrite($"step {n} rules new={mode}: open {opened:F0} ms; one letter: longest stop {longest:F0} ms, all stops {blocked:F0} ms, events {labEvents} ({labChanging} changing) took {labEventTime:F0} ms, paint {labPaint:F0} ms, check {labAsk:F0} ms, parts {labParts}, letters {Text().Length}");
+                }
+            }
+        LabWrite("step done");
     }
 
     /// For screenshots: puts the cursor at the end and shows the list.
