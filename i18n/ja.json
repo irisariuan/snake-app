@@ -3243,6 +3243,7 @@
   "Snake closes while Android installs it. Routing stops for a moment and comes back on by itself; in that moment apps connect directly, without kill switches.": "Android がインストールする間、Snake は閉じます。ルーティングは一時的に止まり、自動で再開します。その間、アプリは直接接続し、キルスイッチは働きません。",
   "Snake closes while Android installs it. Routing stops for a moment and comes back on by itself; until then Android blocks all connections.": "Android がインストールする間、Snake は閉じます。ルーティングは一時的に止まり、自動で再開します。それまで Android がすべての接続をブロックします。",
   "The update is not signed by the developer of this app, so it was not installed.": "このアップデートにはこのアプリの開発者の署名がないため、インストールしませんでした。",
+  "The update was not installed: it was cancelled, or Android blocked it.": "アップデートはインストールされませんでした。キャンセルされたか、Android がブロックしました。",
   "The update could not be opened.": "アップデートを開けませんでした。",
   "Downloading Snake {0}…": "Snake {0} をダウンロード中…",
   "Downloading…": "ダウンロード中…",

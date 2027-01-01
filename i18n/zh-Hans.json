@@ -3243,6 +3243,7 @@
   "Snake closes while Android installs it. Routing stops for a moment and comes back on by itself; in that moment apps connect directly, without kill switches.": "Android 安装时 Snake 会关闭。路由会短暂停止，然后自动恢复；在此期间应用会直连，断网保护不起作用。",
   "Snake closes while Android installs it. Routing stops for a moment and comes back on by itself; until then Android blocks all connections.": "Android 安装时 Snake 会关闭。路由会短暂停止，然后自动恢复；在此之前 Android 会阻止所有连接。",
   "The update is not signed by the developer of this app, so it was not installed.": "该更新没有此 App 开发者的签名，因此未安装。",
+  "The update was not installed: it was cancelled, or Android blocked it.": "更新未安装：已取消，或被 Android 阻止。",
   "The update could not be opened.": "无法打开更新。",
   "Downloading Snake {0}…": "正在下载 Snake {0}…",
   "Downloading…": "正在下载…",

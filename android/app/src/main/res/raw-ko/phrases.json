@@ -1289,6 +1289,7 @@
 "The tunnel “{0}” was changed on two devices at the same time. The other device’s version is used.": "터널 “{0}”이(가) 두 기기에서 동시에 변경되었습니다. 다른 기기의 버전을 사용합니다.",
 "The tunnel's own": "터널 자체의 것",
 "The tunnels are tried in the order above.": "위 순서대로 터널을 시도합니다.",
+"The update was not installed: it was cancelled, or Android blocked it.": "업데이트를 설치하지 않았습니다. 취소되었거나 Android가 차단했습니다.",
 "The version of Snake there": "그곳의 Snake 버전",
 "The version of your other devices comes with the next sync. What you change here until then is not kept.": "다른 기기의 버전은 다음 동기화 때 옵니다. 그때까지 여기서 변경한 내용은 유지되지 않습니다.",
 "The web address must start with https://.": "웹 주소는 https://로 시작해야 합니다.",

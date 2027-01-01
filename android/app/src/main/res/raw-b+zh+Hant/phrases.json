@@ -1289,6 +1289,7 @@
 "The tunnel “{0}” was changed on two devices at the same time. The other device’s version is used.": "通道「{0}」同時在兩部裝置上被更改。現使用另一部裝置的版本。",
 "The tunnel's own": "通道自帶的",
 "The tunnels are tried in the order above.": "按上面的順序嘗試通道。",
+"The update was not installed: it was cancelled, or Android blocked it.": "更新未安裝：已取消，或被 Android 封鎖。",
 "The version of Snake there": "那裡的 Snake 版本",
 "The version of your other devices comes with the next sync. What you change here until then is not kept.": "你其他裝置上的版本會在下次同步時到來。在此之前你在這裡所做的更改不會保留。",
 "The web address must start with https://.": "網址必須以 https:// 開頭。",

@@ -1289,6 +1289,7 @@
 "The tunnel “{0}” was changed on two devices at the same time. The other device’s version is used.": "トンネル「{0}」が 2 台のデバイスで同時に変更されました。別のデバイスの内容を使います。",
 "The tunnel's own": "トンネル自身のもの",
 "The tunnels are tried in the order above.": "上の順番でトンネルを試します。",
+"The update was not installed: it was cancelled, or Android blocked it.": "アップデートはインストールされませんでした。キャンセルされたか、Android がブロックしました。",
 "The version of Snake there": "相手の Snake のバージョン",
 "The version of your other devices comes with the next sync. What you change here until then is not kept.": "ほかのデバイスのバージョンは次の同期で届きます。それまでにここで変更した内容は残りません。",
 "The web address must start with https://.": "ウェブアドレスは https:// で始まる必要があります。",
