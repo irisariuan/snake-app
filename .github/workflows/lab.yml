@@ -44,7 +44,7 @@ jobs:
               $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
               $all = [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Descendants', $c)
               "menu $name found $($all.Count)"
-              foreach ($b in $all) { try { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); "invoked"; break } catch { "$_" } }
+              foreach ($b in $all) { try { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); "invoked"; break } catch { "not this" } }
               Start-Sleep 1
             }
             Keys '{ENTER}b.example{ESC}' 1200
@@ -52,7 +52,8 @@ jobs:
             Keys '+{F10}' 1500; Shot 'menu'; Keys '{ESC}' 500
             Menu 'Undo'
             Menu 'Redo'
-            Keys '{ESC}' 300
+            Keys '{ENTER}drop:f.example{ESC}' 1200
+            Shot 'aftermenu'
             Keys '{F8}' 1200
             Shot 'dark1'
             Keys '^z' 1200

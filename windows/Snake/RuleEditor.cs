@@ -465,6 +465,7 @@ public sealed class RuleEditor
         stepped = Text();
         typed = wantList = false;
         timer.Stop();
+        LabWrite($"stepped: {Text().Replace("\n", " | ")} focus {edit.FocusState}");
         timer.Start(); // also where it is the checked text again
     }
 
