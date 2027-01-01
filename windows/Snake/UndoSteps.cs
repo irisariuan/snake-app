@@ -40,12 +40,17 @@ internal static class UndoSteps
         finally { doc.ApplyDisplayUpdates(); }
     }
 
-    /// Ctrl+Z (true: back) or Ctrl+Y (false); null: another key.
+    /// Ctrl+Z or Alt+Backspace (true: back) or Ctrl+Y (false); null: another key.
     public static bool? Asked(VirtualKey key)
     {
         static bool Down(VirtualKey k) => Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(k).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
-        if (key is not (VirtualKey.Z or VirtualKey.Y) || !Down(VirtualKey.Control) || Down(VirtualKey.Shift) || Down(VirtualKey.Menu)) return null;
-        return key == VirtualKey.Z;
+        if (Down(VirtualKey.Shift)) return null;
+        return (key, Down(VirtualKey.Control), Down(VirtualKey.Menu)) switch
+        {
+            (VirtualKey.Z, true, false) or (VirtualKey.Back, false, true) => true,
+            (VirtualKey.Y, true, false) => false,
+            _ => null,
+        };
     }
 
     /// Undo and Redo in the box's own menus (right-click, and for text that was
