@@ -52,14 +52,14 @@ jobs:
             Keys '+{F10}' 1500; Shot 'menu'; Keys '{ESC}' 500
             Menu 'Undo'
             Menu 'Redo'
-            Keys '^z' 900
-            Keys '{F6}' 1200
+            Keys '{ESC}' 300
+            Keys '{F8}' 1200
             Shot 'dark1'
             Keys '^z' 1200
             Shot 'dark2'
             Keys 'x{ESC}' 100; Keys '^z' 1200
             Shot 'quick'
-            Keys '{F7}' 1500
+            Keys '{F9}' 1500
             $p.Refresh()
             if ($p.HasExited) { "STOPPED $old $($p.ExitCode)" } else {
               $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

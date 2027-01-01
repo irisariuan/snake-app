@@ -101,12 +101,7 @@ public sealed class RuleEditor
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
         edit.Loaded += (_, _) => _ = Check();
-        edit.Loaded += Menu;
-        void Menu(object sender, RoutedEventArgs e)
-        {
-            edit.Loaded -= Menu;
-            UndoSteps.InMenu(edit, Step);
-        }
+        UndoSteps.InMenu(edit, Step);
         edit.LostFocus += (_, _) => Left?.Invoke();
         View = Ui.Stack(4, edit, problems);
         View.Tag = new Editors.Holds(() => touched && Text() is var now && now != given ? now : null);
@@ -534,8 +529,8 @@ public sealed class RuleEditor
         edit.PreviewKeyUp += (_, e) =>
         {
             if (e.Key == VirtualKey.Z || e.Key == VirtualKey.Y) LabWrite($"after {e.Key}: {Text().Replace("\n", " | ")}");
-            if (e.Key == VirtualKey.F6) edit.RequestedTheme = ElementTheme.Dark;
-            if (e.Key == VirtualKey.F7)
+            if (e.Key == VirtualKey.F8) edit.RequestedTheme = ElementTheme.Dark;
+            if (e.Key == VirtualKey.F9)
             {
                 Forget();
                 LabWrite($"before SetText: undo {edit.Document.CanUndo()}");

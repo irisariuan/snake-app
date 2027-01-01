@@ -28,13 +28,27 @@ internal static class UndoSteps
     /// Undo and Redo in the box's own menu do the same as the keys.
     public static void InMenu(RichEditBox box, Action<bool> step)
     {
-        RuleEditor.LabWrite($"flyout {box.ContextFlyout?.GetType().Name}");
-        if (box.ContextFlyout is not TextCommandBarFlyout menu) return;
-        // The menu makes its buttons again each time, before this.
-        menu.Opening += (_, _) =>
+        // All boxes have the same menu: it is this one's turn only as its target,
+        // and a box that is gone is not kept by it.
+        TextCommandBarFlyout? menu = null;
+        box.Loaded += (_, _) =>
         {
-            foreach (var x in menu.PrimaryCommands.Concat(menu.SecondaryCommands)) RuleEditor.LabWrite($"button {x.GetType().Name} {(x as AppBarButton)?.Label} {(x as AppBarButton)?.Command?.GetType().Name}");
-            foreach (var buttons in new[] { menu.PrimaryCommands, menu.SecondaryCommands })
+            menu?.Opening -= Opening;
+            menu = box.ContextFlyout as TextCommandBarFlyout;
+            menu?.Opening += Opening;
+        };
+        box.Unloaded += (_, _) =>
+        {
+            menu?.Opening -= Opening;
+            menu = null;
+        };
+
+        // The menu makes its buttons again each time, before this.
+        void Opening(object? sender, object e)
+        {
+            if (sender is not TextCommandBarFlyout shown || shown.Target != box) return;
+            RuleEditor.LabWrite("menu of this box: " + string.Join(", ", shown.PrimaryCommands.Concat(shown.SecondaryCommands).Select(x => (x as AppBarButton)?.Label)));
+            foreach (var buttons in new[] { shown.PrimaryCommands, shown.SecondaryCommands })
                 for (var i = 0; i < buttons.Count; i++)
                 {
                     if (buttons[i] is not AppBarButton { Command: StandardUICommand { Kind: StandardUICommandKind.Undo or StandardUICommandKind.Redo } command } old) continue;
@@ -46,12 +60,12 @@ internal static class UndoSteps
                     };
                     button.Click += (_, _) =>
                     {
-                        menu.Hide();
+                        shown.Hide();
                         step(back);
                     };
-                    buttons[i] = button; RuleEditor.LabWrite($"replaced {button.Label}");
+                    buttons[i] = button;
                 }
-        };
+        }
     }
 
     /// Undoes or redoes until the text is another one, over the colours. False:
