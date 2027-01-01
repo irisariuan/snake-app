@@ -88,6 +88,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
         shape = null;
         numbers.Clear();
         page.Children.Add(Ui.Title(Tr.T("Overview")));
+        page.Children.Add(new UpdateCard());
         if (HelperProblem(page, show)) return;
         var s = Model.Status;
         if (s is null)

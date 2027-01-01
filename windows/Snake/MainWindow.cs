@@ -132,6 +132,7 @@ public sealed class MainWindow : Window
             Title = paused is null ? "Snake" : Tr.T("Snake, ") + paused.ToLowerInvariant();
         };
         model.Start();
+        if (!model.Demo) AppUpdater.Start();
         SetUpTray();
         // SNAKE_PAGE opens a page directly (used for screenshots).
         // The navigation view refuses a selection before it is loaded.
@@ -439,6 +440,38 @@ public sealed class MainWindow : Window
             "InvalidUser" => Tr.T("The signed-in user could not be used to start Snake again."),
             _ => Tr.F($"Windows did not start Snake again ({failure})."),
         });
+    }
+
+    /// Downloads the newer version, puts it in this one's place and opens
+    /// it. The helper runs on.
+    public async Task Update()
+    {
+        if (AppUpdater.Shared is not { } updater || restarting || await updater.Fetch() is not { } folder) return;
+        if (restarting)
+        {
+            updater.GiveUp(null);
+            return;
+        }
+        restarting = true;
+        try
+        {
+            if (!await MayLeave())
+            {
+                updater.GiveUp(null);
+                return;
+            }
+            await model.StopPairing();
+            if (updater.Install(folder, RestartedArg) is { } problem)
+            {
+                updater.GiveUp(problem);
+                return;
+            }
+        }
+        finally { restarting = false; }
+        // At once: what this copy still loads from its folder would be the new version's.
+        tray?.Dispose();
+        tray = null;
+        Environment.Exit(0);
     }
 
     /// Given to the restarted copy when its helper did not restart: why, in base64.

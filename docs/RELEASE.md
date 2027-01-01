@@ -38,7 +38,7 @@ app that was already sent.
 | Mac | the team's Developer ID certificate, and checked by Apple | macOS would stop the download |
 | iPhone | by Apple, in the cloud | |
 | Android | the project's own key | An update installs only with the same key. **If it is lost, everybody must remove the app and install it again** |
-| Windows | not signed | Windows warns, and Smart App Control blocks it |
+| Windows | not signed for Windows. The zip has a signature of its own, for the app's updater | Windows warns, and Smart App Control blocks it. **If the updater's key is lost, everybody must download the next version by hand** |
 
 The keys are in the repository's environment `testflight`, which only `main` may use. The
 first lines of each workflow say which secrets it needs. Building and signing are separate
@@ -54,6 +54,8 @@ certificate.
 - **Android:** the app looks once a day, while it is open, for a release that starts with
   `android-`, and installs it when the person presses **Update**. Android takes only an
   APK with the same key.
-- **Windows:** people download the new version themselves.
+- **Windows:** the same, for a release that starts with `windows-` and has a signature
+  (`Snake-windows-x64.zip.sig`). The app replaces its own folder and opens again. Older
+  versions than that are replaced by hand.
 - **iPhone:** TestFlight updates it, for internal testers only.
   [More on TestFlight](../ios/README.md#testflight).
