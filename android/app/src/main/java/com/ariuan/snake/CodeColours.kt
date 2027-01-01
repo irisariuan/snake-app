@@ -36,7 +36,7 @@ data class CodeColours(val text: String, val parts: List<RulePart>) {
     companion object {
         const val SCRIPT = "text/javascript"
 
-        fun question(text: String, type: String): JSONObject = JSONObject().put("text", text).put("type", type)
+        fun question(text: String, type: String): String = JSONObject().put("text", text).put("type", type).toString()
 
         fun parse(text: String, answer: String) = CodeColours(text, parts(JSONObject(answer)))
 
