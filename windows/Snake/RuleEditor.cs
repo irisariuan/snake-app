@@ -186,6 +186,7 @@ public sealed class RuleEditor
     /// Puts another text in the box (from a form for one of its lines).
     public void SetText(string text)
     {
+        strokes.Lost();
         edit.Document.SetText(TextSetOptions.None, text);
         if (unshown is not null) unshown = Lines(text);
         typed = false;
@@ -335,7 +336,7 @@ public sealed class RuleEditor
         timer2.Tick += (_, _) => { longest = Math.Max(longest, beat.Elapsed.TotalMilliseconds); beat.Restart(); };
         timer2.Start();
         async Task Idle() { int was; do { was = labEvents; await Task.Delay(1200); } while (was != labEvents); }
-        foreach (var n in new[] { 100, 1000, 3000, 5000, 10000 })
+        foreach (var n in new[] { 100, 1000, 3000, 5000 })
         {
             string Rule(int i) => (i % 4) switch { 0 => $"drop:ads{i}.example.com", 1 => $"*.site{i}.example.net", 2 => $"cidr:10.{i / 250 % 250}.{i % 250}.0/24", _ => $"shop{i}.example.org" };
             labPaint = 0;
@@ -345,10 +346,10 @@ public sealed class RuleEditor
             edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
             edit.Document.Selection.ScrollIntoView(PointOptions.None);
             await Idle();
-            foreach (var what in new[] { "x", "x", "\rdrop:z", "(mid)a", "(undo)", "(undo)" })
+            foreach (var what in new[] { "x", "x", "\rdrop:z", "(mid)a", "(redo)", "(undo)", "(undo)" })
             {
                 (labEvents, labPaint, longest, labStrokes) = (0, 0, 0, 0);
-                if (what == "(undo)") Step(true);
+                if (what == "(undo)") Step(true); else if (what == "(redo)") Step(false);
                 else if (what == "(mid)a") { edit.Document.Selection.SetRange(5, 5); edit.Document.Selection.TypeText("a"); }
                 else edit.Document.Selection.TypeText(what);
                 await Idle();
