@@ -5435,6 +5435,8 @@
   "{0}: one {1} goes here; for several the type is {2}[]": "{0}: ここに書ける {1} は 1 つです。複数なら型は {2}[] です",
   "{0}: only none can stand here for a site": "{0}: サイトの場合、ここに書けるのは none だけです",
   "{0}: this number is too high": "{0}: この数は大きすぎます",
-  "{0}: {1} goes here": "{0}: ここには {1} を書きます"
+  "{0}: {1} goes here": "{0}: ここには {1} を書きます",
+  "would answer {0} with {1} for {2}": "{2} について {0} に {1} と答えるはずでした",
+  "{0} must return a {1}, as it declares": "{0} は宣言どおり {1} を返す必要があります"
  }
 }

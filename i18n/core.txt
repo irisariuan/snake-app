@@ -1752,3 +1752,5 @@ write the name of the extension itself: a name with $ cannot stand for it here
 {0}: only none can stand here for a site
 {0}: this number is too high
 {0}: {1} goes here
+would answer {0} with {1} for {2}
+{0} must return a {1}, as it declares

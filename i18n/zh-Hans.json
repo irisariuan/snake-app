@@ -5435,6 +5435,8 @@
   "{0}: one {1} goes here; for several the type is {2}[]": "{0}：这里只能写一个 {1}；要写多个，类型应为 {2}[]",
   "{0}: only none can stand here for a site": "{0}：网站在这里只能写 none",
   "{0}: this number is too high": "{0}：这个数字太大",
-  "{0}: {1} goes here": "{0}：这里要写 {1}"
+  "{0}: {1} goes here": "{0}：这里要写 {1}",
+  "would answer {0} with {1} for {2}": "本来会对 {2} 的 {0} 回答 {1}",
+  "{0} must return a {1}, as it declares": "{0} 必须按其声明返回 {1}"
  }
 }
