@@ -3283,6 +3283,8 @@
 "{0}: i/o timeout": "{0}：超时",
 "{0}: id {1} is used twice": "{0}：ID {1} 使用了两次",
 "{0}: ipv6 \"{1}\": want tunnel, block or nothing": "{0}：ipv6“{1}”：应为 tunnel、block 或留空",
+"{0}: its MITM tab has a mistake, so it opens no site: {1}": "{0}：它的 MITM 标签页有错误，因此不会打开任何网站：{1}",
+"{0}: its rules have a mistake, so it blocks all that it is for: {1}": "{0}：它的规则有错误，因此会拦截它适用的所有流量：{1}",
 "{0}: matchreversedns= is not applied: the policy has no tunnel of its own to ask for the name through": "{0}：matchreversedns= 未应用：该策略没有自己的隧道来查询名称",
 "{0}: needs ( ... ), e.g. {1}:(a.com, b.com)": "{0}: 后面需要 ( ... )，例如 {1}:(a.com, b.com)",
 "{0}: network is unreachable": "{0}：无法访问网络",

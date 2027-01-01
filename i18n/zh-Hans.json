@@ -5341,6 +5341,8 @@
   "{0}, so this one never counted: it is a comment now": "{0}，因此这条从未生效：它现在只是注释",
   "{0}: a {1} goes here": "{0}：这里要写 {1}",
   "{0}: has no form in version 2": "{0}：在版本 2 中没有对应写法",
+  "{0}: its MITM tab has a mistake, so it opens no site: {1}": "{0}：它的 MITM 标签页有错误，因此不会打开任何网站：{1}",
+  "{0}: its rules have a mistake, so it blocks all that it is for: {1}": "{0}：它的规则有错误，因此会拦截它适用的所有流量：{1}",
   "{0}: one site or address goes here, not several": "{0}：这里只能写一个网站或地址",
   "{0}: only the site goes here, without a path": "{0}：这里只写网站，不带路径",
   "{0}: stands there twice": "{0}：重复出现了",

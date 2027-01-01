@@ -3462,6 +3462,8 @@
 "{0}: i/o timeout": "{0}：時間切れ",
 "{0}: id {1} is used twice": "{0}：ID {1} が 2 回使われています",
 "{0}: ipv6 \"{1}\": want tunnel, block or nothing": "{0}：ipv6「{1}」：tunnel、block、または空を指定してください",
+"{0}: its MITM tab has a mistake, so it opens no site: {1}": "{0}：MITM タブに誤りがあるため、どのサイトも開きません：{1}",
+"{0}: its rules have a mistake, so it blocks all that it is for: {1}": "{0}：ルールに誤りがあるため、対象の通信をすべてブロックします：{1}",
 "{0}: matchreversedns= is not applied: the policy has no tunnel of its own to ask for the name through": "{0}：matchreversedns= は適用されません。このポリシーには名前を問い合わせるための自分のトンネルがありません",
 "{0}: needs ( ... ), e.g. {1}:(a.com, b.com)": "{0}: には ( ... ) が必要です。例：{1}:(a.com, b.com)",
 "{0}: network is unreachable": "{0}：ネットワークに到達できません",

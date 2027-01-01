@@ -2666,6 +2666,8 @@
 "{0}: i/o timeout": "{0}：超時",
 "{0}: id {1} is used twice": "{0}：ID {1} 使用了兩次",
 "{0}: ipv6 \"{1}\": want tunnel, block or nothing": "{0}：ipv6「{1}」：應為 tunnel、block 或留空",
+"{0}: its MITM tab has a mistake, so it opens no site: {1}": "{0}：它的 MITM 分頁有錯誤，因此不會開啟任何網站：{1}",
+"{0}: its rules have a mistake, so it blocks all that it is for: {1}": "{0}：它的規則有錯誤，因此會阻擋它適用的所有流量：{1}",
 "{0}: matchreversedns= is not applied: the policy has no tunnel of its own to ask for the name through": "{0}：matchreversedns= 未套用：該策略沒有自己的通道來查詢名稱",
 "{0}: needs ( ... ), e.g. {1}:(a.com, b.com)": "{0}: 後面需要 ( ... )，例如 {1}:(a.com, b.com)",
 "{0}: network is unreachable": "{0}：無法訪問網路",
