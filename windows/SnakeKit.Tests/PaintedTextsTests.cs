@@ -38,6 +38,18 @@ public class PaintedTextsTests
     }
 
     [Fact]
+    public void ATextThatWasTypedTwiceBeforeItWasPaintedIsPaintedAgain()
+    {
+        var painted = new PaintedTexts();
+        var look = Check(null).Look(false);
+        painted.Typed("a.b");
+        painted.Typed("a.");
+        painted.Typed("a.b");
+        painted.Painted("a.b", look);
+        Assert.False(painted.IsRight("a.b", look));
+    }
+
+    [Fact]
     public void ATextWithTwoLooksIsPaintedAgain()
     {
         var painted = new PaintedTexts();

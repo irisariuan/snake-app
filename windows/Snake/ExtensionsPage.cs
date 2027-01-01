@@ -808,12 +808,7 @@ internal sealed class CodeBox
             // Before it is seen only the program changes it.
             if (applying || unseen || Now() == shown) return;
             shown = Now();
-            if (shown != stepped)
-            {
-                stepped = null;
-                inks.Typed(shown);
-                marks.Typed(shown);
-            }
+            if (shown != stepped) WasTyped();
             Touched = true;
             Recolour();
             Changed?.Invoke();
@@ -868,6 +863,21 @@ internal sealed class CodeBox
         // It came with its colours and mark of then.
         (coloured, badLine) = (null, null);
         Recolour();
+    }
+
+    /// The text came by typing or the like, not by undo or redo.
+    private void WasTyped()
+    {
+        stepped = null;
+        inks.Typed(shown);
+        marks.Typed(shown);
+    }
+
+    /// The text was put in, also where it is the same as before: without its colours and mark.
+    private void Anew()
+    {
+        WasTyped();
+        (coloured, badLine) = (null, null);
     }
 
     /// The text or its type may be another one: asks for the colours once
@@ -939,6 +949,11 @@ internal sealed class CodeBox
             var at = edit.Document.Selection;
             at.SetText(TextSetOptions.None, await from.GetTextAsync());
             at.SetRange(at.EndPosition, at.EndPosition);
+            if (Now() != shown) return;
+            // The same text, pasted over itself: nothing else notices it.
+            Anew();
+            Recolour();
+            Changed?.Invoke();
         }
         catch (Exception) { } // another program holds the clipboard: nothing is pasted
     }
@@ -955,6 +970,7 @@ internal sealed class CodeBox
             edit.Document.SetText(TextSetOptions.None, value);
             edit.Document.ClearUndoRedoHistory(); // Ctrl+Z does not empty the box
             shown = Now();
+            Anew();
             Recolour();
             Changed?.Invoke();
         }
