@@ -26,7 +26,7 @@ jobs:
           $trace = Join-Path $env:TEMP 'snake-trace.txt'
           $wsh = New-Object -ComObject WScript.Shell
           function Keys($k, $ms) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds $ms }
-          foreach ($old in '1', '') {
+          foreach ($old in @('')) {
             $env:SNAKE_PAGE = 'policies'; $env:SNAKE_OPEN = 'policy:2:0'; $env:SNAKE_LAB = 'undo'
             if ($old) { $env:SNAKE_OLD = '1' } else { Remove-Item env:SNAKE_OLD -ErrorAction SilentlyContinue }
             $p = Start-Process build/Snake/Snake.exe -PassThru
@@ -37,7 +37,9 @@ jobs:
             1..9 | ForEach-Object { Keys '^z' 700 }
             1..9 | ForEach-Object { Keys '^y' 700 }
             Keys '^z' 200; Keys '^z' 200; Keys '^z' 900
+            Keys '^y' 150; Keys '^y' 900
             Keys '{ENTER}drop:e.example{ESC}' 1200
+            Keys '^z' 900; Keys '^y' 900
             $p.Refresh()
             if ($p.HasExited) { "STOPPED $old $($p.ExitCode)" } else {
               $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

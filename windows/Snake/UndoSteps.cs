@@ -16,8 +16,8 @@ internal static class UndoSteps
     }
 
     /// Ctrl+Z or Ctrl+Y: goes on until the text is another one, over the colours.
-    /// Null: it is neither of them. Else whether there was such a step; then the
-    /// text has the colours of then, and painting it again would take away the redo.
+    /// Null: it is neither of them. Else whether there was such a step. The text has
+    /// the colours of then; painting it again would take away what can be redone.
     public static bool? Take(RichEditTextDocument doc, VirtualKey key, Func<string> text)
     {
         static bool Down(VirtualKey k) => Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(k).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
@@ -25,8 +25,12 @@ internal static class UndoSteps
         var was = text();
         if (key == VirtualKey.Z)
         {
-            while (doc.CanUndo() && text() == was) doc.Undo();
-            return text() != was;
+            var steps = 0;
+            for (; doc.CanUndo() && text() == was; steps++) doc.Undo();
+            if (text() != was) return true;
+            // Nothing was typed: the colours come back, and what can be redone stays.
+            for (; steps > 0 && doc.CanRedo(); steps--) doc.Redo();
+            return false;
         }
         while (doc.CanRedo() && text() == was) doc.Redo();
         var now = text();

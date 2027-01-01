@@ -457,7 +457,6 @@ public sealed class RuleEditor
         {
             popup.Hide();
             if (stepTaken) stepped = Text();
-            else if (e.Key == VirtualKey.Z && Last is not null && Text() == checkedText) Paint(Last); // only the colours went
             e.Handled = true;
             return;
         }
