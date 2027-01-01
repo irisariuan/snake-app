@@ -443,31 +443,39 @@ public sealed class MainWindow : Window
     }
 
     /// Downloads the newer version, puts it in this one's place and opens
-    /// it. The helper runs on.
+    /// it. The helper runs on. When something is open by then, such as an
+    /// editor, it waits for the button instead: nothing typed is lost.
     public async Task Update()
     {
-        if (AppUpdater.Shared is not { } updater || restarting || await updater.Fetch() is not { } folder) return;
-        if (restarting)
+        if (AppUpdater.Shared is not { } updater || !await updater.Fetch()) return;
+        if (asking || restarting || quitting || Ui.InLine > 0)
         {
-            updater.GiveUp(null);
+            updater.Wait();
             return;
         }
-        restarting = true;
+        // Also keeps Quit and closing out meanwhile.
+        asking = restarting = true;
         try
         {
-            if (!await MayLeave())
+            if (!await MayLeave() || Ui.InLine > 0)
             {
-                updater.GiveUp(null);
+                updater.Wait();
                 return;
             }
             await model.StopPairing();
-            if (updater.Install(folder, RestartedArg) is { } problem)
+            // Opened meanwhile.
+            if (Ui.InLine > 0)
+            {
+                updater.Wait();
+                return;
+            }
+            if (updater.Install(RestartedArg) is { } problem)
             {
                 updater.GiveUp(problem);
                 return;
             }
         }
-        finally { restarting = false; }
+        finally { asking = restarting = false; }
         // At once: what this copy still loads from its folder would be the new version's.
         tray?.Dispose();
         tray = null;

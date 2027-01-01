@@ -35,9 +35,14 @@ public sealed class AppUpdater
     public int Done { get; private set; }
     /// What went wrong with the last thing the person asked for.
     public string? Problem { get; private set; }
+    /// Downloaded and checked; Install is next.
+    public bool IsReady => ready is { } r && r.Release == Offered;
     public AppRelease? Offered => Newest is { } n && AppRelease.IsNewer(n.Number, Mine) ? n : null;
 
     public event Action? Changed;
+
+    private sealed record Ready(AppRelease Release, UpdateFolder Folder, string App, int Files);
+    private Ready? ready;
 
     private const string LooksKey = "lookForUpdates";
     private readonly string key;
@@ -90,11 +95,20 @@ public sealed class AppUpdater
     /// The old files of the last update. The app that used them may still be closing.
     private static async Task Tidy()
     {
-        for (var i = 0; i < 20 && Directory.Exists(Work); i++)
+        for (var i = 0; i < 20; i++)
         {
-            try { await Task.Run(() => Directory.Delete(Work, true)); }
-            catch (Exception) { await Task.Delay(1000); }
+            try { if (await Task.Run(() => UpdateFolder.Tidy(Work))) return; }
+            catch (Exception) { }
+            await Task.Delay(1000);
         }
+    }
+
+    /// What is downloaded is not used any more.
+    private void Drop()
+    {
+        ready?.Folder.Dispose();
+        ready = null;
+        _ = Tidy();
     }
 
     private void Set(Doing now, string? problem)
@@ -125,43 +139,55 @@ public sealed class AppUpdater
         Set(Doing.Nothing, problem);
     }
 
-    /// Downloads and checks the newest version. Returns its folder, null when it failed (Problem says why).
-    public async Task<string?> Fetch()
+    /// Downloads and checks the newest version, unless it is there already. False when it failed (Problem says why).
+    public async Task<bool> Fetch()
     {
-        if (Now != Doing.Nothing || Offered is not { } release) return null;
+        if (Now != Doing.Nothing || Offered is not { } release) return false;
+        if (IsReady)
+        {
+            Set(Doing.Installing, null);
+            return true;
+        }
+        if (ready is not null) Drop();
         Done = 0;
         Set(Doing.Downloading, null);
         try
         {
             var progress = new Progress<int>(p => { if (p > Done) { Done = p; Changed?.Invoke(); } });
-            var folder = await Task.Run(() => Fetch(release, key, progress));
+            ready = await Task.Run(() => Fetch(release, key, progress));
             Set(Doing.Installing, null);
-            return folder;
+            return true;
         }
         catch (Exception e)
         {
             _ = Tidy();
             Set(Doing.Nothing, Words(e));
-            return null;
+            return false;
         }
     }
 
-    private static async Task<string> Fetch(AppRelease release, string key, IProgress<int> progress)
+    private static async Task<Ready> Fetch(AppRelease release, string key, IProgress<int> progress)
     {
-        var fresh = Path.Combine(Work, "new");
-        try
-        {
-            if (Directory.Exists(Work)) Directory.Delete(Work, true);
-            Directory.CreateDirectory(fresh);
-        }
+        UpdateFolder folder;
+        try { folder = new(Work); }
         catch (Exception e) when (e is UnauthorizedAccessException or IOException)
         {
             throw new InvalidOperationException(Tr.T("Snake cannot replace itself in this folder. Move the folder to a place you can write to, or close other programs that use it, then try again."));
         }
+        try { return await Fetch(release, key, folder, progress); }
+        catch
+        {
+            folder.Dispose();
+            throw;
+        }
+    }
+
+    private static async Task<Ready> Fetch(AppRelease release, string key, UpdateFolder folder, IProgress<int> progress)
+    {
         using var client = Client();
         var signature = await Small(client, release.Signature, 1024);
         // Nobody else can write to it until it is unpacked.
-        await using var zip = new FileStream(Path.Combine(Work, AppRelease.File), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1 << 16, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
+        await using var zip = new FileStream(folder.Zip, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1 << 16, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         using (var answer = await Ask(client, release.Download))
         await using (var from = await answer.Content.ReadAsStreamAsync())
@@ -179,42 +205,58 @@ public sealed class AppUpdater
         if (!AppRelease.IsSigned(key, release.Number, hash.GetHashAndReset(), signature))
             throw new InvalidOperationException(Tr.T("The update is not signed by the developer of this app, so it was not installed."));
         zip.Position = 0;
-        using (var files = new ZipArchive(zip, ZipArchiveMode.Read, leaveOpen: true)) files.ExtractToDirectory(fresh);
-        var app = Path.Combine(fresh, "Snake");
+        int count;
+        using (var files = new ZipArchive(zip, ZipArchiveMode.Read, leaveOpen: true))
+        {
+            files.ExtractToDirectory(folder.New);
+            count = files.Entries.Count(e => e.Name != "" && e.FullName.Replace('\\', '/').StartsWith("Snake/"));
+        }
+        var app = Path.Combine(folder.New, "Snake");
         if (!File.Exists(Path.Combine(app, "Snake.exe"))) throw new InvalidOperationException(Tr.T("The update could not be opened."));
-        return app;
+        return new(release, folder, app, count);
     }
 
     /// Puts the downloaded files in the place of this app's own, and starts
     /// the new app. Right after it this copy has to end. Returns what went
-    /// wrong: then everything is as before.
-    public string? Install(string folder, string args)
+    /// wrong: then everything is as before, or it says what is not.
+    public string? Install(string args)
     {
+        if (ready is not { } r) return null;
         // Ready before the files change: what this copy loads later would be the new version's.
         var start = new System.Diagnostics.ProcessStartInfo(Path.Combine(App, "Snake.exe"), args) { UseShellExecute = false, WorkingDirectory = App };
         System.Diagnostics.Process.GetCurrentProcess().Dispose();
         AppFiles? files = null;
         try
         {
-            files = AppFiles.Replace(App, folder, Path.Combine(Work, "old"));
-            using var started = System.Diagnostics.Process.Start(start);
-            return null;
+            // A virus scanner may have taken one away: then the app would be half new.
+            if (Directory.GetFiles(r.App, "*", SearchOption.AllDirectories).Length != r.Files) throw new InvalidOperationException(Tr.T("The update could not be opened."));
+            r.Folder.Begin();
+            files = AppFiles.Replace(App, r.App, r.Folder.Old);
+            using (System.Diagnostics.Process.Start(start)) { }
         }
         catch (Exception e)
         {
             var words = Tr.F($"The update could not be installed: {Words(e)}");
-            try { files?.Undo(); }
-            catch (Exception undo) { words += " " + undo.Message; }
+            if (e is NotPutBackException || files?.Undo() == false) return words + "\n" + Tr.F($"Some files of this app could not be put back. They are in {r.Folder.Old}: copy them into {App} before you close Snake.");
+            try { r.Folder.End(); }
+            catch (Exception) { }
             return words;
         }
+        // Not deleted: the old files only stay longer than needed.
+        try { r.Folder.End(); }
+        catch (Exception) { }
+        return null;
     }
 
-    /// The install did not happen.
-    public void GiveUp(string? problem)
+    /// The install did not happen. What was downloaded is not tried again.
+    public void GiveUp(string problem)
     {
-        _ = Tidy();
+        Drop();
         Set(Doing.Nothing, problem);
     }
+
+    /// Not now: what was downloaded waits for the button.
+    public void Wait() => Set(Doing.Nothing, null);
 
     private static string Words(Exception e) => e is OperationCanceledException ? Tr.T("GitHub did not answer in time.") : Format.Sentence(e.Message);
 

@@ -74,13 +74,55 @@ public class AppReleaseTests
         var files = AppFiles.Replace(app, fresh, aside);
         Assert.Equal("Snake.exe=2 helper/snaked.exe=2 mine.txt=mine new/part.dll=2", Tree(app));
         Assert.Equal("Snake.exe=1 helper/snaked.exe=1", Tree(aside));
-        files.Undo();
+        Assert.True(files.Undo());
         Assert.Equal("Snake.exe=1 helper/snaked.exe=1 mine.txt=mine", Tree(app));
         Assert.Equal("Snake.exe=2 helper/snaked.exe=2 new/part.dll=2", Tree(fresh));
         // A folder stands where a file has to go.
         Directory.CreateDirectory(Path.Combine(app, "new", "part.dll"));
         Assert.ThrowsAny<Exception>(() => AppFiles.Replace(app, fresh, aside));
         Assert.Equal("Snake.exe=1 helper/snaked.exe=1 mine.txt=mine", Tree(app));
+    }
+
+    [Fact]
+    public void AnUndoGoesPastWhatIsGone()
+    {
+        var app = Folder(("Snake.exe", "1"), ("a.dll", "1"), ("z.dll", "1"));
+        var fresh = Folder(("Snake.exe", "2"), ("a.dll", "2"), ("z.dll", "2"));
+        var aside = Folder();
+        var files = AppFiles.Replace(app, fresh, aside);
+        // A virus scanner takes the new one away: the old one still comes back.
+        File.Delete(Path.Combine(app, "Snake.exe"));
+        Assert.True(files.Undo());
+        Assert.Equal("Snake.exe=1 a.dll=1 z.dll=1", Tree(app));
+        fresh = Folder(("Snake.exe", "2"), ("a.dll", "2"), ("z.dll", "2"));
+        files = AppFiles.Replace(app, fresh, aside);
+        File.Delete(Path.Combine(aside, "a.dll"));
+        Assert.False(files.Undo());
+        Assert.Contains("Snake.exe=1", Tree(app));
+        Assert.Contains("z.dll=1", Tree(app));
+    }
+
+    [Fact]
+    public void OnlyWhatIsLeftOverIsTidied()
+    {
+        var work = Path.Combine(Folder(), "work");
+        Assert.True(UpdateFolder.Tidy(work));
+        var one = new UpdateFolder(work);
+        File.WriteAllText(Path.Combine(one.New, "a"), "");
+        // Linux deletes a file that is open.
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.False(UpdateFolder.Tidy(work));
+            Assert.True(File.Exists(Path.Combine(one.New, "a")));
+        }
+        // Broken off while the files moved: the old ones stay.
+        one.Begin();
+        one.Dispose();
+        Assert.True(UpdateFolder.Tidy(work));
+        Assert.True(Directory.Exists(one.New));
+        one.End();
+        Assert.True(UpdateFolder.Tidy(work));
+        Assert.False(Directory.Exists(work));
     }
 
     /// The real app, while it runs: windows-zip.yml builds it and names its

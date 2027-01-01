@@ -13,6 +13,8 @@ public abstract class UpdatePart : UserControl
 
     protected UpdatePart()
     {
+        // At once: a page that is built again finds its focus by counting its controls.
+        Show();
         Loaded += (_, _) => { if (Updater is not null) Updater.Changed += Show; Show(); };
         Unloaded += (_, _) => { if (Updater is not null) Updater.Changed -= Show; };
     }
@@ -21,7 +23,7 @@ public abstract class UpdatePart : UserControl
     {
         if (Updater is not { } u) { Visibility = Visibility.Collapsed; return; }
         // The bar alone moves while it downloads.
-        var now = $"{u.Now} {u.Problem} {u.Newest} {u.Checked} {AppUpdater.Looks}";
+        var now = $"{u.Now} {u.Problem} {u.Newest} {u.Checked} {AppUpdater.Looks} {u.IsReady}";
         if (now != shown) Content = Make(u);
         shown = now;
         if (Bar is { } bar) bar.Value = u.Done;
@@ -45,8 +47,9 @@ public abstract class UpdatePart : UserControl
         else
         {
             if (u.Problem is { } problem) part.Children.Add(Ui.Info(InfoBarSeverity.Error, Tr.T("Not updated"), problem));
+            if (u.IsReady) part.Children.Add(Ui.Text(Tr.T("It is downloaded and waits until you install it.")));
             part.Children.Add(Ui.Note(Tr.T("Snake closes for a moment and opens again. Routing goes on meanwhile: the helper does it. When the helper changed too, the Helper page offers the new one.")));
-            var update = Ui.Button(Tr.T("Update"), null, () => _ = MainWindow.Main.Update(), accent: true);
+            var update = Ui.Button(u.IsReady ? Tr.T("Install") : Tr.T("Update"), null, () => _ = MainWindow.Main.Update(), accent: true);
             update.IsEnabled = u.Now == AppUpdater.Doing.Nothing;
             update.HorizontalAlignment = HorizontalAlignment.Left;
             part.Children.Add(update);
