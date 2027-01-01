@@ -46,6 +46,8 @@ public protocol HelperAPI: ComputersAPI, SyncHomeAPI, HomeLinkAPI {
     /// a cursor (UTF-16 offset), suggestions there. apps is the Apps
     /// box's text when text is the Sites box's: its lines use the tags.
     func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck
+    /// The colours of code in an editor. type is as in a Content-Type header.
+    func colours(_ text: String, type: String) async throws -> CodeColours
     /// Rules of version 2 in the form that all of them have. Nothing is saved.
     func formatRules(_ text: String) async throws -> String
     /// Rules of version 1 in version 2, to look at. Nothing is saved.
@@ -119,6 +121,7 @@ extension HelperAPI {
     public func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck {
         RuleCheck.local(text, mode: mode, cursor: cursor)
     }
+    public func colours(_ text: String, type: String) async throws -> CodeColours { CodeColours() }
     public func formatRules(_ text: String) async throws -> String { throw HelperError.refused(Hiss.olderHelper) }
     public func convertRules(_ rules: RulesToConvert) async throws -> RuleConversion { throw HelperError.refused(Hiss.olderHelper) }
     public func readList(_ text: String) async throws -> RuleListImport {
@@ -410,6 +413,11 @@ public struct HelperClient: HelperAPI {
             // A helper from before the rule check: check here.
             return RuleCheck.local(text, mode: mode, cursor: cursor)
         }
+    }
+
+    /// An older helper does not know the call: the text stays as it is.
+    public func colours(_ text: String, type: String) async throws -> CodeColours {
+        try await call("POST", "/v1/colours", body: JSONEncoder().encode(["text": text, "type": type]), timeout: 5)
     }
 
     public func formatRules(_ text: String) async throws -> String {

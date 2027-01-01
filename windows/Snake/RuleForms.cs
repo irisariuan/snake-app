@@ -132,7 +132,8 @@ internal sealed class NewRuleDialog
     private readonly TextBlock fieldNote = Ui.Note(Tr.T("Name a field in a field with a dot, as in user.name."));
     private readonly StackPanel change, answer;
     private readonly TextBox status = Ui.Typed(Tr.T("Status"), "", "200"), type = Ui.Typed(Tr.T("Content type (empty: automatic)"), "", "text/html"),
-        headers = Ui.Typed(Tr.T("Headers"), "", "X-Test: 1", 60), body = Ui.Typed(Tr.T("Body"), "", "", 100);
+        headers = Ui.Typed(Tr.T("Headers"), "", "X-Test: 1", 60);
+    private readonly CodeBox body;
     private readonly ComboBox into = new() { Header = Tr.T("Save in"), PlaceholderText = Tr.T("Choose a policy"), HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBlock heldNote = Ui.Note(Tr.T("The rules of this policy wait for your yes in its MITM tab, and this one waits with them."));
     private readonly TextBlock otherNote = Ui.Note(Tr.T("Another policy, or none, took the connection of this request. A rule counts only for the connections that its policy takes."));
@@ -158,12 +159,13 @@ internal sealed class NewRuleDialog
         into.SelectedIndex = at >= 0 && Takes(policies[at]) ? at : -1;
         var notYet = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2."));
         notYet.Visibility = Ui.Shown(!policies.TrueForAll(Takes));
+        body = CodeBox.Typed(Tr.T("Body"), "", 100, model.Helper, () => answered?.Binary == true ? null : type.Text);
         body.MaxHeight = headers.MaxHeight = 240;
         line.MaxLines = 6;
         var address = RuleViews.Code($"{e.ShownMethod} {e.Address}");
         address.MaxLines = 3;
         change = Ui.Stack(12, direction, what, find, fieldNote, remove, to);
-        answer = Ui.Stack(12, Ui.Heading(Tr.T("Answer")), status, type, headers, Ui.Note(Tr.T("One per line, as in X-Test: 1.")), body);
+        answer = Ui.Stack(12, Ui.Heading(Tr.T("Answer")), status, type, headers, Ui.Note(Tr.T("One per line, as in X-Test: 1.")), body.View);
         dialog = Editors.Dialog(root, Tr.T("New rule"), Ui.Stack(12, problem, kind, kindNote, address, whole, wideNote, method, change, answer, into, notYet, heldNote, otherNote, line, warning, wrong, trial));
         dialog.DefaultButton = ContentDialogButton.None; // Enter makes a new line in some boxes
         Editors.OnSave(dialog, problem, () => Task.FromResult(Save()));
@@ -171,7 +173,9 @@ internal sealed class NewRuleDialog
         foreach (var box in new[] { kind, direction, what, into }) box.SelectionChanged += (_, _) => Changed();
         whole.SelectionChanged += (_, _) => Changed();
         foreach (var box in new[] { method, remove }) box.Click += (_, _) => Changed();
-        foreach (var box in new[] { find, to, status, type, headers, body }) box.TextChanged += (_, _) => Changed();
+        foreach (var box in new[] { find, to, status, type, headers }) box.TextChanged += (_, _) => Changed();
+        body.Changed += Changed;
+        type.TextChanged += (_, _) => body.Recolour();
         Changed();
     }
 

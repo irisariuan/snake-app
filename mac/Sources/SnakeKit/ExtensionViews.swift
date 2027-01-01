@@ -232,7 +232,7 @@ struct ShownLines: View {
                     .accessibilityHidden(true)
                 Text(verbatim: l.kind ?? " ")
                     .accessibilityLabel(l.kind == "+" ? tr("New Line") : l.kind == "-" ? tr("Removed Line") : "")
-                Text(verbatim: l.text.isEmpty ? " " : l.text)
+                ColouredText(runs: CodeColours.runs(l.text.isEmpty ? " " : l.text, l.parts))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
@@ -588,7 +588,7 @@ public struct ExtensionEditor: View {
                     }
                 }
                 Section {
-                    PlainEditor(text: $draft.it.code, label: tr("The code"), badLine: checked?.error?.line)
+                    PlainEditor(text: $draft.it.code, label: tr("The code"), badLine: checked?.error?.line, code: .script(host.helper))
                         .frame(minHeight: 260)
                     result
                     Button("Open a File…") { opening = true }

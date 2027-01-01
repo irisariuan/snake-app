@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace SnakeKit;
 
 /// Sample answers about extensions: nothing runs.
@@ -118,7 +120,7 @@ public sealed partial class DemoHelper
         ? new ExtensionTrial
         {
             Said = new() { Yes = true },
-            Lines = [.. new[] { "{", "  \"names\": [", $"    \"{r.Name}\"", "  ],", "  \"port\": 443,", "  \"hour\": 10,", "  \"weekday\": 4", "}" }.Select((t, i) => new ShownLine { Number = i + 1, Text = t })],
+            Lines = [.. new[] { "{", "  \"names\": [", $"    \"{r.Name}\"", "  ],", "  \"port\": 443,", "  \"hour\": 10,", "  \"weekday\": 4", "}" }.Select((t, i) => new ShownLine { Number = i + 1, Text = t, Parts = CodeParts(t) })],
         }
         : new ExtensionTrial
         {
@@ -135,9 +137,21 @@ public sealed partial class DemoHelper
         var end = Math.Min(now.Reverse().Zip(was.Reverse()).TakeWhile(x => x.First == x.Second).Count(), Math.Min(now.Length, was.Length) - start);
         return
         [
-            .. now[..start].Select((t, i) => new ShownLine { Number = i + 1, Text = t }),
-            .. was[start..^end].Select(t => new ShownLine { Kind = "-", Text = t }),
-            .. now[start..].Select((t, i) => new ShownLine { Kind = start + i < now.Length - end ? "+" : null, Number = start + i + 1, Text = t }),
+            .. now[..start].Select((t, i) => new ShownLine { Number = i + 1, Text = t, Parts = CodeParts(t) }),
+            .. was[start..^end].Select(t => new ShownLine { Kind = "-", Text = t, Parts = CodeParts(t) }),
+            .. now[start..].Select((t, i) => new ShownLine { Kind = start + i < now.Length - end ? "+" : null, Number = start + i + 1, Text = t, Parts = CodeParts(t) }),
         ];
     }
+
+    public Task<CodeColours> ColoursAsync(string text, string type, CancellationToken ct = default) =>
+        Task.FromResult(new CodeColours { Parts = type.Length == 0 ? [] : CodeParts(text) });
+
+    private static readonly string[] CodeKinds = ["comment", "string", "word", "call", "number"];
+
+    /// Roughly what the helper says of JavaScript and JSON.
+    internal static List<RulePart> CodeParts(string text) =>
+        [.. CodeLike().Matches(text).Select(m => new RulePart { Start = m.Index, Len = m.Length, Kind = CodeKinds[Enumerable.Range(0, CodeKinds.Length).First(i => m.Groups[i + 1].Success)] })];
+
+    [GeneratedRegex("""(//.*)|("(?:\\.|[^"\\\n])*")|\b(function|return|if|const|let|true|false|null|delete|new)\b|\b(\w+)(?=\()|\b(\d+)\b""")]
+    private static partial Regex CodeLike();
 }

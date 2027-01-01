@@ -9,6 +9,8 @@ import SwiftUI
     let label: String
     /// The number of a line to mark, the first is 1 (nil: none).
     var badLine: Int?
+    /// It is code, to be coloured (nil: it is not).
+    var code: CodeType?
 
     func makeCoordinator() -> Coordinator { Coordinator($text) }
 
@@ -16,6 +18,51 @@ import SwiftUI
         var text: Binding<String>
         /// The line that is marked, and in how long a text.
         private var marked: (line: Int, length: Int)?
+
+        /// The newest question for the colours, and the text and type that
+        /// it was about.
+        private var asking: Task<Void, Never>?
+        private var asked: (text: String, type: String)?
+
+        /// Asks for the colours of a text, a moment after the last key. put
+        /// gets them on the main actor and looks whether the text is still there.
+        func colour(_ text: String, as code: CodeType?, put: @escaping @MainActor ([RulePart]) -> Void) {
+            guard let code else {
+                // It is no code any more.
+                if asked != nil {
+                    asking?.cancel()
+                    asked = nil
+                    put([])
+                }
+                return
+            }
+            guard asked?.text != text || asked?.type != code.type else { return }
+            let first = asked == nil
+            asked = (text, code.type)
+            asking?.cancel()
+            asking = Task { [weak self] in
+                if !first { try? await Task.sleep(for: .milliseconds(150)) }
+                guard !Task.isCancelled else { return }
+                // Without an answer the text keeps the colours it has.
+                guard let got = try? await code.helper.colours(text, type: code.type), !Task.isCancelled, self != nil else { return }
+                put(got.parts)
+            }
+        }
+
+        /// Colours the letters. The mark of a line is another attribute and stays.
+        func paint(_ parts: [RulePart], in storage: NSTextStorage) {
+            let length = storage.length
+            storage.beginEditing()
+            storage.addAttribute(.foregroundColor, value: CodeInk.plain, range: NSRange(location: 0, length: length))
+            for p in parts where p.start >= 0 && p.len > 0 && p.start + p.len <= length {
+                guard let colour = CodeInk.colours[p.kind] else { continue }
+                storage.addAttribute(.foregroundColor, value: colour, range: NSRange(location: p.start, length: p.len))
+            }
+            storage.endEditing()
+        }
+
+        /// Letters that an input method put together are there now: asked again.
+        func again() { asked = nil }
 
         /// Marks a line, and no other. `composing`: letters are being put
         /// together (an input method), which a change here would break off.
@@ -35,10 +82,41 @@ import SwiftUI
             storage.endEditing()
         }
 
-        /// The text was put in anew, without a mark.
-        func unmarked() { marked = nil }
+        /// The text was put in anew, without a mark and colours.
+        func unmarked() {
+            marked = nil
+            asked = nil
+        }
 
         init(_ text: Binding<String>) { self.text = text }
+    }
+}
+
+/// The colours of code, which follow the light or dark look by themselves.
+enum CodeInk {
+    #if os(iOS)
+    typealias Ink = UIColor
+    static let plain = UIColor.label
+    #else
+    typealias Ink = NSColor
+    static let plain = NSColor.labelColor
+    #endif
+
+    static let colours: [String: Ink] = {
+        var out: [String: Ink] = [:]
+        for kind in ["key", "string", "number", "word", "comment", "tag", "call"] {
+            guard let light = CodeColours.rgb(kind, dark: false).map(ink), let dark = CodeColours.rgb(kind, dark: true).map(ink) else { continue }
+            #if os(iOS)
+            out[kind] = UIColor { $0.userInterfaceStyle == .dark ? dark : light }
+            #else
+            out[kind] = NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light }
+            #endif
+        }
+        return out
+    }()
+
+    private static func ink(_ rgb: UInt32) -> Ink {
+        Ink(red: CGFloat(rgb >> 16) / 255, green: CGFloat(rgb >> 8 & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: 1)
     }
 }
 
@@ -71,6 +149,17 @@ extension PlainEditor: UIViewRepresentable {
             context.coordinator.unmarked()
         }
         context.coordinator.mark(badLine, in: tv.textStorage, composing: tv.markedTextRange != nil)
+        let coordinator = context.coordinator
+        let asked = text // the binding has the newest one later
+        coordinator.colour(asked, as: code) { [weak tv, weak coordinator] parts in
+            guard let tv, let coordinator, tv.text == asked else { return }
+            // Colours would end what an input method is composing.
+            guard tv.markedTextRange == nil else { return coordinator.again() }
+            let selected = tv.selectedRange
+            coordinator.paint(parts, in: tv.textStorage)
+            tv.selectedRange = selected
+            tv.typingAttributes[.foregroundColor] = CodeInk.plain
+        }
     }
 }
 
@@ -126,6 +215,15 @@ extension PlainEditor: NSViewRepresentable {
             context.coordinator.unmarked()
         }
         if let storage = tv.textStorage { context.coordinator.mark(badLine, in: storage, composing: tv.hasMarkedText()) }
+        let coordinator = context.coordinator
+        let asked = text // the binding has the newest one later
+        coordinator.colour(asked, as: code) { [weak tv, weak coordinator] parts in
+            guard let tv, let coordinator, tv.string == asked, let storage = tv.textStorage else { return }
+            // Colours would end what an input method is composing.
+            guard !tv.hasMarkedText() else { return coordinator.again() }
+            coordinator.paint(parts, in: storage)
+            tv.typingAttributes[.foregroundColor] = CodeInk.plain
+        }
     }
 }
 

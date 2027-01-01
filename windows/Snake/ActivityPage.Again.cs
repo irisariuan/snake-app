@@ -146,13 +146,14 @@ public sealed partial class ActivityPage
         var method = Ui.Typed(Tr.T("Method"), draft.Method);
         var url = Ui.Typed(Tr.T("Address"), draft.Url);
         var headers = Ui.Typed(Tr.T("Headers"), string.Join("\r", draft.Headers), height: 110);
-        var body = Ui.Typed(Tr.T("Body"), draft.Body, height: 110);
+        var body = CodeBox.Typed(Tr.T("Body"), draft.Body, 110, Model.Helper, () => CodeColours.Type(headers.Text, draft.BodyFormat));
+        headers.TextChanged += (_, _) => body.Recolour();
         headers.MaxHeight = body.MaxHeight = 260;
-        if (draft.IsBodyFixed) body.Visibility = Visibility.Collapsed;
+        if (draft.IsBodyFixed) body.View.Visibility = Visibility.Collapsed;
         var form = Ui.Stack(12, problem, method, url,
             Ui.Note(held ? Tr.T("A paused request can only go to the site it was made for.")
                 : Tr.T("It goes the way that this app\u2019s own requests go now, by your policies. Content rules do not change it.")),
-            headers, Ui.Note(Tr.T("One per line, as Name: value. Snake adds the site and the length of the body.")), body);
+            headers, Ui.Note(Tr.T("One per line, as Name: value. Snake adds the site and the length of the body.")), body.View);
         if (draft.BodyNote is { } note) form.Children.Add(Ui.Note(note));
         var dialog = Editors.Dialog(Root, held ? Tr.T("Change Request") : Tr.T("Send Again"), form);
         dialog.PrimaryButtonText = Tr.T("Send");
@@ -177,11 +178,12 @@ public sealed partial class ActivityPage
         problem.Title = "";
         var status = Ui.Typed(Tr.T("Status"), draft.Status.ToString(System.Globalization.CultureInfo.InvariantCulture));
         var headers = Ui.Typed(Tr.T("Headers"), string.Join("\r", draft.Headers), height: 110);
-        var body = Ui.Typed(Tr.T("Body"), draft.Body, height: 160);
+        var body = CodeBox.Typed(Tr.T("Body"), draft.Body, 160, Model.Helper, () => CodeColours.Type(headers.Text, draft.BodyFormat));
+        headers.TextChanged += (_, _) => body.Recolour();
         headers.MaxHeight = body.MaxHeight = 260;
-        if (draft.IsBodyFixed) body.Visibility = Visibility.Collapsed;
+        if (draft.IsBodyFixed) body.View.Visibility = Visibility.Collapsed;
         var form = Ui.Stack(12, problem, status, Ui.Note(Tr.T("The app gets what is written here, not what the site sent.")),
-            headers, Ui.Note(Tr.T("One per line, as Name: value. Snake adds the length of the body.")), body);
+            headers, Ui.Note(Tr.T("One per line, as Name: value. Snake adds the length of the body.")), body.View);
         if (draft.BodyNote is { } note) form.Children.Add(Ui.Note(note));
         var dialog = Editors.Dialog(Root, Tr.T("Change Answer"), form);
         dialog.PrimaryButtonText = Tr.T("Pass On");

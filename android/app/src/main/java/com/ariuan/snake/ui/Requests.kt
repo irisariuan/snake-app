@@ -30,10 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.ariuan.snake.AnswerDraft
 import com.ariuan.snake.AppModel
+import com.ariuan.snake.CodeColours
 import com.ariuan.snake.Exchange
 import com.ariuan.snake.LiveTraffic
 import com.ariuan.snake.RequestDraft
@@ -213,13 +215,13 @@ internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean, rules: 
 @Composable
 internal fun RequestDialogs(use: RequestUse, model: AppModel, e: Exchange, policy: Int?) {
     if (use.making) NewRuleDialog(model, e, policy, onClose = { use.making = false }) { name -> use.note = name?.let { tr("The rule is in the MITM tab of \u201c{0}\u201d.", it) } }
-    use.editing?.let { (draft, held) -> RequestEditor(draft, held, onClose = { use.editing = null }) { use.send(it, held) } }
-    use.answer?.let { draft -> AnswerEditor(draft, onClose = { use.answer = null }) { use.passOn(it) } }
+    use.editing?.let { (draft, held) -> RequestEditor(model, draft, held, onClose = { use.editing = null }) { use.send(it, held) } }
+    use.answer?.let { draft -> AnswerEditor(model, draft, onClose = { use.answer = null }) { use.passOn(it) } }
 }
 
 /** The answer of a site, to be changed and passed on to the app. send throws why it was not. */
 @Composable
-private fun AnswerEditor(from: AnswerDraft, onClose: () -> Unit, send: suspend (AnswerDraft) -> Unit) {
+private fun AnswerEditor(model: AppModel, from: AnswerDraft, onClose: () -> Unit, send: suspend (AnswerDraft) -> Unit) {
     var status by remember(from) { mutableStateOf(from.status.toString()) }
     var headers by remember(from) { mutableStateOf(from.headers.joinToString("\n")) }
     var body by remember(from) { mutableStateOf(from.body) }
@@ -252,7 +254,7 @@ private fun AnswerEditor(from: AnswerDraft, onClose: () -> Unit, send: suspend (
                 Hint(tr("The app gets what is written here, not what the site sent."))
                 Raw(tr("Headers"), headers, lines = 4) { headers = it }
                 Hint(tr("One per line, as Name: value. Snake adds the length of the body."))
-                if (!from.isBodyFixed) Raw(tr("Body"), body, lines = 6) { body = it }
+                if (!from.isBodyFixed) Raw(tr("Body"), body, lines = 6, codeColours(model, body, CodeColours.type(headers.lines(), from.bodyFormat))) { body = it }
                 from.bodyNote?.let { Hint(it) }
             }
         },
@@ -261,7 +263,7 @@ private fun AnswerEditor(from: AnswerDraft, onClose: () -> Unit, send: suspend (
 
 /** A request to be changed and sent. send throws why it was not. */
 @Composable
-private fun RequestEditor(from: RequestDraft, held: Boolean, onClose: () -> Unit, send: suspend (RequestDraft) -> Unit) {
+private fun RequestEditor(model: AppModel, from: RequestDraft, held: Boolean, onClose: () -> Unit, send: suspend (RequestDraft) -> Unit) {
     var draft by remember(from) { mutableStateOf(from) }
     var headers by remember(from) { mutableStateOf(from.headerText) }
     var problem by remember(from) { mutableStateOf<String?>(null) }
@@ -296,7 +298,7 @@ private fun RequestEditor(from: RequestDraft, held: Boolean, onClose: () -> Unit
                 )
                 Raw(tr("Headers"), headers, lines = 4) { headers = it }
                 Hint(tr("One per line, as Name: value. Snake adds the site and the length of the body."))
-                if (!draft.isBodyFixed) Raw(tr("Body"), draft.body, lines = 4) { draft = draft.copy(body = it) }
+                if (!draft.isBodyFixed) Raw(tr("Body"), draft.body, lines = 4, codeColours(model, draft.body, CodeColours.type(headers.lines(), from.bodyFormat))) { draft = draft.copy(body = it) }
                 draft.bodyNote?.let { Hint(it) }
             }
         },
@@ -305,7 +307,7 @@ private fun RequestEditor(from: RequestDraft, held: Boolean, onClose: () -> Unit
 
 /** A box for text that is sent as it is typed. */
 @Composable
-private fun Raw(label: String, value: String, lines: Int = 1, onChange: (String) -> Unit) {
+private fun Raw(label: String, value: String, lines: Int = 1, colours: VisualTransformation = VisualTransformation.None, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
@@ -313,6 +315,7 @@ private fun Raw(label: String, value: String, lines: Int = 1, onChange: (String)
         singleLine = lines == 1,
         minLines = lines,
         maxLines = if (lines == 1) 1 else 10,
+        visualTransformation = colours,
         textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),

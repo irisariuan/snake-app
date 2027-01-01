@@ -422,7 +422,7 @@ private struct FieldRow: View {
     }
 }
 
-private struct ColouredText: View {
+struct ColouredText: View {
     let runs: [ParsedExchange.Run]
     @Environment(\.colorScheme) private var scheme
 
@@ -436,19 +436,8 @@ private struct ColouredText: View {
         return Text(all)
     }
 
-    /// The same colours in every app.
     static func colour(_ kind: String?, dark: Bool) -> Color? {
-        let rgb: UInt32
-        switch kind {
-        case "key": rgb = dark ? 0x79C0FF : 0x0550AE
-        case "string": rgb = dark ? 0x7EE787 : 0x116329
-        case "number": rgb = dark ? 0xFFA657 : 0x953800
-        case "word": rgb = dark ? 0xD2A8FF : 0x8250DF
-        case "comment": rgb = dark ? 0x9198A1 : 0x59636E
-        case "tag": rgb = dark ? 0xFF9BCE : 0xA0306B
-        default: return nil
-        }
-        return Color(red: Double(rgb >> 16) / 255, green: Double(rgb >> 8 & 255) / 255, blue: Double(rgb & 255) / 255)
+        CodeColours.rgb(kind, dark: dark).map { Color(red: Double($0 >> 16) / 255, green: Double($0 >> 8 & 255) / 255, blue: Double($0 & 255) / 255) }
     }
 }
 

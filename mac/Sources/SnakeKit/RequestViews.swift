@@ -142,7 +142,7 @@ struct RequestActions: View {
             Button("Copy as cURL", systemImage: "doc.on.doc", action: copy)
                 .disabled(unable != nil)
                 .sheet(item: $editing) { e in
-                    RequestEditor(draft: e.draft, held: e.held) { draft in
+                    RequestEditor(helper: helper, draft: e.draft, held: e.held) { draft in
                         if e.held {
                             _ = try await helper.letGo(exchange.id, HeldAnswer(draft: draft))
                             decided = .requests
@@ -156,7 +156,7 @@ struct RequestActions: View {
             Button("Save as HAR…", systemImage: "square.and.arrow.down") { saving = true }
                 .disabled(unable != nil)
                 .sheet(item: $answer) { a in
-                    AnswerEditor(draft: a.draft) { typed in
+                    AnswerEditor(helper: helper, draft: a.draft) { typed in
                         _ = try await helper.passOn(exchange.id, HeldReply(answer: typed))
                         decided = .answers
                         done()
@@ -237,9 +237,14 @@ struct AnswerEditor: View {
     @State private var headers: String
     @State private var complaint: String?
     @State private var sending = false
+    private let helper: any HelperAPI
+    private var bodyType: CodeType {
+        CodeType(helper: helper, type: CodeColours.type(headers: RequestDraft.lines(headers), format: draft.bodyFormat))
+    }
     private let send: (AnswerDraft) async throws -> Void
 
-    init(draft: AnswerDraft, send: @escaping (AnswerDraft) async throws -> Void) {
+    init(helper: any HelperAPI, draft: AnswerDraft, send: @escaping (AnswerDraft) async throws -> Void) {
+        self.helper = helper
         _draft = State(initialValue: draft)
         _status = State(initialValue: String(draft.status))
         _headers = State(initialValue: draft.headers.joined(separator: "\n"))
@@ -265,7 +270,7 @@ struct AnswerEditor: View {
                 }
                 Section {
                     if !draft.isBodyFixed {
-                        PlainEditor(text: $draft.body, label: tr("Body"))
+                        PlainEditor(text: $draft.body, label: tr("Body"), code: bodyType)
                             .frame(height: 200)
                     }
                 } header: {
@@ -311,10 +316,15 @@ struct RequestEditor: View {
     @State private var headers: String
     @State private var complaint: String?
     @State private var sending = false
+    private let helper: any HelperAPI
+    private var bodyType: CodeType {
+        CodeType(helper: helper, type: CodeColours.type(headers: RequestDraft.lines(headers), format: draft.bodyFormat))
+    }
     private let held: Bool
     private let send: (RequestDraft) async throws -> Void
 
-    init(draft: RequestDraft, held: Bool, send: @escaping (RequestDraft) async throws -> Void) {
+    init(helper: any HelperAPI, draft: RequestDraft, held: Bool, send: @escaping (RequestDraft) async throws -> Void) {
+        self.helper = helper
         _draft = State(initialValue: draft)
         _headers = State(initialValue: draft.headerText)
         self.held = held
@@ -344,7 +354,7 @@ struct RequestEditor: View {
                 }
                 Section {
                     if !draft.isBodyFixed {
-                        PlainEditor(text: $draft.body, label: tr("Body"))
+                        PlainEditor(text: $draft.body, label: tr("Body"), code: bodyType)
                             .frame(height: 130)
                     }
                 } header: {

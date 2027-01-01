@@ -198,6 +198,11 @@ public struct TransportHelper: HelperAPI {
         }
     }
 
+    /// An older helper does not know the call: the text stays as it is.
+    public func colours(_ text: String, type: String) async throws -> CodeColours {
+        try await call("POST", "/v1/colours", body: JSONEncoder().encode(["text": text, "type": type]), timeout: 5)
+    }
+
     public func formatRules(_ text: String) async throws -> String {
         struct Answer: Decodable, Sendable { var text: String }
         do {

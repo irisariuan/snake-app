@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -321,20 +320,9 @@ private fun coloured(runs: List<ParsedExchange.Run>, dark: Boolean) = buildAnnot
     runs.forEachIndexed { i, r ->
         // The block's last line break would show as an empty line.
         val text = if (i == runs.lastIndex) r.text.removeSuffix("\n") else r.text
-        val colour = colour(r.kind, dark)
+        val colour = codeColour(r.kind, dark)
         if (colour == null) append(text) else withStyle(SpanStyle(color = colour)) { append(text) }
     }
-}
-
-/** The same colours in every app. */
-private fun colour(kind: String, dark: Boolean): Color? = when (kind) {
-    "key" -> if (dark) Color(0xFF79C0FF) else Color(0xFF0550AE)
-    "string" -> if (dark) Color(0xFF7EE787) else Color(0xFF116329)
-    "number" -> if (dark) Color(0xFFFFA657) else Color(0xFF953800)
-    "word" -> if (dark) Color(0xFFD2A8FF) else Color(0xFF8250DF)
-    "comment" -> if (dark) Color(0xFF9198A1) else Color(0xFF59636E)
-    "tag" -> if (dark) Color(0xFFFF9BCE) else Color(0xFFA0306B)
-    else -> null
 }
 
 private class Opened(val bitmap: Bitmap?, val width: Int = 0, val height: Int = 0)

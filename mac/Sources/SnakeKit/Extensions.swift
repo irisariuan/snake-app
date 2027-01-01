@@ -160,16 +160,21 @@ public struct ShownLine: Codable, Equatable, Sendable {
     public var text: String
     /// It has characters that cannot be seen: they are shown as \u{…}.
     public var odd: Bool?
+    /// The colours of the text.
+    @NullAsEmpty public var parts: [RulePart] = []
 
     /// Lines to draw: a very long one is several, as a text that is too high
     /// may not be drawn at all. Only the first has the number.
     static func pieces(_ lines: [ShownLine], of length: Int = 1000) -> [ShownLine] {
         lines.flatMap { line -> [ShownLine] in
             guard line.text.utf8.count > length else { return [line] }
-            var out: [ShownLine] = [], rest = Substring(line.text)
+            var out: [ShownLine] = [], rest = Substring(line.text), at = 0
             while !rest.isEmpty {
                 var piece = line
                 piece.text = String(rest.prefix(length))
+                let units = piece.text.utf16.count
+                piece.parts = CodeColours.parts(line.parts, from: at, length: units)
+                at += units
                 if !out.isEmpty { piece.number = nil }
                 out.append(piece)
                 rest = rest.dropFirst(length)
