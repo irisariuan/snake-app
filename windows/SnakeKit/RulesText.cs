@@ -6,7 +6,7 @@ namespace SnakeKit;
 /// The helper's answer to POST /v1/rules/check: the coloured parts of
 /// every line, what is wrong with a line (the same checks as saving),
 /// and suggestions at the cursor. Offsets are UTF-16, as C# counts.
-public sealed class RulesCheck
+public sealed partial class RulesCheck
 {
     [JsonPropertyName("lines")] public List<RuleLine> Lines { get; set => field = value ?? []; } = [];
     [JsonPropertyName("errors")] public int Errors { get; set; }

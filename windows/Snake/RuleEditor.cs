@@ -32,8 +32,9 @@ public sealed class RuleEditor
     private bool touched;
     /// The text while the box was never on the screen: it does not give it back before.
     private string? unshown;
-    /// The text that Ctrl+Z or Ctrl+Y gave, which has its colours of then.
+    /// The text that undo or redo gave, which has its colours of then.
     private string? stepped;
+    private readonly PaintedTexts painted = new();
     private int version;
 
     /// The text and the word that the open list is for.
@@ -81,7 +82,7 @@ public sealed class RuleEditor
         {
             if (unshown is null || e.NewSize.Height <= 0) return;
             unshown = null;
-            edit.Document.ClearUndoRedoHistory(); // Ctrl+Z does not empty the box
+            Forget(); // undo does not empty the box
         };
         edit.TextChanged += (_, _) =>
         {
@@ -100,6 +101,12 @@ public sealed class RuleEditor
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
         edit.Loaded += (_, _) => _ = Check();
+        edit.Loaded += Menu;
+        void Menu(object sender, RoutedEventArgs e)
+        {
+            edit.Loaded -= Menu;
+            UndoSteps.InMenu(edit, Step);
+        }
         edit.LostFocus += (_, _) => Left?.Invoke();
         View = Ui.Stack(4, edit, problems);
         View.Tag = new Editors.Holds(() => touched && Text() is var now && now != given ? now : null);
@@ -163,6 +170,9 @@ public sealed class RuleEditor
         }
         edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
     }
+
+    /// What was in the box until now cannot come back with undo.
+    public void Forget() => edit.Document.ClearUndoRedoHistory();
 
     /// Puts another text in the box (from a form for one of its lines).
     public void SetText(string text)
@@ -264,8 +274,8 @@ public sealed class RuleEditor
         if (mine != version || text != Text()) return; // typed on meanwhile: a newer check follows
         checkedText = text;
         Last = r;
-        // Painted again, nothing could be redone.
-        if (text != stepped) Paint(r);
+        // Painted again, nothing could be redone: only where its colours are others now.
+        if (text != stepped || !painted.IsRight(text, r.Look(edit.ActualTheme == ElementTheme.Dark))) Paint(r);
         stepped = null;
         ShowProblems(r);
         if (typed || wantList) ShowList(text, r.Completion, asked: wantList);
@@ -308,6 +318,7 @@ public sealed class RuleEditor
         var starts = new List<int> { 0 };
         for (var i = 0; i < text.Length; i++) if (text[i] == '\n') starts.Add(i + 1);
         var doc = edit.Document;
+        painted.Painted(text, r.Look(dark));
         applying = true;
         doc.BatchDisplayUpdates();
         try
@@ -450,12 +461,22 @@ public sealed class RuleEditor
         if (it.Text.EndsWith(':') || it.Text.EndsWith('=') || it.Text.EndsWith('(') || it.Text.EndsWith('[') || it.Text.EndsWith(';') || it.Kind == RuleItem.Value || it.Text.EndsWith('\\') || it.Text.EndsWith('.')) wantList = true;
     }
 
+    /// Undo or redo: the text changes with each step.
+    private void Step(bool back)
+    {
+        popup.Hide();
+        if (!UndoSteps.Take(edit.Document, back, Text)) return;
+        stepped = Text();
+        typed = wantList = false;
+        timer.Stop();
+        timer.Start(); // also where it is the checked text again
+    }
+
     private void KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (UndoSteps.Take(edit.Document, e.Key, Text) is { } stepTaken)
+        if (UndoSteps.Asked(e.Key) is { } back)
         {
-            popup.Hide();
-            if (stepTaken) stepped = Text();
+            Step(back);
             e.Handled = true;
             return;
         }

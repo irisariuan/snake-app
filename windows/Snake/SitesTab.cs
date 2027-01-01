@@ -67,6 +67,9 @@ internal sealed class SitesTab
         ShowVersion();
     }
 
+    /// What was in the box until now cannot come back with undo.
+    public void Forget() => sites?.Forget();
+
     /// An empty box gets the first line of version 2, or loses it.
     public void Begin(bool hiss)
     {
