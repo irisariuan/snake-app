@@ -1666,3 +1666,5 @@ unexpected "{0}": the parts go in the order if:, then:, else:, finally:, each on
 its rules ask for an extension by a name that is put together or a parameter, so they cannot ask your copy of it: write the name itself into extension(...) on the router first
 an extension of the router has another name here, so the text of the rules is not the router's: change it on the router's page
 the policy "{0}" of the router asks for an extension by a name that is put together or a parameter, and another extension on this device has the same name as one of the router's: rename that one
+{0}: its MITM tab has a mistake, so it opens no site: {1}
+{0}: its rules have a mistake, so it blocks all that it is for: {1}

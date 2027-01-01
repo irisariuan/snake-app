@@ -3283,6 +3283,8 @@
 "{0}: i/o timeout": "{0}: 시간 초과",
 "{0}: id {1} is used twice": "{0}: ID {1}이(가) 두 번 사용됨",
 "{0}: ipv6 \"{1}\": want tunnel, block or nothing": "{0}: ipv6 “{1}”: tunnel, block 또는 빈 값이어야 함",
+"{0}: its MITM tab has a mistake, so it opens no site: {1}": "{0}: MITM 탭에 오류가 있어 어떤 사이트도 열지 않습니다: {1}",
+"{0}: its rules have a mistake, so it blocks all that it is for: {1}": "{0}: 규칙에 오류가 있어 적용 대상의 모든 연결을 차단합니다: {1}",
 "{0}: matchreversedns= is not applied: the policy has no tunnel of its own to ask for the name through": "{0}: matchreversedns=는 적용되지 않습니다. 이 정책에는 이름을 조회할 자체 터널이 없습니다",
 "{0}: needs ( ... ), e.g. {1}:(a.com, b.com)": "{0}:에는 ( ... )가 필요합니다. 예: {1}:(a.com, b.com)",
 "{0}: network is unreachable": "{0}: 네트워크에 연결할 수 없음",
