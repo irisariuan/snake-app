@@ -261,6 +261,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
                 )
             }
         }
+        UpdateSettings()
         SectionTitle(tr("App"))
         val activity = LocalContext.current as? Activity
         OutlinedButton(onClick = {

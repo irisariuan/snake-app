@@ -24,8 +24,11 @@ replace the folder, and press **Update helper** on the Helper page.
 ### Android
 
 Open `Snake.apk` on the phone. Android asks once whether your browser may install
-apps. When you switch Snake on, it asks whether Snake may be the VPN. A newer APK
-installs over the old one; Snake does not update itself.
+apps. When you switch Snake on, it asks whether Snake may be the VPN. 
+While the app is open, it looks for a newer version once a day and shows it on the
+Overview. **Update** downloads and installs it. Android asks once whether Snake may
+install apps. Snake closes for that, and routing comes back on by itself. (Not released
+yet: 0.10.0 and older need the new APK by hand, which installs over the old one.)
 
 ### iPhone and iPad
 

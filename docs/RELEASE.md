@@ -51,6 +51,9 @@ certificate.
 
 - **Mac:** the app looks once a day for a release that starts with `mac-`, and updates
   itself.
-- **Windows and Android:** people download the new version themselves.
+- **Android:** the app looks once a day, while it is open, for a release that starts with
+  `android-`, and installs it when the person presses **Update**. Android takes only an
+  APK with the same key.
+- **Windows:** people download the new version themselves.
 - **iPhone:** TestFlight updates it, for internal testers only.
   [More on TestFlight](../ios/README.md#testflight).

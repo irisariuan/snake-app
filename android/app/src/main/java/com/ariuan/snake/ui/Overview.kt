@@ -80,6 +80,8 @@ fun OverviewScreen(
     onCheck: (String, String) -> Unit = { _, _ -> },
     onPath: (String, String) -> Unit = { _, _ -> },
     onDiagnostics: () -> Unit = {},
+    /** Shown above everything else: a newer Snake. */
+    notice: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -88,6 +90,7 @@ fun OverviewScreen(
             .padding(bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        notice()
         Spacer(Modifier.height(8.dp))
         PowerButton(routing = routing, starting = starting, onClick = onToggle)
         Spacer(Modifier.height(16.dp))

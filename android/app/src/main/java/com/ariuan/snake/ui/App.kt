@@ -186,6 +186,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             }
         }
     }
+    UpdateRounds()
     // Its settings are named anew then: a save made before the next round would be refused on a phone that syncs.
     LaunchedEffect(routing) { model.refresh() }
     val problem by model.problem.collectAsStateWithLifecycle()
@@ -335,6 +336,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     onCheck = { id, name -> model.checkTunnel(id, name) },
                     onPath = { id, name -> path = ShownPath.ofTunnel(id, name) },
                     onDiagnostics = { edit(Editing.OfDiagnostics) },
+                    notice = { UpdateCard() },
                     onVpnSettings = {
                         // The system's VPN page, where always-on and
                         // "Block connections without VPN" are.

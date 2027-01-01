@@ -30,6 +30,7 @@ on:
     paths:
       - .github/workflows/android-apk.yml
       - android/app/build.gradle.kts
+      - android/app/src/main/AndroidManifest.xml
 permissions:
   contents: read
 concurrency:

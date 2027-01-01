@@ -28,11 +28,21 @@ object Restart {
     private const val RESUME = "resumeRouting"
 
     fun now(activity: Activity) {
-        // commit(), not apply(): written before the process ends.
-        activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean(RESUME, Snake.routing.value).commit()
+        remember(activity)
         activity.startActivity(Intent.makeRestartActivityTask(ComponentName(activity, MainActivity::class.java)))
         Process.killProcess(Process.myPid())
+    }
+
+    /** The next process switches routing on again if it is on now. Also before an update (AppUpdater). */
+    fun remember(context: Context) {
+        // commit(), not apply(): written before the process ends.
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(RESUME, Snake.routing.value).commit()
+    }
+
+    /** The process did not end after all. */
+    fun forget(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(RESUME).apply()
     }
 
     /** In the new process: routing on again if it was on before the restart. */
