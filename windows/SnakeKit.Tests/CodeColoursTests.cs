@@ -57,4 +57,15 @@ public class CodeColoursTests
         var got = await new DemoHelper().ColoursAsync(code, CodeColours.Script);
         Assert.Equal("‹word if› (r.‹call includes›(‹string \"/ads\"›)) ‹word return› ‹number 12›; ‹comment // hi›", Marked(code, got.Parts));
     }
+
+    [Fact]
+    public void TheLookIsAnotherOneForOtherColoursOrTheOtherTheme()
+    {
+        static List<RulePart> Parts(string kind) => [new RulePart { Start = 0, Len = 3, Kind = kind }];
+        var look = CodeColours.Look(Parts("word"), dark: false);
+        Assert.Equal(look, CodeColours.Look(Parts("word"), false));
+        Assert.NotEqual(look, CodeColours.Look(Parts("word"), true));
+        Assert.NotEqual(look, CodeColours.Look(Parts("call"), false));
+        Assert.NotEqual(look, CodeColours.Look([], false));
+    }
 }
