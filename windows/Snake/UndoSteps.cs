@@ -1,4 +1,5 @@
 using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
@@ -47,6 +48,7 @@ internal static class UndoSteps
                     button.Click += (_, _) =>
                     {
                         menu.Hide();
+                        box.Focus(FocusState.Programmatic); // and typing goes on
                         step(back);
                     };
                     buttons[i] = button;
