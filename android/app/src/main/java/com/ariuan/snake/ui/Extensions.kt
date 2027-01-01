@@ -621,6 +621,7 @@ internal fun ExtensionEditor(model: AppModel, config: Config, name: String?, sna
             ExtensionCode.START_MESSAGES to tr("Changing requests and answers"),
             (ExtensionCode.START_SOCKET to tr("Changing the messages of a WebSocket")).takeIf { knows(model, "extensions_websocket") },
             (ExtensionCode.START_TIMER to tr("Running every few minutes")).takeIf { knows(model, "extensions_timer") },
+            (ExtensionCode.START_NAMES to tr("Functions and triggers for rules")).takeIf { knows(model, "hiss_extensions") },
         )
         if (name == null && (draft.code.isEmpty() || starts.any { it.first == draft.code })) {
             SectionTitle(tr("Begin with"))

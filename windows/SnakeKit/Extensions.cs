@@ -69,6 +69,28 @@ public sealed class ExtensionCode
 
         """.ReplaceLineEndings("\n");
 
+    /// Names of its own for the rules in Hiss.
+    public static readonly string StartNames = """
+        // In the rules of a policy, below the line @rules 2.1:
+        //   use is_late, seen from extension "NAME"
+        //   var busy = false
+        //   on seen -> set($busy, true, for: 1h)
+        //   extension("NAME") -> drop
+        //   games.example and (is_late(22) or $busy) -> drop
+        // @function is_late(hour: number): boolean
+        // @trigger seen
+        function is_late(c, hour) {
+          return c.hour >= hour;
+        }
+
+        // The line extension("NAME") asks this, and so seen can start.
+        function connection(c) {
+          if (c.names.includes("lessons.example")) start("seen");
+          return false;
+        }
+
+        """.ReplaceLineEndings("\n");
+
     // As snake-hiss match.CheckExtensionName.
     private static bool Begins(Rune r) => Rune.IsLetter(r) || Rune.IsNumber(r);
 

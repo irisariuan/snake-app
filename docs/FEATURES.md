@@ -136,6 +136,7 @@ An extension is a small script in JavaScript, under **Extensions**. How to write
 |---|---|
 | When a rule of a policy asks it | Whether the policy takes a connection |
 | When a MITM rule asks it | Changing or blocking requests, answers and WebSocket messages |
+| When a rule in Hiss uses a name of it (from version 2.1 of Hiss on) | A condition of your own, or starting rules with a trigger |
 | By itself, every few minutes or longer | A timer that you switch on when you allow it |
 
 - Each device asks you before it runs an extension, and again when its code changes.
