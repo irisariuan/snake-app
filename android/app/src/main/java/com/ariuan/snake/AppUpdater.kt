@@ -62,9 +62,10 @@ object AppUpdater {
     private const val NUMBER = "number"
     private const val SIZE = "size"
 
-    // While an install waits for its end: its session, the versionCode it
-    // started from, and whether routing is on, for the new app to go on with.
+    // The install that waits for its end.
     private const val SESSION = "session"
+
+    // For the app that replaces this one: this versionCode, and whether routing is on.
     private const val FROM = "from"
     private const val ROUTING = "routing"
     private var opened = false
@@ -85,32 +86,35 @@ object AppUpdater {
             newest = number?.let { AppRelease(it, p.getLong(SIZE, 0)) },
             checked = p.getLong(CHECKED, 0).takeIf { it > 0 },
         )
-        // An earlier process of this same app handed an install to Android, which may still end well.
-        // In the new app the receiver reads what is noted.
-        val session = waiting(context)
-        if (session != null && p.getLong(FROM, 0) == mine) {
-            if (stands(context, session)) follow(context.applicationContext) else forget(context)
-        }
+        // Just replaced: the receiver reads what the old app noted first (finished).
+        val from = p.getLong(FROM, 0)
+        if (from != 0L && from != mine) return
+        // An earlier process handed an install to Android, which may still end well.
+        waiting(context)?.let { if (standing(context, it) == null) forget(context) }
+        follow(context.applicationContext)
     }
 
     private fun waiting(context: Context): Int? = prefs(context).getInt(SESSION, 0).takeIf { it != 0 }
 
-    private fun stands(context: Context, session: Int): Boolean = context.packageManager.packageInstaller.getSessionInfo(session) != null
+    private fun standing(context: Context, session: Int): PackageInstaller.SessionInfo? = context.packageManager.packageInstaller.getSessionInfo(session)
 
-    /** commit(), not apply(): Android ends this process without a word. */
+    /**
+     * Notes whether routing is on, as long as this process lives: what
+     * Android said about an install does not always settle it, and the
+     * person may switch routing off while Android's question waits.
+     * commit(), not apply(): Android ends this process without a word.
+     */
     private fun follow(app: Context) {
-        following?.cancel()
+        val code = mine ?: return
+        if (following != null) return
         following = Snake.scope.launch {
-            // The person may switch routing off while Android's question waits: then it stays off.
-            Snake.routing.collect { prefs(app).edit().putBoolean(ROUTING, it).commit() }
+            Snake.routing.collect { prefs(app).edit().putLong(FROM, code).putBoolean(ROUTING, it).commit() }
         }
     }
 
     private fun forget(context: Context) {
-        following?.cancel()
-        following = null
         question = null
-        prefs(context).edit().remove(SESSION).remove(FROM).remove(ROUTING).apply()
+        prefs(context).edit().remove(SESSION).apply()
     }
 
     /** Looks by itself once a day: on unless the person turned it off. */
@@ -163,7 +167,7 @@ object AppUpdater {
         if (state.value.work != null) return
         val session = waiting(app)
         val asked = question
-        if (session != null && asked != null && asked.second == release && stands(app, session)) {
+        if (session != null && asked != null && asked.second == release && standing(app, session) != null) {
             state.value = state.value.copy(work = Work.INSTALLING, ask = asked.first, problem = null)
             return
         }
@@ -175,8 +179,7 @@ object AppUpdater {
                 val made = withContext(Dispatchers.IO) { fetch(app, release) }
                 state.value = state.value.copy(work = Work.INSTALLING)
                 // Before the commit: Android may end this process right after it.
-                prefs(app).edit().putInt(SESSION, made).putLong(FROM, mine ?: 0).commit()
-                follow(app)
+                prefs(app).edit().putInt(SESSION, made).commit()
                 withContext(Dispatchers.IO) {
                     app.packageManager.packageInstaller.openSession(made).use { it.commit(answerTo(app, made).intentSender) }
                 }
@@ -191,12 +194,14 @@ object AppUpdater {
         state.value = state.value.copy(work = null, ask = null, problem = why)
     }
 
-    /** In the new app: whether routing was on before it. null: it did not come from Update. Once. */
-    fun finished(context: Context): Boolean? {
-        if (waiting(context) == null) return null
-        val routing = prefs(context).getBoolean(ROUTING, false)
+    /** In the new app, once: whether routing was on in the old one, and whether it came from Update. */
+    fun finished(context: Context): Pair<Boolean, Boolean> {
+        open(context)
+        val found = prefs(context).getBoolean(ROUTING, false) to (waiting(context) != null)
+        prefs(context).edit().remove(FROM).remove(ROUTING).apply()
         forget(context)
-        return routing
+        follow(context.applicationContext)
+        return found
     }
 
     /** Not on the main thread. Returns the install session that holds the whole APK. */
@@ -319,14 +324,18 @@ object AppUpdater {
     /**
      * The app is on screen and Android's question is not. An answer may
      * never come (the question was left with Home), so the button is
-     * offered again, and asks the same question. What Android installs
-     * without a question goes on for as long as it takes.
+     * offered again, and asks the same question. Not after a yes: a second
+     * one disturbs the install. Since Android 14 the session is active from
+     * the yes on; before, only the app opened anew tells (the question, in
+     * the app's own task, is gone then).
      */
-    fun back(context: Context) {
+    fun back(context: Context, anew: Boolean = false) {
         if (state.value.work != Work.INSTALLING || state.value.ask != null) return
-        val session = waiting(context) ?: return
-        if (!stands(context, session)) failed(context, null)
-        else if (question != null) state.value = state.value.copy(work = null)
+        val session = standing(context, waiting(context) ?: return)
+        if (session == null) failed(context, null)
+        else if (question != null && if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) !session.isActive else anew) {
+            state.value = state.value.copy(work = null)
+        }
     }
 }
 
@@ -340,9 +349,9 @@ class UpdateReceiver : BroadcastReceiver() {
             // https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start#background-start-restriction-exemptions
             Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 Phrasebook.load(context)
-                val routing = AppUpdater.finished(context) ?: return
+                val (routing, asked) = AppUpdater.finished(context)
                 if (routing) Restart.resume(context)
-                tell(context)
+                if (asked) tell(context)
             }
         }
     }
