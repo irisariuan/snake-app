@@ -32,6 +32,9 @@ public sealed class RuleEditor
     private bool touched;
     /// The text while the box was never on the screen: it does not give it back before.
     private string? unshown;
+    /// The text that undo or redo gave, which has its colours of then.
+    private string? stepped;
+    private readonly PaintedTexts painted = new();
     private int version;
 
     /// The text and the word that the open list is for.
@@ -75,14 +78,21 @@ public sealed class RuleEditor
         timer.Tick += (_, _) => _ = Check();
         given = Lines(text);
         unshown = given;
-        edit.SizeChanged += (_, e) => { if (e.NewSize.Height > 0) unshown = null; };
+        edit.SizeChanged += (_, e) =>
+        {
+            if (unshown is null || e.NewSize.Height <= 0) return;
+            unshown = null;
+            Forget(); // undo does not empty the box
+        };
         edit.TextChanged += (_, _) =>
         {
             if (applying) return;
             touched = true;
             Narrow();
+            if (Text() != stepped) stepped = null;
             if (Text() == checkedText) return;
-            typed = true;
+            typed = Text() != stepped;
+            if (typed) painted.Typed(Text());
             timer.Stop();
             timer.Start();
         };
@@ -92,7 +102,7 @@ public sealed class RuleEditor
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
         edit.Loaded += (_, _) => _ = Check();
-        edit.LostFocus += (_, _) => Left?.Invoke();
+        UndoSteps.InMenus(edit, Step, () => Left?.Invoke());
         View = Ui.Stack(4, edit, problems);
         View.Tag = new Editors.Holds(() => touched && Text() is var now && now != given ? now : null);
     }
@@ -148,13 +158,16 @@ public sealed class RuleEditor
         if (unshown is not null) SetText(Hiss.Header + "\n");
         else
         {
-            // Not SetText: this can be undone, and what was there before it.
+            // This can be undone, and what was there before it.
             edit.Document.GetRange(0, Text().Length).Text = Hiss.Header + "\r";
             touched = true;
             _ = Check();
         }
         edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
     }
+
+    /// What was in the box until now cannot come back with undo.
+    public void Forget() => edit.Document.ClearUndoRedoHistory();
 
     /// Puts another text in the box (from a form for one of its lines).
     public void SetText(string text)
@@ -181,7 +194,7 @@ public sealed class RuleEditor
         }
         if (tidy == text || text != Text()) return;
         var at = edit.Document.Selection.StartPosition;
-        // Not SetText: this can be undone.
+        // This can be undone.
         edit.Document.GetRange(0, text.Length).Text = tidy;
         at = Math.Min(at, tidy.Length);
         edit.Document.Selection.SetRange(at, at);
@@ -247,7 +260,7 @@ public sealed class RuleEditor
     private async Task Check()
     {
         // Pasted below the one that the box had: once is enough.
-        if (unshown is null && mode != RulesText.ModeApps && Hiss.SecondHeader(Text()) is > 0 and var second) edit.Document.GetRange(0, second).Text = "";
+        if (unshown is null && mode != RulesText.ModeApps && Text() != stepped && Hiss.SecondHeader(Text()) is > 0 and var second) edit.Document.GetRange(0, second).Text = "";
         var text = Text();
         var mine = ++version;
         appsChecked = Apps?.Text();
@@ -256,7 +269,9 @@ public sealed class RuleEditor
         if (mine != version || text != Text()) return; // typed on meanwhile: a newer check follows
         checkedText = text;
         Last = r;
-        Paint(r);
+        // Painted again, nothing could be redone: only where its colours are others now.
+        if (text != stepped || !painted.IsRight(text, r.Look(edit.ActualTheme == ElementTheme.Dark))) Paint(r);
+        stepped = null;
         ShowProblems(r);
         if (typed || wantList) ShowList(text, r.Completion, asked: wantList);
         typed = wantList = false;
@@ -298,9 +313,20 @@ public sealed class RuleEditor
         var starts = new List<int> { 0 };
         for (var i = 0; i < text.Length; i++) if (text[i] == '\n') starts.Add(i + 1);
         var doc = edit.Document;
+        painted.Painted(text, r.Look(dark));
         applying = true;
         doc.BatchDisplayUpdates();
         try
+        {
+            UndoSteps.AsOne(doc, Colour);
+        }
+        finally
+        {
+            doc.ApplyDisplayUpdates();
+            applying = false;
+        }
+
+        void Colour()
         {
             var all = doc.GetRange(0, int.MaxValue);
             all.CharacterFormat.ForegroundColor = plain;
@@ -325,11 +351,6 @@ public sealed class RuleEditor
                     range.CharacterFormat.ForegroundColor = line.Error is not null ? (dark ? Rgb(0xFF99A4) : Rgb(0xC42B1C)) : (dark ? Rgb(0xFCE100) : Rgb(0x9D5D00));
                 }
             }
-        }
-        finally
-        {
-            doc.ApplyDisplayUpdates();
-            applying = false;
         }
     }
 
@@ -435,8 +456,25 @@ public sealed class RuleEditor
         if (it.Text.EndsWith(':') || it.Text.EndsWith('=') || it.Text.EndsWith('(') || it.Text.EndsWith('[') || it.Text.EndsWith(';') || it.Kind == RuleItem.Value || it.Text.EndsWith('\\') || it.Text.EndsWith('.')) wantList = true;
     }
 
+    /// Undo or redo: the text changes with each step.
+    private void Step(bool back)
+    {
+        popup.Hide();
+        if (!UndoSteps.Take(edit.Document, back, Text)) return;
+        stepped = Text();
+        typed = wantList = false;
+        timer.Stop();
+        timer.Start(); // also where it is the checked text again
+    }
+
     private void KeyDown(object sender, KeyRoutedEventArgs e)
     {
+        if (UndoSteps.Asked(e.Key) is { } back)
+        {
+            Step(back);
+            e.Handled = true;
+            return;
+        }
         var ctrl = Down(VirtualKey.Control);
         if (ctrl && e.Key == VirtualKey.Space)
         {
