@@ -12,6 +12,12 @@ public sealed class PaintedTexts
     public void Painted(string text, int look) =>
         looks[Key(text)] = looks.TryGetValue(Key(text), out var had) && had != look ? null : look;
 
+    /// Typed again, it has the colours of the text before it: from now on it has two looks.
+    public void Typed(string text)
+    {
+        if (looks.ContainsKey(Key(text))) looks[Key(text)] = null;
+    }
+
     public bool IsRight(string text, int look) => looks.TryGetValue(Key(text), out var had) && had == look;
 }
 

@@ -26,10 +26,26 @@ internal static class UndoSteps
         return key == VirtualKey.Z;
     }
 
-    /// Undo and Redo in the box's own menu do the same as the keys.
-    public static void InMenu(RichEditBox box, Action<bool> step)
+    /// Undo and Redo in the box's own menus (right-click, and for text that was
+    /// selected by touch) do the same as the keys. left: the person is no longer in
+    /// the box; a menu of its own has the focus and is no such case.
+    public static void InMenus(RichEditBox box, Action<bool> step, Action left)
     {
-        // One of its own: else all boxes share one menu.
+        // Its own: else all boxes share them.
+        var (pressed, selected) = (Menu(box, step), Menu(box, step));
+        (box.ContextFlyout, box.SelectionFlyout) = (pressed, selected);
+        void Look()
+        {
+            if (box.FocusState == FocusState.Unfocused && !pressed.IsOpen && !selected.IsOpen) left();
+        }
+        box.LostFocus += (_, _) => Look();
+        // The focus comes back after this.
+        foreach (var menu in new[] { pressed, selected })
+            menu.Closed += (_, _) => box.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, Look);
+    }
+
+    private static TextCommandBarFlyout Menu(RichEditBox box, Action<bool> step)
+    {
         var menu = new TextCommandBarFlyout();
         // It makes its buttons again each time, before this.
         menu.Opening += (_, _) =>
@@ -53,7 +69,7 @@ internal static class UndoSteps
                     buttons[i] = button;
                 }
         };
-        box.ContextFlyout = menu;
+        return menu;
     }
 
     /// Undoes or redoes until the text is another one, over the colours. False:
