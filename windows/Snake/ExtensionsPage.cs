@@ -769,6 +769,8 @@ internal sealed class CodeBox
     private List<RulePart> parts = [];
     private int length;
     private (string Text, string? Type)? coloured;
+    /// Typed since: a letter that was deleted and typed again has no colour of its own.
+    private bool retyped;
     private int asked;
 
     /// The text can be another one than at first. (One of a box that was
@@ -868,7 +870,7 @@ internal sealed class CodeBox
     /// The text came by typing or the like, not by undo or redo.
     private void WasTyped()
     {
-        stepped = null;
+        (stepped, retyped) = (null, true);
         inks.Typed(shown);
         marks.Typed(shown);
     }
@@ -893,7 +895,7 @@ internal sealed class CodeBox
     {
         if (helper is null || composing) return;
         var (text, kind) = (Now(), type?.Invoke());
-        if (coloured == (text, kind)) return;
+        if (coloured == (text, kind) && !retyped) return;
         var mine = ++asked;
         List<RulePart> got = [];
         if (kind is not null && text.Length > 0)
@@ -904,7 +906,7 @@ internal sealed class CodeBox
         // Typed on meanwhile: that is asked about next.
         if (mine != asked || composing || Now() != text) return;
         var plain = !inked || coloured is not null && parts.Count == 0;
-        coloured = (text, kind);
+        (coloured, retyped) = ((text, kind), false);
         (parts, length) = (got, text.Length);
         var look = CodeColours.Look(parts, edit.ActualTheme == ElementTheme.Dark);
         if (got.Count == 0 && plain || text == stepped && inks.IsRight(text, look)) inks.Painted(text, look);
