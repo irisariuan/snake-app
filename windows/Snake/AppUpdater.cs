@@ -221,7 +221,7 @@ public sealed class AppUpdater
     /// wrong: then everything is as before, or it says what is not.
     public string? Install(string args)
     {
-        if (ready is not { } r) return null;
+        if (ready is not { } r) return Tr.T("The update could not be opened.");
         // Ready before the files change: what this copy loads later would be the new version's.
         var start = new System.Diagnostics.ProcessStartInfo(Path.Combine(App, "Snake.exe"), args) { UseShellExecute = false, WorkingDirectory = App };
         System.Diagnostics.Process.GetCurrentProcess().Dispose();
