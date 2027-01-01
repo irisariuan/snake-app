@@ -119,6 +119,13 @@ public final class PolicySync {
 
     private struct Moved: Error {}
     private struct NotYet: Error {}
+    /// What the person reads when the core does not take what came. Rules of a
+    /// newer version of Snake are the usual reason, and the core's words do not
+    /// say so.
+    public static func refused(_ why: String) -> String {
+        tr("This device cannot use the policies from iCloud. If Snake is older here than on your other devices, update it here. The reason: \(why)")
+    }
+
     private struct Refused: LocalizedError {
         let errorDescription: String?
     }
@@ -825,7 +832,7 @@ public final class PolicySync {
                         mark = settings.changes()
                     }
                     if let why {
-                        let said = Refused(errorDescription: tr("The policies from iCloud were refused on this device: \(why)"))
+                        let said = Refused(errorDescription: Self.refused(why))
                         // Not when only the answer was lost.
                         if !why.hasPrefix(SaveLine.unsure) { refused = (copy?.tag, config, said, Date() + 1800) }
                         throw said

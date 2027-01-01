@@ -36,4 +36,18 @@ struct SyncStarsTests {
         #expect(state.base?.policies == old.policies && state.local.policies == old.policies)
         #expect(state.held?["u"] == HeldPolicy(doc: old.policies[0], local: old.policies[0]) && state.held?["new"]?.doc == now.policies[0])
     }
+
+    /// A helper from before rules in version 2 says "invalid domain" to them.
+    @Test func olderHelper() throws {
+        func helper(_ features: String) throws -> HelperStatus { try JSONDecoder().decode(HelperStatus.self, from: Data(#"{"version":"1","mode":"isolated","interface":"","tunnels":[],"policies":[],"stats":{"Direct":0,"Tunnel":0,"Blocked":0,"Failed":0,"DNS":0},"features":[\#(features)]}"#.utf8)) }
+        let old = try helper(#""exits""#), tab = try helper(#""exits","hiss""#), new = try helper(#""exits","hiss","hiss_mitm""#)
+        func config(_ edit: (inout ClientConfig) -> Void) -> ClientConfig { var c = ClientConfig(); edit(&c); return c }
+        let first = config { $0.policies = [Policy(id: 1, name: "P")]; $0.policies[0].domains = ["a.test"] }
+        let rules = config { $0.policies = [Policy(id: 1, name: "P")]; $0.policies[0].domains = ["@rules 2", "a.test"] }
+        let list = config { $0.ruleLists = [RuleList(name: "L")]; $0.ruleLists[0].domains = ["@rules 2", "a.test"] }
+        let mitm = config { $0.policies = [Policy(id: 1, name: "P")]; $0.policies[0].mitm = ["@rules 2", "a.test"] }
+        for s in [old, tab, new] { #expect(s.refusesHiss(of: first) == nil) }
+        for c in [rules, list, mitm] { #expect(old.refusesHiss(of: c) == Hiss.olderHelper && new.refusesHiss(of: c) == nil) }
+        #expect(tab.refusesHiss(of: rules) == nil && tab.refusesHiss(of: mitm) == Hiss.olderForTab)
+    }
 }

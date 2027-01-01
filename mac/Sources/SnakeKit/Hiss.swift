@@ -311,3 +311,12 @@ extension ClientConfig {
         return tr("The policy “\(p.name)” uses this list and is in version 1 of the rules, so it cannot read a list in version 2. Change the version of that policy first.")
     }
 }
+
+extension HelperStatus {
+    /// Why this helper would not take settings that came from another device: it
+    /// is from before rules in version 2, which it reads as a wrong site.
+    public func refusesHiss(of c: ClientConfig) -> String? {
+        if !knows(Hiss.feature), !c.hissLists.isEmpty || c.policies.contains(where: \.isHiss) { return Hiss.olderHelper }
+        return !knows(Hiss.tabFeature) && c.policies.contains { Hiss.isHiss($0.mitm) } ? Hiss.olderForTab : nil
+    }
+}
