@@ -69,6 +69,28 @@ public sealed class ExtensionCode
 
         """.ReplaceLineEndings("\n");
 
+    /// Names of its own for the rules in Hiss.
+    public static readonly string StartNames = """
+        // In the rules of a policy, below the line @rules 2.1:
+        //   use is_late, seen from extension "NAME"
+        //   var busy = false
+        //   on seen -> set($busy, true, for: 1h)
+        //   extension("NAME") -> drop
+        //   games.example and (is_late(22) or $busy) -> drop
+        // @function is_late(hour: number): boolean
+        // @trigger seen
+        function is_late(c, hour) {
+          return c.hour >= hour;
+        }
+
+        // The line extension("NAME") asks this, and so seen can start.
+        function connection(c) {
+          if (c.names.includes("lessons.example")) start("seen");
+          return false;
+        }
+
+        """.ReplaceLineEndings("\n");
+
     // As snake-hiss match.CheckExtensionName.
     private static bool Begins(Rune r) => Rune.IsLetter(r) || Rune.IsNumber(r);
 
@@ -343,28 +365,29 @@ public static class Extensions
     private static Regex RuleAsking(string name) =>
         new(@"((?<![\p{L}\p{M}\p{N}_.-])extension(?:\s*\[[^\]]*\])?\s*:\s*)" + Regex.Escape(name) + NameEnds, AnyCase);
 
-    /// The same in version 2: extension("name"), also with other arguments in
+    /// The same in version 2: extension("name"), run("name") or
+    /// use ... from extension "name", also with other arguments in
     /// front, over several lines or by a constant.
     private static Regex HissAsking(string name, string text)
     {
         var quoted = @"(['""]))" + Regex.Escape(name) + @"(?=\2)";
-        var call = @"(?<![\p{L}\p{M}\p{N}_.$-])extension\s*\(";
+        var call = @"(?<![\p{L}\p{M}\p{N}_.$-])(?:extension|run)\s*\(";
         var constants = Regex.Matches(text, call + @"[^)]*?\$(\w+)").Select(m => m.Groups[1].Value).Distinct().ToList();
         var by = constants.Count == 0 ? "" : @"|(?<![\w$.-])const\s+(?:" + string.Join("|", constants) + @")\b[^=\n]*=\s*";
-        return new("((?:" + call + @"\s*(?:(?!name\b)\w+\s*:[^,()]*,\s*)*(?:name\s*:\s*)?" + by + ")" + quoted, AnyCase);
+        return new("((?:" + call + @"\s*(?:(?!(?:name|extension)\b)\w+\s*:[^,()]*,\s*)*(?:(?:name|extension)\s*:\s*)?|(?<![\p{L}\p{M}\p{N}_.$-])from\s+extension\s*" + by + ")" + quoted, AnyCase);
     }
 
     /// Its rules may name an extension: in version 2 rather once too often, so
     /// that none that is in use goes away.
     private static bool Names(this Policy p, string name)
     {
-        return p.InHiss() ? NamedInHiss(p.Domains, "extension", name) : p.Domains.Any(RuleAsking(name).IsMatch);
+        return p.InHiss() ? NamedInHiss(p.Domains, name) : p.Domains.Any(RuleAsking(name).IsMatch);
     }
 
-    private static bool NamedInHiss(List<string> rules, string by, string name)
+    private static bool NamedInHiss(List<string> rules, string name)
     {
         var said = string.Join("\n", rules.Where(l => !l.TrimStart().StartsWith('#')));
-        return Regex.IsMatch(said, @"(?<![\p{L}\p{M}\p{N}_.$-])" + by + @"\s*\(", AnyCase) && Regex.IsMatch(said, @"(['""])" + Regex.Escape(name) + @"\1", AnyCase);
+        return Regex.IsMatch(said, @"(?<![\p{L}\p{M}\p{N}_.$-])(?:(?:extension|run)\s*\(|from\s+extension\b)", AnyCase) && Regex.IsMatch(said, @"(['""])" + Regex.Escape(name) + @"\1", AnyCase);
     }
 
     internal static bool Asks(this Policy p, ExtensionCode x) => p.Names(x.Name);
@@ -386,7 +409,7 @@ public static class Extensions
     public static List<Policy> PoliciesAsking(this ClientConfig c, string name)
     {
         var runs = new Regex(@";\s*run:\s*[""']?" + Regex.Escape(name) + NameEnds, AnyCase);
-        return [.. c.Policies.Where(p => p.Names(name) || (Hiss.Is(p.Mitm) ? NamedInHiss(p.Mitm, "(?:run|extension)", name) : p.Mitm.Any(runs.IsMatch)))];
+        return [.. c.Policies.Where(p => p.Names(name) || (Hiss.Is(p.Mitm) ? NamedInHiss(p.Mitm, name) : p.Mitm.Any(runs.IsMatch)))];
     }
 
     /// Saves an extension in place of the one it was (null: a new one).

@@ -174,6 +174,8 @@ import Testing
         let lines = ["@rules 2", "extension(\"sorter\") == \"x\" -> route", "# extension('other')"]
         #expect(Hiss.asks(lines, extension: "Sorter") && !Hiss.asks(lines, extension: "other") && !Hiss.asks(lines, extension: "sort"))
         #expect(ClientConfig.asks(extension: "clean")([], ["@rules 2", "a.example -> run('Clean')"]))
+        #expect(ClientConfig.asks(extension: "clean")(["@rules 2.1", "use late from extension \"Clean\"", "late(22) -> drop"], []))
+        #expect(ClientConfig.rules(["@rules 2.1", "use late from extension \"Clean\""], asking: "clean", now: "Kids") == ["@rules 2.1", "use late from extension \"Kids\""])
     }
 
     @Test func convertedAnswer() throws {

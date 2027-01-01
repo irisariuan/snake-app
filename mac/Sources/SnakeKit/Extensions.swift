@@ -453,11 +453,34 @@ public struct ExtensionDraft: Identifiable, Equatable, Sendable {
 
         """
 
+    /// Names of its own for the rules in Hiss.
+    public static let startNames = """
+        // In the rules of a policy, below the line @rules 2.1:
+        //   use is_late, seen from extension "NAME"
+        //   var busy = false
+        //   on seen -> set($busy, true, for: 1h)
+        //   extension("NAME") -> drop
+        //   games.example and (is_late(22) or $busy) -> drop
+        // @function is_late(hour: number): boolean
+        // @trigger seen
+        function is_late(c, hour) {
+          return c.hour >= hour;
+        }
+
+        // The line extension("NAME") asks this, and so seen can start.
+        function connection(c) {
+          if (c.names.includes("lessons.example")) start("seen");
+          return false;
+        }
+
+        """
+
     /// What a new one can begin with, as far as the helper knows it.
     public static func starts(_ knows: (String) -> Bool) -> [(title: String, code: String)] {
         [(tr("Choosing Connections"), start), (tr("Changing Requests and Answers"), startMessages)]
             + (knows("extensions_websocket") ? [(tr("Changing the Messages of a WebSocket"), startSocket)] : [])
             + (knows("extensions_timer") ? [(tr("Running Every Few Minutes"), startTimer)] : [])
+            + (knows("hiss_extensions") ? [(tr("Functions and Triggers for Rules"), startNames)] : [])
     }
 
     /// A name for the file at a path.
@@ -507,7 +530,7 @@ extension ClientConfig {
         if Hiss.isHiss(rules) {
             // Only where the name stands in the question itself: in a const it can
             // be anything.
-            guard let asked = try? NSRegularExpression(pattern: #"(?<![\w.-])((?:extension|run)\s*\(\s*["'])"# + NSRegularExpression.escapedPattern(for: old) + #"(?=["'])"#, options: .caseInsensitive) else { return rules }
+            guard let asked = try? NSRegularExpression(pattern: #"(?<![\w.-])((?:(?:extension|run)\s*\(|from\s+extension)\s*["'])"# + NSRegularExpression.escapedPattern(for: old) + #"(?=["'])"#, options: .caseInsensitive) else { return rules }
             return rules.map { asked.stringByReplacingMatches(in: $0, range: NSRange($0.startIndex..., in: $0), withTemplate: "$1" + NSRegularExpression.escapedTemplate(for: new)) }
         }
         guard let rule = rule(asking: old) else { return rules }

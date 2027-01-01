@@ -145,7 +145,7 @@ import Testing
         #expect(again.watch == true)
         _ = await state.allow("work-hours", code: code.code, demo)
         #expect(state.info("work-hours")?.watch != true)
-        #expect(ExtensionDraft.starts { _ in false }.count == 2 && ExtensionDraft.starts { _ in true }.map(\.code).last == ExtensionDraft.startTimer)
+        #expect(ExtensionDraft.starts { _ in false }.count == 2 && ExtensionDraft.starts { _ in true }.map(\.code).last == ExtensionDraft.startNames)
     }
 
     @Test func readsWhatTheHelperSays() throws {

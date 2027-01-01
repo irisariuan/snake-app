@@ -511,6 +511,11 @@ public sealed class ExtensionsPage : LivePage
                 starts.Add(ExtensionCode.StartTimer);
                 begin.Items.Add(Tr.T("Running every few minutes"));
             }
+            if (Model.Status?.Knows("hiss_extensions") == true)
+            {
+                starts.Add(ExtensionCode.StartNames);
+                begin.Items.Add(Tr.T("Functions and triggers for rules"));
+            }
             begin.SelectedIndex = 0;
             begin.SelectionChanged += (_, _) => { if (begin.SelectedIndex >= 0) code.Text = starts[begin.SelectedIndex]; };
             // What the person wrote is not replaced.

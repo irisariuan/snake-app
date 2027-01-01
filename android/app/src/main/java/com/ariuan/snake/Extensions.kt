@@ -80,6 +80,28 @@ data class ExtensionCode(
 
         """.trimIndent()
 
+        /** Names of its own for the rules in Hiss. */
+        val START_NAMES = """
+            // In the rules of a policy, below the line @rules 2.1:
+            //   use is_late, seen from extension "NAME"
+            //   var busy = false
+            //   on seen -> set(${"$"}busy, true, for: 1h)
+            //   extension("NAME") -> drop
+            //   games.example and (is_late(22) or ${"$"}busy) -> drop
+            // @function is_late(hour: number): boolean
+            // @trigger seen
+            function is_late(c, hour) {
+              return c.hour >= hour;
+            }
+
+            // The line extension("NAME") asks this, and so seen can start.
+            function connection(c) {
+              if (c.names.includes("lessons.example")) start("seen");
+              return false;
+            }
+
+        """.trimIndent()
+
         // As snake-hiss match CheckExtensionName.
         private fun begins(c: Int): Boolean =
             Character.isLetterOrDigit(c) || Character.getType(c).toByte().let { it == Character.LETTER_NUMBER || it == Character.OTHER_NUMBER }
@@ -356,13 +378,9 @@ private const val NAME_ENDS = """(?![\p{L}\p{M}\p{N}_.-])"""
 private fun ruleAsking(name: String) =
     Regex("""((?<![\p{L}\p{M}\p{N}_.-])extension(?:\s*\[[^\]]*\])?\s*:\s*)${Regex.escape(name)}$NAME_ENDS""", RegexOption.IGNORE_CASE)
 
-/** The same in version 2 of the rules: extension("NAME"). */
+/** The same in version 2 of the rules: extension("NAME"), and run("NAME") or use … from extension "NAME". */
 private fun hissAsking(name: String) =
-    Regex("""((?<![\p{L}\p{M}\p{N}_.-])extension\s*\(\s*(?:name\s*:\s*)?["'])${Regex.escape(name)}(?=["'])""", RegexOption.IGNORE_CASE)
-
-/** In a MITM tab in version 2 also: run("NAME"). */
-private fun hissRunning(name: String) =
-    Regex("""(?<![\p{L}\p{M}\p{N}_.-])(?:extension\s*\(\s*(?:name\s*:\s*)?|run\s*\(\s*(?:extension\s*:\s*)?)["']${Regex.escape(name)}["']""", RegexOption.IGNORE_CASE)
+    Regex("""((?<![\p{L}\p{M}\p{N}_.-])(?:extension\s*\(\s*(?:name\s*:\s*)?|run\s*\(\s*(?:extension\s*:\s*)?|from\s+extension\s*)["'])${Regex.escape(name)}(?=["'])""", RegexOption.IGNORE_CASE)
 
 /** The rules with another name for an extension. */
 internal fun List<String>.asking(old: String, now: String): List<String> =
@@ -373,8 +391,7 @@ fun Config.policiesAsking(name: String): List<Policy> {
     val asks = ruleAsking(name)
     val hiss = hissAsking(name)
     val runs = Regex(""";\s*run:\s*["']?${Regex.escape(name)}$NAME_ENDS""", RegexOption.IGNORE_CASE)
-    val hissRuns = hissRunning(name)
-    return policies.filter { p -> p.domains.any { (if (p.isHiss) hiss else asks).containsMatchIn(it) } || p.mitm.any { (if (isHiss(p.mitm)) hissRuns else runs).containsMatchIn(it) } }
+    return policies.filter { p -> p.domains.any { (if (p.isHiss) hiss else asks).containsMatchIn(it) } || p.mitm.any { (if (isHiss(p.mitm)) hiss else runs).containsMatchIn(it) } }
 }
 
 /**
