@@ -751,9 +751,14 @@ internal sealed class CodeBox
     private readonly RichEditBox edit;
     private string shown = "", given = "";
     private bool applying, composing;
-    /// The text that an undo or redo gave, which has its colours of then.
+    /// The text that undo or redo gave, which has its colours and mark of then.
+    /// Painted again, nothing could be redone: only where they are others now.
     private string? stepped;
-    private int badLine;
+    private readonly PaintedTexts inks = new(), marks = new();
+    /// There was ever a colour or a mark: before, no text can have one.
+    private bool inked, marked;
+    /// The line that is marked (0: none, null: not known).
+    private int? badLine = 0;
     /// It was never on the screen: the text cannot be read back before.
     private bool unseen = true;
 
@@ -803,6 +808,12 @@ internal sealed class CodeBox
             // Before it is seen only the program changes it.
             if (applying || unseen || Now() == shown) return;
             shown = Now();
+            if (shown != stepped)
+            {
+                stepped = null;
+                inks.Typed(shown);
+                marks.Typed(shown);
+            }
             Touched = true;
             Recolour();
             Changed?.Invoke();
@@ -824,7 +835,16 @@ internal sealed class CodeBox
             composing = false;
             Recolour();
         };
-        edit.PreviewKeyDown += (_, e) => e.Handled |= Steps(e.Key);
+        if (helper is not null)
+        {
+            edit.PreviewKeyDown += (_, e) =>
+            {
+                if (composing || UndoSteps.Asked(e.Key) is not { } back) return;
+                e.Handled = true;
+                Step(back);
+            };
+            UndoSteps.InMenus(edit, Step, () => { });
+        }
         edit.ActualThemeChanged += (_, _) => PaintLetters();
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintLetters);
@@ -840,38 +860,14 @@ internal sealed class CodeBox
         return box;
     }
 
-    /// Ctrl+Z and Ctrl+Y step over the colours, which the box counts as steps
-    /// too: each press changes the text.
-    private bool Steps(Windows.System.VirtualKey key)
+    /// Undo (back) or redo, over the colours and marks.
+    private void Step(bool back)
     {
-        static bool Down(Windows.System.VirtualKey k) => Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(k).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
-        var back = key == Windows.System.VirtualKey.Z;
-        if (!back && key != Windows.System.VirtualKey.Y || helper is null || composing || !Down(Windows.System.VirtualKey.Control) || Down(Windows.System.VirtualKey.Shift) || Down(Windows.System.VirtualKey.Menu)) return false;
-        var (doc, was) = (edit.Document, Now());
-        while ((back ? doc.CanUndo() : doc.CanRedo()) && Now() == was)
-            if (back) doc.Undo();
-            else doc.Redo();
-        if (back)
-        {
-            if (Now() != was) stepped = Now();
-            else
-            {
-                // Nothing was typed: only the colours went.
-                (coloured, stepped) = (null, null);
-                Recolour();
-            }
-            return true;
-        }
-        if (Now() == was) return true;
-        // The colours that the text then got come with it.
-        was = Now();
-        if (doc.CanRedo())
-        {
-            doc.Redo();
-            if (Now() != was) doc.Undo();
-        }
+        if (composing || !UndoSteps.Take(edit.Document, back, Now)) return;
         stepped = Now();
-        return true;
+        // It came with its colours and mark of then.
+        (coloured, badLine) = (null, null);
+        Recolour();
     }
 
     /// The text or its type may be another one: asks for the colours once
@@ -897,12 +893,12 @@ internal sealed class CodeBox
         }
         // Typed on meanwhile: that is asked about next.
         if (mine != asked || composing || Now() != text) return;
+        var plain = !inked || coloured is not null && parts.Count == 0;
         coloured = (text, kind);
-        if (got.Count == 0 && parts.Count == 0) return;
         (parts, length) = (got, text.Length);
-        // Painted again, nothing could be redone.
-        if (text != stepped) PaintLetters();
-        stepped = null;
+        var look = CodeColours.Look(parts, edit.ActualTheme == ElementTheme.Dark);
+        if (got.Count == 0 && plain || text == stepped && inks.IsRight(text, look)) inks.Painted(text, look);
+        else PaintLetters();
     }
 
     /// Colours the letters. The marks of lines are behind them and stay.
@@ -929,6 +925,9 @@ internal sealed class CodeBox
             edit.IsReadOnly = reading;
             applying = false;
         }
+        if (helper is null) return;
+        inked |= parts.Count > 0;
+        inks.Painted(Now(), CodeColours.Look(parts, dark));
     }
 
     private async Task Paste()
@@ -975,9 +974,15 @@ internal sealed class CodeBox
     {
         set
         {
-            if (value == badLine && value == 0) return;
+            var text = Now();
+            var plain = !marked || badLine == 0;
             badLine = value;
-            Paint(value > 0 && Extensions.LineRange(Now(), value) is { } at ? [(at.Start, at.End, Rgb(0xC42B1C, 90))] : []);
+            if (!(value == 0 && plain || text == stepped && marks.IsRight(text, value)))
+            {
+                Paint(value > 0 && Extensions.LineRange(text, value) is { } at ? [(at.Start, at.End, Rgb(0xC42B1C, 90))] : []);
+                marked |= value > 0;
+            }
+            marks.Painted(text, value);
         }
     }
 
