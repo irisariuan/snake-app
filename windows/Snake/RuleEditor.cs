@@ -26,6 +26,8 @@ public sealed class RuleEditor
     private readonly Flyout popup;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer timer;
     private string checkedText = "";
+    /// The text at the last change or check: another one now means that it was typed in since.
+    private string seen = "";
     private bool applying, typed, wantList;
     /// The text at the start, and whether it can be another one now.
     private readonly string given;
@@ -90,7 +92,11 @@ public sealed class RuleEditor
             touched = true;
             Narrow();
             if (Text() != stepped) stepped = null;
-            if (Text() == checkedText) return;
+            // Not where only colours changed. A letter that was deleted and typed again has none of its own.
+            var same = Text() == seen;
+            seen = Text();
+            LabWrite($"step changed same {same} checked {seen == checkedText} {(seen.Length > 9 ? seen[^9..] : seen)}");
+            if ((same || Environment.GetEnvironmentVariable("SNAKE_OLD") == "1") && seen == checkedText) return;
             typed = Text() != stepped;
             if (typed) painted.Typed(Text());
             timer.Stop();
@@ -267,7 +273,7 @@ public sealed class RuleEditor
         var cursor = typed || wantList ? edit.Document.Selection.StartPosition : (int?)null;
         var r = await Ask(text, cursor);
         if (mine != version || text != Text()) return; // typed on meanwhile: a newer check follows
-        checkedText = text;
+        checkedText = seen = text;
         Last = r;
         // Painted again, nothing could be redone: only where its colours are others now.
         if (text != stepped || !painted.IsRight(text, r.Look(edit.ActualTheme == ElementTheme.Dark))) Paint(r);
@@ -518,6 +524,14 @@ public sealed class RuleEditor
                 e.Handled = true;
                 break;
         }
+    }
+
+    internal static void LabWrite(string what) => System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "snake-lab.txt"), what + "\n");
+    internal void LabStart()
+    {
+        edit.Focus(FocusState.Programmatic);
+        edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
+        edit.StartBringIntoView();
     }
 
     /// For screenshots: puts the cursor at the end and shows the list.

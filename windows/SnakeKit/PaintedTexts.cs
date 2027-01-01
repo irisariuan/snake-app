@@ -5,6 +5,7 @@ namespace SnakeKit;
 public sealed class PaintedTexts
 {
     private readonly Dictionary<(int Length, int Hash), int?> looks = [];
+    private readonly HashSet<(int Length, int Hash)> typed = [];
 
     private static (int, int) Key(string text) => (text.Length, text.GetHashCode());
 
@@ -12,10 +13,11 @@ public sealed class PaintedTexts
     public void Painted(string text, int look) =>
         looks[Key(text)] = looks.TryGetValue(Key(text), out var had) && had != look ? null : look;
 
-    /// Typed again, it has the colours of the text before it: from now on it has two looks.
+    /// Typed again, it has the colours of the text before it: from now on it has two
+    /// looks, also if it was not painted the first time.
     public void Typed(string text)
     {
-        if (looks.ContainsKey(Key(text))) looks[Key(text)] = null;
+        if (!typed.Add(Key(text)) || looks.ContainsKey(Key(text))) looks[Key(text)] = null;
     }
 
     public bool IsRight(string text, int look) => looks.TryGetValue(Key(text), out var had) && had == look;

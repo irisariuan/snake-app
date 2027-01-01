@@ -488,6 +488,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             await Task.Delay(800);
             version.ChooseForPicture();
         };
+        if (Environment.GetEnvironmentVariable("SNAKE_LAB") == "undo") dialog.Opened += async (_, _) => { await Task.Delay(1500); sites.LabStart(); };
         if (tryRules)
             dialog.Opened += async (_, _) =>
             {

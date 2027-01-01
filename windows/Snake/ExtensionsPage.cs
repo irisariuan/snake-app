@@ -776,6 +776,8 @@ internal sealed class CodeBox
     private List<RulePart> parts = [];
     private int length;
     private (string Text, string? Type)? coloured;
+    /// Typed since: a letter that was deleted and typed again has no colour of its own.
+    private bool retyped;
     private int asked;
 
     /// The text can be another one than at first. (One of a box that was
@@ -815,12 +817,7 @@ internal sealed class CodeBox
             // Before it is seen only the program changes it.
             if (applying || unseen || Now() == shown) return;
             shown = Now();
-            if (shown != stepped)
-            {
-                stepped = null;
-                inks.Typed(shown);
-                marks.Typed(shown);
-            }
+            if (shown != stepped) WasTyped();
             Touched = true;
             Recolour();
             Changed?.Invoke();
@@ -882,6 +879,21 @@ internal sealed class CodeBox
         Recolour();
     }
 
+    /// The text came by typing or the like, not by undo or redo.
+    private void WasTyped()
+    {
+        (stepped, retyped) = (null, true);
+        inks.Typed(shown);
+        marks.Typed(shown);
+    }
+
+    /// The text was put in, also where it is the same as before: without its colours and mark.
+    private void Anew()
+    {
+        WasTyped();
+        (coloured, badLine) = (null, null);
+    }
+
     /// The text or its type may be another one: asks for the colours once
     /// nothing was typed for a moment.
     public void Recolour()
@@ -895,7 +907,7 @@ internal sealed class CodeBox
     {
         if (helper is null || composing) return;
         var (text, kind) = (Now(), type?.Invoke());
-        if (coloured == (text, kind)) return;
+        if (coloured == (text, kind) && !retyped) return;
         var mine = ++asked;
         List<RulePart> got = [];
         if (kind is not null && text.Length > 0)
@@ -906,7 +918,7 @@ internal sealed class CodeBox
         // Typed on meanwhile: that is asked about next.
         if (mine != asked || composing || Now() != text) return;
         var plain = !inked || coloured is not null && parts.Count == 0;
-        coloured = (text, kind);
+        (coloured, retyped) = ((text, kind), false);
         (parts, length) = (got, text.Length);
         var look = CodeColours.Look(parts, Dark);
         if (got.Count == 0 && plain || text == stepped && inks.IsRight(text, look)) inks.Painted(text, look);
@@ -951,6 +963,11 @@ internal sealed class CodeBox
             var at = edit.Document.Selection;
             at.SetText(TextSetOptions.None, await from.GetTextAsync());
             at.SetRange(at.EndPosition, at.EndPosition);
+            if (Now() != shown) return;
+            // The same text, pasted over itself: nothing else notices it.
+            Anew();
+            Recolour();
+            Changed?.Invoke();
         }
         catch (Exception) { } // another program holds the clipboard: nothing is pasted
     }
@@ -967,6 +984,7 @@ internal sealed class CodeBox
             edit.Document.SetText(TextSetOptions.None, value);
             edit.Document.ClearUndoRedoHistory(); // Ctrl+Z does not empty the box
             shown = Now();
+            Anew();
             Recolour();
             Changed?.Invoke();
         }

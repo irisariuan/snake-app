@@ -39,13 +39,18 @@ jobs:
             $o = [IntPtr]::Zero; [void][L.U]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [IntPtr]::Zero, 'ImmersiveColorSet', 2, 2000, [ref]$o)
             Start-Sleep 3
           }
-          Remove-Item env:SNAKE_LAB -ErrorAction SilentlyContinue
-          foreach ($shot in 'policies=policy:2:0:try=policy', 'extensions=edit=edit', 'extensions=try=try') {
-            $env:SNAKE_PAGE, $env:SNAKE_OPEN, $name = $shot.Split('=')
+          function Keys($k, $ms) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds $ms }
+          $env:SNAKE_PAGE = 'policies'; $env:SNAKE_OPEN = 'policy:2:0'; $env:SNAKE_LAB = 'undo'
+          foreach ($old in '1', '0') {
+            $env:SNAKE_OLD = $old
             $p = Start-Process build/Snake/Snake.exe -PassThru
-            Start-Sleep 11
-            Shot "$name-1"; Light 0; Shot "$name-2"; Light 1; Shot "$name-3"
-            if ($p.HasExited) { "STOPPED $name $($p.ExitCode)" } else { Stop-Process -Id $p.Id -Force; $p.WaitForExit() }
+            Start-Sleep 9
+            Keys '{ENTER}b.example{ESC}' 1500
+            Keys '{BS}{BS}{BS}' 60; Keys 'ple' 1500
+            Shot "letter$old"
+            Keys '{ESC}' 200; Keys '^z' 1000; Keys '^y' 1000
+            Shot "after$old"
+            Stop-Process -Id $p.Id -Force; $p.WaitForExit()
           }
           $lab = Join-Path $env:TEMP 'snake-lab.txt'
           if (Test-Path $lab) { Get-Content $lab }
