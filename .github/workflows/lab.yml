@@ -54,13 +54,10 @@ jobs:
             Menu 'Redo'
             Keys '{ENTER}drop:f.example{ESC}' 1200
             Shot 'aftermenu'
-            Keys '{F8}' 1200
-            Shot 'dark1'
-            Keys '^z' 1200
-            Shot 'dark2'
-            Keys 'x{ESC}' 100; Keys '^z' 1200
-            Shot 'quick'
-            Keys '{F9}' 1500
+            Set-ItemProperty HKCU:/Software/Microsoft/Windows/CurrentVersion/Themes/Personalize AppsUseLightTheme 0
+            Add-Type -Namespace L -Name U -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);'
+            $o = [IntPtr]::Zero; [void][L.U]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [IntPtr]::Zero, 'ImmersiveColorSet', 2, 2000, [ref]$o)
+            Start-Sleep 3; Shot 'dark1'; Shot 'dark2'; Shot 'quick'
             $p.Refresh()
             if ($p.HasExited) { "STOPPED $old $($p.ExitCode)" } else {
               $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

@@ -96,7 +96,7 @@ public sealed class RuleEditor
             timer.Start();
         };
         edit.PreviewKeyDown += KeyDown;
-        void PaintAgain() { if (Last is not null && Text() == checkedText) Paint(Last); }
+        void PaintAgain() { LabWrite($"step theme {edit.ActualTheme} last {Last is not null} same {Text() == checkedText} len {Text().Length}"); if (Last is not null && Text() == checkedText) Paint(Last); }
         edit.ActualThemeChanged += (_, _) => PaintAgain();
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
