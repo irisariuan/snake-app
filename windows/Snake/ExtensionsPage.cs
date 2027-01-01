@@ -857,11 +857,12 @@ internal sealed class CodeBox
             else
             {
                 // Nothing was typed: only the colours went.
-                coloured = null;
+                (coloured, stepped) = (null, null);
                 Recolour();
             }
             return true;
         }
+        if (Now() == was) return true;
         // The colours that the text then got come with it.
         was = Now();
         if (doc.CanRedo())
@@ -953,6 +954,7 @@ internal sealed class CodeBox
             Touched |= given.Length > 0 && value != given;
             given = value;
             edit.Document.SetText(TextSetOptions.None, value);
+            edit.Document.ClearUndoRedoHistory(); // Ctrl+Z does not empty the box
             shown = Now();
             Recolour();
             Changed?.Invoke();
