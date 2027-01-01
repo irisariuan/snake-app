@@ -203,6 +203,8 @@ class SnakeVpnService : VpnService() {
 
     override fun onCreate() {
         super.onCreate()
+        // Android may start this without the app's screen: an update that waits hears of routing from here too.
+        AppUpdater.open(this)
         cm = getSystemService(ConnectivityManager::class.java)
         power = getSystemService(PowerManager::class.java)
         Snake.service = this

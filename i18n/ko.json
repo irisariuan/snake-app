@@ -3238,6 +3238,7 @@
   "Snake closes while Android installs it. Routing stops for a moment and comes back on by itself; in that moment apps connect directly, without kill switches.": "Android가 설치하는 동안 Snake가 닫힙니다. 라우팅이 잠시 멈췄다가 저절로 다시 켜지며, 그동안 앱은 킬 스위치 없이 직접 연결합니다.",
   "Snake closes while Android installs it. Routing stops for a moment and comes back on by itself; until then Android blocks all connections.": "Android가 설치하는 동안 Snake가 닫힙니다. 라우팅이 잠시 멈췄다가 저절로 다시 켜지며, 그때까지 Android가 모든 연결을 차단합니다.",
   "The update is not signed by the developer of this app, so it was not installed.": "이 업데이트는 이 앱의 개발자가 서명하지 않았으므로 설치하지 않았습니다.",
+  "The update was not installed: it was cancelled, or Android blocked it.": "업데이트를 설치하지 않았습니다. 취소되었거나 Android가 차단했습니다.",
   "The update could not be opened.": "업데이트를 열 수 없습니다.",
   "Downloading Snake {0}…": "Snake {0} 다운로드 중…",
   "Downloading…": "다운로드 중…",

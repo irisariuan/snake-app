@@ -1,5 +1,6 @@
 package com.ariuan.snake.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -58,9 +59,10 @@ internal fun UpdateRounds() {
                 context.startActivity(ask)
                 AppUpdater.asked()
             } else {
-                // A yes ends this process well before.
-                delay(15_000)
-                AppUpdater.back()
+                while (true) {
+                    delay(15_000)
+                    AppUpdater.back(context)
+                }
             }
         }
     }
@@ -75,7 +77,11 @@ private fun rememberUpdate(): () -> Unit {
     }
     return {
         if (AppUpdater.mayInstall(context)) AppUpdater.update(context)
-        else allow.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+        else try {
+            allow.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+        } catch (e: ActivityNotFoundException) {
+            AppUpdater.trouble(tr("Android\u2019s settings could not be opened."))
+        }
     }
 }
 

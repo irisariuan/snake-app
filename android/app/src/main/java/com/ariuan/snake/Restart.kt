@@ -28,21 +28,11 @@ object Restart {
     private const val RESUME = "resumeRouting"
 
     fun now(activity: Activity) {
-        remember(activity)
+        // commit(), not apply(): written before the process ends.
+        activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(RESUME, Snake.routing.value).commit()
         activity.startActivity(Intent.makeRestartActivityTask(ComponentName(activity, MainActivity::class.java)))
         Process.killProcess(Process.myPid())
-    }
-
-    /** The next process switches routing on again if it is on now. Also before an update (AppUpdater). */
-    fun remember(context: Context) {
-        // commit(), not apply(): written before the process ends.
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean(RESUME, Snake.routing.value).commit()
-    }
-
-    /** The process did not end after all. */
-    fun forget(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(RESUME).apply()
     }
 
     /** In the new process: routing on again if it was on before the restart. */
@@ -50,6 +40,11 @@ object Restart {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(RESUME, false)) return
         prefs.edit().remove(RESUME).apply()
+        resume(context)
+    }
+
+    /** Routing on again. Also after an update (AppUpdater). */
+    fun resume(context: Context) {
         if (Snake.routing.value) return
         // Android may have started the VPN again by itself (always-on);
         // otherwise only when it still lets Snake be the VPN without asking.
