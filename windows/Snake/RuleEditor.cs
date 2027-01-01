@@ -101,12 +101,7 @@ public sealed class RuleEditor
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
         edit.Loaded += (_, _) => _ = Check();
-        edit.Loaded += Menu;
-        void Menu(object sender, RoutedEventArgs e)
-        {
-            edit.Loaded -= Menu;
-            UndoSteps.InMenu(edit, Step);
-        }
+        UndoSteps.InMenu(edit, Step);
         edit.LostFocus += (_, _) => Left?.Invoke();
         View = Ui.Stack(4, edit, problems);
         View.Tag = new Editors.Holds(() => touched && Text() is var now && now != given ? now : null);
@@ -163,7 +158,7 @@ public sealed class RuleEditor
         if (unshown is not null) SetText(Hiss.Header + "\n");
         else
         {
-            // Not SetText: this can be undone, and what was there before it.
+            // This can be undone, and what was there before it.
             edit.Document.GetRange(0, Text().Length).Text = Hiss.Header + "\r";
             touched = true;
             _ = Check();
@@ -199,7 +194,7 @@ public sealed class RuleEditor
         }
         if (tidy == text || text != Text()) return;
         var at = edit.Document.Selection.StartPosition;
-        // Not SetText: this can be undone.
+        // This can be undone.
         edit.Document.GetRange(0, text.Length).Text = tidy;
         at = Math.Min(at, tidy.Length);
         edit.Document.Selection.SetRange(at, at);

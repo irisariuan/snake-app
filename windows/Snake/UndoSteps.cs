@@ -1,4 +1,5 @@
 using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
@@ -28,8 +29,9 @@ internal static class UndoSteps
     /// Undo and Redo in the box's own menu do the same as the keys.
     public static void InMenu(RichEditBox box, Action<bool> step)
     {
-        if (box.ContextFlyout is not TextCommandBarFlyout menu) return;
-        // The menu makes its buttons again each time, before this.
+        // One of its own: else all boxes share one menu.
+        var menu = new TextCommandBarFlyout();
+        // It makes its buttons again each time, before this.
         menu.Opening += (_, _) =>
         {
             foreach (var buttons in new[] { menu.PrimaryCommands, menu.SecondaryCommands })
@@ -45,11 +47,13 @@ internal static class UndoSteps
                     button.Click += (_, _) =>
                     {
                         menu.Hide();
+                        box.Focus(FocusState.Programmatic); // and typing goes on
                         step(back);
                     };
                     buttons[i] = button;
                 }
         };
+        box.ContextFlyout = menu;
     }
 
     /// Undoes or redoes until the text is another one, over the colours. False:
