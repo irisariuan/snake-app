@@ -48,12 +48,15 @@ private fun AnnotatedString.Builder.colour(parts: List<RulePart>, length: Int, d
 @Composable
 internal fun codeColours(model: AppModel, text: String, type: String?, badLine: Int = 0): VisualTransformation {
     var got by remember { mutableStateOf<CodeColours?>(null) }
+    var asked by remember { mutableStateOf(false) }
     LaunchedEffect(text, type) {
         if (type == null) {
             got = null
             return@LaunchedEffect
         }
-        if (got != null) delay(150)
+        // The first time at once; then also when the core gave none.
+        if (asked) delay(150)
+        asked = true
         model.colours(text, type)?.let { got = it }
     }
     val parts = remember(got, text, type) { if (type == null) emptyList() else got?.carriedTo(text).orEmpty() }

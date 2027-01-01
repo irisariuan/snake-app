@@ -150,8 +150,9 @@ extension PlainEditor: UIViewRepresentable {
         }
         context.coordinator.mark(badLine, in: tv.textStorage, composing: tv.markedTextRange != nil)
         let coordinator = context.coordinator
-        coordinator.colour(text, as: code) { [weak tv, weak coordinator] parts in
-            guard let tv, let coordinator, tv.text == text else { return }
+        let asked = text // the binding has the newest one later
+        coordinator.colour(asked, as: code) { [weak tv, weak coordinator] parts in
+            guard let tv, let coordinator, tv.text == asked else { return }
             // Colours would end what an input method is composing.
             guard tv.markedTextRange == nil else { return coordinator.again() }
             let selected = tv.selectedRange
@@ -215,8 +216,9 @@ extension PlainEditor: NSViewRepresentable {
         }
         if let storage = tv.textStorage { context.coordinator.mark(badLine, in: storage, composing: tv.hasMarkedText()) }
         let coordinator = context.coordinator
-        coordinator.colour(text, as: code) { [weak tv, weak coordinator] parts in
-            guard let tv, let coordinator, tv.string == text, let storage = tv.textStorage else { return }
+        let asked = text // the binding has the newest one later
+        coordinator.colour(asked, as: code) { [weak tv, weak coordinator] parts in
+            guard let tv, let coordinator, tv.string == asked, let storage = tv.textStorage else { return }
             // Colours would end what an input method is composing.
             guard !tv.hasMarkedText() else { return coordinator.again() }
             coordinator.paint(parts, in: storage)

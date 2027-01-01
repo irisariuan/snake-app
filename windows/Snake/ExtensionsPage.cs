@@ -751,6 +751,8 @@ internal sealed class CodeBox
     private readonly RichEditBox edit;
     private string shown = "", given = "";
     private bool applying, composing;
+    /// The text that an undo or redo gave, which has its colours of then.
+    private string? stepped;
     private int badLine;
     /// It was never on the screen: the text cannot be read back before.
     private bool unseen = true;
@@ -822,6 +824,7 @@ internal sealed class CodeBox
             composing = false;
             Recolour();
         };
+        edit.PreviewKeyDown += (_, e) => e.Handled |= Steps(e.Key);
         edit.ActualThemeChanged += (_, _) => PaintLetters();
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintLetters);
@@ -835,6 +838,39 @@ internal sealed class CodeBox
         if (text.Length > 0) box.Text = text;
         box.edit.Tag = new Editors.Holds(() => box.Text.Replace("\r\n", "\r").Replace('\n', '\r'));
         return box;
+    }
+
+    /// Ctrl+Z and Ctrl+Y step over the colours, which the box counts as steps
+    /// too: each press changes the text.
+    private bool Steps(Windows.System.VirtualKey key)
+    {
+        static bool Down(Windows.System.VirtualKey k) => Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(k).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+        var back = key == Windows.System.VirtualKey.Z;
+        if (!back && key != Windows.System.VirtualKey.Y || helper is null || composing || !Down(Windows.System.VirtualKey.Control) || Down(Windows.System.VirtualKey.Shift) || Down(Windows.System.VirtualKey.Menu)) return false;
+        var (doc, was) = (edit.Document, Now());
+        while ((back ? doc.CanUndo() : doc.CanRedo()) && Now() == was)
+            if (back) doc.Undo();
+            else doc.Redo();
+        if (back)
+        {
+            if (Now() != was) stepped = Now();
+            else
+            {
+                // Nothing was typed: only the colours went.
+                coloured = null;
+                Recolour();
+            }
+            return true;
+        }
+        // The colours that the text then got come with it.
+        was = Now();
+        if (doc.CanRedo())
+        {
+            doc.Redo();
+            if (Now() != was) doc.Undo();
+        }
+        stepped = Now();
+        return true;
     }
 
     /// The text or its type may be another one: asks for the colours once
@@ -863,7 +899,9 @@ internal sealed class CodeBox
         coloured = (text, kind);
         if (got.Count == 0 && parts.Count == 0) return;
         (parts, length) = (got, text.Length);
-        PaintLetters();
+        // Painted again, nothing could be redone.
+        if (text != stepped) PaintLetters();
+        stepped = null;
     }
 
     /// Colours the letters. The marks of lines are behind them and stay.
@@ -875,6 +913,7 @@ internal sealed class CodeBox
         applying = true;
         edit.IsReadOnly = false;
         doc.BatchDisplayUpdates();
+        doc.BeginUndoGroup(); // or each colour is a step to undo, and pushes out what was typed
         try
         {
             doc.GetRange(0, int.MaxValue).CharacterFormat.ForegroundColor = dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
@@ -884,6 +923,7 @@ internal sealed class CodeBox
         }
         finally
         {
+            doc.EndUndoGroup();
             doc.ApplyDisplayUpdates();
             edit.IsReadOnly = reading;
             applying = false;
@@ -985,6 +1025,7 @@ internal sealed class CodeBox
         var doc = edit.Document;
         applying = true;
         doc.BatchDisplayUpdates();
+        doc.BeginUndoGroup(); // or each colour is a step to undo, and pushes out what was typed
         try
         {
             doc.GetRange(0, int.MaxValue).CharacterFormat.BackgroundColor = TextConstants.AutoColor;
@@ -992,6 +1033,7 @@ internal sealed class CodeBox
         }
         finally
         {
+            doc.EndUndoGroup();
             doc.ApplyDisplayUpdates();
             applying = false;
         }
