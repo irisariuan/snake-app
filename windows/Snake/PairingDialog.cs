@@ -318,7 +318,7 @@ public static class PairingDialog
             if (!named) tile.Children.Add(new TextBlock { Text = icon.Name, FontSize = 6, Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent), IsHitTestVisible = false, HighContrastAdjustment = ElementHighContrastAdjustment.None });
             cell.Children.Add(tile);
             if (finding && PairingGroup.Of(icon.N) is { } group)
-                cell.Children.Add(new TextBlock { Text = group.Name, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Style = Ui.Style("CaptionTextBlockStyle"), Foreground = Ui.Brush("TextFillColorSecondaryBrush") });
+                cell.Children.Add(new TextBlock { Text = group.Name, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Style = Ui.Style("CaptionTextBlockStyle") }.Ink("TextFillColorSecondaryBrush"));
             if (named) cell.Children.Add(new TextBlock { Text = icon.Name, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Style = Ui.Style("CaptionTextBlockStyle") });
             row.Children.Add(cell);
         }

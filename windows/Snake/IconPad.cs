@@ -46,7 +46,7 @@ internal sealed class IconPad
                 icons.Children.Add(key);
             }
             var cell = new StackPanel { Spacing = 2 };
-            cell.Children.Add(new TextBlock { Text = group.Name, Style = Ui.Style("CaptionTextBlockStyle"), Foreground = Ui.Brush("TextFillColorSecondaryBrush") });
+            cell.Children.Add(new TextBlock { Text = group.Name, Style = Ui.Style("CaptionTextBlockStyle") }.Ink("TextFillColorSecondaryBrush"));
             cell.Children.Add(icons);
             if (g % 2 == 0) Keys.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             Grid.SetRow(cell, g / 2);

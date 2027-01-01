@@ -32,7 +32,7 @@ public static class BrowserSettings
     public static UIElement Card(bool demo)
     {
         var has = File.Exists(Tool);
-        var problem = new TextBlock { Foreground = Ui.Brush("SystemFillColorCriticalBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+        var problem = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed }.Ink("SystemFillColorCriticalBrush");
         var card = Ui.Stack(14, Ui.Heading(Tr.T("Browser Extension")),
             Ui.Note(Tr.T("Snake's extension shows how the site you are on goes, adds it to a policy, and pauses Snake. It sees the names of your policies, tunnels and routers and the rule for a site, but no keys or activity. Two switches in the extension, off at first, let it tell Snake what pages load, for Activity.")));
         foreach (var b in HostBrowser.All)
