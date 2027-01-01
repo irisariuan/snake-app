@@ -201,6 +201,8 @@ public sealed class ShownLine
     [JsonPropertyName("number")] public int? Number { get; set; }
     [JsonPropertyName("text")] public string Text { get; set; } = "";
     [JsonPropertyName("odd")] public bool? Odd { get; set; }
+    /// The colours of Text.
+    [JsonPropertyName("parts")] public List<RulePart> Parts { get; set => field = value ?? []; } = [];
 }
 
 /// The code for the person who may allow it. Code is what to allow.

@@ -55,7 +55,7 @@ internal class DemoExtensions {
 
     private fun ok(o: JSONObject) = ApiResult(200, o.toString())
 
-    private fun line(number: Int, text: String, kind: String = "") = JSONObject().put("text", text).also {
+    private fun line(number: Int, text: String, kind: String = "") = JSONObject().put("text", text).put("parts", parts(text)).also {
         if (number > 0) it.put("number", number)
         if (kind.isNotEmpty()) it.put("kind", kind)
     }
@@ -83,6 +83,17 @@ internal class DemoExtensions {
     }
 
     companion object {
+        // Roughly what the core says of JavaScript and JSON.
+        private val CODE = Regex("""(//.*)|("(?:\\.|[^"\\\n])*")|\b(function|return|if|const|let|true|false|null|delete|new)\b|\b(\w+)(?=\()|\b(\d+)\b""")
+        private val KINDS = listOf("comment", "string", "word", "call", "number")
+
+        private fun parts(text: String) = JSONArray(CODE.findAll(text).map { m ->
+            JSONObject().put("start", m.range.first).put("len", m.value.length).put("kind", KINDS[KINDS.indices.first { m.groups[it + 1] != null }])
+        }.toList())
+
+        fun colours(asked: JSONObject): String =
+            JSONObject().put("parts", if (asked.optString("type").isEmpty()) JSONArray() else parts(asked.optString("text"))).toString()
+
         private val WORK_HOURS = """
             // Rule: extension:work-hours
             function connection(c) {

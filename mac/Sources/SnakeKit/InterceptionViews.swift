@@ -507,7 +507,8 @@ struct FakeResponseEditor<Apps: View>: View {
                     Text("One per line, as in X-Test: 1.")
                 }
                 Section {
-                    box(optional(\.body), tr("Body"))
+                    PlainEditor(text: optional(\.body), label: tr("Body"), code: draft.fake.binary == true ? nil : CodeType(helper: helper, type: draft.fake.type ?? ""))
+                        .frame(height: 130)
                     Toggle(isOn: optional(\.binary)) {
                         Text("The Body Is Base64")
                         Text("For pictures and other files that are not text.")

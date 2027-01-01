@@ -114,8 +114,10 @@ internal sealed class FakeForm
         var type = Ui.Typed(Tr.T("Content type (empty: automatic)"), f.Type ?? "", "text/html");
         var delay = Ui.Typed(Tr.T("Delay in seconds"), f.DelayText, "0");
         var headers = Ui.Typed(Tr.T("Headers"), f.HeadersText.Replace('\n', '\r'), "X-Test: 1", 60);
-        var body = Ui.Typed(Tr.T("Body"), f.BodyText, "", 100);
         var binary = new CheckBox { Content = Tr.T("The body is base64"), IsChecked = f.Binary == true };
+        var body = CodeBox.Typed(Tr.T("Body"), f.BodyText, 100, model.Helper, () => binary.IsChecked == true ? null : type.Text);
+        type.TextChanged += (_, _) => body.Recolour();
+        binary.Click += (_, _) => body.Recolour();
         var vars = new CheckBox { Content = Tr.T("Fill in parts of the request"), IsChecked = f.Vars == true };
         var apps = new RuleEditor(model.Helper, RulesText.ModeApps, Tr.T("Apps"), f.AppsText, @"app:C:\Program Files\App\app.exe");
         Button? done = null;
@@ -129,7 +131,7 @@ internal sealed class FakeForm
             parameters, parametersNote, asked, askedNote,
             Ui.Heading(Tr.T("Answer")),
             status, type, delay, headers, Ui.Note(Tr.T("One per line, as in X-Test: 1.")),
-            body, binary, Ui.Note(Tr.T("For pictures and other files that are not text.")),
+            body.View, binary, Ui.Note(Tr.T("For pictures and other files that are not text.")),
             vars, Ui.Note(Tr.F($"{"{url}, {host}, {path}, {query}, {method}"} in the headers and the body become those of the request.")),
             Ui.Heading(Tr.T("Apps")), apps.View, Ui.Note(Tr.T("One app: rule per line, as in a policy. Empty: every app.")),
             new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { done, cancel } },

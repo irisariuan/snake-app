@@ -216,6 +216,21 @@ public actor DemoHelper: HelperAPI {
         }
     }
 
+    /// Roughly what the helper says of JavaScript and JSON, for sample data.
+    public func colours(_ text: String, type: String) async throws -> CodeColours {
+        type.isEmpty ? CodeColours() : CodeColours(parts: Self.parts(ofCode: text))
+    }
+
+    static func parts(ofCode text: String) -> [RulePart] {
+        let kinds = ["comment", "string", "word", "call", "number"]
+        let code = #"(//.*)|("(?:\\.|[^"\\\n])*")|\b(function|return|if|const|let|true|false|null|delete|new)\b|\b(\w+)(?=\()|\b(\d+)\b"#
+        guard let reader = try? NSRegularExpression(pattern: code) else { return [] }
+        return reader.matches(in: text, range: NSRange(location: 0, length: text.utf16.count)).compactMap { m in
+            kinds.indices.first { m.range(at: $0 + 1).location != NSNotFound }
+                .map { RulePart(start: m.range.location, len: m.range.length, kind: kinds[$0]) }
+        }
+    }
+
     public func formatRules(_ text: String) async throws -> String {
         text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: "\n")
     }
