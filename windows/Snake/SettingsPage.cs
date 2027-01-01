@@ -147,6 +147,7 @@ public sealed class SettingsPage : LivePage
             // Saves by itself, apart from the form above.
             page.Children.Add(intercepts = new InterceptionSettings(Model, interception));
             page.Children.Add(BrowserSettings.Card(Model.Demo));
+            page.Children.Add(new UpdateSettings());
             ThisApp(page);
         }
         read = () =>

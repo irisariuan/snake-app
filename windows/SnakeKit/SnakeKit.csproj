@@ -9,5 +9,7 @@
   <ItemGroup>
     <!-- The translations (Tr.cs), written by i18n/phrases.py. -->
     <EmbeddedResource Include="Phrases\*.json" LogicalName="Phrases.%(Filename).json" />
+    <!-- The public key of the app's releases (AppRelease.Key). -->
+    <EmbeddedResource Include="update-key.pem" LogicalName="update-key.pem" Condition="Exists('update-key.pem')" />
   </ItemGroup>
 </Project>

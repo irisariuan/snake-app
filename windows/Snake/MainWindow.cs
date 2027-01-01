@@ -132,6 +132,7 @@ public sealed class MainWindow : Window
             Title = paused is null ? "Snake" : Tr.T("Snake, ") + paused.ToLowerInvariant();
         };
         model.Start();
+        if (!model.Demo) AppUpdater.Start();
         SetUpTray();
         // SNAKE_PAGE opens a page directly (used for screenshots).
         // The navigation view refuses a selection before it is loaded.
@@ -439,6 +440,46 @@ public sealed class MainWindow : Window
             "InvalidUser" => Tr.T("The signed-in user could not be used to start Snake again."),
             _ => Tr.F($"Windows did not start Snake again ({failure})."),
         });
+    }
+
+    /// Downloads the newer version, puts it in this one's place and opens
+    /// it. The helper runs on. When something is open by then, such as an
+    /// editor, it waits for the button instead: nothing typed is lost.
+    public async Task Update()
+    {
+        if (AppUpdater.Shared is not { } updater || !await updater.Fetch()) return;
+        if (asking || restarting || quitting || Ui.InLine > 0)
+        {
+            updater.Wait();
+            return;
+        }
+        // Also keeps Quit and closing out meanwhile.
+        asking = restarting = true;
+        try
+        {
+            if (!await MayLeave() || Ui.InLine > 0)
+            {
+                updater.Wait();
+                return;
+            }
+            await model.StopPairing();
+            // Opened meanwhile.
+            if (Ui.InLine > 0)
+            {
+                updater.Wait();
+                return;
+            }
+            if (updater.Install(RestartedArg) is { } problem)
+            {
+                updater.GiveUp(problem);
+                return;
+            }
+        }
+        finally { asking = restarting = false; }
+        // At once: what this copy still loads from its folder would be the new version's.
+        tray?.Dispose();
+        tray = null;
+        Environment.Exit(0);
     }
 
     /// Given to the restarted copy when its helper did not restart: why, in base64.

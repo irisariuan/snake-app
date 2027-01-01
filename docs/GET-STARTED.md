@@ -18,8 +18,12 @@ restarts or quits.
 2. Install the helper on the **Helper** page. Windows asks for an administrator once.
 
 The app is not signed. Windows may warn before the first start, and blocks it where
-Smart App Control is on. It does not update itself. For a newer version, quit Snake,
-replace the folder, and press **Update helper** on the Helper page.
+Smart App Control is on.
+
+While it is open, Snake looks for a newer version once a day and shows it on the
+Overview. **Update** downloads it, checks that it comes from the same developer, and
+opens the new version. When the helper changed too, press **Update helper** on the Helper
+page. (Not released yet: to replace 0.10.0 or older, quit Snake and replace the folder.)
 
 ### Android
 

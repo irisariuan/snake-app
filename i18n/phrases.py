@@ -77,6 +77,8 @@ example.com/api -> fake('not here', status: 404)
 example.com/v1 -> rewrite('/v2')
 example.com/video -> slow(delay: 2s, speed: 50KB)""",
     '<Setter Property="{0}" Value="{ThemeResource {1}}"/>',
+    # What the signature of a Windows release signs.
+    "snake update\n{0}\n{1}\n{2}\n",
     "dns lookup", "dns lookup ", "exa mple.com", "\nbad site.com\napp:(name:curl):example.com\na", "app:C:\\Program Files\\App\\app.exe", "C:\\Program Files\\App\\app.exe",
     "\n**.video.example # streaming\n=example.org\nexa mple.com", "Cascadia Mono, Consolas", "ddd HH:mm",
     "%.1f s", "%.1f GB", "%.1f MB", "%.0f KB", "folder arrow", "Library/Application Support/Snake", "Library/Application Support/",

@@ -1,19 +1,22 @@
 # Builds the Snake app for Windows into build\Snake (a folder that runs
 # by itself: .NET and the Windows App SDK are inside).
 #
-#   .\scripts\build.ps1 [-Arch x64|arm64] [-Helper <snaked.exe>] [-Wintun <wintun.dll>] [-Cli <snake.exe>] [-NoOpenVPN]
+#   .\scripts\build.ps1 [-Arch x64|arm64] [-Helper <snaked.exe>] [-Wintun <wintun.dll>] [-Cli <snake.exe>] [-NoOpenVPN] [-Build <number>]
 #
 # With -Helper the folder also carries the helper, wintun.dll next to it
 # (downloaded from wintun.net unless -Wintun gives one) and OpenVPN's
 # signed installer in helper\openvpn\OpenVPN.msi, for the helper's
 # OpenVPN server (scripts\get-openvpn.ps1; -NoOpenVPN leaves it out). With -Cli it
 # carries the snake command for terminals (build\Snake\cli\snake.exe).
+# -Build is the number of a published build (20270101.0331): only an app
+# that has one updates itself.
 param(
     [ValidateSet('x64', 'arm64')] [string] $Arch = 'x64',
     [string] $Helper = '',
     [string] $Wintun = '',
     [string] $Cli = '',
-    [switch] $NoOpenVPN
+    [switch] $NoOpenVPN,
+    [string] $Build = ''
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -24,7 +27,7 @@ if (Test-Path $out) { Remove-Item -Recurse -Force $out }
 # A build, not a publish: the build's folder is complete (it is a
 # self-contained app) and holds Snake.pri, the app's compiled resources,
 # which a publish to another folder left out.
-dotnet build (Join-Path $root 'Snake\Snake.csproj') -c Release -r "win-$Arch" "-p:Platform=$platform"
+dotnet build (Join-Path $root 'Snake\Snake.csproj') -c Release -r "win-$Arch" "-p:Platform=$platform" "-p:SnakeBuild=$Build"
 if ($LASTEXITCODE -ne 0) { throw 'the build failed' }
 $built = Join-Path $root "Snake\bin\$platform\Release\net10.0-windows10.0.19041.0\win-$Arch"
 New-Item -ItemType Directory -Force $out | Out-Null
