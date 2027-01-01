@@ -68,11 +68,10 @@ public static class PathDialog
     /// One server, with the line to the next: green where servers are skipped.
     private static Grid Step(string name, PathHop? hop, PathHop? next)
     {
-        var green = Ui.Brush("SystemFillColorSuccessBrush");
-        var quiet = Ui.Brush("TextFillColorTertiaryBrush");
+        const string green = "SystemFillColorSuccessBrush", quiet = "TextFillColorTertiaryBrush";
         var icon = Ui.Icon(hop is null ? Ui.Glyph.Computer : hop.Kind == "router" ? Ui.Glyph.Network : Ui.Glyph.Server, 20);
-        if (hop?.IsStraight == true) icon.Foreground = green;
-        if (hop?.IsSkipped == true) icon.Foreground = quiet;
+        if (hop?.IsStraight == true) icon.Ink(green);
+        if (hop?.IsSkipped == true) icon.Ink(quiet);
         var mark = new Grid { Width = 28, RowSpacing = 4 };
         mark.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         mark.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -82,19 +81,18 @@ public static class PathDialog
             var line = new Border
             {
                 Width = 2, MinHeight = 14, CornerRadius = new CornerRadius(1), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 4),
-                Background = hop?.IsSkipped == true || next.IsSkipped ? green : quiet,
-            };
+            }.Ink(hop?.IsSkipped == true || next.IsSkipped ? green : quiet, "Background");
             Grid.SetRow(line, 1);
             mark.Children.Add(line);
         }
         var title = Ui.Heading(name);
         title.TextWrapping = TextWrapping.Wrap;
-        if (hop?.IsSkipped == true) title.Foreground = Ui.Brush("TextFillColorSecondaryBrush");
+        if (hop?.IsSkipped == true) title.Ink("TextFillColorSecondaryBrush");
         var says = Ui.Stack(2, title);
         if (hop is not null)
         {
             var state = Ui.Text(hop.StateText);
-            state.Foreground = hop.IsStraight ? green : Ui.Brush("TextFillColorSecondaryBrush");
+            state.Ink(hop.IsStraight ? green : "TextFillColorSecondaryBrush");
             says.Children.Add(state);
             foreach (var note in hop.Notes) says.Children.Add(Ui.Note(Tr.Said(note).ControlsShown()));
         }

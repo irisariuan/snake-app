@@ -33,35 +33,19 @@ jobs:
             $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
             $bmp.Save("$PWD/shots/$n.png")
           }
-          foreach ($old in @('')) {
-            $env:SNAKE_PAGE = 'policies'; $env:SNAKE_OPEN = 'policy:2:0'; $env:SNAKE_LAB = 'undo'
-            if ($old) { $env:SNAKE_OLD = '1' } else { Remove-Item env:SNAKE_OLD -ErrorAction SilentlyContinue }
-            $p = Start-Process build/Snake/Snake.exe -PassThru
-            Start-Sleep 9
-            Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-            function Menu($name) {
-              Keys '+{F10}' 1500
-              $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
-              $all = [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Descendants', $c)
-              "menu $name found $($all.Count)"
-              foreach ($b in $all) { try { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); "invoked"; break } catch { "not this" } }
-              Start-Sleep 1
-            }
-            Keys '{ENTER}b.example{ESC}' 1200
-            Shot 'aftermenu'
-            Set-ItemProperty HKCU:/Software/Microsoft/Windows/CurrentVersion/Themes/Personalize AppsUseLightTheme 0
-            Add-Type -Namespace L -Name U -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);'
+          Add-Type -Namespace L -Name U -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);'
+          function Light($v) {
+            Set-ItemProperty HKCU:/Software/Microsoft/Windows/CurrentVersion/Themes/Personalize AppsUseLightTheme $v
             $o = [IntPtr]::Zero; [void][L.U]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [IntPtr]::Zero, 'ImmersiveColorSet', 2, 2000, [ref]$o)
-            Start-Sleep 3; Shot 'dark1'; Shot 'dark2'; Shot 'quick'
-            $p.Refresh()
-            if ($p.HasExited) { "STOPPED $old $($p.ExitCode)" } else {
-              $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-              $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-              $g = [System.Drawing.Graphics]::FromImage($bmp)
-              $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-              $bmp.Save("$PWD/shots/undo$old.png")
-              Stop-Process -Id $p.Id -Force; $p.WaitForExit()
-            }
+            Start-Sleep 3
+          }
+          Remove-Item env:SNAKE_LAB -ErrorAction SilentlyContinue
+          foreach ($shot in 'policies=policy:2:0:try=policy', 'extensions=edit=edit', 'extensions=try=try') {
+            $env:SNAKE_PAGE, $env:SNAKE_OPEN, $name = $shot.Split('=')
+            $p = Start-Process build/Snake/Snake.exe -PassThru
+            Start-Sleep 11
+            Shot "$name-1"; Light 0; Shot "$name-2"; Light 1; Shot "$name-3"
+            if ($p.HasExited) { "STOPPED $name $($p.ExitCode)" } else { Stop-Process -Id $p.Id -Force; $p.WaitForExit() }
           }
           $lab = Join-Path $env:TEMP 'snake-lab.txt'
           if (Test-Path $lab) { Get-Content $lab }

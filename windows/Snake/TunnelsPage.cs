@@ -195,7 +195,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         // No two tunnels of one type may share a name.
         string? Taken(string n) => Model.Config.NameTaken(n, t.Type, id) is { } other ? Tr.F($"Another {TunnelType.Label(t.Type)} tunnel is called {other.Name.Trim()}.") : null;
         var taken = Ui.Note("");
-        taken.Foreground = Ui.Brush("SystemFillColorCriticalBrush");
+        taken.Ink("SystemFillColorCriticalBrush");
         void ShowTaken() { taken.Text = Taken(name.Text) ?? ""; taken.Visibility = taken.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed; }
         name.TextChanged += (_, _) => ShowTaken();
         ShowTaken();

@@ -97,8 +97,8 @@ public sealed class RuleEditor
             timer.Start();
         };
         edit.PreviewKeyDown += KeyDown;
-        void PaintAgain() { LabWrite("step paint again"); if (Last is not null && Text() == checkedText) Paint(Last); }
-        edit.ActualThemeChanged += (_, _) => PaintAgain();
+        void PaintAgain() { if (Last is not null && Text() == checkedText) Paint(Last); }
+        Ui.ThemeChanged(edit, PaintAgain);
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
         edit.Loaded += (_, _) => _ = Check();
@@ -361,7 +361,7 @@ public sealed class RuleEditor
         {
             var error = !string.IsNullOrEmpty(line.Error);
             var row = Ui.Across(6,
-                new FontIcon { Glyph = error ? Ui.Glyph.Error : Ui.Glyph.Warning, FontSize = 12, Foreground = Ui.Brush(error ? "SystemFillColorCriticalBrush" : "SystemFillColorCautionBrush") },
+                new FontIcon { Glyph = error ? Ui.Glyph.Error : Ui.Glyph.Warning, FontSize = 12 }.Ink(error ? "SystemFillColorCriticalBrush" : "SystemFillColorCautionBrush"),
                 Ui.Note(Tr.F($"Line {line.Line}: {Format.Sentence(error ? line.Error! : line.Warning!)}")));
             problems.Children.Add(row);
         }
@@ -518,24 +518,6 @@ public sealed class RuleEditor
                 e.Handled = true;
                 break;
         }
-    }
-
-    internal static void LabWrite(string what) => System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "snake-lab.txt"), what + "\n");
-    internal void LabStart()
-    {
-        edit.Focus(FocusState.Programmatic);
-        edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
-        edit.ActualThemeChanged += (_, _) => LabWrite("step edit theme");
-        View.ActualThemeChanged += (_, _) => LabWrite("step view theme");
-        problems.ActualThemeChanged += (_, _) => LabWrite("step problems theme");
-        edit.Background = edit.Background;
-        edit.RegisterPropertyChangedCallback(Control.ForegroundProperty, (_, _) => LabWrite("step foreground changed"));
-        edit.RegisterPropertyChangedCallback(Control.BorderBrushProperty, (_, _) => LabWrite("step border changed"));
-        var inner = (FrameworkElement)Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(edit, 0);
-        inner.ActualThemeChanged += (_, _) => LabWrite($"step inner theme {inner.GetType().Name}");
-        var style = (Style)Microsoft.UI.Xaml.Markup.XamlReader.Load("<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='TextBlock' BasedOn='{StaticResource CaptionTextBlockStyle}'><Setter Property='Foreground' Value='{ThemeResource TextFillColorSecondaryBrush}'/></Style>");
-        ((StackPanel)View).Children.Insert(0, new TextBlock { Text = "Lab: this text has a style", Style = style });
-        edit.StartBringIntoView();
     }
 
     /// For screenshots: puts the cursor at the end and shows the list.

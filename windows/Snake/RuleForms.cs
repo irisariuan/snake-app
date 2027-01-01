@@ -79,12 +79,12 @@ internal static class RuleViews
     {
         var outcome = Ui.Heading(t.Outcome);
         outcome.TextWrapping = TextWrapping.Wrap;
-        if (t.IsBlocked) outcome.Foreground = Ui.Brush("SystemFillColorCriticalBrush");
+        if (t.IsBlocked) outcome.Ink("SystemFillColorCriticalBrush");
         var all = Ui.Stack(8, outcome);
         void Say(string text, RuleTrial.Line l)
         {
             var words = Ui.Note(l.Words);
-            if (l.IsWrong) words.Foreground = Ui.Brush("SystemFillColorCriticalBrush");
+            if (l.IsWrong) words.Ink("SystemFillColorCriticalBrush");
             var line = Code(Short(text));
             line.MaxLines = 2;
             all.Children.Add(Ui.Stack(2, line, words));

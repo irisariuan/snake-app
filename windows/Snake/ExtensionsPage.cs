@@ -436,7 +436,7 @@ public sealed class ExtensionsPage : LivePage
                 var row = Ui.Text(l.Shown);
                 row.FontFamily = CodeBox.Mono;
                 row.IsTextSelectionEnabled = true;
-                if (l.Problem == true) row.Foreground = Ui.Brush("SystemFillColorCriticalBrush");
+                if (l.Problem == true) row.Ink("SystemFillColorCriticalBrush");
                 list.Children.Add(row);
             }
         }
@@ -751,11 +751,23 @@ internal sealed class CodeBox
     private readonly RichEditBox edit;
     private string shown = "", given = "";
     private bool applying, composing;
-    /// The text that an undo or redo gave, which has its colours of then.
+    /// The text that undo or redo gave, which has its colours and mark of then.
+    /// Painted again, nothing could be redone: only where they are others now.
     private string? stepped;
-    private int badLine;
+    private readonly PaintedTexts inks = new(), marks = new();
+    /// There was ever a colour or a mark: before, no text can have one.
+    private bool inked, marked;
+    /// The line that is marked (0: none, null: not known).
+    private int? badLine = 0;
+    /// The marks of lines that are only to read.
+    private List<Mark> read = [];
     /// It was never on the screen: the text cannot be read back before.
     private bool unseen = true;
+
+    /// A colour behind letters: how much of it there is, of 255.
+    private readonly record struct Mark(int Start, int End, int Rgb, byte Alpha);
+
+    private bool Dark => edit.ActualTheme == ElementTheme.Dark;
 
     private readonly IHelperApi? helper;
     private readonly Func<string?>? type;
@@ -803,6 +815,12 @@ internal sealed class CodeBox
             // Before it is seen only the program changes it.
             if (applying || unseen || Now() == shown) return;
             shown = Now();
+            if (shown != stepped)
+            {
+                stepped = null;
+                inks.Typed(shown);
+                marks.Typed(shown);
+            }
             Touched = true;
             Recolour();
             Changed?.Invoke();
@@ -824,8 +842,22 @@ internal sealed class CodeBox
             composing = false;
             Recolour();
         };
-        edit.PreviewKeyDown += (_, e) => e.Handled |= Steps(e.Key);
-        edit.ActualThemeChanged += (_, _) => PaintLetters();
+        if (helper is not null)
+        {
+            edit.PreviewKeyDown += (_, e) =>
+            {
+                if (composing || UndoSteps.Asked(e.Key) is not { } back) return;
+                e.Handled = true;
+                Step(back);
+            };
+            UndoSteps.InMenus(edit, Step, () => { });
+        }
+        Ui.ThemeChanged(edit, () =>
+        {
+            if (read.Count > 0) Paint(read);
+            else if (badLine is > 0 and var line) BadLine = line;
+            PaintLetters();
+        });
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintLetters);
     }
@@ -840,38 +872,14 @@ internal sealed class CodeBox
         return box;
     }
 
-    /// Ctrl+Z and Ctrl+Y step over the colours, which the box counts as steps
-    /// too: each press changes the text.
-    private bool Steps(Windows.System.VirtualKey key)
+    /// Undo (back) or redo, over the colours and marks.
+    private void Step(bool back)
     {
-        static bool Down(Windows.System.VirtualKey k) => Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(k).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
-        var back = key == Windows.System.VirtualKey.Z;
-        if (!back && key != Windows.System.VirtualKey.Y || helper is null || composing || !Down(Windows.System.VirtualKey.Control) || Down(Windows.System.VirtualKey.Shift) || Down(Windows.System.VirtualKey.Menu)) return false;
-        var (doc, was) = (edit.Document, Now());
-        while ((back ? doc.CanUndo() : doc.CanRedo()) && Now() == was)
-            if (back) doc.Undo();
-            else doc.Redo();
-        if (back)
-        {
-            if (Now() != was) stepped = Now();
-            else
-            {
-                // Nothing was typed: only the colours went.
-                (coloured, stepped) = (null, null);
-                Recolour();
-            }
-            return true;
-        }
-        if (Now() == was) return true;
-        // The colours that the text then got come with it.
-        was = Now();
-        if (doc.CanRedo())
-        {
-            doc.Redo();
-            if (Now() != was) doc.Undo();
-        }
+        if (composing || !UndoSteps.Take(edit.Document, back, Now)) return;
         stepped = Now();
-        return true;
+        // It came with its colours and mark of then.
+        (coloured, badLine) = (null, null);
+        Recolour();
     }
 
     /// The text or its type may be another one: asks for the colours once
@@ -897,19 +905,19 @@ internal sealed class CodeBox
         }
         // Typed on meanwhile: that is asked about next.
         if (mine != asked || composing || Now() != text) return;
+        var plain = !inked || coloured is not null && parts.Count == 0;
         coloured = (text, kind);
-        if (got.Count == 0 && parts.Count == 0) return;
         (parts, length) = (got, text.Length);
-        // Painted again, nothing could be redone.
-        if (text != stepped) PaintLetters();
-        stepped = null;
+        var look = CodeColours.Look(parts, Dark);
+        if (got.Count == 0 && plain || text == stepped && inks.IsRight(text, look)) inks.Painted(text, look);
+        else PaintLetters();
     }
 
     /// Colours the letters. The marks of lines are behind them and stay.
     private void PaintLetters()
     {
         if (parts.Count == 0 && coloured is null) return;
-        var dark = edit.ActualTheme == ElementTheme.Dark;
+        var dark = Dark;
         var (doc, reading) = (edit.Document, edit.IsReadOnly);
         applying = true;
         edit.IsReadOnly = false;
@@ -929,6 +937,9 @@ internal sealed class CodeBox
             edit.IsReadOnly = reading;
             applying = false;
         }
+        if (helper is null) return;
+        inked |= parts.Count > 0;
+        inks.Painted(Now(), CodeColours.Look(parts, dark));
     }
 
     private async Task Paste()
@@ -975,9 +986,16 @@ internal sealed class CodeBox
     {
         set
         {
-            if (value == badLine && value == 0) return;
+            var text = Now();
+            var plain = !marked || badLine == 0;
             badLine = value;
-            Paint(value > 0 && Extensions.LineRange(Now(), value) is { } at ? [(at.Start, at.End, Rgb(0xC42B1C, 90))] : []);
+            var look = Dark ? -value : value;
+            if (!(value == 0 && plain || text == stepped && marks.IsRight(text, look)))
+            {
+                Paint(value > 0 && Extensions.LineRange(text, value) is { } at ? [new Mark(at.Start, at.End, 0xC42B1C, 90)] : []);
+                marked |= value > 0;
+            }
+            marks.Painted(text, look);
         }
     }
 
@@ -985,58 +1003,57 @@ internal sealed class CodeBox
     public void Show(List<ShownLine> lines)
     {
         var text = new System.Text.StringBuilder();
-        var marks = new List<(int, int, Color)>();
-        parts = [];
+        (parts, read) = ([], []);
         foreach (var l in lines)
         {
             var start = text.Length;
             text.Append((l.Number?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "").PadLeft(5)).Append(' ').Append(string.IsNullOrEmpty(l.Kind) ? " " : l.Kind).Append(' ');
             foreach (var p in CodeColours.Fitting(l.Parts, l.Text.Length)) parts.Add(new RulePart { Start = text.Length + p.Start, Len = p.Len, Kind = p.Kind });
             text.Append(l.Text);
-            var colour = l.Kind == "+" ? Rgb(0x2E9E4F, 60) : l.Kind == "-" ? Rgb(0xC42B1C, 60) : l.Odd == true ? Rgb(0xE08A00, 70) : (Color?)null;
+            (int Rgb, byte Alpha)? colour = l.Kind == "+" ? (0x2E9E4F, 60) : l.Kind == "-" ? (0xC42B1C, 60) : l.Odd == true ? (0xE08A00, 70) : null;
             if (colour is { } c)
             {
                 // Lines alike that follow each other are one mark.
-                if (marks.Count > 0 && marks[^1] is var last && last.Item2 == start - 1 && last.Item3 == c) marks[^1] = (last.Item1, text.Length, c);
-                else marks.Add((start, text.Length, c));
+                if (read.Count > 0 && read[^1] is var last && last.End == start - 1 && (last.Rgb, last.Alpha) == c) read[^1] = last with { End = text.Length };
+                else read.Add(new Mark(start, text.Length, c.Rgb, c.Alpha));
             }
             text.Append('\n');
         }
         if (text.Length > 0) text.Length--;
         edit.TextWrapping = TextWrapping.Wrap;
-        // A box that is only for reading refuses the marks too.
+        // A box that is only for reading refuses a text too.
         edit.IsReadOnly = false;
         edit.Document.SetText(TextSetOptions.None, text.ToString());
-        Paint(marks);
+        Paint(read);
         length = text.Length;
         PaintLetters();
         edit.IsReadOnly = true;
         edit.Document.Selection.SetRange(0, 0);
     }
 
-    private static Color Rgb(int v, byte alpha)
+    private void Paint(List<Mark> marks)
     {
+        var (doc, reading, dark) = (edit.Document, edit.IsReadOnly, Dark);
         // The box draws no half-clear marks: mixed with its background here.
-        var dark = Application.Current.RequestedTheme == ApplicationTheme.Dark;
-        byte Mix(int c) => (byte)((c * alpha + (dark ? 0x2D : 0xFF) * (255 - alpha)) / 255);
-        return Color.FromArgb(255, Mix((v >> 16) & 255), Mix((v >> 8) & 255), Mix(v & 255));
-    }
-
-    private void Paint(List<(int Start, int End, Color Colour)> marks)
-    {
-        var doc = edit.Document;
+        Color Mixed(Mark m)
+        {
+            byte Mix(int shift) => (byte)((((m.Rgb >> shift) & 255) * m.Alpha + (dark ? 0x2D : 0xFF) * (255 - m.Alpha)) / 255);
+            return Color.FromArgb(255, Mix(16), Mix(8), Mix(0));
+        }
         applying = true;
+        edit.IsReadOnly = false;
         doc.BatchDisplayUpdates();
         doc.BeginUndoGroup(); // or each colour is a step to undo, and pushes out what was typed
         try
         {
             doc.GetRange(0, int.MaxValue).CharacterFormat.BackgroundColor = TextConstants.AutoColor;
-            foreach (var (start, end, colour) in marks) doc.GetRange(start, end).CharacterFormat.BackgroundColor = colour;
+            foreach (var m in marks) doc.GetRange(m.Start, m.End).CharacterFormat.BackgroundColor = Mixed(m);
         }
         finally
         {
             doc.EndUndoGroup();
             doc.ApplyDisplayUpdates();
+            edit.IsReadOnly = reading;
             applying = false;
         }
     }

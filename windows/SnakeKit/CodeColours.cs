@@ -38,6 +38,15 @@ public sealed class CodeColours
         }
     }
 
+    /// All that decides how a text is painted, as one number.
+    public static int Look(IEnumerable<RulePart> parts, bool dark)
+    {
+        var all = new HashCode();
+        all.Add(dark);
+        foreach (var p in parts) all.Add((p.Start, p.Len, p.Kind));
+        return all.ToHashCode();
+    }
+
     /// The content type of a body, for its colours, from its headers, each
     /// "Name: value"; "": not known.
     public static string Type(string headers, string? format = null)

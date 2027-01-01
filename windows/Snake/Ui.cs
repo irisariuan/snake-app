@@ -11,9 +11,39 @@ namespace Snake;
 /// follows light and dark mode and the accent color.
 public static class Ui
 {
+    /// As it is now: it stays when Windows changes between light and dark. For what
+    /// is not built again then, such as a dialog, use Ink.
     public static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
 
     public static Style Style(string key) => (Style)Application.Current.Resources[key];
+
+    /// Gives a text, an icon or another part a colour of the system that follows light and dark mode.
+    public static T Ink<T>(this T on, string brush, string property = "Foreground") where T : FrameworkElement
+    {
+        var style = Following(typeof(T).Name, (property, brush));
+        style.BasedOn = on.Style;
+        on.Style = style;
+        return on;
+    }
+
+    /// A style whose colours follow light and dark mode: code can only take a colour as it is now.
+    private static Style Following(string type, params (string Property, string Brush)[] colours) => (Style)Microsoft.UI.Xaml.Markup.XamlReader.Load(
+        $"<Style xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" TargetType=\"{type}\">"
+        + string.Concat(colours.Select(c => $"<Setter Property=\"{c.Property}\" Value=\"{{ThemeResource {c.Brush}}}\"/>")) + "</Style>");
+
+    private static readonly Lazy<Style> NoteStyle = new(() =>
+    {
+        var style = Following("TextBlock", ("Foreground", "TextFillColorSecondaryBrush"));
+        style.BasedOn = Style("CaptionTextBlockStyle");
+        return style;
+    });
+
+    private static readonly Lazy<Style> CardStyle = new(() => Following("Border", ("Background", "CardBackgroundFillColorDefaultBrush"), ("BorderBrush", "CardStrokeColorDefaultBrush")));
+
+    /// After a change between light and dark. A RichEditBox never raises ActualThemeChanged, and
+    /// puts all its text in one colour then: this comes after that.
+    public static void ThemeChanged(RichEditBox box, Action then) =>
+        box.RegisterPropertyChangedCallback(Control.ForegroundProperty, (_, _) => box.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => then()));
 
     /// Segoe Fluent Icons code points (Microsoft's icon font table).
     public static class Glyph
@@ -38,8 +68,7 @@ public static class Ui
     /// Smaller, quieter text for explanations.
     public static TextBlock Note(string text) => new()
     {
-        Text = text, TextWrapping = TextWrapping.Wrap, Style = Style("CaptionTextBlockStyle"),
-        Foreground = Brush("TextFillColorSecondaryBrush"),
+        Text = text, TextWrapping = TextWrapping.Wrap, Style = NoteStyle.Value,
     };
 
     public static TextBlock Big(string text) => new() { Text = text, FontSize = 28, FontWeight = FontWeights.SemiBold };
@@ -55,8 +84,7 @@ public static class Ui
             Padding = new Thickness(16),
             CornerRadius = new CornerRadius(8),
             BorderThickness = new Thickness(1),
-            Background = Brush("CardBackgroundFillColorDefaultBrush"),
-            BorderBrush = Brush("CardStrokeColorDefaultBrush"),
+            Style = CardStyle.Value,
         };
     }
 
@@ -180,7 +208,7 @@ public static class Ui
         if (!string.IsNullOrEmpty(more))
         {
             var note = Note(more);
-            if (bad) note.Foreground = Brush("SystemFillColorCriticalBrush");
+            if (bad) note.Ink("SystemFillColorCriticalBrush");
             s.Children.Add(note);
         }
         return s;

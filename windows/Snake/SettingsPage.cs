@@ -95,7 +95,7 @@ public sealed class SettingsPage : LivePage
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note(Tr.T("Settings for every policy. Where a policy goes, with its kill switch and leak protection, is set by its exit. Changes are saved as you make them.")));
         // A new one each build: WinUI refuses an element still in the old page.
-        status = new TextBlock { Foreground = Ui.Brush("SystemFillColorCriticalBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+        status = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed }.Ink("SystemFillColorCriticalBrush");
         page.Children.Add(status);
         var c = Model.Config;
         ComboBox Wide(string header, string? value)
