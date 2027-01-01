@@ -120,6 +120,9 @@ class HissTest {
         assertEquals(1, c.policiesAsking("other").size)
         assertEquals(0, c.policiesAsking("pic").size)
         assertEquals("extension('new') == \"work\" -> route", c.policies.single().domains.asking("pick", "new")[1])
+        val used = Config(policies = listOf(hiss("use late, seen from extension \"pick\"", "late(22) -> route")))
+        assertEquals(1, used.policiesAsking("Pick").size)
+        assertEquals("use late, seen from extension \"new\"", used.policies.single().domains.asking("pick", "new")[1])
     }
 
     @Test

@@ -530,7 +530,7 @@ extension ClientConfig {
         if Hiss.isHiss(rules) {
             // Only where the name stands in the question itself: in a const it can
             // be anything.
-            guard let asked = try? NSRegularExpression(pattern: #"(?<![\w.-])((?:extension|run)\s*\(\s*["'])"# + NSRegularExpression.escapedPattern(for: old) + #"(?=["'])"#, options: .caseInsensitive) else { return rules }
+            guard let asked = try? NSRegularExpression(pattern: #"(?<![\w.-])((?:(?:extension|run)\s*\(|from\s+extension)\s*["'])"# + NSRegularExpression.escapedPattern(for: old) + #"(?=["'])"#, options: .caseInsensitive) else { return rules }
             return rules.map { asked.stringByReplacingMatches(in: $0, range: NSRange($0.startIndex..., in: $0), withTemplate: "$1" + NSRegularExpression.escapedTemplate(for: new)) }
         }
         guard let rule = rule(asking: old) else { return rules }

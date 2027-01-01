@@ -104,7 +104,7 @@ public enum Hiss {
     static func redirects(_ lines: [String]) -> [String] { lines.filter { isRule($0) && $0.contains("redirect") } }
 
     /// Whether rules name an extension, in quotation marks as its name stands in
-    /// extension("…") and run("…"), or in a const that they use.
+    /// extension("…"), run("…") and from extension "…", or in a const that they use.
     static func asks(_ lines: [String], extension name: String) -> Bool {
         let code = lines.filter(isRule)
         guard code.contains(where: { $0.contains("extension") || $0.contains("run") }) else { return false }

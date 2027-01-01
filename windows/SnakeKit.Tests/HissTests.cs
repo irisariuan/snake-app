@@ -149,6 +149,8 @@ public class HissTests
     [InlineData("extension(on_fail: drop, name: 'pick') == 'a' -> route", "extension(on_fail: drop, name: 'r pick') == 'a' -> route")]
     [InlineData("const e = \"pick\"\nextension($e) == \"a\" -> route", "const e = \"r pick\"\nextension($e) == \"a\" -> route")]
     [InlineData("extension(\n  \"pick\"\n) == \"a\" -> route", "extension(\n  \"r pick\"\n) == \"a\" -> route")]
+    [InlineData("use late, seen from extension \"pick\"\nlate(22) -> route", "use late, seen from extension \"r pick\"\nlate(22) -> route")]
+    [InlineData("@place mitm\na.example -> run('pick')", "@place mitm\na.example -> run('r pick')")]
     [InlineData("# extension(\"pick\")\nexample.com", null)]
     [InlineData("a.example -> drop(reply: \"pick\")", null)]
     public void EveryWayToNameAnExtension(string rules, string? renamed)
