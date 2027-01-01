@@ -123,7 +123,8 @@ public final class PolicySync {
     /// newer version of Snake are the usual reason, and the core's words do not
     /// say so.
     public static func refused(_ why: String) -> String {
-        tr("This device cannot use the policies from iCloud. If Snake is older here than on your other devices, update it here. The reason: \(why)")
+        // It may have taken them, and only the answer was lost.
+        why.hasPrefix(SaveLine.unsure) ? why : tr("This device cannot use the policies from iCloud. If Snake is older here than on your other devices, update it here. The reason: \(why)")
     }
 
     private struct Refused: LocalizedError {

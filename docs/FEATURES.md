@@ -169,8 +169,8 @@ switch it on.
   device changes the policy to version 2 of the rules; its apps stay in the policy, unless
   the change moved all shared apps into the rules.
 - Keep Snake at the same version on all your devices. One with an older Snake may not know
-  rules that you wrote on a newer one. It then takes nothing from iCloud, keeps its own
-  policies and says that it may need an update.
+  rules that you wrote on a newer one. It then takes nothing from iCloud and sends
+  nothing there, keeps its own policies and says that it may need an update.
 - A rule list that another device changed to version 2 stays as it was for your policies in
   version 1, under a name of its own.
 - What an extension stores in iCloud goes there also when the extension itself is only on one
