@@ -98,7 +98,7 @@ public sealed class RuleEditor
         };
         edit.PreviewKeyDown += KeyDown;
         void PaintAgain() { if (Last is not null && Text() == checkedText) Paint(Last); }
-        edit.ActualThemeChanged += (_, _) => PaintAgain();
+        Ui.ThemeChanged(edit, PaintAgain);
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
         edit.Loaded += (_, _) => _ = Check();
@@ -361,7 +361,7 @@ public sealed class RuleEditor
         {
             var error = !string.IsNullOrEmpty(line.Error);
             var row = Ui.Across(6,
-                new FontIcon { Glyph = error ? Ui.Glyph.Error : Ui.Glyph.Warning, FontSize = 12, Foreground = Ui.Brush(error ? "SystemFillColorCriticalBrush" : "SystemFillColorCautionBrush") },
+                new FontIcon { Glyph = error ? Ui.Glyph.Error : Ui.Glyph.Warning, FontSize = 12 }.Ink(error ? "SystemFillColorCriticalBrush" : "SystemFillColorCautionBrush"),
                 Ui.Note(Tr.F($"Line {line.Line}: {Format.Sentence(error ? line.Error! : line.Warning!)}")));
             problems.Children.Add(row);
         }

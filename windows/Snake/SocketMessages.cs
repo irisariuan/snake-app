@@ -81,7 +81,7 @@ public sealed partial class SocketMessages : StackPanel
         var line = Ui.Text(m.Line);
         (line.FontFamily, line.FontSize, line.MaxLines, line.TextTrimming) = (new FontFamily("Cascadia Mono, Consolas"), 12, 2, TextTrimming.CharacterEllipsis);
         var about = Ui.Note($"{m.Time.ToLocalTime():T} \u00b7 {m.Detail}");
-        if (m.Blocked) about.Foreground = Ui.Brush("SystemFillColorCriticalBrush");
+        if (m.Blocked) about.Ink("SystemFillColorCriticalBrush");
         var box = new Expander
         {
             Header = Ui.Lead(arrow, Ui.Stack(2, line, about)), IsEnabled = m.Opens,

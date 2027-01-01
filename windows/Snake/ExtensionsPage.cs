@@ -436,7 +436,7 @@ public sealed class ExtensionsPage : LivePage
                 var row = Ui.Text(l.Shown);
                 row.FontFamily = CodeBox.Mono;
                 row.IsTextSelectionEnabled = true;
-                if (l.Problem == true) row.Foreground = Ui.Brush("SystemFillColorCriticalBrush");
+                if (l.Problem == true) row.Ink("SystemFillColorCriticalBrush");
                 list.Children.Add(row);
             }
         }
