@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Phrasebook.load(this)
         AppUpdater.open(this)
+        if (savedInstanceState == null) AppUpdater.back(this, anew = true)
         // Each time: a new language changes their words.
         AppShortcut.publish(this)
         enableEdgeToEdge()
