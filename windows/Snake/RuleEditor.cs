@@ -546,32 +546,55 @@ public sealed class RuleEditor
     internal async void LabStart()
     {
         edit.Focus(FocusState.Programmatic);
-        var beat = System.Diagnostics.Stopwatch.StartNew();
-        double longest = 0, blocked = 0;
-        var timer2 = edit.DispatcherQueue.CreateTimer();
-        timer2.Interval = TimeSpan.FromMilliseconds(5);
-        timer2.Tick += (_, _) => { var gap = beat.Elapsed.TotalMilliseconds; if (gap > longest) longest = gap; if (gap > 50) blocked += gap; beat.Restart(); };
-        timer2.Start();
-        async Task Idle() { int was; do { was = labEvents; await Task.Delay(1500); } while (was != labEvents); }
-        foreach (var n in new[] { 100, 1000, 3000, 5000 })
-            foreach (var mode in new[] { false, true })
+        async Task Idle() { int was; do { was = labEvents; await Task.Delay(700); } while (was != labEvents); }
+        var doc = edit.Document;
+        applying = true;
+        labNew = true;
+        string Rule(int i) => (i % 4) switch { 0 => $"drop:ads{i}.example.com", 1 => $"*.site{i}.example.net", 2 => $"cidr:10.{i / 250 % 250}.{i % 250}.0/24", _ => $"shop{i}.example.org" };
+        foreach (var n in new[] { 1000, 4000 })
+        {
+            var text = string.Join("\r", Enumerable.Range(0, n).Select(Rule));
+            async Task Try(string name, Action<int, int> one, int ops = 1000, Action? before = null, Action? after = null, int from = 0)
             {
-                labNew = mode;
-                string Rule(int i) => (i % 4) switch { 0 => $"drop:ads{i}.example.com", 1 => $"*.site{i}.example.net", 2 => $"cidr:10.{i / 250 % 250}.{i % 250}.0/24", _ => $"shop{i}.example.org" };
-                var open = System.Diagnostics.Stopwatch.StartNew();
-                SetText(string.Join("\n", Enumerable.Range(0, n).Select(Rule)));
+                doc.SetText(TextSetOptions.None, text);
+                doc.ClearUndoRedoHistory();
                 await Idle();
-                var opened = open.Elapsed.TotalMilliseconds - 1500;
-                edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
+                labChanging = labEvents = 0;
+                var c = System.Diagnostics.Stopwatch.StartNew();
+                before?.Invoke();
+                for (var k = 0; k < ops; k++) { var at = from + k * 20; one(at, at + 10); }
+                var mid = c.Elapsed.TotalMilliseconds;
+                after?.Invoke();
+                var end = c.Elapsed.TotalMilliseconds;
                 await Idle();
-                for (var turn = 0; turn < 2; turn++)
-                {
-                    (labEvents, labChanging, labEventTime, labPaint, longest, blocked) = (0, 0, 0, 0, 0, 0);
-                    edit.Document.Selection.TypeText("x");
-                    await Idle();
-                    LabWrite($"step {n} rules new={mode}: open {opened:F0} ms; one letter: longest stop {longest:F0} ms, all stops {blocked:F0} ms, events {labEvents} ({labChanging} changing) took {labEventTime:F0} ms, paint {labPaint:F0} ms, check {labAsk:F0} ms, parts {labParts}, letters {Text().Length}");
-                }
+                LabWrite($"step {n} {name}: {ops} ops {mid:F0} ms, end {end - mid:F0} ms, until idle {c.Elapsed.TotalMilliseconds - 700:F0} ms, events {labEvents}");
             }
+            void Batch() => doc.BatchDisplayUpdates();
+            void Unbatch() => doc.ApplyDisplayUpdates();
+            var red = Colors.Red;
+            void Plain(int a, int b) => doc.GetRange(a, b).CharacterFormat.ForegroundColor = red;
+            await Try("only GetRange", (a, b) => doc.GetRange(a, b), 1000, Batch, Unbatch);
+            await Try("read format", (a, b) => { _ = doc.GetRange(a, b).CharacterFormat.ForegroundColor; }, 1000, Batch, Unbatch);
+            await Try("batch+group", Plain, 1000, () => { Batch(); doc.BeginUndoGroup(); }, () => { doc.EndUndoGroup(); Unbatch(); });
+            await Try("batch", Plain, 1000, Batch, Unbatch);
+            await Try("batch, 250 ops", Plain, 250, Batch, Unbatch);
+            await Try("batch, at 15000", Plain, 250, Batch, Unbatch, 15000);
+            await Try("nothing", Plain);
+            var limit = doc.UndoLimit;
+            await Try("batch, no undo", Plain, 1000, () => { doc.UndoLimit = 0; Batch(); }, () => { Unbatch(); doc.UndoLimit = limit; });
+            ITextRange? range = null;
+            await Try("one range", (a, b) => { range!.SetRange(a, b); range.CharacterFormat.ForegroundColor = red; }, 1000, () => { Batch(); range = doc.GetRange(0, 0); }, Unbatch);
+            ITextCharacterFormat? format = null;
+            await Try("clone", (a, b) => { range!.SetRange(a, b); range.CharacterFormat = format; }, 1000, () => { Batch(); range = doc.GetRange(0, 0); format = range.CharacterFormat.GetClone(); format.ForegroundColor = red; }, Unbatch);
+            await Try("collapsed", Plain, 1000, () => { edit.Visibility = Visibility.Collapsed; edit.UpdateLayout(); Batch(); }, () => { Unbatch(); edit.Visibility = Visibility.Visible; });
+            var rtf = new System.Text.StringBuilder("{\\rtf1\\ansi\\uc0{\\colortbl;\\red255\\green0\\blue0;\\red0\\green0\\blue255;}");
+            foreach (var l in text.Split('\r')) rtf.Append("{\\cf1 ").Append(l[..3]).Append("}{\\cf2\\b ").Append(l[3..]).Append("}\\par\n");
+            rtf.Append('}');
+            await Try("rtf whole", (_, _) => doc.SetText(TextSetOptions.FormatRtf, rtf.ToString()), 1, Batch, Unbatch);
+            doc.GetText(TextGetOptions.None, out var got);
+            LabWrite($"step rtf text {got.Length} of {text.Length}, font {doc.GetRange(0, 1).CharacterFormat.Name} {doc.GetRange(0, 1).CharacterFormat.Size}");
+            await Try("rtf range", (_, _) => doc.GetRange(0, int.MaxValue).SetText(TextSetOptions.FormatRtf, rtf.ToString()), 1, Batch, Unbatch);
+        }
         LabWrite("step done");
     }
 
