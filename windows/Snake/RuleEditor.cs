@@ -97,7 +97,7 @@ public sealed class RuleEditor
             timer.Start();
         };
         edit.PreviewKeyDown += KeyDown;
-        void PaintAgain() { LabWrite($"step theme {edit.ActualTheme} last {Last is not null} same {Text() == checkedText} len {Text().Length}"); if (Last is not null && Text() == checkedText) Paint(Last); }
+        void PaintAgain() { LabWrite("step paint again"); if (Last is not null && Text() == checkedText) Paint(Last); }
         edit.ActualThemeChanged += (_, _) => PaintAgain();
         // The box puts all its text in one colour then.
         edit.IsEnabledChanged += (_, _) => edit.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PaintAgain);
@@ -158,7 +158,7 @@ public sealed class RuleEditor
         if (unshown is not null) SetText(Hiss.Header + "\n");
         else
         {
-            // Not SetText: this can be undone, and what was there before it.
+            // This can be undone, and what was there before it.
             edit.Document.GetRange(0, Text().Length).Text = Hiss.Header + "\r";
             touched = true;
             _ = Check();
@@ -194,7 +194,7 @@ public sealed class RuleEditor
         }
         if (tidy == text || text != Text()) return;
         var at = edit.Document.Selection.StartPosition;
-        // Not SetText: this can be undone.
+        // This can be undone.
         edit.Document.GetRange(0, text.Length).Text = tidy;
         at = Math.Min(at, tidy.Length);
         edit.Document.Selection.SetRange(at, at);
@@ -313,7 +313,7 @@ public sealed class RuleEditor
         var starts = new List<int> { 0 };
         for (var i = 0; i < text.Length; i++) if (text[i] == '\n') starts.Add(i + 1);
         var doc = edit.Document;
-        painted.Painted(text, r.Look(dark)); LabWrite($"paint dark={dark}: {text.Replace("\n", " | ")}");
+        painted.Painted(text, r.Look(dark));
         applying = true;
         doc.BatchDisplayUpdates();
         try
@@ -459,13 +459,11 @@ public sealed class RuleEditor
     /// Undo or redo: the text changes with each step.
     private void Step(bool back)
     {
-        LabWrite($"step back={back}: {Text().Replace("\n", " | ")}");
         popup.Hide();
         if (!UndoSteps.Take(edit.Document, back, Text)) return;
         stepped = Text();
         typed = wantList = false;
         timer.Stop();
-        LabWrite($"stepped: {Text().Replace("\n", " | ")} focus {edit.FocusState}");
         timer.Start(); // also where it is the checked text again
     }
 
@@ -527,24 +525,17 @@ public sealed class RuleEditor
     {
         edit.Focus(FocusState.Programmatic);
         edit.Document.Selection.SetRange(int.MaxValue, int.MaxValue);
-        edit.PreviewKeyUp += (_, e) =>
-        {
-            if (e.Key == VirtualKey.Z || e.Key == VirtualKey.Y) LabWrite($"after {e.Key}: {Text().Replace("\n", " | ")}");
-            if (e.Key == VirtualKey.F8) edit.RequestedTheme = ElementTheme.Dark;
-            if (e.Key == VirtualKey.F10) return;
-            if (e.Key == VirtualKey.F7) { SetText("@rules 2\nexample.org\n"); }
-            if (e.Key == VirtualKey.F9)
-            {
-                Forget();
-                LabWrite($"before SetText: undo {edit.Document.CanUndo()}");
-                applying = true;
-                edit.Document.SetText(TextSetOptions.None, "new.example");
-                LabWrite($"after SetText: undo {edit.Document.CanUndo()} {Text()}");
-                edit.Document.Undo();
-                LabWrite($"after Undo: {Text().Replace("\n", " | ")}");
-                applying = false;
-            }
-        };
+        edit.ActualThemeChanged += (_, _) => LabWrite("step edit theme");
+        View.ActualThemeChanged += (_, _) => LabWrite("step view theme");
+        problems.ActualThemeChanged += (_, _) => LabWrite("step problems theme");
+        edit.Background = edit.Background;
+        edit.RegisterPropertyChangedCallback(Control.ForegroundProperty, (_, _) => LabWrite("step foreground changed"));
+        edit.RegisterPropertyChangedCallback(Control.BorderBrushProperty, (_, _) => LabWrite("step border changed"));
+        var inner = (FrameworkElement)Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(edit, 0);
+        inner.ActualThemeChanged += (_, _) => LabWrite($"step inner theme {inner.GetType().Name}");
+        var style = (Style)Microsoft.UI.Xaml.Markup.XamlReader.Load("<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='TextBlock' BasedOn='{StaticResource CaptionTextBlockStyle}'><Setter Property='Foreground' Value='{ThemeResource TextFillColorSecondaryBrush}'/></Style>");
+        ((StackPanel)View).Children.Insert(0, new TextBlock { Text = "Lab: this text has a style", Style = style });
+        edit.StartBringIntoView();
     }
 
     /// For screenshots: puts the cursor at the end and shows the list.

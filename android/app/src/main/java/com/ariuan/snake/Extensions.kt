@@ -200,11 +200,11 @@ data class ExtensionStorage(
 /**
  * A line of code or of a message, with what changed. The core worded it so
  * that nothing in it is hidden. kind: "+" new, "-" gone, "" it stayed.
- * number 0: none.
+ * number 0: none. parts: the colours of its text.
  */
-data class ShownLine(val kind: String = "", val number: Int = 0, val text: String = "", val odd: Boolean = false) {
+data class ShownLine(val kind: String = "", val number: Int = 0, val text: String = "", val odd: Boolean = false, val parts: List<RulePart> = emptyList()) {
     companion object {
-        fun from(o: JSONObject) = ShownLine(o.optString("kind"), o.optInt("number"), o.optString("text"), o.optBoolean("odd"))
+        fun from(o: JSONObject) = ShownLine(o.optString("kind"), o.optInt("number"), o.optString("text"), o.optBoolean("odd"), CodeColours.parts(o))
 
         /** Lines to draw: a very long one is several, or it could be too high to be drawn. Only the first has the number. */
         fun pieces(lines: List<ShownLine>, length: Int = 1000): List<ShownLine> = lines.flatMap { line ->
@@ -214,7 +214,7 @@ data class ShownLine(val kind: String = "", val number: Int = 0, val text: Strin
             while (at < line.text.length) {
                 var end = minOf(at + length, line.text.length)
                 if (end < line.text.length && line.text[end - 1].isHighSurrogate()) end--
-                out += line.copy(number = if (at == 0) line.number else 0, text = line.text.substring(at, end))
+                out += line.copy(number = if (at == 0) line.number else 0, text = line.text.substring(at, end), parts = CodeColours.within(line.parts, at, end))
                 at = end
             }
             out

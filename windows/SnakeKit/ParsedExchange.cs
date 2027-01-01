@@ -21,16 +21,7 @@ public sealed class ParsedExchange
         [JsonPropertyName("text")] public string Text { get; set; } = "";
 
         /// The colour (0xRRGGBB), the same in every app; null: as usual.
-        public uint? Colour(bool dark) => Kind switch
-        {
-            "key" => dark ? 0x79C0FFu : 0x0550AEu,
-            "string" => dark ? 0x7EE787u : 0x116329u,
-            "number" => dark ? 0xFFA657u : 0x953800u,
-            "word" => dark ? 0xD2A8FFu : 0x8250DFu,
-            "comment" => dark ? 0x9198A1u : 0x59636Eu,
-            "tag" => dark ? 0xFF9BCEu : 0xA0306Bu,
-            _ => null,
-        };
+        public uint? Colour(bool dark) => CodeColours.Rgb(Kind, dark);
     }
 
     public sealed class Body

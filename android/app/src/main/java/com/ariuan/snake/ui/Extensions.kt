@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,13 +58,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,6 +68,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.ariuan.snake.AppModel
+import com.ariuan.snake.CodeColours
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
 import com.ariuan.snake.Exchange
@@ -88,7 +85,6 @@ import com.ariuan.snake.ShownCode
 import com.ariuan.snake.ShownLine
 import com.ariuan.snake.controlsShown
 import com.ariuan.snake.extension
-import com.ariuan.snake.lineRange
 import com.ariuan.snake.outcomeOf
 import com.ariuan.snake.policiesAsking
 import com.ariuan.snake.readUpTo
@@ -257,7 +253,8 @@ private fun LazyListScope.shownLines(lines: List<ShownLine>) = items(lines) { l 
         )
         val kind = if (l.kind == "+") tr("New line") else if (l.kind == "-") tr("Removed line") else ""
         Text(l.kind.ifEmpty { " " }, style = style, modifier = Modifier.semantics { if (kind.isNotEmpty()) contentDescription = kind })
-        Text(l.text, style = style, modifier = Modifier.weight(1f))
+        val dark = isSystemInDarkTheme()
+        Text(remember(l, dark) { colouredCode(l.text, l.parts, dark) }, style = style, modifier = Modifier.weight(1f))
     }
 }
 
@@ -550,18 +547,6 @@ private const val EDIT_MOST_LINES = 2_000
 
 private fun tooLongToEdit(code: String) = code.length > EDIT_MOST || code.count { it == '\n' } > EDIT_MOST_LINES
 
-/** Marks the line of an error. */
-private class BadLine(private val line: Int, private val color: Color) : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        val at = lineRange(text.text, line) ?: return TransformedText(text, OffsetMapping.Identity)
-        val marked = AnnotatedString.Builder(text).apply { addStyle(SpanStyle(background = color), at.first, at.last + 1) }.toAnnotatedString()
-        return TransformedText(marked, OffsetMapping.Identity)
-    }
-
-    override fun equals(other: Any?) = other is BadLine && other.line == line && other.color == color
-    override fun hashCode() = 31 * line + color.hashCode()
-}
-
 /** The name and code of an extension. name null: a new one. */
 @Composable
 internal fun ExtensionEditor(model: AppModel, config: Config, name: String?, snackbar: SnackbarHostState, startTrying: Boolean, onDone: () -> Unit) {
@@ -648,7 +633,6 @@ internal fun ExtensionEditor(model: AppModel, config: Config, name: String?, sna
             Note(tr("The code is too long to edit here. Open a file to replace it."))
         } else {
             val error = checked?.errorLine ?: 0
-            val mark = MaterialTheme.colorScheme.errorContainer
             OutlinedTextField(
                 value = draft.code,
                 onValueChange = {
@@ -661,7 +645,7 @@ internal fun ExtensionEditor(model: AppModel, config: Config, name: String?, sna
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 // Ascii: a keyboard then offers no words and changes no quotes.
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
-                visualTransformation = remember(error, mark) { if (error > 0) BadLine(error, mark) else VisualTransformation.None },
+                visualTransformation = codeColours(model, draft.code, CodeColours.SCRIPT, error),
                 // A limit: a layout as high as thousands of lines cannot be made.
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(max = 480.dp),
             )

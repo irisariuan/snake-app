@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
@@ -331,13 +332,14 @@ internal fun Instant.clock(): String = atZone(ZoneId.systemDefault()).format(Dat
 
 /** A box for names, addresses and patterns: nothing typed is changed. */
 @Composable
-internal fun TypedField(label: String, value: String, placeholder: String = "", lines: Int = 1, onChange: (String) -> Unit) {
+internal fun TypedField(label: String, value: String, placeholder: String = "", lines: Int = 1, colours: VisualTransformation = VisualTransformation.None, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
         placeholder = if (placeholder.isEmpty()) null else { { Text(placeholder) } },
         minLines = lines,
+        visualTransformation = colours,
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii.takeIf { lines > 1 } ?: KeyboardType.Text),
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),

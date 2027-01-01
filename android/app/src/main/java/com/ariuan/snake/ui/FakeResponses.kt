@@ -135,7 +135,7 @@ internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm)
         TypedField(tr("Delay in seconds"), form.delay, "0") { set(form.copy(delay = it)) }
         TypedField(tr("Headers"), form.headers, "X-Test: 1", lines = 2) { set(form.copy(headers = it)) }
         Note(tr("One per line, as in X-Test: 1."))
-        TypedField(tr("Body"), fake.body, lines = 4) { set(form.copy(fake = fake.copy(body = it))) }
+        TypedField(tr("Body"), fake.body, lines = 4, colours = codeColours(model, fake.body, fake.type.takeUnless { fake.binary })) { set(form.copy(fake = fake.copy(body = it))) }
         SwitchRow(tr("The body is base64"), tr("For pictures and other files that are not text."), fake.binary) { set(form.copy(fake = fake.copy(binary = it))) }
         SwitchRow(
             tr("Fill in parts of the request"),

@@ -36,9 +36,9 @@ internal static class UndoSteps
         (box.ContextFlyout, box.SelectionFlyout) = (pressed, selected);
         void Look()
         {
-            if (box.FocusState == FocusState.Unfocused && !pressed.IsOpen && !selected.IsOpen) { RuleEditor.LabWrite("step left"); left(); }
+            if (box.FocusState == FocusState.Unfocused && !pressed.IsOpen && !selected.IsOpen) left();
         }
-        box.LostFocus += (_, _) => { RuleEditor.LabWrite($"step lost focus: open {pressed.IsOpen} {selected.IsOpen} state {box.FocusState}"); Look(); };
+        box.LostFocus += (_, _) => Look();
         // The focus comes back after this.
         foreach (var menu in new[] { pressed, selected })
             menu.Closed += (_, _) => box.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, Look);

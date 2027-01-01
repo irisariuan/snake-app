@@ -163,6 +163,7 @@ private class DemoCore : CoreApi {
         path == "/v1/dns/lists" -> ApiResult(200, if (method == "POST") body ?: "{}" else DNS_LISTS)
         method == "POST" && path.startsWith("/v1/lists/") -> DemoLists.answer(path.removePrefix("/v1/lists/"), body ?: "{}")
         method == "POST" && path == "/v1/rules/check" -> ApiResult(200, DemoRules.check(body ?: "{}"))
+        method == "POST" && path == "/v1/colours" -> ApiResult(200, DemoExtensions.colours(JSONObject(body ?: "{}")))
         method == "POST" && path == "/v1/rules/format" -> ApiResult(200, DemoHiss.format(body ?: "{}"))
         method == "POST" && path == "/v1/rules/convert" -> ApiResult(200, DemoHiss.convert(body ?: "{}"))
         method == "POST" && path == "/v1/snakey/import" -> {

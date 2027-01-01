@@ -1053,6 +1053,16 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
     }
 
+    /** The colours of code; type as in a Content-Type header. null when the core has none (an older core). */
+    suspend fun colours(text: String, type: String): CodeColours? = withContext(Dispatchers.IO) {
+        try {
+            val r = calls.raw("POST", "/colours", CodeColours.question(text, type))
+            if (r.ok) CodeColours.parse(text, r.body) else null
+        } catch (e: Throwable) {
+            null
+        }
+    }
+
     /** Rules in version 2 in the usual form; what they say stays the same. */
     suspend fun formatRules(text: String): String = JSONObject(asked("POST", "/rules/format", JSONObject().put("text", text), olderLists)).getString("text")
 
