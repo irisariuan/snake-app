@@ -219,10 +219,14 @@ final class AppModel {
                     return marks && s.knows("missing") && s.knows("policy_mitm") && s.knows("extensions") && s.knows("policy_content") && s.knows("mitm_lists") && s.knows("selection_speed") && s.knows("mitm_auto") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
                 },
                 read: { [saves] in try await saves.settled() },
-                change: { [weak self, saves] in
-                    let why = try await saves.change($0)
+                change: { [weak self, saves] edit in
+                    let helper = self?.status
+                    let why = try await saves.change { c in
+                        try edit(&c)
+                        if let why = helper?.refusesHiss(of: c) { throw HelperError.refused(why) }
+                    }
                     // The person's own changes went with it.
-                    if let why, saves.undoneWithLast > 0 { self?.alert = tr("The policies from iCloud were refused on this device: \(why)") }
+                    if let why, saves.undoneWithLast > 0 { self?.alert = PolicySync.refused(why) }
                     return why
                 },
                 changes: { [saves] in saves.changes }),

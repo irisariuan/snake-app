@@ -993,7 +993,7 @@
   "The keychain of this device refused the key for what Snake keeps in iCloud (error {0}).": "此设备的钥匙串拒绝了 Snake 在 iCloud 中的内容的密钥（错误 {0}）。",
   "The order of the policies was changed on two devices at the same time. The one from iCloud is used.": "策略的顺序在两台设备上同时被更改。现在使用 iCloud 中的顺序。",
   "The policies can be changed on the router only. To change them from here too, allow it for this device on the router's Snake page, under Policies.": "这些策略只能在路由器上更改。若也要从这里更改，请在路由器 Snake 页面的“策略”中为此设备允许此操作。",
-  "The policies from iCloud were refused on this device: {0}": "此设备拒绝了来自 iCloud 的策略：{0}",
+  "This device cannot use the policies from iCloud. If Snake is older here than on your other devices, update it here. The reason: {0}": "此设备无法使用来自 iCloud 的策略。如果此设备上的 Snake 比你其他设备上的旧，请在此设备上更新。原因：{0}",
   "The policies stay as they were last, and get no more changes from the router.": "策略保持最后的状态，不再接收路由器的更改。",
   "The policies still say themselves where they go. Snake can make exits of that, which policies share. Nothing changes its way.": "策略目前仍各自写明去向。Snake 可以据此建立供策略共用的出口。一切流量的去向都不会改变。",
   "The router has no policy for this device.": "路由器没有适用于此设备的策略。",

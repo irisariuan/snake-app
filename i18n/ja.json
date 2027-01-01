@@ -993,7 +993,7 @@
   "The keychain of this device refused the key for what Snake keeps in iCloud (error {0}).": "このデバイスのキーチェーンが、Snake が iCloud に保存している内容の鍵を拒否しました（エラー {0}）。",
   "The order of the policies was changed on two devices at the same time. The one from iCloud is used.": "ポリシーの順序が 2 台のデバイスで同時に変更されました。iCloud の順序を使用します。",
   "The policies can be changed on the router only. To change them from here too, allow it for this device on the router's Snake page, under Policies.": "ポリシーを変更できるのはルーターだけです。ここからも変更するには、ルーターの Snake ページの「ポリシー」で、このデバイスに許可してください。",
-  "The policies from iCloud were refused on this device: {0}": "iCloud からのポリシーはこのデバイスで拒否されました：{0}",
+  "This device cannot use the policies from iCloud. If Snake is older here than on your other devices, update it here. The reason: {0}": "このデバイスでは iCloud からのポリシーを使えません。このデバイスの Snake がほかのデバイスのものより古い場合は、このデバイスでアップデートしてください。理由：{0}",
   "The policies stay as they were last, and get no more changes from the router.": "ポリシーは最後の状態のまま残り、ルーターからの変更は届きません。",
   "The policies still say themselves where they go. Snake can make exits of that, which policies share. Nothing changes its way.": "行き先はまだ各ポリシーに書かれています。Snake はそこから、ポリシーが共有する出口を作れます。通信の行き先は変わりません。",
   "The router has no policy for this device.": "このデバイス向けのポリシーはルーターにありません。",

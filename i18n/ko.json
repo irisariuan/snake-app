@@ -993,7 +993,7 @@
   "The keychain of this device refused the key for what Snake keeps in iCloud (error {0}).": "이 기기의 키체인이 Snake가 iCloud에 보관하는 내용의 키를 거부했습니다(오류 {0}).",
   "The order of the policies was changed on two devices at the same time. The one from iCloud is used.": "정책의 순서가 두 기기에서 동시에 변경되었습니다. iCloud의 순서를 사용합니다.",
   "The policies can be changed on the router only. To change them from here too, allow it for this device on the router's Snake page, under Policies.": "정책은 라우터에서만 변경할 수 있습니다. 여기에서도 변경하려면 라우터 Snake 페이지의 ‘정책’에서 이 기기에 허용하십시오.",
-  "The policies from iCloud were refused on this device: {0}": "iCloud에서 온 정책이 이 기기에서 거부되었습니다: {0}",
+  "This device cannot use the policies from iCloud. If Snake is older here than on your other devices, update it here. The reason: {0}": "이 기기에서는 iCloud에서 온 정책을 사용할 수 없습니다. 이 기기의 Snake가 다른 기기의 것보다 오래되었다면 이 기기에서 업데이트하세요. 이유: {0}",
   "The policies stay as they were last, and get no more changes from the router.": "정책은 마지막 상태로 유지되며 라우터의 변경 사항을 더 이상 받지 않습니다.",
   "The policies still say themselves where they go. Snake can make exits of that, which policies share. Nothing changes its way.": "아직 정책마다 목적지가 적혀 있습니다. Snake가 이를 바탕으로 정책이 함께 쓰는 출구를 만들 수 있습니다. 트래픽이 가는 길은 바뀌지 않습니다.",
   "The router has no policy for this device.": "라우터에 이 기기를 위한 정책이 없습니다.",
