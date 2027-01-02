@@ -210,9 +210,6 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         var sent = SentTexts()
         /// `parent.text` has this change already.
         private var replacing = false
-        /// What Format changed, with the cursor before and after it: undoing selects all of the
-        /// text, and the next key would take its place.
-        private var formats: [(old: String, oldCursor: Int, new: String, newCursor: Int)] = []
         /// A text is put in here, which is not to be asked about again.
         private var putting = false
         /// The last suggestions and the range they replace.
@@ -256,35 +253,22 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
             defer { replacing = false }
             guard tv.markedTextRange == nil, Hiss.isHiss(text: tv.text), !Hiss.differ(tv.text, text),
                   let all = tv.textRange(from: tv.beginningOfDocument, to: tv.endOfDocument) else {
+                // What could be undone was typed in the other version.
+                if Hiss.differ(tv.text, text) { tv.undoManager?.removeAllActions() }
                 tv.text = text
-                formats = []
                 return
             }
-            let old = tv.text ?? "", oldCursor = tv.selectedRange.location
-            let cursor = Hiss.place(oldCursor, in: old, after: text)
+            let old = tv.selectedRange.location, new = Hiss.place(old, in: tv.text, after: text)
+            tv.undoManager?.beginUndoGrouping()
+            tv.step(CursorStep(at: old, undoing: true))
             tv.replace(all, withText: text)
-            tv.selectedRange = NSRange(location: cursor, length: 0)
-            formats.append((old, oldCursor, text, cursor))
-            if formats.count > 20 { formats.removeFirst() }
-        }
-
-        /// Format was undone or done again: the cursor goes back to where it was then.
-        private func cursorAfterUndo(in tv: UITextView) {
-            let undoing = tv.undoManager?.isUndoing == true
-            guard undoing || tv.undoManager?.isRedoing == true, !formats.isEmpty, let text = tv.text,
-                  let f = formats.last(where: { (undoing ? $0.old : $0.new) == text }) else { return }
-            let at = undoing ? f.oldCursor : f.newCursor
-            // UIKit sets its own only after this: all of the text, or the end of it. Where it
-            // did not, something typed was undone.
-            DispatchQueue.main.async { [weak tv] in
-                guard let tv, tv.text == text, undoing ? tv.selectedRange.length > 0 : tv.selectedRange.location == (text as NSString).length else { return }
-                tv.selectedRange = NSRange(location: at, length: 0)
-            }
+            tv.step(CursorStep(at: new, undoing: false))
+            tv.undoManager?.endUndoGrouping()
+            tv.selectedRange = NSRange(location: new, length: 0)
         }
 
         func textViewDidChange(_ tv: UITextView) {
             guard !replacing else { return }
-            cursorAfterUndo(in: tv)
             sent.send(tv.text)
             parent.text = tv.text
             (tv as? RuleTextView)?.setNeedsDisplay()
@@ -425,6 +409,14 @@ final class RuleTextView: UITextView {
 
     private static func font(_ weight: UIFont.Weight) -> UIFont {
         UIFontMetrics(forTextStyle: .body).scaledFont(for: .monospacedSystemFont(ofSize: 15, weight: weight))
+    }
+
+    /// Registers the step for the next undo, or the next redo.
+    func step(_ step: CursorStep) { undoManager?.registerUndo(withTarget: self, selector: #selector(take(_:)), object: step) }
+
+    @objc private func take(_ step: CursorStep) {
+        if step.counts(undoing: undoManager?.isUndoing == true) { selectedRange = NSRange(location: min(step.at, (text as NSString).length), length: 0) }
+        self.step(step)
     }
 
     var placeholder = "" { didSet { setNeedsDisplay() } }

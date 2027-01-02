@@ -248,17 +248,23 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         /// be undone.
         func replace(with text: String, in tv: RuleTextView) {
             let all = NSRange(location: 0, length: (tv.string as NSString).length)
-            let at = Hiss.place(tv.selectedRange().location, in: tv.string, after: text)
+            let old = tv.selectedRange().location, at = Hiss.place(old, in: tv.string, after: text)
             replacing = true
             defer { replacing = false }
-            guard tv.isEditable, Hiss.isHiss(text: tv.string), !Hiss.differ(tv.string, text), tv.shouldChangeText(in: all, replacementString: text) else {
+            guard tv.isEditable, Hiss.isHiss(text: tv.string), !Hiss.differ(tv.string, text) else {
                 // What could be undone was typed in the other version.
                 if Hiss.differ(tv.string, text) { tv.undoManager?.removeAllActions() }
                 tv.string = text
                 return
             }
+            tv.breakUndoCoalescing()
+            tv.undoManager?.beginUndoGrouping()
+            defer { tv.undoManager?.endUndoGrouping() }
+            tv.step(CursorStep(at: old, undoing: true))
+            guard tv.shouldChangeText(in: all, replacementString: text) else { return tv.string = text }
             tv.textStorage?.replaceCharacters(in: all, with: NSAttributedString(string: text, attributes: tv.typingAttributes))
             tv.didChangeText()
+            tv.step(CursorStep(at: at, undoing: false))
             tv.setSelectedRange(NSRange(location: min(at, (text as NSString).length), length: 0))
         }
 
@@ -422,6 +428,17 @@ final class RuleTextView: NSTextView {
     var ask: (() -> Void)?
     /// Closes the sheet: Esc in rules that are only to look at.
     var leave: (() -> Void)?
+
+    /// Registers the step for the next undo, or the next redo.
+    func step(_ step: CursorStep) { undoManager?.registerUndo(withTarget: self, selector: #selector(take(_:)), object: step) }
+
+    @objc private func take(_ step: CursorStep) {
+        if step.counts(undoing: undoManager?.isUndoing == true) {
+            setSelectedRange(NSRange(location: min(step.at, (string as NSString).length), length: 0))
+            scrollRangeToVisible(selectedRange())
+        }
+        self.step(step)
+    }
 
     override func complete(_ sender: Any?) {
         guard isEditable else { return }
