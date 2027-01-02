@@ -40,8 +40,8 @@ fun Config.usesOf(rule: RecordRule, all: List<RecordRule>, taker: Int?, profile:
         if (p.from != null || p.allTraffic || !isOn(p, profile) || leaves(p, lines)) return@mapNotNull null
         val changed = when (line.kind) {
             RuleText.Kind.App -> if (p.takesApps && !p.narrowsApps) p.copy(apps = p.apps + line.value) else null
-            RuleText.Kind.Site -> if (p.takesSites) p.adding(line.value) else null
-            RuleText.Kind.Address -> if (!p.takesSites) null else if (p.isHiss) p.adding(line.value) else p.copy(cidrs = p.cidrs + line.value)
+            RuleText.Kind.Site -> if (p.takesSites && !endsInMitm(p.domains)) p.adding(line.value) else null
+            RuleText.Kind.Address -> if (!p.takesSites || endsInMitm(p.domains)) null else if (p.isHiss) p.adding(line.value) else p.copy(cidrs = p.cidrs + line.value)
             else -> null
         }
         changed?.let { RuleUse(it, isNew = false) }

@@ -115,7 +115,13 @@ import com.ariuan.snake.RULES_INTERCEPT
 import com.ariuan.snake.RULES_SITES
 import com.ariuan.snake.RuleCheck
 import com.ariuan.snake.RuleText
+import com.ariuan.snake.FEATURE_ONE_TEXT
 import com.ariuan.snake.hasMitm
+import com.ariuan.snake.isOneText
+import com.ariuan.snake.listsOpening
+import com.ariuan.snake.outcomeOf
+import com.ariuan.snake.policyPart
+import com.ariuan.snake.saysSomething
 import com.ariuan.snake.intercepts
 import com.ariuan.snake.takesNothing
 import com.ariuan.snake.withContent
@@ -167,13 +173,10 @@ fun PolicyEditor(
     // options can be changed from here when the router's owner allowed it.
     val from = original?.from
     val locked = original != null && from != null && !status.mayEdit(original)
-    val tabs = if (from == null) listOf(0, MITM_TAB) else policyTabs.indices.toList()
     val asFollowed by produceState<FollowDetail.Notes?>(null, from, status.follows) {
         if (from != null && original != null) model.following()?.let { value = it.notes(original.id) }
     }
     var tab by rememberSaveable { mutableStateOf(startTab) }
-    // Also one kept from when it was followed.
-    if (tab !in tabs) tab = 0
     var saving by remember { mutableStateOf(false) }
     // The rules as text (with comments and blank lines while editing),
     // and the core's last check of each box.
@@ -192,6 +195,19 @@ fun PolicyEditor(
     val knowsHissTab = knows(model, FEATURE_HISS_MITM)
     var opens by rememberDraft(drafts, "policy.mitm") { p.sitesTabText() }
     var opensCheck by remember { mutableStateOf<RuleCheck?>(null) }
+    val knowsOneText = knows(model, FEATURE_ONE_TEXT)
+    // In version 2.1 the MITM rules are in the first tab too. Rules that the
+    // other one still has, as the version was typed, stay within reach.
+    val tabs = when {
+        from != null -> policyTabs.indices.toList()
+        isOneText(sitesText) && (if (isHiss(opens)) withoutHead(opens) else opens).isBlank() -> listOf(0)
+        else -> listOf(0, MITM_TAB)
+    }
+    // Also one kept from when it was followed.
+    if (tab !in tabs) tab = 0
+    // It is in version 2 and shows in version 2.1: what is different. It is
+    // saved so only once the person changes something.
+    var upgraded by rememberDraft<List<Conversion.Note>?>(drafts, "policy.upgraded") { null }
     var showsSites by rememberSaveable { mutableStateOf(false) }
     // What it was opened with, and the names there were: another app may
     // change them meanwhile (a computer's policies).
@@ -216,6 +232,15 @@ fun PolicyEditor(
     )
 
     val save: () -> Unit = save@{
+        // Shown in version 2.1 and not changed: it stays as it was saved.
+        if (upgraded != null) {
+            var opened: List<Any?> = emptyList()
+            drafts.first("policy") { first -> first.also { opened = it } }
+            if (opened == listOf(p, dns, way, appsText, sitesText, opens)) {
+                onDone()
+                return@save
+            }
+        }
         // A line saving would refuse: say which, and keep editing.
         // Unchanged, a router's rules stay as they are written there.
         val was = opened.value
@@ -235,11 +260,12 @@ fun PolicyEditor(
         }
         // "@rules 2" can be typed too. The core refuses these with it.
         val unfit = when {
+            from == null && p.isOneText && p.mitm.isNotEmpty() -> tr("In version 2.1 the MITM rules stand among the other rules, in a block that begins with @place mitm {. Move them there from the MITM tab.") to MITM_TAB
             p.mixesVersions && (from == null || p.mitm != was?.first?.mitm) -> tr("The rules of a policy and those of its MITM tab have to be in the same version. In version 2, both begin with the line {0}.", HISS_HEAD) to MITM_TAB
             p.inHiss && p.mitmLists.isNotEmpty() -> tr("A policy in version 2 cannot use MITM rule lists yet. Copy the rules that you need into the MITM tab, and switch the lists off there.") to MITM_TAB
             from != null || !p.isHiss -> null
             p.namesApps -> tr("With rules in version 2, route=false does not work for an app. Take that line out under Apps and write a rule for the app instead.") to 0
-            (p.hasMitm || p.mitmAuto) && !knowsHissTab -> olderText() to MITM_TAB
+            (p.hasMitm || p.mitmAuto) && !knowsHissTab -> olderText() to if (p.isOneText) 0 else MITM_TAB
             else -> null
         }
         if (unfit != null) {
@@ -306,6 +332,30 @@ fun PolicyEditor(
             listOf(policy, first[1], met) + first.drop(3)
         }
     }
+    // One in version 2 shows as the one text that it is in version 2.1, where
+    // that means the same. Another computer takes MITM rules only from itself.
+    LaunchedEffect(knowsOneText) {
+        if (!knowsOneText || original == null || from != null || upgraded != null || !p.inHiss || isOneText(sitesText) || p.mixesVersions || p.mitmLists.isNotEmpty()) return@LaunchedEffect
+        if (model.there != null && config.hasMitm(p)) return@LaunchedEffect
+        val sites = sitesText
+        val tabText = opens
+        converting = true
+        val made = try {
+            outcomeOf { model.upgradeRules(sites, tabText) }.getOrNull()
+        } finally {
+            converting = false
+        }
+        if (made == null || made.lost > 0 || sites != sitesText || tabText != opens) return@LaunchedEffect
+        val was = listOf(p, dns, way, appsText, sites, tabText)
+        p = RuleText.apply(appsText, made.text, p).withSites("")
+        sitesText = made.text
+        opens = ""
+        opensCheck = null
+        sitesCheck = null
+        upgraded = made.notes
+        // That is no change of the person's.
+        drafts.first("policy") { first -> if (first == was) listOf(p, dns, way, appsText, sitesText, opens) else first }
+    }
     val at = editingRule
     if (at != null) {
         ContentRuleEditor(
@@ -320,15 +370,17 @@ fun PolicyEditor(
     conversion?.let { made ->
         ConversionPage(
             model, made, snackbar,
-            also = if (p.mitmHeld && p.hasMitm) tr("The MITM rules of this policy wait for your yes. Until you give it in the MITM tab, nothing is intercepted for this policy.") else null,
+            also = if (!p.mitmHeld || !config.hasMitm(p)) null else if (isOneText(made.text)) tr("The MITM rules of this policy wait for your yes, and go on waiting.") else tr("The MITM rules of this policy wait for your yes. Until you give it in the MITM tab, nothing is intercepted for this policy."),
             onUse = {
                 // Rules with a name or for one app take the apps along.
                 val apps = if (made.apps == p.apps) appsText else RuleText.appsText(p.copy(apps = made.apps))
-                val sites = made.tab?.text ?: "$HISS_HEAD\n"
-                beforeHiss = BeforeHiss(appsText, sitesText, apps, made.text, opens, sites)
+                val sites = made.tab?.text ?: if (isOneText(made.text)) "" else "$HISS_HEAD\n"
+                // From version 2 there is no way back to version 1.
+                if (!p.inHiss) beforeHiss = BeforeHiss(appsText, sitesText, apps, made.text, opens, sites)
                 p = RuleText.apply(apps, made.text, p).withSites(sites)
                 opens = sites
                 opensCheck = null // of the text before
+                sitesCheck = null
                 appsText = apps
                 sitesText = made.text
                 conversion = null
@@ -361,7 +413,7 @@ fun PolicyEditor(
                         TextButton(onClick = save, enabled = !saving && !converting && p.name.isNotBlank()) { Text(tr("Save")) }
                     },
                 )
-                PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOf(tab).coerceAtLeast(0), edgePadding = 8.dp) {
+                if (tabs.size > 1) PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOf(tab).coerceAtLeast(0), edgePadding = 8.dp) {
                     tabs.forEach { i ->
                         TabItem(selected = tab == i, onClick = {
                             // Rules typed or cleared: an empty tab says its version again.
@@ -406,17 +458,24 @@ fun PolicyEditor(
                                 tab = opens,
                                 busy = converting,
                                 setBusy = { converting = it },
+                                upgrade = {
+                                    if (model.there != null && config.hasMitm(p)) throw Exception(tr("The MITM rules of this policy have to change with its other rules, and they can be changed only on {0} itself.", model.here))
+                                    if (p.mixesVersions) throw Exception(tr("The rules of a policy and those of its MITM tab have to be in the same version. In version 2, both begin with the line {0}.", HISS_HEAD))
+                                    model.upgradeRules(sitesText, opens).let { it.copy(apps = p.apps, lost = 0, changed = it.lost) }
+                                },
                                 convert = {
                                     // Apps that cannot be read would be lost.
                                     rulesProblem(tr("Apps"), RULES_APPS, appsText, appsCheck)?.let { throw Exception(it) }
                                     val made = model.convertRules(p.apps, sitesText, p.allTraffic, p.lists.isNotEmpty())
-                                    if (opens.isBlank()) made else made.copy(tab = model.convertTab(opens))
+                                    val both = if (opens.isBlank()) made else made.copy(tab = model.convertTab(opens))
+                                    if (knowsOneText) both.upgraded(model.upgradeRules(both.text, both.tab?.text.orEmpty())) else both
                                 },
                                 onConverted = { conversion = it },
                                 onText = {
                                     if (isHiss(it)) {
-                                        beforeHiss = BeforeHiss(appsText, sitesText, appsText, it, opens, "$HISS_HEAD\n")
-                                        opens = "$HISS_HEAD\n"
+                                        val sites = if (isOneText(it)) "" else "$HISS_HEAD\n"
+                                        beforeHiss = BeforeHiss(appsText, sitesText, appsText, it, opens, sites)
+                                        opens = sites
                                         opensCheck = null
                                     } else if (isHiss(opens)) {
                                         opens = withoutHead(opens)
@@ -439,6 +498,13 @@ fun PolicyEditor(
                                 },
                                 loses = beforeHiss?.let { !it.isUntouched(if (it.apps == it.madeApps) it.madeApps else appsText, sitesText, opens) } == true,
                             )
+                            upgraded?.takeIf { isOneText(sitesText) }?.let { UpgradedNote(it) }
+                            // Another computer takes MITM rules only from itself.
+                            if (from == null && p.isOneText) OneTextMitm(model, config, p, sitesText, sitesCheck) { p = it }
+                        }, below = {
+                            if (from == null && p.isOneText) CompositionLocalProvider(LocalLocked provides (model.there != null)) {
+                                OneTextMore(model, config, p, sitesText, converting, rules.setSites, { editingRule = it ?: -1 }) { p = it }
+                            }
                         }) { p = it }
                         MITM_TAB -> CompositionLocalProvider(LocalLocked provides (model.there != null)) {
                             SitesTab(model, config, p, opens, { opens = it; p = p.withSites(it) }, { opensCheck = it }, { editingRule = it ?: -1 }) { p = it }
@@ -493,7 +559,7 @@ private fun NeededSites(model: AppModel, config: Config, p: Policy, led: List<St
     )
     SwitchRow(
         title = tr("Intercept sites that need it"),
-        text = if (known) tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the rules below still leaves a site alone.") else olderText(),
+        text = if (!known) olderText() else if (p.isOneText && p.from == null) tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the MITM rules still leaves a site alone.") else tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the rules below still leaves a site alone."),
         checked = p.mitmAuto,
         enabled = known && !locked,
     ) { set(p.copy(mitmAuto = it)) }
@@ -513,6 +579,53 @@ private fun NeededSites(model: AppModel, config: Config, p: Policy, led: List<St
     }
 }
 
+/** The policy's MITM rules came from elsewhere and wait for the person's yes. */
+@Composable
+private fun HeldRules(model: AppModel, config: Config, p: Policy, led: List<String>, set: (Policy) -> Unit) {
+    val lists = remember(config.ruleLists, p.lists, p.domains) { config.listsOpening(p) }
+    // Without rules, and with only the switch, there is nothing to say yes to.
+    if (!p.mitmHeld || !p.hasMitm && lists.isEmpty() && led.isEmpty()) return
+    WarningLine(
+        if (p.isOneText) tr("The MITM rules of this policy came from elsewhere, such as another of your devices or a rule list. They are not used here until you say so. Its other rules are.")
+        else tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."),
+    )
+    Leads(led)
+    if (p.mitmLists.isNotEmpty()) Note(tr("The rule lists chosen below count too. Read them on the Rule Lists page."))
+    if (lists.isNotEmpty()) Note(tr("These rule lists have MITM rules, which count too: {0}. Read them on the Rule Lists page.", lists.joinToString()))
+    OutlinedButton(enabled = model.there == null, onClick = { set(p.copy(mitmHeld = false)) }) { Text(tr("Use these rules here")) }
+}
+
+/** What a text in version 2.1 opens, above it. */
+@Composable
+private fun OneTextMitm(model: AppModel, config: Config, p: Policy, text: String, check: RuleCheck?, set: (Policy) -> Unit) {
+    val led = remember(config, p.domains, p.lists) { config.redirects(p) }
+    HeldRules(model, config, p, led, set)
+    OpensHttps(text, check)
+    val opens = remember(config.ruleLists, p) { config.hasMitm(p) }
+    if (opens && model.there != null) Note(tr("The MITM rules can be changed only on {0} itself.", model.here))
+    else if (opens && !config.intercepts.on) Note(tr("HTTPS interception is off, so the MITM rules are not used yet. Switch it on in Default."))
+}
+
+/** What else there is about the MITM rules of a text in version 2.1, below it. */
+@Composable
+private fun OneTextMore(model: AppModel, config: Config, p: Policy, text: String, busy: Boolean, onChange: (String) -> Unit, openRule: (Int?) -> Unit, set: (Policy) -> Unit) {
+    val locked = LocalLocked.current
+    val led = remember(config, p.domains, p.lists) { config.redirects(p) }
+    NeededSites(model, config, p, led, locked, set)
+    FakeResponses(model, text, hiss = true, locked = locked || busy, oneText = true, onChange = onChange)
+    ContentRules(model, p, locked, openRule, set)
+    // Kept requests are this phone's own.
+    if (model.there == null && knows(model, FEATURE_TRY)) {
+        TryRules(model, text, emptyList(), p)
+        if (config.listsOpening(p).isNotEmpty()) Note(tr("The MITM rules of rule lists are not tested here."))
+    }
+    Note(
+        if (remember(config.ruleLists, p) { config.takesNothing(p) }) tr("This policy names no traffic, so its MITM rules count for the connections that no other policy takes.")
+        else tr("The MITM rules count only for connections that this policy takes. Of the sites in its other rules, only those that need it can be opened too, with the switch above."),
+    )
+    HissTabHelp(model, oneText = true)
+}
+
 /** What Snake opens of the connections the policy takes. Another computer takes this only from itself. */
 @Composable
 private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, onChange: (String) -> Unit, onCheck: (RuleCheck?) -> Unit, openRule: (Int?) -> Unit, set: (Policy) -> Unit) {
@@ -521,13 +634,7 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     val locked = LocalLocked.current
     // Rule lists can be long.
     val led = remember(config, p.domains, p.lists) { config.redirects(p) }
-    // Without rules, and with only the switch, there is nothing to say yes to.
-    if (p.mitmHeld && (p.hasMitm || led.isNotEmpty())) {
-        WarningLine(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."))
-        Leads(led)
-        if (p.mitmLists.isNotEmpty()) Note(tr("The rule lists chosen below count too. Read them on the Rule Lists page."))
-        OutlinedButton(enabled = !locked, onClick = { set(p.copy(mitmHeld = false)) }) { Text(tr("Use these rules here")) }
-    }
+    HeldRules(model, config, p, led, set)
     NeededSites(model, config, p, led, locked, set)
     if (!known) {
         Note(olderText())
@@ -543,7 +650,7 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     // Kept requests are this phone's own.
     if (model.there == null && knows(model, FEATURE_TRY)) TryRules(model, text, config.mitmLines(p.mitmLists), p)
     Note(
-        if (p.takesNothing) tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
+        if (remember(config.ruleLists, p) { config.takesNothing(p) }) tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
         else tr("These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves."),
     )
     if (hiss) {
@@ -640,8 +747,10 @@ private fun RulesTab(
     rules: RuleBoxes,
     way: PolicyExits,
     setWay: (PolicyExits) -> Unit,
-    /** The choice of the rule language's version. */
+    /** The choice of the rule language's version, and what else stands above the rules. */
     version: @Composable () -> Unit,
+    /** What stands below all rules. */
+    below: @Composable () -> Unit = {},
     set: (Policy) -> Unit,
 ) {
     // A computer's apps are its own: nothing of this phone's is offered for them.
@@ -679,12 +788,16 @@ private fun RulesTab(
         rules.show(false)
     }
     // It takes every site, so the site rules are hidden. They stay in the
-    // policy and are not used meanwhile.
-    val hidesRules = p.allTraffic && !p.allTrafficRules && !rules.shown
+    // policy and are not used meanwhile. MITM rules among them go on counting.
+    val unused = p.allTraffic && !p.allTrafficRules
+    val hidesRules = unused && !rules.shown && !p.isOneText
     // An older helper leaves private networks out, and goes by the saved rules all the same.
     val older = p.allTraffic && !knows(model, "all_private")
     if (older) Note(tr("The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that."))
     if (p.allTraffic && p.allTrafficRules) Note(tr("Its rules only block sites or leave them out."))
+    if (unused && p.isOneText && !older && (policyPart(p.domains).any(::saysSomething) || p.lists.isNotEmpty())) {
+        Note(tr("While this is on, only the MITM rules below count. The others are saved but not used. This includes rules that block, so what they block opens again."))
+    }
     if (hidesRules) {
         if (!older) RuleText.hiddenNote(rules.sites, p.lists.size)?.let { Note(it) }
         // The box checks itself while it shows. A site line may use a name
@@ -764,22 +877,49 @@ private fun RulesTab(
         val lists = config.ruleLists.filter { from == null || it.from?.router == from.router }.map { it.name } + p.lists.filter { config.ruleList(it) == null }
         if (lists.isNotEmpty()) {
             val counts = remember(config.ruleLists) { config.ruleCounts }
+            var asking by rememberSaveable { mutableStateOf<String?>(null) }
             SectionTitle(tr("Rule lists"))
             lists.forEach { name ->
                 val tooNew = !hiss && config.ruleList(name)?.isHiss == true
+                // A router carries out the MITM rules of its own lists.
+                val opens = hiss && from == null && config.ruleList(name)?.opensSites == true
+                val fixed = opens && there != null
                 SwitchRow(
                     name,
-                    if (tooNew) tr("In version 2: only policies in version 2 can use it.") else counts[name]?.let { rulesText(it) } ?: tr("No longer saved"),
+                    if (tooNew) tr("In version 2: only policies in version 2 can use it.") else counts[name]?.let { rulesText(it) } ?.let {
+                        when {
+                            fixed -> it + "\n" + tr("It has MITM rules, so it can be switched only on {0} itself.", model.here)
+                            opens -> it + "\n" + tr("It has MITM rules, which open HTTPS.")
+                            else -> it
+                        }
+                    } ?: tr("No longer saved"),
                     name in p.lists,
                     // One that is on can be switched off.
-                    enabled = !rules.busy && (!tooNew || name in p.lists),
+                    enabled = !rules.busy && !fixed && (!tooNew || name in p.lists),
                 ) { on ->
-                    set(p.copy(lists = if (on) p.lists + name else p.lists - name))
+                    // While others wait, these wait with them.
+                    if (on && opens && !p.mitmHeld) asking = name
+                    else {
+                        val new = p.copy(lists = if (on) p.lists + name else p.lists - name)
+                        // "Not Yet" was about a list with MITM rules. With only those that are in use already nothing waits.
+                        val saved = config.policies.firstOrNull { it.id == p.id }
+                        val unasked = p.mitmHeld && !on && opens && (saved == null || saved.from == null && !saved.mitmHeld) && saved?.lists.orEmpty().containsAll(config.listsOpening(new))
+                        set(if (unasked) new.copy(mitmHeld = false) else new)
+                    }
                 }
+            }
+            asking?.let { name ->
+                AskMitm(
+                    tr("Use the MITM rules of \u201c{0}\u201d?", name),
+                    tr("With them Snake opens secure connections of this policy, and can read and change what is sent, passwords too. Read the list on the Rule Lists page first.") + "\n\n" +
+                        tr("\u201cNot Yet\u201d uses only its other rules, until you press \u201cUse these rules here\u201d in this policy."),
+                    onClose = { asking = null },
+                ) { yes -> set(p.copy(lists = p.lists + name, mitmHeld = !yes)) }
             }
             Note(tr("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule lists."))
         }
     }
+    below()
 
     val knowsDrop = knows(model, "drop_mode")
     SectionTitle(tr("Blocked connections are"))
@@ -790,7 +930,7 @@ private fun RulesTab(
     )
     if (hiss) {
         Note(tr("A blocked site’s name is still looked up. To refuse the lookup too, write ads.example.com -> drop(dns: true)."))
-        Note(tr("To connect to another server in place of a site’s own, write old.example.com -> redirect(new.example.com). An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it."))
+        Note(tr("To connect to another server in place of a site’s own, write old.example.com -> redirect(new.example.com). An address works on either side. The app keeps the old name. While Snake intercepts the old site (MITM rules), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server is asked for the old name and needs a certificate for it."))
         Note(tr("Some apps use an address without looking up a name. A rule can match the address’s own name too: **.example.com -> route(reverse_dns: true). Many addresses have no such name or only a general one, so do not rely on it alone."))
     } else {
         Note(tr("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com."))

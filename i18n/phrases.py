@@ -77,6 +77,7 @@ example.com -> set_header('User-Agent', 'Test')
 example.com/api -> fake('not here', status: 404)
 example.com/v1 -> rewrite('/v2')
 example.com/video -> slow(delay: 2s, speed: 50KB)""",
+    "@place mitm {", r"(?<![\w.-])(on\s+time|turn_on|turn_off)\s*\(",
     '<Setter Property="{0}" Value="{ThemeResource {1}}"/>',
     # What the signature of a Windows release signs.
     "snake update\n{0}\n{1}\n{2}\n",

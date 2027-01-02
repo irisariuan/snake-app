@@ -188,7 +188,7 @@ internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifi
     }
 
     SectionTitle(tr("HTTPS interception"), title)
-    SwitchRow(tr("Intercept HTTPS"), tr("Snake opens the secure connections to the sites in the MITM tabs of your policies, so that you can look into them and change them."), m.on) { on -> change { it.copy(on = on) } }
+    SwitchRow(tr("Intercept HTTPS"), tr("Snake opens the secure connections to the sites in the MITM rules of your policies, so that you can look into them and change them."), m.on) { on -> change { it.copy(on = on) } }
     (state.status?.problem?.ifEmpty { null } ?: state.problem)?.let { WarningLine(it) }
     if (m.on) {
         Note(tr("Between the app and Snake the connection is secured with a certificate that only this phone has, and between Snake and the site with the site\u2019s own. Snake checks that one against the certificates that Android trusts, and does not look up whether it was revoked."))
@@ -197,7 +197,7 @@ internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifi
             OutlinedButton(onClick = { change { it.copy(echOnly = false) } }) { Text(tr("Open all listed sites")) }
         }
         SwitchRow(tr("Upgrade connections to ECH"), tr("Snake hides the site\u2019s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened."), !m.echAsSent, enabled = !m.echOnly) { on -> change { it.copy(echAsSent = !on) } }
-        SwitchRow(tr("Open sites that apps hide (experimental)"), tr("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes.") + " " + tr("A browser that uses its own encrypted DNS must first have accepted Snake\u2019s certificate at another of these sites, each time Snake starts."), m.openEch) { on -> change { it.copy(openEch = on) } }
+        SwitchRow(tr("Open sites that apps hide (experimental)"), tr("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM rules of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes.") + " " + tr("A browser that uses its own encrypted DNS must first have accepted Snake\u2019s certificate at another of these sites, each time Snake starts."), m.openEch) { on -> change { it.copy(openEch = on) } }
         SwitchRow(tr("Block apps that refuse the certificate"), tr("Off: their connections to the site go on unopened."), m.blockRefused) { on -> change { it.copy(blockRefused = on) } }
         val knowsUnseen = knows(model, "mitm_requests")
         SwitchRow(tr("Capture in background"), if (knowsUnseen) tr("Snake notes the newest requests to these sites also while Activity is closed. It keeps their full address, which can hold private codes, the app and the result in memory only. Off: requests are noted only while Activity is open.") else olderText(), m.onlyWatched != true, enabled = knowsUnseen) { on -> change { it.copy(onlyWatched = !on) } }
@@ -238,7 +238,7 @@ internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifi
 @Composable
 internal fun InterceptionNotices(model: AppModel, config: Config) {
     val waiting = config.waitingForYes
-    if (waiting.isNotEmpty()) NoticeLine(tr("Interception rules wait for your yes in the MITM tab of these policies: {0}.", waiting.joinToString()))
+    if (waiting.isNotEmpty()) NoticeLine(tr("Interception rules wait for your yes in these policies: {0}.", waiting.joinToString()))
     val updates = config.updatesWaiting
     if (updates.isNotEmpty()) NoticeLine(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {0}.", updates.joinToString { shownListName(it) }))
 }

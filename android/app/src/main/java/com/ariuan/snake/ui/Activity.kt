@@ -63,6 +63,7 @@ import com.ariuan.snake.shownProfile
 import com.ariuan.snake.usesOf
 import com.ariuan.snake.controlsShown
 import com.ariuan.snake.intercepts
+import com.ariuan.snake.rulesDisagree
 import com.ariuan.snake.tr
 import com.ariuan.snake.said
 import com.ariuan.snake.capital
@@ -334,6 +335,7 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, requests: 
         if (r.intercepted) add(tr("Opened by Snake") to tr("Yes, for HTTPS interception"))
         add(tr("Policy") to r.policyName.ifEmpty { tr("None matched") })
         if (r.rule.isNotEmpty()) add(tr("Matched by") to r.rule)
+        if (r.against.isNotEmpty()) add(tr("Problem") to rulesDisagree(r.rule, r.against))
         if (!r.lookup) add(tr("Went") to wentText(r, config))
         if (r.error.isNotEmpty() && !r.abandoned) add(tr("Problem") to capital(r.error))
         if (r.noAnswer && r.error.isEmpty() && !r.abandoned) add(tr("Problem") to tr("No answer: it connected, but nothing came back"))
