@@ -626,6 +626,9 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     /// What changed here was said in the settings from before exits, as iCloud
     /// has them (asSent). Not part of the settings.
     public var olderWords = false
+    /// The sync put these together from several devices, and nobody is there to correct
+    /// them (`?synced=1`). Not part of the settings.
+    public var synced = false
     /// Which of the helper's settings these are, or were made from (nil:
     /// it does not say). Not part of the settings themselves.
     public var revision: String?

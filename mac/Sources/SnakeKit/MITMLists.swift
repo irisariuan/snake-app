@@ -260,7 +260,7 @@ extension Policy {
     public mutating func use(_ on: Bool, mitmList name: String) {
         mitmLists.removeAll { $0 == name }
         if on { mitmLists.append(name) }
-        if !hasMITM { useMITM() }
+        settleHold()
     }
 }
 

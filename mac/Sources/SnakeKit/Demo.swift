@@ -254,6 +254,12 @@ public actor DemoHelper: HelperAPI {
         return out
     }
 
+    public func upgradeRules(_ text: String, tab: String) async throws -> RuleUpgrade {
+        let own = text.components(separatedBy: "\n").filter { !Hiss.isHiss([$0]) }, sites = tab.components(separatedBy: "\n").filter { Hiss.isRule($0) }
+        let lines = [Hiss.newHead] + own
+        return RuleUpgrade(text: (sites.isEmpty ? lines : Hiss.addingMITM(sites, to: lines)).joined(separator: "\n"))
+    }
+
     /// The simple lines of the helper's reader, for sample data.
     public func readList(_ text: String) async throws -> RuleListImport {
         var list = RuleList(name: ""), rules: [String] = []

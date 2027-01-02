@@ -9,12 +9,21 @@ public struct RuleCheck: Codable, Equatable, Sendable {
     public var errors: Int
     public var warnings: Int
     public var completion: RuleCompletion?
+    /// How many rules have Snake open HTTPS sites; nil: none, or not in version 2.1.
+    public var mitm: Int?
 
-    public init(lines: [RuleLine] = [], errors: Int = 0, warnings: Int = 0, completion: RuleCompletion? = nil) {
+    public init(lines: [RuleLine] = [], errors: Int = 0, warnings: Int = 0, completion: RuleCompletion? = nil, mitm: Int? = nil) {
+        self.mitm = mitm
         self.lines = lines
         self.errors = errors
         self.warnings = warnings
         self.completion = completion
+    }
+
+    /// For the line above an editor. Of another version than 2.1 the MITM tab says it.
+    public func opens(_ text: String) -> String? {
+        guard let n = mitm, n > 0, Hiss.isNewer(text: text) else { return nil }
+        return n == 1 ? tr("Opens HTTPS: 1 rule") : tr("Opens HTTPS: \(n) rules")
     }
 
     /// Which lines belong in the text.

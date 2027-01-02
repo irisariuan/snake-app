@@ -33,6 +33,7 @@ struct RuleEditor: View {
     @State private var check = RuleCheck()
 
     var body: some View {
+        if let opens = check.opens(text) { Text(verbatim: opens).font(.caption).foregroundStyle(.secondary) }
         RuleTextViewRepresentable(text: $text, check: $check, wrong: wrong, mode: mode, others: others, label: label, placeholder: placeholder,
                                   matchesApps: model.computer != nil || mode == .intercept, helper: model.helper)
             .frame(minHeight: 140)
@@ -214,8 +215,16 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         /// Rules in version 2 have more than one line, set in by two spaces: Return
         /// keeps them, and so does Tab on a keyboard.
         func textView(_ tv: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-            guard text == "\n" || text == "\t", tv.markedTextRange == nil, Hiss.isHiss(text: tv.text) else { return true }
-            let new = text == "\t" ? "  " : "\n" + Hiss.indent(of: tv.text, at: range.location)
+            guard tv.markedTextRange == nil, tv.undoManager?.isUndoing != true, tv.undoManager?.isRedoing != true, Hiss.isHiss(text: tv.text) else { return true }
+            let new: String
+            switch text {
+            case "\t": new = "  "
+            case "\n": new = "\n" + Hiss.indent(of: tv.text, at: range.location)
+            // Rules that say their place in a line go in as a block.
+            default:
+                guard parent.mode != .apps, parent.mode != .intercept, let block = Hiss.pasted(text, into: tv.text, at: range) else { return true }
+                new = block
+            }
             guard new != text, let from = tv.position(from: tv.beginningOfDocument, offset: range.location),
                   let to = tv.position(from: from, offset: range.length), let there = tv.textRange(from: from, to: to) else { return true }
             tv.replace(there, withText: new)
