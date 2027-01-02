@@ -417,10 +417,10 @@ struct PolicyRow: View {
     /// (PolicyWayText: the helper's phrases, the same on every app).
     private var summary: String {
         var idle = false
-        var what = policy.allTraffic == true ? tr("All traffic") : PolicyRules.summary(PolicyRules.lines(of: policy))
+        var what = policy.allTraffic == true ? tr("All traffic") : PolicyRules.summary(PolicyRules.counted(policy))
         if policy.allTraffic != true, !policy.lists.isEmpty {
             let lists = policy.lists.count == 1 ? tr("1 rule list") : tr("\(policy.lists.count) rule lists")
-            what = policy.domains.isEmpty && policy.asns.isEmpty && policy.cidrs.isEmpty && policy.apps.isEmpty && policy.excludeApps.isEmpty
+            what = policy.domains.isEmpty && Hiss.mitmRules(policy) == 0 && policy.asns.isEmpty && policy.cidrs.isEmpty && policy.apps.isEmpty && policy.excludeApps.isEmpty
                 ? lists.sentence : what + " · " + lists
         }
         if what.isEmpty { what = tr("Nothing chosen yet") }
