@@ -13,17 +13,13 @@ public struct OpenList: Identifiable, Equatable, Sendable {
     public private(set) var kind: Kind
     /// The same text, read as the other kind.
     private var other: Kind?
-    /// The rules for sites are what a reader made of a text. It leaves out lines
-    /// that mean something in the MITM tab, such as a site to leave alone: only
-    /// the reader for that tab may make MITM rules of the text.
-    private var wasRead: Bool
-    /// Why that reader did not take the text.
+    /// Why the reader for the MITM tab did not take the text.
     private var refused: String?
 
-    public init(_ kind: Kind) { self.init(kind, other: nil, wasRead: false) }
+    public init(_ kind: Kind) { self.init(kind, other: nil) }
 
-    fileprivate init(_ kind: Kind, other: Kind?, wasRead: Bool, refused: String? = nil) {
-        (self.kind, self.other, self.wasRead, self.refused) = (kind, other, wasRead, refused)
+    fileprivate init(_ kind: Kind, other: Kind?, refused: String? = nil) {
+        (self.kind, self.other, self.refused) = (kind, other, refused)
     }
 
     public var isMITM: Bool { if case .mitm = kind { true } else { false } }
@@ -41,7 +37,7 @@ public struct OpenList: Identifiable, Equatable, Sendable {
     /// - Returns: why it stays as it is; nil: it changed.
     public mutating func change(name: String, source: String?, text: String?) -> String? {
         guard isNew else { return nil }
-        if case .rules(let d) = kind, wasRead {
+        if case .rules(let d) = kind, d.wasRead {
             guard text == nil || text == d.list.text, refused != nil || other != nil else {
                 return tr("This list was read as rules for sites, and then changed. Read it again to use it in the MITM tab.")
             }
@@ -61,7 +57,6 @@ public struct OpenList: Identifiable, Equatable, Sendable {
             if text == nil || text == d.list.text, case .rules(let read)? = other { new = read } else {
                 // As they are, also those that are no rules for sites: the editor says which.
                 new.list.domains = typed.isEmpty ? [] : typed.components(separatedBy: "\n")
-                wasRead = false
             }
             (new.list.name, new.list.source, new.list.onlyHere) = (name, source, d.list.onlyHere)
             new.list.description = d.list.description
@@ -92,14 +87,14 @@ extension HelperAPI {
         let left = (try? sites.get())?.leftOutCount ?? .max
         // In version 2 it says itself what it is.
         guard mitm, !Hiss.isHiss(text: text) else {
-            return OpenList(.rules(RuleListDraft(try sites.get(), name: name, source: source)), other: nil, wasRead: true)
+            return OpenList(.rules(RuleListDraft(try sites.get(), name: name, source: source)), other: nil)
         }
         let tab: MITMListImport
         do { tab = try await readMITMList(text) } catch {
-            return OpenList(.rules(RuleListDraft(try sites.get(), name: name, source: source)), other: nil, wasRead: true, refused: error.localizedDescription)
+            return OpenList(.rules(RuleListDraft(try sites.get(), name: name, source: source)), other: nil, refused: error.localizedDescription)
         }
         let lines = OpenList.Kind.mitm(MITMListDraft(tab, name: name, source: source))
         guard let rules else { return OpenList(lines) }
-        return tab.leftOutCount < left ? OpenList(lines, other: rules, wasRead: true) : OpenList(rules, other: lines, wasRead: true)
+        return tab.leftOutCount < left ? OpenList(lines, other: rules) : OpenList(rules, other: lines)
     }
 }

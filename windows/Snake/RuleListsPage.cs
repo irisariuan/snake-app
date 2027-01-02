@@ -255,21 +255,23 @@ public sealed partial class RuleListsPage : LivePage
 
     /// In the editor of a new list: the tab of a policy that it is for. typed:
     /// what the editor holds now.
-    private StackPanel Kind(OpenList list, Func<(string Name, string Source, string? Rules)> typed, Func<ContentDialog> dialog, InfoBar problem)
+    private StackPanel Kind(OpenList list, Func<(string Name, string Source, string? Rules)> typed, Func<ContentDialog> dialog)
     {
         var tabs = new RadioButtons { Header = Tr.T("Used in"), MaxColumns = 2 };
         tabs.Items.Add(Tr.T("Rules tab"));
         tabs.Items.Add(Tr.T("MITM tab"));
         tabs.SelectedIndex = list.IsMitm ? 1 : 0;
+        var refused = Ui.Note("");
+        refused.Visibility = Visibility.Collapsed;
         var gone = false;
-        tabs.SelectionChanged += (_, _) =>
+        void Choose()
         {
             if (gone || tabs.SelectedIndex < 0 || tabs.SelectedIndex == (list.IsMitm ? 1 : 0)) return;
             var (name, source, rules) = typed();
             if (list.Problem(rules, Model.Said) is { } no)
             {
-                Editors.Say(problem, no);
-                problem.Title = "";
+                refused.Text = no;
+                refused.Visibility = Visibility.Visible;
                 tabs.SelectedIndex = list.IsMitm ? 1 : 0;
                 return;
             }
@@ -277,8 +279,10 @@ public sealed partial class RuleListsPage : LivePage
             // The other kind has an editor of its own, which shows once this one is closed.
             _ = EditNew(list.Changed(name, source, rules));
             Editors.Close(dialog());
-        };
-        return Ui.Stack(4, tabs, Ui.Note(Tr.T("The tab of a policy where you choose this list.")));
+        }
+        // Not at once: within its event the buttons do not take another choice.
+        tabs.SelectionChanged += (_, _) => tabs.DispatcherQueue.TryEnqueue(Choose);
+        return Ui.Stack(4, tabs, refused, Ui.Note(Tr.T("The tab of a policy where you choose this list.")));
     }
 
     /// A list's name, address and rules; old null: a new one. fresh: that one
@@ -320,12 +324,12 @@ public sealed partial class RuleListsPage : LivePage
         form.Children.Add(help3);
         ContentDialog? shown = null;
         // From version 2.1 on, one list has the rules for both.
-        var kind = fresh is null || !MayMitm ? null : Kind(fresh, () => (name.Text, address.Text, rules?.Text()), () => shown!, problem);
+        var kind = fresh is null || !MayMitm ? null : Kind(fresh, () => (name.Text, address.Text, rules?.Text()), () => shown!);
         if (kind is not null) form.Children.Insert(1, kind);
         void ShowVersion()
         {
             (help1.Visibility, help2.Visibility, help3.Visibility) = (Ui.Shown(version?.InHiss != true), Ui.Shown(version?.InHiss == true), Ui.Shown(version?.One == true));
-            if (kind is not null) kind.Visibility = Ui.Shown(version?.InHiss != true);
+            if (kind is not null) kind.Visibility = Ui.Shown(!(version?.InHiss ?? Hiss.Is(list.Domains)));
         }
         if (version is not null) version.Changed += ShowVersion;
         ShowVersion();

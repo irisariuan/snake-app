@@ -64,6 +64,8 @@ public struct ListKindRow: View {
     private let isMITM: Bool
     private let change: () -> String?
     @State private var refused: String?
+    /// Drawn anew after each refusal, or the picker keeps what was chosen.
+    @State private var asked = 0
 
     /// - Parameter change: answers why it stays as it is; nil: it changed.
     public init(isMITM: Bool, change: @escaping () -> String?) {
@@ -72,13 +74,14 @@ public struct ListKindRow: View {
     }
 
     public var body: some View {
-        Picker(selection: Binding(get: { isMITM }, set: { if $0 != isMITM { refused = change() } })) {
+        Picker(selection: Binding(get: { isMITM }, set: { if $0 != isMITM { (refused, asked) = (change(), asked + 1) } })) {
             Text("Rules Tab").tag(false)
             Text("MITM Tab").tag(true)
         } label: {
             Text("Used In")
             Text("The tab of a policy where you choose this list.")
         }
+        .id(asked)
         if let refused {
             Label(refused, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.red)
         }

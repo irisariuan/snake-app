@@ -92,6 +92,10 @@ import Testing
         var no = try await Reader(sites: sites(["a.example"], left: 1)).readAnyList("x", name: "x", source: web, mitm: true)
         #expect(no.change(name: "x", source: web, text: nil)?.contains("no MITM list") == true)
         #expect(!no.isMITM)
+        // Nor when it opens again after a refused save.
+        guard case .rules(let draft) = no.kind else { throw CocoaError(.featureUnsupported) }
+        var again = OpenList(.rules(draft))
+        #expect(again.change(name: "x", source: web, text: nil) != nil && !again.isMITM)
     }
 
     @Test func aSavedListKeepsItsKind() {

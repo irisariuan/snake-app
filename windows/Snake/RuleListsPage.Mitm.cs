@@ -158,7 +158,7 @@ public sealed partial class RuleListsPage
         form.Children.Add(Ui.Note(Tr.T("One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change.")));
 
         ContentDialog? shown = null;
-        if (fresh is not null) form.Children.Insert(1, Kind(fresh, () => (name.Text, address.Text, rules?.Text()), () => shown!, problem));
+        if (fresh is not null) form.Children.Insert(1, Kind(fresh, () => (name.Text, address.Text, rules?.Text()), () => shown!));
         var dialog = shown = Editors.Dialog(Root, old is null ? Tr.T("New rule list") : Tr.T("Edit rule list"), form);
         Editors.OnSave(dialog, problem, async () =>
         {

@@ -341,7 +341,7 @@ struct RuleListEditor: View {
         NavigationStack {
             Form {
                 // From version 2.1 on, one list has the rules for both.
-                if let change, !Hiss.isHiss(text: rules) {
+                if let change, !Hiss.isHiss(text: rules), long == nil || !Hiss.isHiss(draft.list.domains) {
                     Section { ListKindRow(isMITM: false) { change(draft.list.name, draft.list.source, long == nil ? rules : nil) } }
                 }
                 Section {
