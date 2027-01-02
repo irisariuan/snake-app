@@ -23,7 +23,7 @@ Smart App Control is on.
 While it is open, Snake looks for a newer version once a day and shows it on the
 Overview. **Update** downloads it, checks that it comes from the same developer, and
 opens the new version. When the helper changed too, press **Update helper** on the Helper
-page. (Not released yet: to replace 0.10.0 or older, quit Snake and replace the folder.)
+page. Version 0.10.0 and older cannot do this: to replace one, quit Snake and replace the folder.
 
 ### Android
 
@@ -31,8 +31,8 @@ Open `Snake.apk` on the phone. Android asks once whether your browser may instal
 apps. When you switch Snake on, it asks whether Snake may be the VPN. 
 While the app is open, it looks for a newer version once a day and shows it on the
 Overview. **Update** downloads and installs it. Android asks once whether Snake may
-install apps. Snake closes for that, and routing comes back on by itself. (Not released
-yet: 0.10.0 and older need the new APK by hand, which installs over the old one.)
+install apps. Snake closes for that, and routing comes back on by itself. Version
+0.10.0 and older need the new APK by hand once, which installs over the old one.
 
 ### iPhone and iPad
 
