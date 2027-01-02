@@ -106,7 +106,7 @@ fun Config.takesNothing(p: Policy): Boolean =
 val Config.intercepts: Interception get() = mitm ?: Interception()
 
 /** The policies whose rules came from elsewhere and are not used until the person says yes in their MITM tab. */
-val Config.waitingForYes: List<String> get() = policies.filter { it.mitmHeld && (hasMitm(it) || it.mitmAuto && redirects(it).isNotEmpty()) }.map { it.name }
+val Config.waitingForYes: List<Policy> get() = policies.filter { it.mitmHeld && (hasMitm(it) || it.mitmAuto && redirects(it).isNotEmpty()) }
 
 /**
  * The redirect: rules of a policy, those in its rule lists too. With a yes to

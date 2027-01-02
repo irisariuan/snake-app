@@ -109,7 +109,7 @@ class InterceptionTest {
         assertEquals(p, p.usingMitm("gone", false))
         // They wait only where a rule leads a site.
         val led = p.copy(name = "Led", domains = listOf("redirect:a.example;to:b.example"))
-        assertEquals(listOf("Led"), Config(policies = listOf(p, led)).waitingForYes)
+        assertEquals(listOf("Led"), Config(policies = listOf(p, led)).waitingForYes.map { it.name })
         // It is this device's, also of a router's policy.
         val was = p.copy(mitmAuto = false, mitmHeld = false)
         assertTrue(p.sameOnRouter(was))
@@ -338,7 +338,7 @@ class InterceptionTest {
     fun rulesThatWaitForAYes() {
         val p = Policy(id = 1, name = "Sites", mitm = listOf("a.example"), mitmHeld = true)
         val c = Config(policies = listOf(p, Policy(id = 2, name = "Rules", content = listOf(ContentRule(pattern = "x")), mitmHeld = true), p.copy(name = "Only a note", mitm = listOf("# why")), p.copy(name = "Used", mitmHeld = false)))
-        assertEquals(listOf("Sites", "Rules"), c.waitingForYes)
+        assertEquals(listOf("Sites", "Rules"), c.waitingForYes.map { it.name })
     }
 
     /** The names are the core's (sitelist.Make, tryrule). */
