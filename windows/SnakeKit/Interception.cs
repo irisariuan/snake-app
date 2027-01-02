@@ -174,8 +174,7 @@ public static class PolicySites
 
     /// The policies whose rules came from elsewhere and are not used until
     /// the person says yes.
-    public static List<string> WaitingForYes(this ClientConfig c) =>
-        [.. c.Policies.Where(p => p.MitmHeld == true && c.CanWait(p)).Select(p => p.Name)];
+    public static List<Policy> PoliciesWaiting(this ClientConfig c) => c.Policies.FindAll(p => p.MitmHeld == true && c.CanWait(p));
 
     /// The redirect: rules of a policy, those in its rule lists too. With a yes to its MITM rules
     /// Snake shows where these lead under the old name.
