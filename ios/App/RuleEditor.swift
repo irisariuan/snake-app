@@ -185,7 +185,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
 
     func updateUIView(_ tv: RuleTextView, context: Context) {
         context.coordinator.parent = self
-        if tv.text != text {
+        if context.coordinator.sent.isNew(text, shown: tv.text) {
             // Changed from outside.
             tv.text = text
             context.coordinator.recheck(cursor: nil)
@@ -207,6 +207,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         private var task: Task<Void, Never>?
         /// The lines of the other box that the last check knew.
         private(set) var tagged: [String] = []
+        var sent = SentTexts()
         /// The last suggestions and the range they replace.
         private var completion: RuleCompletion?
 
@@ -234,6 +235,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         }
 
         func textViewDidChange(_ tv: UITextView) {
+            sent.send(tv.text)
             parent.text = tv.text
             (tv as? RuleTextView)?.setNeedsDisplay()
             recheck(cursor: tv.selectedRange.length == 0 ? tv.selectedRange.location : nil)
