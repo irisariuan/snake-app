@@ -28,7 +28,11 @@ import Testing
 
     @Test func findsTheMITMRules() {
         #expect(Hiss.placesMITM(one) && Hiss.placesMITM(["@rules 2.1", "@place mitm", "a.example"]))
-        #expect(!Hiss.placesMITM(["@rules 2", "@place mitm {", "}"]) && !Hiss.placesMITM(["@rules 2.1", "# @place mitm", "mitm.example"]))
+        #expect(!Hiss.placesMITM(["@rules 2", "@place mitm {", "}"]) && !Hiss.placesMITM(["@rules 2.1", "# @place mitm"]))
+        // However they are written.
+        for odd in [["@place mitm { b.example }"], ["@place mitm {", "b.example }"], ["@place mitm {# note", "b.example", "}"], ["/[/{]x/", "@place mitm {", "b.example", "}"]] {
+            #expect(Hiss.placesMITM(["@rules 2.1"] + odd) && Hiss.withoutMITM(["@rules 2.1"] + odd) == nil, "\(odd)")
+        }
         #expect(Hiss.withoutMITM(one) == ["@rules 2.1", "a.example", "", "!b.example"])
         #expect(Hiss.onlyMITM(one) == ["bank.example", "!www.bank.example"])
         #expect(Hiss.count(one) == 4)
@@ -150,5 +154,43 @@ import Testing
     @Test func useOfASiteReadsOnlyItsOwnPart() {
         let c = config { $0.domains = one }
         #expect(c.policies[0].mitm.isEmpty && Hiss.withoutMITM(c.policies[0].domains)?.contains("  bank.example") == false)
+    }
+
+    /// A list's new rules came while the policy was open in its editor.
+    @Test func editorKeepsWhatWaitsSince() {
+        var opened = config { ($0.domains, $0.lists) = (["@rules 2.1", "a.example"], ["L"]) }
+        opened.ruleLists = [list(["@rules 2.1", "b.example"])]
+        var now = opened, p = opened.policies[0]
+        #expect(now.refreshList(list(["@rules 2.1", "b.example"]), with: RuleListImport(list: list(one))) == .changed)
+        #expect(now.policies[0].mitmHeld == true)
+        now.keepHold(&p, since: opened)
+        #expect(p.mitmHeld == true)
+        // The person's yes to what they saw, and to something older.
+        p.useMITM()
+        now.keepHold(&p, since: now)
+        #expect(p.mitmHeld == nil)
+        var before = now
+        before.ruleLists[0].domains.append("old.example")
+        now.keepHold(&p, since: before)
+        #expect(p.mitmHeld == true)
+    }
+
+    /// "*" in the policy's own rules stands for the list's sites too.
+    @Test func newSitesOfAListWait() {
+        var c = config { ($0.domains, $0.lists) = (["@rules 2.1", "a.example", "@place mitm {", "  *", "}"], ["L"]) }
+        c.ruleLists = [list(["b.example"])]
+        var d = c
+        d.policies[0].domains = ["@rules 2.1", "a.example"]
+        for (i, c) in [c, d].enumerated() {
+            var c = c
+            #expect(c.refreshList(list(["b.example"]), with: RuleListImport(list: list(["b.example", "bank.example"]))) == .changed)
+            #expect(c.policies[0].mitmHeld == (i == 0 ? true : nil))
+        }
+    }
+
+    @Test func copiesFromARouterWait() {
+        var c = ClientConfig()
+        c.addCopies(config { $0.domains = one }.policies + config { $0.domains = ["@rules 2.1", "a.example"] }.policies)
+        #expect(c.policies.map(\.mitmHeld) == [true, nil])
     }
 }

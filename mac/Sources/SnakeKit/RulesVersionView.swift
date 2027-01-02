@@ -16,10 +16,10 @@ extension FollowHost {
         return Lines.split([here.apps, here.rules, here.sites].joined(separator: "\n")).isEmpty ? nil : Hiss.notOnlyHere
     }
 
-    /// The same for a rule list. old: its name as it is saved.
     /// Version 2.1 can be chosen, in the place of version 2.
     public var offersOneText: Bool { status?.offersOneText == true }
 
+    /// The same for a rule list. old: its name as it is saved.
     public func hissStop(list old: String?) -> String? {
         if status?.knows(Hiss.feature) == false { return Hiss.olderHelper }
         return old.flatMap { config.hissComplaint(usedBy: $0) }

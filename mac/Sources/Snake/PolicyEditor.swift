@@ -233,7 +233,12 @@ struct PolicyEditor: View {
             guard let one = await model.asOne(policy, rules: rules, sites: sites, here: !here.isUnused, elsewhere: model.computer != nil), was == (rules, sites) else { return }
             (asOne, rules, sites) = (one, one.shown.text, "")
         }
-        .onChange(of: isOne, initial: true) { if isOne, tab == .mitm { tab = .rules } }
+        .onChange(of: isOne, initial: true) {
+            guard isOne else { return }
+            // Also once its first line is being typed anew.
+            showsRules = true
+            if tab == .mitm { tab = .rules }
+        }
         .onChange(of: [model.config.hasExits ? 1 : 0] + model.config.profiles.map(\.id)) {
             if profilesRead { meet() }
         }
@@ -289,7 +294,7 @@ struct PolicyEditor: View {
             Toggle(isOn: Binding(get: { policy.allTraffic ?? false }, set: {
                 policy.allTraffic = $0 ? true : nil
                 policy.allTrafficRules = nil
-                showsRules = false
+                showsRules = isOne
             })) {
                 Text("Route All Traffic")
                 Text("Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that \(model.here) is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
@@ -550,6 +555,7 @@ struct PolicyEditor: View {
             return
         }
         p = here.added(to: p, was: policy)
+        model.config.keepHold(&p, since: opened)
         if p.from == nil, let why = model.config.hissComplaint(about: p) {
             (complaint, showsRules, tab) = (why, true, Hiss.isHiss(p.domains) && !isOne ? .mitm : .rules)
             return

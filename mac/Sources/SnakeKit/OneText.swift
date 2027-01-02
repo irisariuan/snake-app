@@ -13,13 +13,11 @@ extension Hiss {
     static let blockStart = "@place mitm {"
 
     /// Version 2.1 or a later one, as config.IsNewer of the core.
-    public static func isNewer(text: String) -> Bool { isHiss(text: text) && isNewer(first: text) }
-    public static func isNewer(_ lines: [String]) -> Bool { lines.first { !bare($0).isEmpty }.map { isNewer(text: $0) } ?? false }
-
-    private static func isNewer(first text: String) -> Bool {
-        let first = bare(text).unicodeScalars.prefix { $0 != "\n" }
-        return words(String(first)) != ["@rules", "2"]
+    public static func isNewer(text: String) -> Bool {
+        let first = head(of: text)
+        return first.hasPrefix("@rules") && words(first) != ["@rules", "2"]
     }
+    public static func isNewer(_ lines: [String]) -> Bool { lines.first { !bare($0).isEmpty }.map { isNewer(text: $0) } ?? false }
 
     /// A MITM tab without anything in it, notes included.
     public static func hasNone(_ sites: String) -> Bool { isOnlyHead(sites) || sites.allSatisfy(\.isWhitespace) }
@@ -29,11 +27,11 @@ extension Hiss {
 
     static func words(_ line: String) -> [String] { line.split(whereSeparator: { $0.isWhitespace }).map(String.init) }
 
-    /// It may have MITM rules. Never false where it has some: only so is their place named.
+    /// It may have MITM rules. Never false where it has some: only so is their place named,
+    /// however the line is written. The helper lets go of what need not wait.
     static func placesMITM(_ lines: [String]) -> Bool {
         isNewer(lines) && lines.contains { l in
-            let t = bare(l)
-            return !t.hasPrefix("#") && t.contains("mitm") && t.contains("@")
+            l.contains("mitm") && !bare(l).hasPrefix("#")
         }
     }
 
@@ -168,27 +166,41 @@ extension Policy {
 }
 
 extension ClientConfig {
-    /// The rule lists that may have MITM rules, by their names.
-    public var listsWithMITM: Set<String> { Set(ruleLists.filter { Hiss.placesMITM($0.domains) }.map(\.name)) }
+    /// Those of the rule lists with these names that may have MITM rules.
+    func placing(_ names: [String]) -> [String] {
+        names.filter { n in ruleLists.contains { $0.name == n && Hiss.placesMITM($0.domains) } }
+    }
 
     /// Rules in version 2.1, of the policy or of its lists, may open sites.
     public func placesMITM(_ p: Policy) -> Bool {
-        p.placesMITM || p.isHiss && ruleLists.contains { p.lists.contains($0.name) && Hiss.placesMITM($0.domains) }
+        p.placesMITM || p.isHiss && !placing(p.lists).isEmpty
     }
 
     /// The lists with MITM rules that a policy did not use before: it asks once whether it
     /// uses these too.
     public func newMITM(of p: Policy, since old: Policy?) -> [String] {
         guard p.from == nil, p.isHiss, p.mitmHeld != true else { return [] }
-        let with = listsWithMITM
-        return p.lists.filter { with.contains($0) && old?.lists.contains($0) != true }
+        return placing(p.lists).filter { old?.lists.contains($0) != true }
     }
 
-    /// The policies that use a list wait with its MITM rules until the person says yes.
+    /// What waits in these settings since an editor opened the policy still waits after its
+    /// save: nobody saw it there, or it is not what the person said yes to.
+    /// - Parameter opened: the settings that the editor began with.
+    public func keepHold(_ p: inout Policy, since opened: ClientConfig?) {
+        guard p.from == nil, p.mitmHeld != true, let now = policies.first(where: { $0.id == p.id }), now.mitmHeld == true,
+              p.hasMITM || placesMITM(p) else { return }
+        let old = opened?.policies.first { $0.id == p.id }
+        let asSeen = p.lists.allSatisfy { rules(inList: $0) == opened?.rules(inList: $0) }
+            && p.mitmLists.allSatisfy { n in mitmLists.first { $0.name == n }?.lines == opened?.mitmLists.first { $0.name == n }?.lines }
+        if old?.mitmHeld != true || !asSeen { (p.mitmHeld, p.mitmAgreed) = (true, placesMITM(p) ? nil : now.mitmAgreed) }
+    }
+
+    /// The policies that use a list wait with their MITM rules until the person says yes:
+    /// the list has some, or "*" in their own stands for other sites now.
     /// The helper lets go of those for which nothing changed, and says what goes on
     /// meanwhile.
     mutating func holdMITM(usingList name: String) {
-        for i in policies.indices where policies[i].from == nil && policies[i].isHiss && policies[i].mitmHeld != true && policies[i].lists.contains(name) {
+        for i in policies.indices where policies[i].from == nil && policies[i].mitmHeld != true && policies[i].lists.contains(name) && placesMITM(policies[i]) {
             (policies[i].mitmHeld, policies[i].mitmAgreed) = (true, nil)
         }
     }

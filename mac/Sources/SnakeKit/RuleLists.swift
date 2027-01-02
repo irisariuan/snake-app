@@ -205,7 +205,7 @@ extension ClientConfig {
         // As text: a rule of several lines is one entry or several.
         guard list.text != was.text || list.description != was.description else { return .same }
         ruleLists[i] = list
-        if Hiss.placesMITM(list.domains), !intercepts.acceptsIncoming { holdMITM(usingList: was.name) }
+        if !intercepts.acceptsIncoming { holdMITM(usingList: was.name) }
         return .changed
     }
 

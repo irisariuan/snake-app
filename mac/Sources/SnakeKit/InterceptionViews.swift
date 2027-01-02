@@ -51,10 +51,7 @@ struct WaitingRules: View {
     }
 
     /// Rule lists with MITM rules in version 2.1.
-    private var lists: [String] {
-        let with = host.config.listsWithMITM
-        return policy.lists.filter(with.contains)
-    }
+    private var lists: [String] { host.config.placing(policy.lists) }
 
     var body: some View {
         Section {

@@ -963,7 +963,6 @@
 "iCloud cannot be reached now. Snake tries again soon.": "目前无法连接 iCloud。Snake 稍后会重试。",
 "iOS does not say which app asked for a name, so lookups are matched by name only. ": "iOS 不会告知是哪个 App 查询了名称，因此查询只按名称匹配。",
 "iOS does not tell Snake which app a connection is from, so a site for one app only is never matched.": "iOS 不会告诉 Snake 连接来自哪个 App，因此仅针对某个 App 的网站永远不会匹配。",
-"iOS does not tell Snake which app a connection is from, so app(…) never matches on this {0}.": "iOS 不会告诉 Snake 连接来自哪个 App，因此 app(…) 在这台{0}上永远不会匹配。",
 "iOS does not tell Snake which app a connection is from, so the app is not left out here.": "iOS 不会告诉 Snake 连接来自哪个 App，因此这里不会排除该 App。",
 "iOS does not tell Snake which app a connection is from.": "iOS 不会告诉 Snake 连接来自哪个 App。",
 "invalid domain \"{0}\"": "域名“{0}”无效",

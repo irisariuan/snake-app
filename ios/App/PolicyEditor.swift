@@ -292,7 +292,12 @@ struct PolicyEditor: View {
             guard let one = await model.asOne(policy, rules: rules, sites: sites, here: !here.isUnused, elsewhere: model.computer != nil), was == (rules, sites) else { return }
             (asOne, rules, sites) = (one, one.shown.text, "")
         }
-        .onChange(of: isOne, initial: true) { if isOne, tab == .mitm { tab = .rules } }
+        .onChange(of: isOne, initial: true) {
+            guard isOne else { return }
+            // Also once its first line is being typed anew.
+            hidesRules = false
+            if tab == .mitm { tab = .rules }
+        }
         .asksToDiscard(changed, asking: $leaving) { dismiss() }
         .holdsNotices()
         .asksToSave($asking, sync: model.sync) { save(saving: $0) }
@@ -397,8 +402,18 @@ struct PolicyEditor: View {
         } header: {
             Text("Rules")
         } footer: {
-            if isOne { OneTextNote(host: model, text: rules, allTraffic: policy.allTraffic == true && policy.allTrafficRules != true, elsewhere: model.computer != nil) }
-            Text(hiss ? Hiss.help + (isOne ? " " + Hiss.oneHelp : "") + (model.computer == nil ? " " + tr("iOS does not tell Snake which app a connection is from, so app(…) never matches on this \(deviceName).") : "") : tr("One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). ") + appsHelp)
+            VStack(alignment: .leading, spacing: 6) {
+                if isOne {
+                    OneTextNote(host: model, text: rules, allTraffic: policy.allTraffic == true && policy.allTrafficRules != true, elsewhere: model.computer != nil)
+                }
+                if hiss {
+                    Text(verbatim: Hiss.help)
+                    if isOne { Text(verbatim: Hiss.oneHelp) }
+                    if model.computer == nil { Text("iOS does not tell Snake which app a connection is from, so app(…) never matches on this \(deviceName).") }
+                } else {
+                    Text(tr("One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). ") + appsHelp)
+                }
+            }
         }
         if !listNames.isEmpty {
             let unread = hiss ? [] : model.config.hissLists
@@ -455,6 +470,7 @@ struct PolicyEditor: View {
 
     /// Hides the rules but the app lines, or shows them all again.
     private func hideRules(_ hide: Bool) {
+        let hide = hide && !isOne
         guard hide != hidesRules else { return }
         if isHiss {
             hadApps = hadApps || !apps.isEmpty
@@ -554,6 +570,7 @@ struct PolicyEditor: View {
             return
         }
         p = here.added(to: p, was: policy)
+        model.config.keepHold(&p, since: opened)
         if p.from == nil, let why = model.config.hissComplaint(about: p) {
             hideRules(false)
             (complaint, tab) = (why, Hiss.isHiss(p.domains) && !isOne ? .mitm : .rules)

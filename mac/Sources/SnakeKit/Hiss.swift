@@ -29,13 +29,15 @@ public enum Hiss {
         return false
     }
 
-    public static func isHiss(text: String) -> Bool {
+    public static func isHiss(text: String) -> Bool { head(of: text).hasPrefix("@rules") }
+
+    /// The first line that is not empty. Texts can be long, so only that is copied.
+    static func head(of text: String) -> String {
         var rest = text[...]
         while true {
             let end = rest.unicodeScalars.firstIndex(of: "\n") ?? rest.endIndex
             let t = bare(rest[..<end])
-            if !t.isEmpty { return t.hasPrefix("@rules") }
-            guard end < rest.endIndex else { return false }
+            if !t.isEmpty || end == rest.endIndex { return t }
             rest = rest[rest.unicodeScalars.index(after: end)...]
         }
     }

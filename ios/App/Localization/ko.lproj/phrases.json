@@ -963,7 +963,6 @@
 "iCloud cannot be reached now. Snake tries again soon.": "지금은 iCloud에 연결할 수 없습니다. Snake가 곧 다시 시도합니다.",
 "iOS does not say which app asked for a name, so lookups are matched by name only. ": "iOS는 어떤 앱이 이름을 요청했는지 알려 주지 않으므로 조회는 이름으로만 일치시킵니다. ",
 "iOS does not tell Snake which app a connection is from, so a site for one app only is never matched.": "iOS는 연결이 어떤 앱의 것인지 Snake에 알려 주지 않으므로 앱 하나만을 위한 사이트는 일치하지 않습니다.",
-"iOS does not tell Snake which app a connection is from, so app(…) never matches on this {0}.": "iOS는 연결이 어떤 앱의 것인지 Snake에 알려 주지 않으므로 이 {0}에서는 app(…)이 일치하는 일이 없습니다.",
 "iOS does not tell Snake which app a connection is from, so the app is not left out here.": "iOS는 연결이 어떤 앱의 것인지 Snake에 알려 주지 않으므로 여기에서는 앱이 제외되지 않습니다.",
 "iOS does not tell Snake which app a connection is from.": "iOS는 연결이 어떤 앱의 것인지 Snake에 알려 주지 않습니다.",
 "invalid domain \"{0}\"": "잘못된 도메인 “{0}”",
