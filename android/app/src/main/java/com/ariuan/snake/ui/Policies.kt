@@ -105,7 +105,7 @@ import com.ariuan.snake.stepRow
 import com.ariuan.snake.tr
 
 @Composable
-fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onLists: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, startOrdering: Boolean = false, startTesting: Boolean = false, onDefault: (() -> Unit)? = null, onExtensions: (() -> Unit)? = null) {
+fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onLists: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, startOrdering: Boolean = false, startTesting: Boolean = false, onDefault: (() -> Unit)? = null, onExtensions: (() -> Unit)? = null, onYes: (Int) -> Unit = onEdit, onUpdate: (String) -> Unit = { onLists() }) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -121,7 +121,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
         val knowsOwn = knows(model, "follow_own")
         if (testing) TestConnection(model, config, sample = startTesting && model.demo) { testing = false }
         // Interception is only this phone's own.
-        if (model.there == null) InterceptionNotices(model, config)
+        if (model.there == null) InterceptionNotices(config, onYes, onUpdate)
         ProfileRow(config, status, onProfiles, onLists, onDefault, onExtensions)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
