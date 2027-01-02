@@ -3,20 +3,22 @@ import Testing
 @testable import SnakeKit
 
 @Suite struct TwoSpacesTests {
-    private func instead(_ new: String, _ at: Int, _ length: Int, _ text: String, cursor: Int, selected: Int = 0) -> String? {
-        TwoSpaces.instead(of: new, in: NSRange(location: at, length: length), of: text, cursor: NSRange(location: cursor, length: selected))
+    private func second(_ new: String, _ at: Int, _ length: Int, _ text: String) -> Bool {
+        TwoSpaces.isSecond(new, in: NSRange(location: at, length: length), of: text)
     }
 
-    @Test func theFullStopOfTheKeyboardIsRefused() {
-        #expect(instead(".", 5, 0, "a.com ", cursor: 6) == "")
-        #expect(instead(". ", 5, 1, "a.com ", cursor: 6) == "  ")
+    @Test func aSpaceBehindASpace() {
+        #expect(second(" ", 6, 0, "a.com "))
+        #expect(second(" ", 2, 0, "a  b"))
+        #expect(second(" ", 3, 0, "🐍 "))
     }
 
-    @Test func aTypedFullStopIsNot() {
-        #expect(instead(".", 1, 0, "a", cursor: 1) == nil)
-        #expect(instead(".", 2, 0, "a  b", cursor: 2) == nil)
-        #expect(instead(".", 1, 1, "a b", cursor: 1, selected: 1) == nil)
-        #expect(instead(". ", 1, 0, "a", cursor: 1) == nil)
-        #expect(instead("b", 1, 0, "a ", cursor: 2) == nil)
+    @Test func otherChangesAreNot() {
+        #expect(!second(" ", 0, 0, ""))
+        #expect(!second(" ", 5, 0, "a.com"))
+        #expect(!second(".", 6, 0, "a.com "))
+        #expect(!second("  ", 6, 0, "a.com "))
+        #expect(!second(" ", 2, 1, "a b"))
+        #expect(!second(" ", 9, 0, "a "))
     }
 }

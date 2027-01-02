@@ -172,13 +172,11 @@ extension PlainEditor.Coordinator: UITextViewDelegate {
 
     func textView(_ tv: UITextView, shouldChangeTextIn range: NSRange, replacementText new: String) -> Bool {
         guard tv.markedTextRange == nil, tv.undoManager?.isUndoing != true, tv.undoManager?.isRedoing != true,
-              let spaces = TwoSpaces.instead(of: new, in: range, of: tv.text, cursor: tv.selectedRange) else { return true }
-        if !spaces.isEmpty, let from = tv.position(from: tv.beginningOfDocument, offset: range.location),
-           let to = tv.position(from: from, offset: range.length), let there = tv.textRange(from: from, to: to) {
-            tv.replace(there, withText: spaces)
-            // Apple documents textViewDidChange for the user's changes only.
-            if text.wrappedValue != tv.text { textViewDidChange(tv) }
-        }
+              TwoSpaces.isSecond(new, in: range, of: tv.text),
+              let at = tv.position(from: tv.beginningOfDocument, offset: range.location), let there = tv.textRange(from: at, to: at) else { return true }
+        tv.replace(there, withText: new)
+        // Apple documents textViewDidChange for the user's changes only.
+        if text.wrappedValue != tv.text { textViewDidChange(tv) }
         return false
     }
 
