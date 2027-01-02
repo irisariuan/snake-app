@@ -300,10 +300,10 @@ struct SyncHere {
         }
         for i in kept.indices {
             if let f = kept[i].folder, !folders.contains(f) {
-                let new = now(f, 0)
+                let new = now(f, 0), wasOn = whole.folderOn(kept[i])
                 kept[i].folder = c.folders.contains { $0.name == new } ? new : nil
                 // It was off with its folder.
-                if kept[i].folder == nil, !whole.folderOn(kept[i]) { off.insert(kept[i].id) }
+                if kept[i].folder == nil, !wasOn { off.insert(kept[i].id) }
             }
             kept[i].lists = kept[i].lists.map { lists.contains($0) ? $0 : now($0, 1) }
             kept[i].mitmLists = kept[i].mitmLists.map { mitmLists.contains($0) ? $0 : now($0, 2) }
