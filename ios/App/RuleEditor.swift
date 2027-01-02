@@ -208,6 +208,8 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         /// The lines of the other box that the last check knew.
         private(set) var tagged: [String] = []
         var sent = SentTexts()
+        /// A text is put in here, which is not to be asked about again.
+        private var putting = false
         /// The last suggestions and the range they replace.
         private var completion: RuleCompletion?
 
@@ -216,7 +218,9 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         /// Rules in version 2 have more than one line, set in by two spaces: Return
         /// keeps them, and so does Tab on a keyboard.
         func textView(_ tv: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-            guard tv.markedTextRange == nil, tv.undoManager?.isUndoing != true, tv.undoManager?.isRedoing != true, Hiss.isHiss(text: tv.text) else { return true }
+            guard !putting, tv.markedTextRange == nil, tv.undoManager?.isUndoing != true, tv.undoManager?.isRedoing != true else { return true }
+            if TwoSpaces.isSecond(text, in: range, of: tv.text) { return !put(text, in: range, of: tv) }
+            guard Hiss.isHiss(text: tv.text) else { return true }
             let new: String
             switch text {
             case "\t": new = "  "
@@ -226,12 +230,19 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
                 guard parent.mode != .apps, parent.mode != .intercept, let block = Hiss.pasted(text, into: tv.text, at: range) else { return true }
                 new = block
             }
-            guard new != text, let from = tv.position(from: tv.beginningOfDocument, offset: range.location),
-                  let to = tv.position(from: from, offset: range.length), let there = tv.textRange(from: from, to: to) else { return true }
+            return new == text || !put(new, in: range, of: tv)
+        }
+
+        /// Puts a text in, in place of what was typed. False: it could not.
+        private func put(_ new: String, in range: NSRange, of tv: UITextView) -> Bool {
+            guard let from = tv.position(from: tv.beginningOfDocument, offset: range.location),
+                  let to = tv.position(from: from, offset: range.length), let there = tv.textRange(from: from, to: to) else { return false }
+            putting = true
             tv.replace(there, withText: new)
+            putting = false
             // For the user's changes only, as in insert.
             if parent.text != tv.text { textViewDidChange(tv) }
-            return false
+            return true
         }
 
         func textViewDidChange(_ tv: UITextView) {

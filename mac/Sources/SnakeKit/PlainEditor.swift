@@ -17,6 +17,8 @@ import SwiftUI
     @MainActor final class Coordinator: NSObject {
         var text: Binding<String>
         var sent = SentTexts()
+        /// A space is put in here, which is not to be asked about again.
+        var putting = false
         /// The line that is marked, and in how long a text.
         private var marked: (line: Int, length: Int)?
 
@@ -168,6 +170,18 @@ extension PlainEditor.Coordinator: UITextViewDelegate {
     func textViewDidChange(_ tv: UITextView) {
         sent.send(tv.text)
         text.wrappedValue = tv.text
+    }
+
+    func textView(_ tv: UITextView, shouldChangeTextIn range: NSRange, replacementText new: String) -> Bool {
+        guard !putting, tv.markedTextRange == nil, tv.undoManager?.isUndoing != true, tv.undoManager?.isRedoing != true,
+              TwoSpaces.isSecond(new, in: range, of: tv.text),
+              let at = tv.position(from: tv.beginningOfDocument, offset: range.location), let there = tv.textRange(from: at, to: at) else { return true }
+        putting = true
+        tv.replace(there, withText: new)
+        putting = false
+        // Apple documents textViewDidChange for the user's changes only.
+        if text.wrappedValue != tv.text { textViewDidChange(tv) }
+        return false
     }
 
     /// The form does not move a box of UIKit out from under the keyboard.
