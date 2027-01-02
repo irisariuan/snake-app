@@ -143,10 +143,13 @@ import Testing
         func needed(_ part: String) throws -> Int {
             try SyncDoc.read(Data(#"{"format":9,"id":"d","count":1,"profiles":[],"folders":[],"exits":[],"global":{},"tunnels":{},"routers":{},"mitm_lists":[],\#(part)}"#.utf8)).formatNeeded
         }
-        #expect(SyncDoc.format == 11)
+        #expect(SyncDoc.format == 12)
         #expect(try needed(#""lists":[],"policies":[{"uid":"u","name":"P","domains":["@rules 2","a.example"]}]"#) == 9)
         #expect(try needed(#""lists":[],"policies":[{"uid":"u","name":"P","domains":["@rules 2.1","a.example"]}]"#) == 11)
         #expect(try needed(#""policies":[],"lists":[{"name":"L","domains":["","@rules 2.1","a.example"]}]"#) == 11)
+        // From 2.2 on the text names rule lists and apps.
+        #expect(try needed(#""lists":[],"policies":[{"uid":"u","name":"P","domains":["@rules 2.2","a.example"]}]"#) == 12)
+        #expect(try needed(#""policies":[{"uid":"u","name":"P","domains":["@rules 2.1","a.example"]}],"lists":[{"name":"L","domains":["@rules 2.2","a.example"]}]"#) == 12)
     }
 
     @Test func syncSaysThatNobodyIsThere() {

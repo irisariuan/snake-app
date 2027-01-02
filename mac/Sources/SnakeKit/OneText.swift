@@ -11,6 +11,8 @@ extension Hiss {
     /// The helper's word for it: all of 2.1 is there.
     public static let oneFeature = "hiss_extensions"
     static let blockStart = "@place mitm {"
+    /// Each place with a block, from version 2.2 on also that of the apps.
+    static let blockStarts = [blockStart, "@place policy {", "@place app {"]
 
     /// Version 2.1 or a later one, as config.IsNewer of the core.
     public static func isNewer(text: String) -> Bool {
@@ -40,20 +42,20 @@ extension Hiss {
     /// A line that says for which place all rules of its text are.
     static func isPlaceLine(_ line: String) -> Bool {
         let w = words(line.components(separatedBy: "#")[0])
-        return w == ["@place", "mitm"] || w == ["@place", "policy"]
+        return w == ["@place", "mitm"] || w == ["@place", "policy"] || w == ["@place", "app"]
     }
 
     /// Where the blocks for MITM rules are, each from its first line to its }. nil: that
     /// is not certain, or a line says the place of the whole text.
     static func blocks(_ lines: [String]) -> [ClosedRange<Int>]? {
         guard !lines.contains(where: isPlaceLine) else { return nil }
-        var out: [ClosedRange<Int>] = [], start: Int?, depth = 0
+        var out: [ClosedRange<Int>] = [], start: Int?, isMITM = false, depth = 0
         for (i, l) in lines.enumerated() {
             let t = bare(l)
             guard !t.isEmpty, !t.hasPrefix("#") else { continue }
             if t.hasPrefix("@place") {
-                guard depth == 0, start == nil, words(t).joined(separator: " ") == blockStart else { return nil }
-                start = i
+                guard depth == 0, start == nil, blockStarts.contains(words(t).joined(separator: " ")) else { return nil }
+                (start, isMITM) = (i, words(t)[1] == "mitm")
             }
             let braces = t.contains("{") || t.contains("}")
             // In a text, a pattern or a note a { means nothing.
@@ -62,7 +64,7 @@ extension Hiss {
             if depth < 0 { return nil }
             if depth == 0, let s = start {
                 guard t == "}" else { return nil }
-                out.append(s...i)
+                if isMITM { out.append(s...i) }
                 start = nil
             }
         }

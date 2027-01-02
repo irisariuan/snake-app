@@ -244,6 +244,9 @@ struct SyncMerge {
         d.defaultProfile = mine.defaultProfile == base.defaultProfile ? theirs.defaultProfile
             : theirs.defaultProfile == base.defaultProfile ? mine.defaultProfile : theirs.defaultProfile ?? mine.defaultProfile
         if !d.profiles.contains(where: { $0.text("uid") == d.defaultProfile }) { d.defaultProfile = nil }
+        for i in d.policies.indices {
+            if let used = Hiss.usedLists(d.policies[i].texts("domains")) { d.policies[i].set("lists", used) }
+        }
         revive(&d)
         settleVersions(&d)
         settleExits(&d)
@@ -307,9 +310,9 @@ struct SyncMerge {
             SyncUnits.takes.contains($0) || SyncUnits.isPlace($0) && (!$0.hasPrefix("exits/") || wrote.contains(String($0.dropFirst("exits/".count))))
         }
         // Nor do the rules of one version fit what the other device added in the
-        // other one, such as an address or a MITM rule.
+        // other one, such as an address, a MITM rule or a rule list.
         let rules = SyncUnits.takes.union(SyncUnits.opens)
-        if m.isHiss != t.isHiss,
+        if m.form != t.form,
            rules.contains(where: { m[$0] != b[$0] && m[$0] != t[$0] }), rules.contains(where: { t[$0] != b[$0] && m[$0] != t[$0] }) {
             for k in rules { (out[k], own[k]) = (t[k], m[k]) }
             clash = true
@@ -706,6 +709,10 @@ extension SyncDoc {
             } else {
                 let f = field(list)
                 policies[i].set(f, policies[i].texts(f).map { $0 == old ? new : $0 })
+                if list == \.lists {
+                    let rules = policies[i].texts("domains"), named = Hiss.renamingLists(rules, [old: new])
+                    if named != rules { policies[i].set("domains", named) }
+                }
             }
         }
         if list == \.folders {

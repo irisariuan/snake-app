@@ -190,7 +190,7 @@ extension ClientConfig {
         ruleLists[i] = list
         if old != list.name {
             for p in policies.indices {
-                policies[p].lists = policies[p].lists.map { $0 == old ? list.name : $0 }
+                policies[p].renameLists([old: list.name])
             }
         }
         // What the person changes in MITM rules that count already needs no other yes.

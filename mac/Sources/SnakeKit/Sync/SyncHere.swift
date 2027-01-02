@@ -305,7 +305,7 @@ struct SyncHere {
                 // It was off with its folder.
                 if kept[i].folder == nil, !wasOn { off.insert(kept[i].id) }
             }
-            kept[i].lists = kept[i].lists.map { lists.contains($0) ? $0 : now($0, 1) }
+            kept[i].renameLists(Dictionary(kept[i].lists.map { ($0, lists.contains($0) ? $0 : now($0, 1)) }, uniquingKeysWith: { a, _ in a }))
             kept[i].mitmLists = kept[i].mitmLists.map { mitmLists.contains($0) ? $0 : now($0, 2) }
         }
         c.ruleLists = Self.merge(whole.ruleLists, c.ruleLists.filter { $0.from != nil || !lists.contains($0.name) }, whole.ruleLists.filter { $0.from == nil && lists.contains($0.name) }, \.name)
