@@ -112,6 +112,12 @@ public struct Exit: Codable, Equatable, Identifiable, Sendable {
 }
 
 extension ClientConfig {
+    /// Where they are saved, with the revision they were made from.
+    public var saveTarget: String {
+        let said = [revision.map { "revision=" + pathSegment($0) }, synced ? "synced=1" : nil].compactMap(\.self)
+        return "/v1/config" + (said.isEmpty ? "" : "?" + said.joined(separator: "&"))
+    }
+
     /// These as they are sent. Whoever sends exits it knows says so, or the
     /// helper takes it for an older program and goes by the older settings:
     /// that is right for what iCloud changed, which has only those.

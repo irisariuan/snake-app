@@ -52,6 +52,9 @@ public protocol HelperAPI: ComputersAPI, SyncHomeAPI, HomeLinkAPI {
     func formatRules(_ text: String) async throws -> String
     /// Rules of version 1 in version 2, to look at. Nothing is saved.
     func convertRules(_ rules: RulesToConvert) async throws -> RuleConversion
+    /// Rules of version 2 and those of their MITM tab as one text in version 2.1, to look
+    /// at. Nothing is saved.
+    func upgradeRules(_ text: String, tab: String) async throws -> RuleUpgrade
     /// Reads the text of a rule list's file. Nothing is saved.
     func readList(_ text: String) async throws -> RuleListImport
     /// A rule list as the text of a .rules file.
@@ -124,6 +127,7 @@ extension HelperAPI {
     public func colours(_ text: String, type: String) async throws -> CodeColours { CodeColours() }
     public func formatRules(_ text: String) async throws -> String { throw HelperError.refused(Hiss.olderHelper) }
     public func convertRules(_ rules: RulesToConvert) async throws -> RuleConversion { throw HelperError.refused(Hiss.olderHelper) }
+    public func upgradeRules(_ text: String, tab: String) async throws -> RuleUpgrade { throw HelperError.refused(Hiss.olderHelper) }
     public func readList(_ text: String) async throws -> RuleListImport {
         throw HelperError.refused(RuleList.olderHelper)
     }
@@ -258,11 +262,10 @@ public struct HelperClient: HelperAPI {
         guard !config.newer else {
             throw HelperError.refused(tr("the settings hold something this version of Snake does not know and would remove; update Snake on this Mac"))
         }
-        let target = "/v1/config" + (config.revision.map { "?revision=" + pathSegment($0) } ?? "")
         // The helper answers once the tunnels have started, which can take
         // as long as its slowest tunnel (up to 30 s for OpenVPN), so a save
         // waits longer than the other calls.
-        return try await call("PUT", target, body: JSONEncoder().encode(config.asSent), timeout: HelperClient.saveTimeout)
+        return try await call("PUT", config.saveTarget, body: JSONEncoder().encode(config.asSent), timeout: HelperClient.saveTimeout)
     }
 
     /// Seconds a save may take before the app gives up on the answer.
@@ -433,6 +436,14 @@ public struct HelperClient: HelperAPI {
     public func convertRules(_ rules: RulesToConvert) async throws -> RuleConversion {
         do {
             return try await call("POST", "/v1/rules/convert", body: JSONEncoder().encode(rules), timeout: 60)
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(Hiss.olderHelper)
+        }
+    }
+
+    public func upgradeRules(_ text: String, tab: String) async throws -> RuleUpgrade {
+        do {
+            return try await call("POST", "/v1/rules/upgrade", body: JSONEncoder().encode(["text": text, "tab": tab]), timeout: 60)
         } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(Hiss.olderHelper)
         }

@@ -17,6 +17,9 @@ extension FollowHost {
     }
 
     /// The same for a rule list. old: its name as it is saved.
+    /// Version 2.1 can be chosen, in the place of version 2.
+    public var offersOneText: Bool { status?.offersOneText == true }
+
     public func hissStop(list old: String?) -> String? {
         if status?.knows(Hiss.feature) == false { return Hiss.olderHelper }
         return old.flatMap { config.hissComplaint(usedBy: $0) }
@@ -83,16 +86,24 @@ public struct RulesVersionRow: View {
     @Binding private var version: RulesVersion
     private let allTraffic: Bool
     private let lists: Bool
+    private let offersOne: Bool
+
+    private enum Version: Hashable {
+        case first, hiss
+        /// 2.1 or later: MITM rules stand in the same text.
+        case one
+
+        init(_ text: String) { self = !Hiss.isHiss(text: text) ? .first : Hiss.isNewer(text: text) ? .one : .hiss }
+    }
 
     private struct Converted {
-        /// Of the rules and of the MITM tab.
-        var parts: [RuleConversion]
+        var notes: [RuleConversion.Note]
+        var lost: Int
         var from: RulesVersion.Rules
         var new: RulesVersion.Rules
         /// Route All Traffic, and whether the policy uses lists.
         var all: [Bool]
-        var lost: Int { parts.reduce(0) { $0 + $1.lost } }
-        var notes: [RuleConversion.Note] { parts.flatMap(\.notes) }
+        var isOne: Bool { Hiss.isNewer(text: new.text) }
     }
 
     @State private var converted: Converted?
@@ -104,7 +115,9 @@ public struct RulesVersionRow: View {
     /// - Parameters:
     ///   - allTraffic: Route All Traffic is on.
     ///   - lists: the policy uses rule lists.
-    public init(helper: any HelperAPI, stop: String?, rules: Binding<RulesVersion.Rules>, version: Binding<RulesVersion>, allTraffic: Bool = false, lists: Bool = false) {
+    ///   - offersOne: FollowHost.offersOneText.
+    public init(helper: any HelperAPI, stop: String?, rules: Binding<RulesVersion.Rules>, version: Binding<RulesVersion>, allTraffic: Bool = false, lists: Bool = false, offersOne: Bool = false) {
+        self.offersOne = offersOne
         self.helper = helper
         self.stop = stop
         _rules = rules
@@ -114,15 +127,16 @@ public struct RulesVersionRow: View {
     }
 
     public var body: some View {
-        let now = rules, hiss = Hiss.isHiss(text: now.text)
-        Picker(selection: Binding(get: { hiss }, set: { choose($0) })) {
-            Text("Version 1").tag(false)
-            Text("Version 2 (Hiss)").tag(true)
+        let now = rules, is1 = Version(now.text)
+        Picker(selection: Binding(get: { is1 }, set: { choose($0) })) {
+            Text("Version 1").tag(Version.first)
+            if is1 == .hiss || !offersOne && is1 == .first { Text("Version 2 (Hiss)").tag(Version.hiss) }
+            if is1 == .one || offersOne { Text("Version 2.1 (Hiss)").tag(Version.one) }
         } label: {
             Text("Rule Language")
-            if !hiss, let stop { Text(verbatim: stop) }
+            if is1 == .first, let stop { Text(verbatim: stop) }
         }
-        .disabled(working != nil || !hiss && stop != nil)
+        .disabled(working != nil || is1 == .first && stop != nil)
         // What was converted counts only for the policy as it was then.
         .onChange(of: now) { if let c = converted, c.from != now { converted = nil } }
         .onChange(of: [allTraffic, lists]) {
@@ -142,9 +156,9 @@ public struct RulesVersionRow: View {
 
     @ViewBuilder private func preview(_ c: Converted) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Your rules in version 2").font(.headline)
+            Text(c.isOne ? tr("Your rules in version 2.1") : tr("Your rules in version 2")).font(.headline)
             text(c.new.text)
-            if !Lines.split(c.from.sites).isEmpty {
+            if !c.isOne, !Lines.split(c.from.sites).isEmpty {
                 Text("The MITM tab").font(.subheadline)
                 text(c.new.sites)
             }
@@ -160,17 +174,17 @@ public struct RulesVersionRow: View {
             }
             if c.notes.count > 50 { Text(tr("and \(c.notes.count - 50) more")).font(.caption) }
             HStack {
-                Button("Use Version 2") { if c.lost > 0 { confirming = true } else { use(c) } }
+                Button(c.isOne ? tr("Use Version 2.1") : tr("Use Version 2")) { if c.lost > 0 { confirming = true } else { use(c) } }
                     .buttonStyle(.borderedProminent)
-                Button("Keep Version 1") { converted = nil }
+                Button(Hiss.isHiss(text: c.from.text) ? tr("Keep Version 2") : tr("Keep Version 1")) { converted = nil }
                     .buttonStyle(.bordered)
             }
             Text("Nothing is saved before you save.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .confirmationDialog(tr("Use version 2 without these rules?"), isPresented: $confirming, titleVisibility: .visible) {
-            Button("Use Version 2", role: .destructive) { use(c) }
+        .confirmationDialog(c.isOne ? tr("Use version 2.1 without these rules?") : tr("Use version 2 without these rules?"), isPresented: $confirming, titleVisibility: .visible) {
+            Button(c.isOne ? tr("Use Version 2.1") : tr("Use Version 2"), role: .destructive) { use(c) }
         } message: {
             Text(verbatim: Self.losing(c.lost))
         }
@@ -196,19 +210,20 @@ public struct RulesVersionRow: View {
             .font(.caption)
     }
 
-    private func choose(_ hiss: Bool) {
+    private func choose(_ new: Version) {
         problem = nil
         converted = nil
-        let now = rules
-        guard hiss != Hiss.isHiss(text: now.text) else { return }
-        switch hiss ? version.toHiss(now) : version.toFirst(now) {
+        let now = rules, old = Version(now.text)
+        guard new != old else { return }
+        if new == .one, old == .hiss { return upgrade() }
+        switch new == .first ? version.toFirst(now) : version.toHiss(now, one: new == .one) {
         case .take(let new): take(new)
         case .ask(let old): returning = old
         case .never:
             problem = Hiss.count(now.text.components(separatedBy: "\n")) > 0
                 ? tr("Rules in version 2 cannot be converted back. To write them in version 1, delete the rules here first.")
                 : tr("Rules in version 2 cannot be converted back. To write them in version 1, delete the rules in the MITM tab first.")
-        case .convert: convert()
+        case .convert: convert(one: new == .one)
         }
     }
 
@@ -224,7 +239,17 @@ public struct RulesVersionRow: View {
         version = next
     }
 
-    private func convert() {
+    private func upgrade() {
+        let from = rules, all = [allTraffic, lists]
+        run(from) {
+            let got = try await helper.upgradeRules(from.text, tab: Hiss.count(from.sites.components(separatedBy: "\n")) == 0 ? "" : from.sites)
+            try Task.checkCancellation()
+            converted = Converted(notes: got.notes, lost: got.lost, from: from, new: .init(text: got.text, apps: from.apps), all: all)
+        }
+    }
+
+    /// one: and that to version 2.1.
+    private func convert(one: Bool) {
         let from = rules, apps = PolicyRules.appLines(from.apps), all = [allTraffic, lists]
         if let wrong = (PolicyRules.problems(apps) + PolicyRules.problems(PolicyRules.parse(from.text, mode: .sites))).first {
             problem = tr("Put the rules right first: \(wrong)")
@@ -235,7 +260,7 @@ public struct RulesVersionRow: View {
         let q = RulesToConvert(apps: p.apps, text: from.text, allTraffic: allTraffic, lists: lists)
         run(from) {
             let got = try await helper.convertRules(q)
-            var parts = [got], sites = Hiss.head + "\n"
+            var parts = [got], sites = one ? "" : Hiss.head + "\n"
             if !Lines.split(from.sites).isEmpty {
                 let tab = try await helper.convertRules(RulesToConvert(text: from.sites, mode: .intercept))
                 parts.append(tab)
@@ -243,7 +268,13 @@ public struct RulesVersionRow: View {
             }
             try Task.checkCancellation()
             p.apps = got.apps
-            converted = Converted(parts: parts, from: from, new: .init(text: got.text, apps: PolicyRules.appsText(of: p), sites: sites), all: all)
+            var notes = parts.flatMap(\.notes), lost = parts.reduce(0) { $0 + $1.lost }, text = got.text
+            if one {
+                let up = try await helper.upgradeRules(text, tab: sites)
+                try Task.checkCancellation()
+                (text, sites, notes, lost) = (up.text, "", notes + up.notes, lost + up.lost)
+            }
+            converted = Converted(notes: notes, lost: lost, from: from, new: .init(text: text, apps: PolicyRules.appsText(of: p), sites: sites), all: all)
         }
     }
 

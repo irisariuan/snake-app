@@ -40,6 +40,7 @@ extension ClientConfig {
         a.revision = other.revision
         a.newer = other.newer
         a.olderWords = other.olderWords
+        a.synced = other.synced
         return a == other
     }
 
@@ -69,6 +70,8 @@ extension ClientConfig {
         }
         for i in c.policies.indices {
             c.policies[i].tunnels.removeAll { !tunnels.contains($0) }
+            // The helper fills in what goes on meanwhile, or lets go of the rules.
+            if let q = sent.policies.first(where: { $0.id == c.policies[i].id }), q.mitmHeld == true, q.mitmAgreed == nil { c.policies[i].useMITM() }
             let p = c.policies[i], isMade = made.contains(p.id)
             if isMade { c.policies[i].exit = nil }
             // The helper writes these by the exit, except when they are what

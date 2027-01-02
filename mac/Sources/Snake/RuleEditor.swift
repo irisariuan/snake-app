@@ -38,6 +38,7 @@ struct RuleEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if let opens = check.opens(text) { Text(verbatim: opens).font(.caption).foregroundStyle(.secondary) }
             RuleTextViewRepresentable(text: $text, check: $check, wrong: wrong, mode: mode, apps: apps, label: label, placeholder: placeholder, locked: locked,
                                       helper: model.helper, filesHere: model.computer == nil, leave: { if let closeEditor { closeEditor() } else { dismiss() } })
                 .frame(minHeight: 140)
@@ -220,7 +221,12 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         init(_ parent: RuleTextViewRepresentable) { self.parent = parent }
 
         func textView(_ textView: NSTextView, shouldChangeTextIn range: NSRange, replacementString: String?) -> Bool {
-            let s = replacementString ?? ""
+            let s = replacementString ?? "", undo = textView.undoManager
+            // Rules that say their place in a line go in as a block.
+            if parent.mode == .sites, !replacing, undo?.isUndoing != true, undo?.isRedoing != true, let block = Hiss.pasted(s, into: textView.string, at: range) {
+                textView.insertText(block, replacementRange: range)
+                return false
+            }
             typed = s.count == 1 && !(view?.inserting ?? false)
                 && s.unicodeScalars.allSatisfy { !CharacterSet.whitespacesAndNewlines.contains($0) }
             return true
@@ -232,9 +238,9 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
             let all = NSRange(location: 0, length: (tv.string as NSString).length), at = tv.selectedRange().location
             replacing = true
             defer { replacing = false }
-            guard tv.isEditable, Hiss.isHiss(text: tv.string), Hiss.isHiss(text: text), tv.shouldChangeText(in: all, replacementString: text) else {
+            guard tv.isEditable, Hiss.isHiss(text: tv.string), !Hiss.differ(tv.string, text), tv.shouldChangeText(in: all, replacementString: text) else {
                 // What could be undone was typed in the other version.
-                if Hiss.isHiss(text: tv.string) != Hiss.isHiss(text: text) { tv.undoManager?.removeAllActions() }
+                if Hiss.differ(tv.string, text) { tv.undoManager?.removeAllActions() }
                 tv.string = text
                 return
             }

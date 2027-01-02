@@ -20,11 +20,12 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     /// for a policy's content rules. 7: and for MITM rule lists. 8:
     /// a policy chooses its tunnel by download speed, which such an app's helper
     /// refuses, with everything else. 9: exits (SyncExits.swift). 10: "*" or "**" in
-    /// a MITM rule, which such an app reads as something else (SyncStars.swift).
-    public static let format = 10
+    /// a MITM rule, which such an app reads as something else (SyncStars.swift). 11: rules in
+    /// version 2.1 or later, which such an app does not know.
+    public static let format = 11
 
     /// Without these an app that knows only 3 goes on with it.
-    var formatNeeded: Int { byExits ? (hasNewStars ? Self.starsFormat : Self.exitsFormat) : policies.contains { ["speed", "balanced"].contains($0.text("selection")) } ? 8 : !mitmLists.isEmpty || policies.contains { $0["mitm_lists"] != nil } ? 7 : policies.contains { $0["content"] != nil } ? 6 : !extensions.isEmpty ? 5 : policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
+    var formatNeeded: Int { byExits ? hasNewer ? Self.newerFormat : (hasNewStars ? Self.starsFormat : Self.exitsFormat) : policies.contains { ["speed", "balanced"].contains($0.text("selection")) } ? 8 : !mitmLists.isEmpty || policies.contains { $0["mitm_lists"] != nil } ? 7 : policies.contains { $0["content"] != nil } ? 6 : !extensions.isEmpty ? 5 : policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
 
     /// A tunnel as far as the others need to know it.
     public struct TunnelName: Codable, Equatable, Sendable {

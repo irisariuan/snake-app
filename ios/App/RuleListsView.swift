@@ -348,7 +348,7 @@ struct RuleListEditor: View {
                             .foregroundStyle(.secondary)
                     } else {
                         if !followed {
-                            RulesVersionRow(helper: model.helper, stop: model.hissStop(list: draft.old), rules: Binding(get: { .init(text: rules) }, set: { rules = $0.text }), version: $version)
+                            RulesVersionRow(helper: model.helper, stop: model.hissStop(list: draft.old), rules: Binding(get: { .init(text: rules) }, set: { rules = $0.text }), version: $version, offersOne: model.offersOneText)
                         }
                         RuleEditor(text: $rules, mode: .sites, label: tr("Rules"), placeholder: "example.com")
                             .disabled(followed)
@@ -365,7 +365,7 @@ struct RuleListEditor: View {
                     Text("Rules")
                 } footer: {
                     if Hiss.isHiss(text: rules) {
-                        Text(verbatim: Hiss.help)
+                        Text(verbatim: Hiss.isNewer(text: rules) ? Hiss.help + " " + Hiss.oneHelp : Hiss.help)
                     } else {
                         Text("One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment.")
                     }

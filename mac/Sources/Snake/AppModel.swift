@@ -147,7 +147,7 @@ final class AppModel {
         c.tidyMissing(since: config)
         c.settleExits()
         // What the person changes here is changed knowing the exits.
-        c.olderWords = false
+        (c.olderWords, c.synced) = (false, false)
         return sync?.prepared(c) ?? c
     }
 
@@ -550,7 +550,7 @@ final class AppModel {
             self?.sync?.changed()
             // The helper writes the policies' older settings anew for the
             // exits, and may have made some.
-            if self?.config.useExits == true { self?.haveConfig = false }
+            if self?.config.useExits == true || self?.config.asksAboutHolds == true { self?.haveConfig = false }
             // Profile names in spoken Shortcuts phrases.
             if self?.computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
         },

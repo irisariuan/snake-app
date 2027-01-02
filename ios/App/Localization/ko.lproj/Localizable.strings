@@ -284,6 +284,7 @@
 "Goes To" = "목적지";
 "Group" = "그룹";
 "HTTPS Interception" = "HTTPS 가로채기";
+"HTTPS interception is off, so the rules in @place mitm { } are not used yet. Switch it on in Settings." = "HTTPS 가로채기가 꺼져 있어 @place mitm { } 안의 규칙은 아직 사용되지 않습니다. ‘설정’에서 켜세요.";
 "HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS 가로채기가 꺼져 있어 이 규칙은 아직 사용되지 않습니다. ‘설정’에서 켜세요.";
 "Headers" = "헤더";
 "Hidden" = "가려짐";
@@ -332,7 +333,6 @@
 "Keep Only on This Device" = "이 기기에만 유지";
 "Keep Snake On" = "Snake를 켜진 상태로 유지";
 "Keep Them Only Here" = "여기에만 유지";
-"Keep Version 1" = "버전 1 유지";
 "Keep in iCloud" = "iCloud에 유지";
 "Keep of Each Body" = "각 본문 보관량";
 "Keep the Policy Here Too" = "정책도 여기에만 유지";
@@ -716,6 +716,7 @@
 "Test on a Request…" = "요청으로 테스트…";
 "Text to Look For" = "찾을 텍스트";
 "The Body Is Base64" = "본문이 base64임";
+"The MITM rules of this policy wait for your yes in its editor, and this one waits with them." = "이 정책의 MITM 규칙은 편집기에서 허용해야 사용되며, 이 규칙도 마찬가지입니다.";
 "The MITM tab" = "MITM 탭";
 "The Router's Tunnels Here" = "여기에서의 라우터 터널";
 "The Router’s Own Rules" = "라우터의 자체 규칙";
@@ -774,6 +775,8 @@
 "The router's policies become a profile here. You choose when it runs." = "라우터의 정책이 여기에서 하나의 프로필이 됩니다. 언제 실행할지는 직접 선택합니다.";
 "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly." = "라우터의 터널 키는 복사되지 않습니다. 대신 여기에 있는 같은 이름의 터널을 사용하며, 없으면 트래픽은 라우터를 거치거나 차단되고 직접 나가지 않습니다.";
 "The rule lists chosen below count too. Read them on the Rule Lists page." = "아래에서 선택한 규칙 목록도 적용됩니다. 내용은 ‘규칙 목록’ 페이지에서 확인하십시오.";
+"The rules in @place mitm { } can be changed only on %@ itself." = "@place mitm { } 안의 규칙은 %1$@에서만 직접 바꿀 수 있습니다.";
+"The rules in @place mitm { } can be changed only on %lld itself." = "@place mitm { } 안의 규칙은 %1$lld에서만 직접 바꿀 수 있습니다.";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "목록의 규칙은 이 정책에 직접 적은 것과 똑같이 적용됩니다. 목록 자체는 ‘규칙 목록’에서 바꾸십시오.";
 "The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "이 정책의 규칙은 MITM 탭에서 허용해야 사용되며, 이 규칙도 마찬가지입니다.";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "서버는 소유자가 허용한 기기만 받아들이므로 이 기기 코드를 소유자에게 전달하십시오. snakey 프로그램을 쓰는 서버에서는 소유자가 “snakey device add”를 실행하고, 요청하면 코드를 붙여넣습니다. Snake 라우터나 Snake가 있는 컴퓨터에서는 소유자가 코드로 이 기기를 추가합니다. 그때까지 이 터널은 자동으로 계속 시도합니다.";
@@ -783,6 +786,7 @@
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "가져온 그대로의 터널 구성입니다. 이 터널의 키가 들어 있습니다. 저장할 때 코어가 확인합니다.";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "테스트할 요청이 없습니다. 활동에서 실시간 트래픽을 켜고 사이트의 페이지를 여십시오.";
 "There, It Follows" = "라우터에서 따르는 것";
+"These rules are in version 2. Here they are one text, as in version 2.1, with the MITM rules in @place mitm { }. They are saved so once you change them." = "이 규칙은 버전 2입니다. 여기서는 버전 2.1처럼 하나의 텍스트로 표시되며 MITM 규칙은 @place mitm { } 안에 있습니다. 규칙을 바꾼 경우에만 이 형태로 저장됩니다.";
 "These rules can be changed only on %@ itself." = "이 규칙은 %1$@ 자체에서만 변경할 수 있습니다.";
 "These rules can be changed only on %lld itself." = "이 규칙은 %1$lld 자체에서만 변경할 수 있습니다.";
 "They Differ" = "다름";
@@ -853,10 +857,10 @@
 "Use My Tunnels" = "내 터널 사용";
 "Use New Version" = "새 버전 사용";
 "Use Now" = "지금 사용";
+"Use Them" = "사용";
 "Use These" = "이 상태로 사용";
 "Use These Rules Here" = "여기서 이 규칙 사용";
 "Use This Device’s Everywhere" = "모든 기기에서 이 기기의 버전 사용";
-"Use Version 2" = "버전 2 사용";
 "Use in a Policy" = "정책에서 사용";
 "Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change." = "정책에서는 extension:NAME, 정책의 MITM 탭에서는 extension:example.com;run:NAME 규칙으로 사용합니다. 확장 기능은 파일에 접근할 수 없습니다. 저장 공간이나 네트워크처럼 그 밖에 필요한 것은 코드가 요청하며 하나씩 켤 수 있습니다. 이 기기에서 코드를 허용한 후에만 실행되며, 코드가 바뀔 때마다 다시 허용해야 합니다.";
 "Use the One in iCloud" = "iCloud에 있는 버전 사용";
@@ -868,6 +872,7 @@
 "Version" = "버전";
 "Version 1" = "버전 1";
 "Version 2 (Hiss)" = "버전 2(Hiss)";
+"Version 2.1 (Hiss)" = "버전 2.1(Hiss)";
 "Waiting for a device…" = "기기를 기다리는 중…";
 "Web Address (Optional)" = "웹 주소(선택 사항)";
 "Went" = "경로";
@@ -892,6 +897,7 @@
 "Where lookups go that no policy takes, and encrypted DNS for the whole %lld." = "어떤 정책도 맡지 않는 조회가 가는 곳과 %1$lld 전체의 암호화된 DNS입니다.";
 "Which Requests" = "대상 요청";
 "Which encrypted DNS settings should all devices have?" = "모든 기기에서 어떤 암호화된 DNS 설정을 사용할까요?";
+"While Route All Traffic is on, only the rules in @place mitm { } count. Those with drop outside of it do not, so the sites they block open again." = "‘모든 트래픽 라우팅’이 켜져 있는 동안에는 @place mitm { } 안의 규칙만 적용됩니다. 그 밖에 있는 drop 규칙은 적용되지 않으므로 차단하던 사이트가 다시 열립니다.";
 "While Serving" = "서비스 제공 중";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake가 켜져 있는 동안에는 재시동, 네트워크 변경 또는 오류 후에 iOS가 자동으로 다시 시작합니다. 개요 탭에서 Snake를 끄면 여전히 꺼집니다.";
 "Who Is Responsible" = "담당 서버";
@@ -900,6 +906,7 @@
 "With a web address, Refresh downloads the list again and replaces the rules below." = "웹 주소가 있으면 ‘새로 고침’이 목록을 다시 다운로드해 아래 규칙을 바꿉니다.";
 "With a web address, Snake looks for a new version about once a day. It waits for your yes, unless you accept incoming MITM rules in the settings." = "웹 주소가 있으면 Snake가 하루에 한 번쯤 새 버전을 확인합니다. 새 버전은 설정에서 들어오는 MITM 규칙을 자동으로 받아들이도록 하지 않은 한 허용하기 전까지 사용되지 않습니다.";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 추가됩니다. 틀리면 대기가 끝나고 새 아이콘이 필요합니다.";
+"With them Snake opens HTTPS sites of this policy and can read and change what is sent to them. Until you say yes, no new MITM rule of this policy is used, also none of its own. You can do that later in the policy’s editor." = "이 규칙을 사용하면 Snake가 이 정책의 HTTPS 사이트를 열어 그곳으로 보내는 내용을 읽고 바꿀 수 있습니다. 허용하기 전까지 이 정책의 새 MITM 규칙은 정책 자체의 규칙을 포함해 사용되지 않습니다. 나중에 정책 편집기에서 허용할 수 있습니다.";
 "Without one, exits go through it only on its own network" = "터널이 없으면 출구는 이 라우터의 네트워크에서만 이를 통과합니다";
 "You can do that on the Exits page." = "“출구” 페이지에서 할 수 있습니다.";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "내 정책은 편집하고 옮길 수 있으며, 더 이상 라우터를 따라 바뀌지 않습니다. 라우터의 정책을 대체한 경우 라우터 폴더의 설정에서 되돌릴 수 있습니다. 둘 다 유지하면 라우터의 정책은 여기에서 꺼집니다. 라우터 자체 네트워크에서는 다른 출구를 선택하기 전까지 계속 라우터가 결정합니다.";
@@ -909,7 +916,6 @@
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "이 정책들 대신 내 정책이 사용됩니다. 되돌리면 내 정책과 별도로 다시 라우터를 따릅니다.";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. 터널이 있는 기기에서 iCloud에 저장하거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. ‘iCloud에 저장된 터널 동기화’를 켜서 그중 iCloud에 저장된 터널을 가져오거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
-"Your rules in version 2" = "버전 2로 바꾼 규칙";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS는 앱이 스스로 닫고 다시 여는 것을 허용하지 않습니다. Snake의 라우팅을 중지했다가 다시 시작한 다음 모든 내용을 새로 읽습니다. 그 순간에는 앱이 직접 연결됩니다.";
 "iOS does not tell which app made a connection, so none is shown." = "iOS는 어떤 앱이 연결했는지 알려 주지 않으므로 표시되지 않습니다.";
 "iOS does not trust the certificate yet" = "iOS가 아직 이 인증서를 신뢰하지 않습니다";

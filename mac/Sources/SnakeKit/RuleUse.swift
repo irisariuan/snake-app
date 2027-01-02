@@ -40,7 +40,7 @@ extension ClientConfig {
             var changed = p
             if p.isHiss {
                 // An app's rule is one more there: it does not narrow the others.
-                guard p.apps.isEmpty, p.excludeApps.isEmpty, p.takesSites, let new = Hiss.line(line) else { return nil }
+                guard p.apps.isEmpty, p.excludeApps.isEmpty, p.takesSites, let new = Hiss.line(line), !p.domains.contains(where: Hiss.isPlaceLine) else { return nil }
                 changed.domains = Hiss.adding(new, to: p.sayingVersion.domains)
                 return RuleUse(rule: rule, policy: changed, isNew: false, before: nil)
             }
@@ -80,7 +80,9 @@ extension ClientConfig {
 
     /// The policy, or a rule list it uses, leaves such a connection out.
     private func leaves(_ p: Policy, out lines: [PolicyRules.Line]) -> Bool {
-        let sites = p.domains + p.lists.flatMap { name in ruleLists.first { $0.name == name }?.domains ?? [] }
+        let texts = [p.domains] + p.lists.compactMap { name in ruleLists.first { $0.name == name }?.domains }
+        // A ! among MITM rules leaves nothing out of the policy.
+        let sites = texts.flatMap { Hiss.withoutMITM($0) ?? $0 }
         // In version 2 such a line can have spaces in front and a note behind it.
         let exceptions = sites.map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("!") }
             .map { $0.components(separatedBy: " #")[0] }
@@ -135,7 +137,7 @@ extension Policy {
     /// Of rules in version 2, the lines that are a site or an address and nothing
     /// else. None where some count only in an if { }: which ones is not read.
     private var plainInHiss: [String] {
-        guard Hiss.isHiss(domains), !domains.contains(where: { $0.contains("{") }) else { return [] }
+        guard Hiss.isHiss(domains), let domains = Hiss.withoutMITM(domains), !domains.contains(where: { $0.contains("{") || Hiss.isPlaceLine($0) }) else { return [] }
         return domains.map { $0.components(separatedBy: " #")[0].trimmingCharacters(in: .whitespaces) }.filter { SitePattern.isPlain($0) || PolicyRules.isAddress($0) }
     }
 

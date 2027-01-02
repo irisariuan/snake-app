@@ -30,23 +30,36 @@ public struct RuleListImport: Codable, Equatable, Sendable {
     public var leftOutCount: Int
     /// Lines that came from another format.
     public var converted: Int
+    /// How many of its rules have Snake open HTTPS sites.
+    public var mitm: Int?
 
     enum CodingKeys: String, CodingKey {
         case list
         case leftOut = "left_out"
         case leftOutCount = "left_out_count"
-        case converted
+        case converted, mitm
     }
 
-    public init(list: RuleList, leftOut: [LeftOut] = [], leftOutCount: Int? = nil, converted: Int = 0) {
+    public init(list: RuleList, leftOut: [LeftOut] = [], leftOutCount: Int? = nil, converted: Int = 0, mitm: Int? = nil) {
+        self.mitm = mitm
         self.list = list
         self.leftOut = leftOut
         self.leftOutCount = leftOutCount ?? leftOut.count
         self.converted = converted
     }
 
-    /// What was left out, for the person: nil when nothing was.
+    /// What there is to say to the person: nil: nothing.
     public var note: String? {
+        let all = [opens, omitted].compactMap(\.self)
+        return all.isEmpty ? nil : all.joined(separator: "\n")
+    }
+
+    private var opens: String? {
+        guard let n = mitm, n > 0 else { return nil }
+        return n == 1 ? tr("1 rule has Snake open HTTPS sites. Each policy asks you before it uses it.") : tr("\(n) rules have Snake open HTTPS sites. Each policy asks you before it uses them.")
+    }
+
+    private var omitted: String? {
         guard leftOutCount > 0 else { return nil }
         let lines = leftOut.prefix(3).map { tr("Line \($0.line): \(said($0.error))") }
         let more = leftOutCount - lines.count
@@ -168,7 +181,10 @@ extension ClientConfig {
             return tr("The policy “\(p.name)” uses this list, so it needs a rule. Without one the policy could take everything of its apps.")
         }
         if let why = hissComplaint(about: list, replacing: old) { return why }
+        let opened = Hiss.placesMITM(ruleLists[i].domains)
         ruleLists[i] = list
+        // What the person changes in MITM rules that count already needs no other yes.
+        if !opened, Hiss.placesMITM(list.domains) { holdMITM(usingList: old) }
         if old != list.name {
             for p in policies.indices {
                 policies[p].lists = policies[p].lists.map { $0 == old ? list.name : $0 }
@@ -189,6 +205,7 @@ extension ClientConfig {
         // As text: a rule of several lines is one entry or several.
         guard list.text != was.text || list.description != was.description else { return .same }
         ruleLists[i] = list
+        if Hiss.placesMITM(list.domains), !intercepts.acceptsIncoming { holdMITM(usingList: was.name) }
         return .changed
     }
 

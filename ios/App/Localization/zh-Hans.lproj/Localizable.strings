@@ -284,6 +284,7 @@
 "Goes To" = "去向";
 "Group" = "分组";
 "HTTPS Interception" = "HTTPS 拦截";
+"HTTPS interception is off, so the rules in @place mitm { } are not used yet. Switch it on in Settings." = "HTTPS 拦截已关闭，因此 @place mitm { } 中的规则尚未生效。请在“设置”中打开它。";
 "HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS 拦截已关闭，因此这些规则尚未生效。请在“设置”中打开它。";
 "Headers" = "标头";
 "Hidden" = "已隐藏";
@@ -332,7 +333,6 @@
 "Keep Only on This Device" = "仅保留在此设备上";
 "Keep Snake On" = "让 Snake 保持开启";
 "Keep Them Only Here" = "仅保留在这里";
-"Keep Version 1" = "保留版本 1";
 "Keep in iCloud" = "保留在 iCloud 中";
 "Keep of Each Body" = "每个正文保留";
 "Keep the Policy Here Too" = "策略也仅保留在这里";
@@ -716,6 +716,7 @@
 "Test on a Request…" = "用请求测试…";
 "Text to Look For" = "要查找的文本";
 "The Body Is Base64" = "正文是 base64";
+"The MITM rules of this policy wait for your yes in its editor, and this one waits with them." = "此策略的 MITM 规则需要你在其编辑器中同意后才会使用，这条规则也一样。";
 "The MITM tab" = "MITM 标签页";
 "The Router's Tunnels Here" = "路由器的隧道在这里对应";
 "The Router’s Own Rules" = "路由器自己的规则";
@@ -774,6 +775,8 @@
 "The router's policies become a profile here. You choose when it runs." = "路由器的策略会成为这里的一个方案。何时运行由你决定。";
 "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly." = "路由器的隧道密钥不会被拷贝，而是使用这里的同名隧道；如果没有，流量会经由路由器或被拦截，绝不会直连。";
 "The rule lists chosen below count too. Read them on the Rule Lists page." = "下方选择的规则列表也会生效。请在“规则列表”页面查看其内容。";
+"The rules in @place mitm { } can be changed only on %@ itself." = "@place mitm { } 中的规则只能在%1$@本机上更改。";
+"The rules in @place mitm { } can be changed only on %lld itself." = "@place mitm { } 中的规则只能在%1$lld本机上更改。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的规则就像写在此策略里一样生效。要更改列表本身，请前往“规则列表”。";
 "The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "此策略的规则需要你在其 MITM 标签页中同意后才会使用，这条规则也一样。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "服务器只接受其所有者允许的设备，所以请把此设备代码交给所有者。如果服务器使用 snakey 程序，所有者运行“snakey device add”，并在提示时粘贴代码。如果是 Snake 路由器或装有 Snake 的电脑，所有者用代码添加此设备。在此之前，隧道会自动不断重试。";
@@ -783,6 +786,7 @@
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "导入时的隧道配置。它包含此隧道的密钥。保存时核心会检查它。";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "没有可用于测试的请求。请在“活动”中打开实时流量，然后打开该网站的一个页面。";
 "There, It Follows" = "在那里遵循";
+"These rules are in version 2. Here they are one text, as in version 2.1, with the MITM rules in @place mitm { }. They are saved so once you change them." = "这些规则为版本 2。此处按版本 2.1 的方式显示为一个文本，MITM 规则位于 @place mitm { } 中。只有在你更改规则后，才会以这种方式保存。";
 "These rules can be changed only on %@ itself." = "这些规则只能在%1$@本机上更改。";
 "These rules can be changed only on %lld itself." = "这些规则只能在%1$lld本机上更改。";
 "They Differ" = "不一致";
@@ -853,10 +857,10 @@
 "Use My Tunnels" = "使用我的隧道";
 "Use New Version" = "使用新版本";
 "Use Now" = "立即使用";
+"Use Them" = "使用";
 "Use These" = "使用这些状态";
 "Use These Rules Here" = "在此使用这些规则";
 "Use This Device’s Everywhere" = "所有设备都使用此设备的版本";
-"Use Version 2" = "使用版本 2";
 "Use in a Policy" = "在策略中使用";
 "Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change." = "在策略中用规则 extension:NAME 来使用扩展，或在策略的 MITM 标签页中用 extension:example.com;run:NAME。扩展无法访问文件。它需要的其他内容，例如存储空间或网络，由其代码提出要求，你逐项开启。只有在你于此设备上允许其代码之后，它才会运行；每次更改代码后都需要重新允许。";
 "Use the One in iCloud" = "使用 iCloud 中的版本";
@@ -868,6 +872,7 @@
 "Version" = "版本";
 "Version 1" = "版本 1";
 "Version 2 (Hiss)" = "版本 2（Hiss）";
+"Version 2.1 (Hiss)" = "版本 2.1（Hiss）";
 "Waiting for a device…" = "正在等待设备…";
 "Web Address (Optional)" = "网址（可选）";
 "Went" = "去向";
@@ -892,6 +897,7 @@
 "Where lookups go that no policy takes, and encrypted DNS for the whole %lld." = "没有策略接管的查询去向何处，以及整台%1$lld的加密 DNS。";
 "Which Requests" = "哪些请求";
 "Which encrypted DNS settings should all devices have?" = "所有设备应使用哪些加密 DNS 设置？";
+"While Route All Traffic is on, only the rules in @place mitm { } count. Those with drop outside of it do not, so the sites they block open again." = "“路由所有流量”打开时，只有 @place mitm { } 中的规则有效。其外带 drop 的规则无效，因此它们阻止的网站会重新可以打开。";
 "While Serving" = "提供服务时";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake 开启时，如果设备重新启动、网络变化或出现故障，iOS 会自动重新启动它。仍可在“概览”标签页中关闭 Snake。";
 "Who Is Responsible" = "由谁负责";
@@ -900,6 +906,7 @@
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填写网址后，“刷新”会重新下载列表并替换下面的规则。";
 "With a web address, Snake looks for a new version about once a day. It waits for your yes, unless you accept incoming MITM rules in the settings." = "填写网址后，Snake 大约每天检查一次有没有新版本。新版本需要你同意后才会使用，除非你在设置中选择自动接受传入的 MITM 规则。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此顺序，颜色也要相同。只有输入正确图标的设备才会被添加；输错会结束等待，并需要新的图标。";
+"With them Snake opens HTTPS sites of this policy and can read and change what is sent to them. Until you say yes, no new MITM rule of this policy is used, also none of its own. You can do that later in the policy’s editor." = "使用它们后，Snake 会打开此策略的 HTTPS 网站，并能读取和更改发送给它们的内容。在你同意之前，此策略的任何新 MITM 规则都不会使用，包括策略自己的规则。你可以稍后在策略的编辑器中同意。";
 "Without one, exits go through it only on its own network" = "没有隧道时，出口仅在它自己的网络中经过它";
 "You can do that on the Exits page." = "可在“出口”页面进行。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "你可以编辑和移动自己的策略，它不再随路由器变化。如果用它替换路由器的策略，之后可以在路由器文件夹的设置中恢复那一个。如果两个都保留，路由器的那一个会在此关闭。在路由器自己的网络上，仍由路由器决定，直到你为它选择另一个出口。";
@@ -909,7 +916,6 @@
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "这些策略分别由你自己的策略代替。恢复后，它会重新跟随路由器，与你自己的策略并存。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请在拥有该隧道的设备上将其保存到 iCloud，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请打开“同步保存在 iCloud 中的隧道”以获取其中已保存到 iCloud 的隧道，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
-"Your rules in version 2" = "版本 2 中的规则";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS 不允许 App 自行关闭并重新打开。此操作会停止 Snake 的路由并重新启动，然后重新读取所有内容。在此期间，App 会直接连接。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS 不会告知连接来自哪个 App，因此这里不显示。";
 "iOS does not trust the certificate yet" = "iOS 尚未信任此证书";

@@ -183,11 +183,24 @@ extension Policy {
     /// answers it, so a new one goes before the others. Rules that wait for a
     /// yes go on waiting, and this one with them.
     public mutating func add(rule lines: [String], isFake: Bool) {
-        mitm = adding(lines, isFake: isFake)
-        dropHead()
+        if Hiss.isNewer(domains) {
+            domains = Hiss.addingMITM(lines, to: domains)
+        } else {
+            mitm = adding(lines, isFake: isFake)
+            dropHead()
+        }
     }
 
+    /// Such a line is there, set in or not.
+    func hasInTab(_ line: String) -> Bool {
+        guard Hiss.isNewer(domains) else { return mitm.contains(line) }
+        let l = line.trimmingCharacters(in: .whitespaces)
+        return domains.contains { $0.trimmingCharacters(in: .whitespaces) == l }
+    }
+
+    /// The text that its MITM rules are in, with these.
     func adding(_ new: [String], isFake: Bool) -> [String] {
+        if Hiss.isNewer(domains) { return Hiss.addingMITM(new, to: domains) }
         guard isHiss else { return isFake ? new + mitm : mitm + new }
         let old = mitm.isEmpty ? [Hiss.head] : mitm
         guard isFake, let head = old.firstIndex(where: { Hiss.isHiss([$0]) }) else { return new.reduce(old) { Hiss.adding($1, to: $0) } }

@@ -264,7 +264,7 @@ import Testing
         let outside = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(Set(outside.keys) == ["format", "sealed"] && outside["format"] as? Int == 9)
         #expect(throws: SyncError.unreadable) { try SyncDoc.open(Data(#"{"format":9,"policies":[]}"#.utf8), with: safe) }
-        #expect(throws: SyncError.newerApp) { try SyncDoc.open(Data(#"{"format":11}"#.utf8), with: safe) }
+        #expect(throws: SyncError.newerApp) { try SyncDoc.open(Data(#"{"format":12}"#.utf8), with: safe) }
         add(phone, "Two", exit: "Way", "Phone")
         let writes = await cloud.written
         #expect(await phone.sync.turnOn() == nil)

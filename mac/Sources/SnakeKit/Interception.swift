@@ -96,7 +96,7 @@ public struct Interception: Codable, Equatable, Sendable {
 extension Policy {
     /// The rules of the MITM tab as its editor shows them, one per line.
     /// The box says the version too.
-    public var sitesText: String { mitm.isEmpty && Hiss.isHiss(domains) ? Hiss.head + "\n" : mitm.joined(separator: "\n") }
+    public var sitesText: String { mitm.isEmpty && from == nil && Hiss.isNewer(domains) ? "" : mitm.isEmpty && Hiss.isHiss(domains) ? Hiss.head + "\n" : mitm.joined(separator: "\n") }
 
     /// Takes the editor's text. Rules that wait go on waiting: only the
     /// button in the tab is a yes.
@@ -109,7 +109,7 @@ extension Policy {
         } else {
             mitm = Lines.split(text)
         }
-        if !hasMITM, Lines.split(here).isEmpty { useMITM() }
+        if Lines.split(here).isEmpty { settleHold() }
     }
 
     /// Something of its MITM tab is set.
@@ -126,7 +126,7 @@ extension Policy {
 
     public mutating func delete(_ rule: ContentRule) {
         if let i = content.firstIndex(of: rule) { content.remove(at: i) }
-        if !hasMITM { useMITM() }
+        settleHold()
     }
 
     /// It names the same traffic, but for its rule lists
@@ -160,7 +160,7 @@ extension ClientConfig {
     /// The policies whose rules came from elsewhere and are not used until
     /// the person says yes in their MITM tab.
     public var waitingForYes: [String] {
-        policies.filter { $0.mitmHeld == true && ($0.hasSites || !$0.content.isEmpty || !$0.mitmLists.isEmpty || $0.mitmAuto && !redirects(of: $0).isEmpty) }.map(\.name)
+        policies.filter { $0.mitmHeld == true && ($0.hasSites || placesMITM($0) || !$0.content.isEmpty || !$0.mitmLists.isEmpty || $0.mitmAuto && !redirects(of: $0).isEmpty) }.map(\.name)
     }
 
     /// The redirect: rules of a policy, those in its rule lists too. With a

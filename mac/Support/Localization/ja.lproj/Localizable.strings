@@ -326,6 +326,7 @@
 "Goes To" = "行き先";
 "Group" = "グループ";
 "HTTPS Interception" = "HTTPS の傍受";
+"HTTPS interception is off, so the rules in @place mitm { } are not used yet. Switch it on in Settings." = "HTTPS の傍受がオフなので、@place mitm { } の中のルールはまだ使われていません。「設定」でオンにしてください。";
 "HTTPS interception is off, so these rules are not used yet. Switch it on in Settings." = "HTTPS の傍受がオフなので、これらのルールはまだ使われていません。「設定」でオンにしてください。";
 "Hand Over the Key…" = "鍵を渡す…";
 "Headers" = "ヘッダ";
@@ -385,7 +386,6 @@
 "Keep Mine" = "今のまま使う";
 "Keep Only on This Device" = "このデバイスにのみ残す";
 "Keep Them Only Here" = "ここにのみ残す";
-"Keep Version 1" = "バージョン 1 のままにする";
 "Keep iCloud and These Devices the Same" = "iCloud とこれらのデバイスを同じに保つ";
 "Keep in iCloud" = "iCloud に残す";
 "Keep of Each Body" = "各本文の保持量";
@@ -801,6 +801,7 @@
 "Test on a Request…" = "リクエストでテスト…";
 "Text to Look For" = "探すテキスト";
 "The Body Is Base64" = "本文は base64";
+"The MITM rules of this policy wait for your yes in its editor, and this one waits with them." = "このポリシーの MITM ルールは編集画面で許可するまで使われません。このルールも同じです。";
 "The MITM tab" = "MITM タブ";
 "The Router's Tunnels Here" = "ここでのルーターのトンネル";
 "The Router’s Own Rules" = "ルーター自身のルール";
@@ -867,6 +868,8 @@
 "The router's policies become a profile here. You choose when it runs." = "ルーターのポリシーが、ここでは 1 つのプロファイルになります。いつ使うかは自分で選べます。";
 "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly." = "ルーターのトンネルの鍵はコピーされません。代わりに、ここにある同じ名前のトンネルを使います。ない場合、通信はルーターを経由するかブロックされ、直接出ていくことはありません。";
 "The rule lists chosen below count too. Read them on the Rule Lists page." = "下で選んだルールリストも有効になります。内容は「ルールリスト」ページで確認してください。";
+"The rules in @place mitm { } can be changed only on %@ itself." = "@place mitm { } の中のルールは、%1$@ 本体でしか変更できません。";
+"The rules in @place mitm { } can be changed only on %lld itself." = "@place mitm { } の中のルールは、%1$lld 本体でしか変更できません。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "リストのルールは、このポリシーに書かれているのと同じように働きます。リスト自体は「ルールリスト」で変更します。";
 "The rules of this policy wait for your yes in its MITM tab, and this one waits with them." = "このポリシーのルールは「MITM」タブで許可するまで使われません。このルールも同じです。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "サーバーは、所有者が許可したデバイスだけを受け入れます。このデバイスコードを所有者に渡してください。snakey プログラムのサーバーでは、所有者が「snakey device add」を実行し、求められたらコードをペーストします。Snake ルーターや Snake の入ったコンピュータでは、所有者がコードでデバイスを追加します。それまで、トンネルは自動的に再試行を続けます。";
@@ -876,6 +879,7 @@
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$lldに残ります。";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "テストに使えるリクエストがありません。「アクティビティ」でライブトラフィックをオンにして、サイトのページを開いてください。";
 "There, It Follows" = "ルーターで従うもの";
+"These rules are in version 2. Here they are one text, as in version 2.1, with the MITM rules in @place mitm { }. They are saved so once you change them." = "これらのルールはバージョン 2 です。ここではバージョン 2.1 と同じように 1 つのテキストで表示し、MITM ルールは @place mitm { } の中にあります。ルールを変更したときにだけ、この形で保存されます。";
 "These rules can be changed only on %@ itself." = "これらのルールは%1$@本体でのみ変更できます。";
 "These rules can be changed only on %lld itself." = "これらのルールは%1$lld本体でのみ変更できます。";
 "They Differ" = "違う";
@@ -962,13 +966,13 @@
 "Use My Tunnels" = "自分のトンネルを使う";
 "Use New Version" = "新しいバージョンを使う";
 "Use Now" = "今すぐ使う";
+"Use Them" = "使う";
 "Use These" = "この状態にする";
 "Use These Rules Here" = "ここでこのルールを使う";
 "Use This Address" = "このアドレスを使う";
 "Use This Device’s Everywhere" = "すべてのデバイスでこのデバイスのものを使う";
 "Use This Mac" = "この Mac を使用";
 "Use This Mac Instead…" = "代わりにこの Mac を使用…";
-"Use Version 2" = "バージョン 2 を使う";
 "Use an invite line instead" = "代わりに招待を使う";
 "Use in a Policy" = "ポリシーで使用";
 "Use macOS’s Network Extension" = "macOS のネットワーク機能拡張を使う";
@@ -984,6 +988,7 @@
 "Version %lld" = "バージョン %1$lld";
 "Version 1" = "バージョン 1";
 "Version 2 (Hiss)" = "バージョン 2（Hiss）";
+"Version 2.1 (Hiss)" = "バージョン 2.1（Hiss）";
 "Waiting for a device…" = "デバイスを待っています…";
 "Waiting for “%@”" = "「%1$@」を待っています";
 "Waiting for “%lld”" = "「%1$lld」を待っています";
@@ -1010,6 +1015,7 @@
 "Where Your Policies Say" = "ポリシーに従う";
 "Which Requests" = "対象のリクエスト";
 "Which encrypted DNS settings should all devices have?" = "すべてのデバイスでどの暗号化 DNS の設定を使いますか？";
+"While Route All Traffic is on, only the rules in @place mitm { } count. Those with drop outside of it do not, so the sites they block open again." = "「すべての通信をルーティング」がオンの間は、@place mitm { } の中のルールだけが有効です。その外にある drop のルールは無効になり、ブロックしていたサイトは再び開けるようになります。";
 "While Serving" = "サーバー動作中";
 "Who Is Responsible" = "担当サーバー";
 "WireGuard Server" = "WireGuard サーバー";
@@ -1019,6 +1025,7 @@
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "メニューバー項目を表示している場合、ウインドウを閉じると Snake は Dock から消え、メニューバーに残ります。表示していない場合、ウインドウを閉じると Snake は終了します。Snake を終了すると、再び開くまでルーティングが停止します。";
 "With their colors, in this order. Only a device with the right icons gets the key. With it, that device can read and change your policies, so enter them only on a device of yours." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが鍵を受け取ります。鍵を持つデバイスはポリシーを読んで変更できるので、自分のデバイスでだけ入力してください。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
+"With them Snake opens HTTPS sites of this policy and can read and change what is sent to them. Until you say yes, no new MITM rule of this policy is used, also none of its own. You can do that later in the policy’s editor." = "これらを使うと、Snake はこのポリシーの HTTPS サイトを開き、送られる内容を読み取って変更できます。許可するまで、このポリシーの新しい MITM ルールは、ポリシー自身のものも含めて使われません。あとでポリシーの編集画面で許可できます。";
 "Without one, exits go through it only on its own network" = "ない場合、出口がこれを経由するのはこのルーター自身のネットワークだけです";
 "You can do that on the Exits page." = "「出口」ページで作成できます。";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you choose another exit for it." = "自分のポリシーは編集や移動ができ、ルーターの変更は反映されなくなります。ルーターのものを置き換えた場合は、ルーターのフォルダの設定で元に戻せます。両方を残した場合、ルーターのものはここではオフになります。ルーター自身のネットワークでは、別の出口を選ぶまで引き続きルーターが決めます。";
@@ -1032,7 +1039,6 @@
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "これらの代わりに自分のポリシーが使われます。元に戻すと、自分のポリシーとは別に、再びルーターをフォローします。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。そのトンネルがあるデバイスで iCloud に保存するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにして iCloud に保存されているものを取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
-"Your rules in version 2" = "バージョン 2 でのルール";
 "connected over %@" = "接続済み（%1$@）";
 "connected over %lld" = "接続済み（%1$lld）";
 "home.example.org or 203.0.113.7" = "home.example.org または 203.0.113.7";
