@@ -17,6 +17,11 @@ import SwiftUI
     @MainActor final class Coordinator: NSObject {
         var text: Binding<String>
         var sent = SentTexts()
+        #if !os(iOS)
+        /// Its own, which ends with the box: in the window's list the steps would stay when the
+        /// text is gone, and undoing one of them then ends the app.
+        let undo = UndoManager()
+        #endif
         /// A space is put in here, which is not to be asked about again.
         var putting = false
         /// The line that is marked, and in how long a text.
@@ -246,6 +251,8 @@ extension PlainEditor: NSViewRepresentable {
 }
 
 extension PlainEditor.Coordinator: NSTextViewDelegate {
+    func undoManager(for view: NSTextView) -> UndoManager? { undo }
+
     func textDidChange(_ note: Notification) {
         guard let tv = note.object as? NSTextView else { return }
         sent.send(tv.string)
