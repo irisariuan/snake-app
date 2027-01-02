@@ -47,7 +47,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (to.Count == 1) button = Ui.Button(Tr.T("Review…"), null, () => _ = Go(to[0].Open));
         else
         {
-            menu = new MenuFlyout();
+            // Below, where it leaves the notice in sight.
+            menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft };
             foreach (var (name, open) in to)
             {
                 var item = new MenuFlyoutItem { Text = name };
