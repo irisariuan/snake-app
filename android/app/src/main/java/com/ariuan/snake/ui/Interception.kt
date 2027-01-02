@@ -7,6 +7,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,8 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -234,13 +237,31 @@ internal fun InterceptionSettings(model: AppModel, config: Config, title: Modifi
     }
 }
 
-/** What the Policies page says about interception rules that need the person: only there until that is done. */
+/** What the Policies page says about interception rules that need the person: only there until that is done. A tap leads to the question. */
 @Composable
-internal fun InterceptionNotices(model: AppModel, config: Config) {
+internal fun InterceptionNotices(config: Config, onPolicy: (Int) -> Unit, onUpdate: (String) -> Unit) {
+    fun named(p: Policy) = p.name.ifEmpty { tr("Policy {0}", p.id) }
     val waiting = config.waitingForYes
-    if (waiting.isNotEmpty()) NoticeLine(tr("Interception rules wait for your yes in these policies: {0}.", waiting.joinToString()))
+    if (waiting.isNotEmpty()) Leading(tr("Interception rules wait for your yes in these policies: {0}.", waiting.joinToString { named(it) }), waiting, ::named) { onPolicy(it.id) }
     val updates = config.updatesWaiting
-    if (updates.isNotEmpty()) NoticeLine(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {0}.", updates.joinToString { shownListName(it) }))
+    if (updates.isNotEmpty()) Leading(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {0}.", updates.joinToString { shownListName(it) }), updates, ::shownListName, onUpdate)
+}
+
+/** A notice that leads to what it names. With several, a menu asks which. */
+@Composable
+private fun <T> Leading(text: String, to: List<T>, named: (T) -> String, open: (T) -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    Box {
+        NoticeLine(text) { to.singleOrNull()?.let(open) ?: run { choosing = true } }
+        DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
+            to.forEach {
+                DropdownMenuItem(text = { Text(named(it)) }, onClick = {
+                    choosing = false
+                    open(it)
+                })
+            }
+        }
+    }
 }
 
 /** The sites whose connections are left alone since a certificate was refused, for the Activity page: one row that opens. */

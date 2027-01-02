@@ -103,8 +103,10 @@ public sealed partial class RuleListsPage
     /// The lines whole, however long: this is what the person says yes to.
     private static string LinesShown(IEnumerable<string> lines) => string.Join("\n", lines.Select(l => l.ControlsShown()));
 
-    /// What a new version of a list changes, for the person's yes.
-    private async Task Review(MitmList list)
+    private Task Review(MitmList list) => Review(Model, Root, list, Report);
+
+    /// What a new version of a list changes, for the person's yes. The Policies page shows it too.
+    internal static async Task Review(AppModel model, XamlRoot root, MitmList list, Func<string?, Task> report)
     {
         if (list.Waiting is not { } found) return;
         var (name, mark) = (list.Name, found.Mark);
@@ -123,7 +125,7 @@ public sealed partial class RuleListsPage
         Lines(Tr.T("Added lines"), changes.Added);
         Lines(Tr.T("Removed lines"), changes.Removed);
         if (changes.Reordered) Lines(Tr.T("Rules"), found.Lines);
-        var dialog = Editors.Dialog(Root, list.ShownName, form);
+        var dialog = Editors.Dialog(root, list.ShownName, form);
         dialog.PrimaryButtonText = Tr.T("Use new version");
         dialog.SecondaryButtonText = Tr.T("Keep mine");
         // Enter alone is no yes.
@@ -132,13 +134,13 @@ public sealed partial class RuleListsPage
         if (said == ContentDialogResult.None) return;
         var yes = said == ContentDialogResult.Primary;
         // Only to what was on the screen: another version may wait by now.
-        if (!Model.Config.Copy().AnswerMitmList(name, mark, yes))
+        if (!model.Config.Copy().AnswerMitmList(name, mark, yes))
         {
-            await Ui.Tell(Root, Tr.T("Could not save"), Tr.T("The list was changed meanwhile. Look at it again."));
+            await Ui.Tell(root, Tr.T("Could not save"), Tr.T("The list was changed meanwhile. Look at it again."));
             return;
         }
-        Model.MitmLists.Said.Remove(name);
-        await Report(await Model.Save(c => c.AnswerMitmList(name, mark, yes)));
+        model.MitmLists.Said.Remove(name);
+        await report(await model.Save(c => c.AnswerMitmList(name, mark, yes)));
     }
 
     /// A list's name, address and rules; old null: a new one. note: what was

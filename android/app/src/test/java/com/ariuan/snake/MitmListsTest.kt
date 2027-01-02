@@ -112,7 +112,7 @@ class MitmListsTest {
     @Test
     fun policiesWait() {
         val held = config.policies[1].copy(mitmHeld = true).usingMitm("Mine", true)
-        assertEquals(listOf("Two"), config.copy(policies = listOf(config.policies[0], held)).waitingForYes)
+        assertEquals(listOf("Two"), config.copy(policies = listOf(config.policies[0], held)).waitingForYes.map { it.name })
         assertEquals(true, JSONObject(held.toJson().toString()).getBoolean("mitm_held"))
         assertEquals(config.policies[1], held.usingMitm("Mine", false))
         // The person's own, also of a policy a router gives.
