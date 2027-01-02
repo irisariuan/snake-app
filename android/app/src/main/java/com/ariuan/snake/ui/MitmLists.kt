@@ -12,11 +12,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,13 +22,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -43,6 +39,7 @@ import com.ariuan.snake.Editing
 import com.ariuan.snake.MitmChanges
 import com.ariuan.snake.MitmList
 import com.ariuan.snake.MitmListDraft
+import com.ariuan.snake.OpenList
 import com.ariuan.snake.Policy
 import com.ariuan.snake.RULES_INTERCEPT
 import com.ariuan.snake.inHiss
@@ -56,85 +53,54 @@ import com.ariuan.snake.tr
 import com.ariuan.snake.usingMitm
 import com.ariuan.snake.withMitmList
 
-/** The MITM rule lists on the Rule lists page. asks hears whether a question of this section is open. */
+/** Lists for the MITM tab can be added and changed: another computer takes them only from itself. */
 @Composable
-internal fun MitmListsSection(model: AppModel, config: Config, open: (Editing) -> Unit, asks: (Boolean) -> Unit) {
+internal fun takesMitmLists(model: AppModel): Boolean = knows(model, "mitm_lists") && model.there == null
+
+/** The lists for the MITM tab, as rows of the group of all lists. index: of the first one. */
+@Composable
+internal fun MitmListItems(model: AppModel, config: Config, index: Int, count: Int, open: (Editing) -> Unit, onDelete: (String) -> Unit) {
     val work = model.mitmLists
-    val reading by work.reading.collectAsStateWithLifecycle()
     val refreshing by work.refreshing.collectAsStateWithLifecycle()
     val said by work.said.collectAsStateWithLifecycle()
-    var asking by rememberSaveable { mutableStateOf(false) }
-    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
-    val known = knows(model, "mitm_lists")
-    // Another computer takes these only from itself.
-    val may = known && model.there == null
-    LaunchedEffect(asking, deleting) { asks(asking || deleting != null) }
-
-    SectionTitle(tr("MITM rule lists"))
-    if (!known) Note(olderText()) else if (!may) Note(tr("These rules can be changed only on {0} itself.", model.here))
-    val count = config.mitmLists.size + reading.size
-    Group {
-        config.mitmLists.forEachIndexed { i, list ->
-            GroupItem(
-                index = i,
-                count = count,
-                title = list.shownName,
-                supporting = listOfNotNull(
-                    details(config, list),
-                    if (list.name in refreshing) tr("Refreshing\u2026") else said[list.name],
-                    if (list.waiting != null) tr("A new version waits for your yes.") else null,
-                ).joinToString("\n"),
-                onClick = if (may) ({ open(if (list.waiting != null) Editing.OfMitmUpdate(list.name) else Editing.OfMitmList(list.name)) }) else null,
-                trailing = if (may) ({
-                    ListMenu(
-                        list,
-                        refresh = list.name !in refreshing,
-                        delete = config.policiesUsingMitm(list.name).isEmpty(),
-                        onEdit = { open(Editing.OfMitmList(list.name)) },
-                        onRefresh = { work.refresh(list) },
-                        onDelete = { deleting = list.name },
-                    )
-                }) else null,
-            )
-        }
-        reading.entries.sortedBy { it.key }.forEachIndexed { i, (_, what) ->
-            GroupItem(index = config.mitmLists.size + i, count = count, title = tr("Reading {0}\u2026", what))
-        }
-    }
-    Note(tr("Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings."))
-    FlowRow(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilledTonalButton(enabled = may, onClick = {
-            work.open(null)
-            open(Editing.OfMitmList(null))
-        }) { Text(tr("New MITM rule list")) }
-        OutlinedButton(enabled = may, onClick = { asking = true }) { Text(tr("Add from the web")) }
-    }
-
-    if (asking) {
-        AddressDialog(onDismiss = { asking = false }, explained = tr("The address of a text with one MITM rule per line. You see the rules before they are saved.")) {
-            asking = false
-            work.download(it)
-        }
-    }
-    deleting?.let { name ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(tr("Delete the rule list \u201c{0}\u201d?", shownListName(name))) },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleting = null
-                    work.delete(name)
-                }) { Text(tr("Delete")) }
-            },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr("Cancel")) } },
+    val may = takesMitmLists(model)
+    config.mitmLists.forEachIndexed { i, list ->
+        GroupItem(
+            index = index + i,
+            count = count,
+            title = list.shownName,
+            supporting = listOfNotNull(
+                details(config, list),
+                if (list.name in refreshing) tr("Refreshing\u2026") else said[list.name],
+                if (list.waiting != null) tr("A new version waits for your yes.") else null,
+            ).joinToString("\n"),
+            onClick = if (may) ({ open(if (list.waiting != null) Editing.OfMitmUpdate(list.name) else Editing.OfMitmList(list.name)) }) else null,
+            trailing = if (may) ({
+                ListMenu(
+                    list,
+                    refresh = list.name !in refreshing,
+                    delete = config.policiesUsingMitm(list.name).isEmpty(),
+                    onEdit = { open(Editing.OfMitmList(list.name)) },
+                    onRefresh = { work.refresh(list) },
+                    onDelete = { onDelete(list.name) },
+                )
+            }) else null,
         )
     }
+}
+
+/** What there is to know about these lists, below all lists. */
+@Composable
+internal fun MitmListsNote(model: AppModel) {
+    if (!knows(model, "mitm_lists")) Note(tr("The Snake that runs the policies is older and would not keep changes of lists for the MITM tab. Update it first."))
+    else if (model.there != null) Note(tr("Lists for the MITM tab can be changed only on {0} itself.", model.here))
+    Note(tr("A list for the MITM tab with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings."))
 }
 
 private fun details(config: Config, list: MitmList): String {
     val users = config.policiesUsingMitm(list.name)
     return listOfNotNull(
-        rulesText(list.count),
+        if (list.count == 1) tr("1 MITM rule") else tr("{0} MITM rules", list.count),
         when (users.size) {
             0 -> tr("no policy uses it")
             1 -> tr("used by \u201c{0}\u201d", users[0].name)
@@ -208,11 +174,13 @@ private fun ListLine(text: String) {
 
 /** A MITM rule list's name, address and rules. name null: a new one. */
 @Composable
-internal fun MitmListEditor(model: AppModel, config: Config, name: String?, snackbar: SnackbarHostState, onDone: () -> Unit) {
+internal fun MitmListEditor(model: AppModel, config: Config, name: String?, snackbar: SnackbarHostState, replace: (Editing) -> Unit, onDone: () -> Unit) {
     // What waits is not edited here, and may come meanwhile.
     fun part(l: MitmList?) = l?.copy(waiting = null, skipped = "")
     val base = rememberDraft(model.drafts, "mitmList.base") { part(name?.let { config.mitmList(it) }) }
-    var draft by rememberDraft(model.drafts, "mitmList") { base.value?.let { MitmListDraft(it) } ?: model.mitmLists.take() }
+    // A new list, as it was read or typed so far.
+    val opened by rememberDraft(model.drafts, "mitmList.opened") { if (name == null) model.lists.take() else null }
+    var draft by rememberDraft(model.drafts, "mitmList") { base.value?.let { MitmListDraft(it) } ?: (opened ?: OpenList(isMitm = true)).asMitm }
     // null: too many rules to edit here, so they stay as they are.
     var rules by rememberDraft(model.drafts, "mitmList.rules") { draft.list.takeIf { !it.tooLongToEdit }?.text }
     var check by remember { mutableStateOf<RuleCheck?>(null) }
@@ -244,13 +212,17 @@ internal fun MitmListEditor(model: AppModel, config: Config, name: String?, snac
     }
 
     EditorPage(
-        title = if (name == null) tr("New MITM rule list") else tr("MITM rule list"),
+        title = if (name == null) tr("New rule list") else tr("Rule list"),
         snackbar = snackbar,
         canSave = draft.list.name.isNotBlank(),
         onSave = save,
-        onBack = leaving(model.drafts, "mitmList", { listOf(draft, rules) }, onDone),
+        onBack = leaving(model.drafts, "mitmList", { listOf(draft, rules) }, onDone, first = if (opened?.typed == true) emptyList() else null),
     ) {
         complaint?.let { WarningLine(it) }
+        if (opened != null) ListKind(true) {
+            model.lists.open(opened?.copy(isMitm = true)?.changed(draft.list.name, draft.list.source, rules))
+            replace(Editing.OfList(null))
+        }
         OutlinedTextField(
             value = draft.list.name,
             onValueChange = { draft = draft.copy(list = draft.list.copy(name = it)) },

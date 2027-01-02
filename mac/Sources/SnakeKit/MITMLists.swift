@@ -142,9 +142,9 @@ public struct MITMListDraft: Equatable, Identifiable, Sendable {
         self.note = note
     }
 
-    /// A new list from an address: the one the person typed, not one that
-    /// the text names.
-    public init(_ read: MITMListImport, name: String, source: String) {
+    /// A new list from an address, the one the person typed and not one that
+    /// the text names, or from a file (nil).
+    public init(_ read: MITMListImport, name: String, source: String?) {
         var list = read.list
         if list.name.isEmpty { list.name = name }
         list.source = source

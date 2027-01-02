@@ -6,7 +6,6 @@ import java.io.IOException
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -114,11 +113,11 @@ class MitmChanges(from: List<String>, to: List<String>) {
 }
 
 /** What the core read from a text (config.ReadMITM). note: what was left out, null when nothing was. */
-data class MitmListImport(val list: MitmList, val mark: String, val note: String? = null) {
+data class MitmListImport(val list: MitmList, val mark: String, val note: String? = null, val leftOutCount: Int = 0) {
     companion object {
         fun parse(text: String): MitmListImport {
             val o = JSONObject(text)
-            return MitmListImport(MitmList.from(o.getJSONObject("list")), o.getString("mark"), RuleListImport.parse(text).note)
+            return MitmListImport(MitmList.from(o.getJSONObject("list")), o.getString("mark"), RuleListImport.parse(text).note, o.optInt("left_out_count"))
         }
     }
 }
@@ -126,7 +125,7 @@ data class MitmListImport(val list: MitmList, val mark: String, val note: String
 /** A list in its editor, and what was left out when it was read. */
 data class MitmListDraft(val list: MitmList, val note: String? = null) {
     companion object {
-        /** A new list from an address: the one the person typed, not one that the text names. */
+        /** A new list from an address, the one the person typed and not one that the text names, or from a file (""). */
         fun of(read: MitmListImport, name: String, source: String) =
             MitmListDraft(read.list.copy(name = read.list.name.ifEmpty { name }, source = source), read.note)
     }
@@ -264,47 +263,19 @@ data class MitmListTimes(private val looks: Map<String, Look> = emptyMap()) {
  * the model, as RuleListWork is. Main thread only.
  */
 class MitmListWork(private val model: AppModel) {
-    /** What is being read, by number. */
-    val reading = MutableStateFlow<Map<Int, String>>(emptyMap())
-    private var readings = 0
-
     /** The lists that are being looked at. */
     val refreshing = MutableStateFlow<Set<String>>(emptySet())
 
     /** How the last look at a list went. */
     val said = MutableStateFlow<Map<String, String>>(emptyMap())
 
-    /** New lists that were read, for the page to open one after another. */
-    val ready = MutableStateFlow<List<MitmListDraft>>(emptyList())
-
-    private var opening: MitmListDraft? = null
     private var round = false
 
     private val prefs by lazy { model.getApplication<android.app.Application>().getSharedPreferences("mitm-lists", Context.MODE_PRIVATE) }
     private var times: MitmListTimes? = null
     private fun times(): MitmListTimes = times ?: MitmListTimes.parse(prefs.getString("times", null) ?: "{}").also { times = it }
 
-    /** The editor of a new list opens next, with this in it (null: nothing). */
-    fun open(draft: MitmListDraft?) {
-        opening = draft
-        ready.update { all -> all.filter { it !== draft } }
-    }
-
-    /** What a new list's editor starts with. */
-    fun take(): MitmListDraft = (opening ?: MitmListDraft(MitmList(name = ""))).also { opening = null }
-
     private suspend fun read(url: URL): MitmListImport = model.readMitmList(withContext(Dispatchers.IO) { RuleListDownload.text(url) })
-
-    fun download(url: URL) {
-        val mine = ++readings
-        reading.value += mine to url.host
-        model.scope.launch {
-            outcomeOf { MitmListDraft.of(read(url), RuleListDownload.nameOf(url), url.toString()) }
-                .onSuccess { ready.value += it }
-                .onFailure { model.report(Problem(tr("Could not read \u201c{0}\u201d", url.host), it.reason)) }
-            reading.value -= mine
-        }
-    }
 
     /**
      * Looks at what is due, while connections go by the policies: a look

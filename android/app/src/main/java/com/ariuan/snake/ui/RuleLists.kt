@@ -22,6 +22,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +50,7 @@ import com.ariuan.snake.isOneText
 import com.ariuan.snake.openingMore
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
+import com.ariuan.snake.OpenList
 import com.ariuan.snake.Policy
 import com.ariuan.snake.RULES_SITES
 import com.ariuan.snake.RuleCheck
@@ -60,6 +64,7 @@ import com.ariuan.snake.policiesUsing
 import com.ariuan.snake.ruleCounts
 import com.ariuan.snake.routerName
 import com.ariuan.snake.ruleList
+import com.ariuan.snake.shownListName
 import com.ariuan.snake.tr
 import com.ariuan.snake.withList
 
@@ -67,8 +72,8 @@ internal fun rulesText(n: Int): String = if (n == 1) tr("1 rule") else tr("{0} r
 
 /**
  * The rule lists: sets of site rules that several policies can use, typed
- * here, read from a file or downloaded from the web, and the same for MITM
- * rules. open shows an editor.
+ * here, read from a file or downloaded from the web, and those for the MITM
+ * tab. open shows an editor.
  */
 @Composable
 internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHostState, open: (Editing) -> Unit, onDone: () -> Unit) {
@@ -106,28 +111,22 @@ internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHo
     }
 
     // A list that was read opens once nothing else is.
-    val mitmReady by model.mitmLists.ready.collectAsStateWithLifecycle()
-    var mitmAsks by rememberSaveable { mutableStateOf(false) }
-    val busy = asking || deleting != null || exporting != null || mitmAsks
-    LaunchedEffect(ready, mitmReady, busy) {
+    var deletingMitm by rememberSaveable { mutableStateOf<String?>(null) }
+    val busy = asking || deleting != null || exporting != null || deletingMitm != null
+    LaunchedEffect(ready, busy) {
         if (busy) return@LaunchedEffect
-        val next = ready.firstOrNull()
-        val nextMitm = mitmReady.firstOrNull()
-        if (next != null) {
-            lists.open(next)
-            onList(null)
-        } else if (nextMitm != null) {
-            model.mitmLists.open(nextMitm)
-            open(Editing.OfMitmList(null))
-        }
+        val next = ready.firstOrNull() ?: return@LaunchedEffect
+        lists.open(next)
+        open(if (next.isMitm) Editing.OfMitmList(null) else Editing.OfList(null))
     }
 
     EditorPage(title = model.title(tr("Rule lists")), snackbar = snackbar, canSave = false, onSave = null, onBack = onDone) {
-        if (config.ruleLists.isEmpty() && reading.isEmpty()) {
-            Note(tr("No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web."))
+        if (config.ruleLists.isEmpty() && config.mitmLists.isEmpty() && reading.isEmpty()) {
+            Note(tr("No rule lists yet. A rule list is a set of rules that several policies can use, such as a block list from the web."))
         }
         Group {
-            val count = config.ruleLists.size + reading.size
+            val saved = config.ruleLists.size + config.mitmLists.size
+            val count = saved + reading.size
             config.ruleLists.forEachIndexed { i, list ->
                 val users = config.policiesUsing(list.name)
                 GroupItem(
@@ -154,13 +153,15 @@ internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHo
                     },
                 )
             }
+            MitmListItems(model, config, config.ruleLists.size, count, open) { deletingMitm = it }
             reading.entries.sortedBy { it.key }.forEachIndexed { i, (_, what) ->
-                GroupItem(index = config.ruleLists.size + i, count = count, title = tr("Reading {0}\u2026", what))
+                GroupItem(index = saved + i, count = count, title = tr("Reading {0}\u2026", what))
             }
         }
-        if (config.ruleLists.isNotEmpty()) {
+        if (config.ruleLists.isNotEmpty() || config.mitmLists.isNotEmpty()) {
             Note(tr("Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies."))
         }
+        if (config.mitmLists.isNotEmpty()) MitmListsNote(model)
         FlowRow(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(onClick = {
                 lists.open(null)
@@ -170,7 +171,6 @@ internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHo
             OutlinedButton(onClick = { files { pick.launch(arrayOf("*/*")) } }) { Text(tr("Import a file")) }
             OutlinedButton(onClick = { asking = true }) { Text(tr("Add from the web")) }
         }
-        MitmListsSection(model, config, open) { mitmAsks = it }
     }
 
     if (asking) {
@@ -179,19 +179,35 @@ internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHo
             lists.download(it)
         }
     }
-    deleting?.let { name ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(tr("Delete the rule list \u201c{0}\u201d?", name)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleting = null
-                    lists.delete(name)
-                }) { Text(tr("Delete")) }
-            },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr("Cancel")) } },
-        )
+    deleting?.let { name -> AskDelete(name, onDismiss = { deleting = null }) { lists.delete(name) } }
+    deletingMitm?.let { name -> AskDelete(shownListName(name), onDismiss = { deletingMitm = null }) { model.mitmLists.delete(name) } }
+}
+
+@Composable
+private fun AskDelete(shown: String, onDismiss: () -> Unit, delete: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Delete the rule list \u201c{0}\u201d?", shown)) },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                delete()
+            }) { Text(tr("Delete")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
+    )
+}
+
+/** In the editor of a new list: the tab of a policy that it is for. */
+@Composable
+internal fun ListKind(isMitm: Boolean, enabled: Boolean = true, change: () -> Unit) {
+    SectionTitle(tr("Used in"))
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        listOf(tr("Rules tab") to false, tr("MITM tab") to true).forEachIndexed { i, (text, value) ->
+            SegmentedButton(selected = isMitm == value, onClick = { if (isMitm != value) change() }, shape = SegmentedButtonDefaults.itemShape(i, 2), enabled = enabled) { Text(text) }
+        }
     }
+    Note(tr("The tab of a policy where you choose this list."))
 }
 
 private fun details(config: Config, list: RuleList, count: Int, users: List<Policy>): String = listOfNotNull(
@@ -230,9 +246,8 @@ private fun ListMenu(list: RuleList, refresh: Boolean, delete: Boolean, onRefres
 
 /** Asks for the web address of a list. */
 @Composable
-internal fun AddressDialog(
+private fun AddressDialog(
     onDismiss: () -> Unit,
-    explained: String = tr("The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format."),
     onDownload: (java.net.URL) -> Unit,
 ) {
     var text by rememberSaveable { mutableStateOf("") }
@@ -252,7 +267,7 @@ internal fun AddressDialog(
                 supportingText = {
                     Text(
                         if (text.length > "https://".length && url == null) tr("The web address must start with https://.")
-                        else explained,
+                        else tr("The address of a .rules file, of a block list in the AdBlock, hosts or dnsmasq format, or of a text with one MITM rule per line. You see the rules before they are saved."),
                     )
                 },
             )
@@ -264,10 +279,12 @@ internal fun AddressDialog(
 
 /** A rule list's name, address and rules. name null: a new one. */
 @Composable
-internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snackbar: SnackbarHostState, onDone: () -> Unit) {
+internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snackbar: SnackbarHostState, replace: (Editing) -> Unit, onDone: () -> Unit) {
     val original = name?.let { config.ruleList(it) }
     val base = rememberDraft(model.drafts, "list.base") { original }
-    var draft by rememberDraft(model.drafts, "list") { original?.let { RuleListDraft(it) } ?: model.lists.take() }
+    // A new list, as it was read or typed so far.
+    val opened by rememberDraft(model.drafts, "list.opened") { if (name == null) model.lists.take() else null }
+    var draft by rememberDraft(model.drafts, "list") { original?.let { RuleListDraft(it) } ?: (opened ?: OpenList()).asRules }
     // null: too many rules to edit here, so they stay as they are.
     var rules by rememberDraft(model.drafts, "list.rules") { draft.list.takeIf { !it.tooLongToEdit }?.text }
     var check by remember { mutableStateOf<RuleCheck?>(null) }
@@ -326,9 +343,14 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
         snackbar = snackbar,
         canSave = !converting && draft.list.from == null && draft.list.name.isNotBlank(),
         onSave = { saving(null) },
-        onBack = leaving(model.drafts, "list", { listOf(draft, rules) }, onDone),
+        onBack = leaving(model.drafts, "list", { listOf(draft, rules) }, onDone, first = if (opened?.typed == true) emptyList() else null),
     ) {
         complaint?.let { WarningLine(it) }
+        // From version 2.1 on, one list has the rules for both.
+        if (opened != null && takesMitmLists(model) && !isHiss(rules.orEmpty())) ListKind(false, enabled = !converting) {
+            model.lists.open(opened?.changed(draft.list.name, draft.list.source, rules))
+            replace(Editing.OfMitmList(null))
+        }
         // A router's: only to look at.
         val from = draft.list.from
         OutlinedTextField(

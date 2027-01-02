@@ -8,52 +8,75 @@ extension MITMList {
     var shownName: String { String(name.prefix(100)).escapingControls }
 }
 
-/// The lists on the Rule Lists page. The page shows the editor, which opens
-/// with `editing`.
-public struct MITMListsSection: View {
+/// The MITM lists on the Rule Lists page, as rows among the other lists. The
+/// page shows the editor.
+public struct MITMListRows: View {
     private let host: any FollowHost
     private let checks: MITMListChecks
-    /// This is about another computer, which takes this only from itself.
-    private let elsewhere: Bool
-    @Binding private var editing: MITMListDraft?
-    /// A sheet or a question of this section is open.
+    /// A sheet or a question of these rows is open.
     @Binding private var open: Bool
     /// Wraps the sheet about a new version (the iPhone's holds alerts back).
     private let sheet: (AnyView) -> AnyView
-    /// Takes a list that was read, to open it once nothing else is.
-    private let took: (MITMListDraft) -> Void
+    private let edit: (MITMListDraft) -> Void
 
-    public init(host: any FollowHost, checks: MITMListChecks, elsewhere: Bool, editing: Binding<MITMListDraft?>, open: Binding<Bool>, sheet: @escaping (AnyView) -> AnyView = { $0 }, took: @escaping (MITMListDraft) -> Void) {
+    public init(host: any FollowHost, checks: MITMListChecks, open: Binding<Bool>, sheet: @escaping (AnyView) -> AnyView = { $0 }, edit: @escaping (MITMListDraft) -> Void) {
         self.host = host
         self.checks = checks
-        self.elsewhere = elsewhere
-        _editing = editing
         _open = open
         self.sheet = sheet
-        self.took = took
+        self.edit = edit
     }
 
     public var body: some View {
-        let known = host.status?.knows("mitm_lists") ?? true
-        Section {
-            ForEach(host.config.mitmLists, id: \.name) { l in
-                MITMListRow(host: host, checks: checks, list: l, open: $open, sheet: sheet) { editing = MITMListDraft(list: l, old: l.name) }
-            }
-            Button("New MITM Rule List…") { editing = MITMListDraft(list: MITMList(name: "")) }
-            MITMListFromWeb(host: host, open: $open, done: took)
-        } header: {
-            Text("MITM Rule Lists")
-        } footer: {
-            VStack(alignment: .leading, spacing: 6) {
-                if !known {
-                    Text(verbatim: tr("The Snake that runs the policies is older and would not keep this. Update it first."))
-                } else if elsewhere {
-                    Text("These rules can be changed only on \(host.here) itself.")
-                }
-                Text("Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings.")
-            }
+        ForEach(host.config.mitmLists, id: \.name) { l in
+            MITMListRow(host: host, checks: checks, list: l, open: $open, sheet: sheet) { edit(MITMListDraft(list: l, old: l.name)) }
         }
-        .disabled(!known || elsewhere)
+        .disabled(!host.takesMITMLists)
+    }
+}
+
+/// What there is to know about the MITM lists, below all lists.
+public struct MITMListsNote: View {
+    private let host: any FollowHost
+    public init(host: any FollowHost) { self.host = host }
+
+    public var body: some View {
+        if !host.config.mitmLists.isEmpty {
+            if !host.knowsMITMLists {
+                Text("The Snake that runs the policies is older and would not keep changes of lists for the MITM tab. Update it first.")
+            } else if !host.takesMITMLists {
+                Text("Lists for the MITM tab can be changed only on \(host.here) itself.")
+            }
+            Text("A list for the MITM tab with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings.")
+        }
+    }
+}
+
+extension FollowHost {
+    var knowsMITMLists: Bool { status?.knows("mitm_lists") ?? true }
+    /// MITM lists can be added and changed: another computer takes them only
+    /// from itself.
+    public var takesMITMLists: Bool { knowsMITMLists && !isElsewhere }
+}
+
+/// In the editor of a new list: the tab of a policy that it is for.
+public struct ListKindRow: View {
+    private let isMITM: Bool
+    private let change: () -> Void
+
+    public init(isMITM: Bool, change: @escaping () -> Void) {
+        self.isMITM = isMITM
+        self.change = change
+    }
+
+    public var body: some View {
+        Picker(selection: Binding(get: { isMITM }, set: { if $0 != isMITM { change() } })) {
+            Text("Rules Tab").tag(false)
+            Text("MITM Tab").tag(true)
+        } label: {
+            Text("Used In")
+            Text("The tab of a policy where you choose this list.")
+        }
     }
 }
 
@@ -127,7 +150,7 @@ private struct MITMListRow: View {
 
     private var detail: String {
         let users = host.config.policies(usingMITMList: list.name)
-        var parts = [list.count == 1 ? tr("1 rule") : tr("\(list.count) rules")]
+        var parts = [list.count == 1 ? tr("1 MITM rule") : tr("\(list.count) MITM rules")]
         switch users.count {
         case 0: parts.append(tr("no policy uses it"))
         case 1: parts.append(tr("used by “\(users[0].name)”"))
@@ -145,54 +168,6 @@ private struct MITMListRow: View {
         }
         checks.said[list.name] = nil
         host.change(tr("Deleting the rule list “\(list.name)”")) { _ = $0.removeMITMList(list.name) }
-    }
-}
-
-/// Asks for an address and gives back what it has, for the editor.
-private struct MITMListFromWeb: View {
-    let host: any FollowHost
-    @Binding var open: Bool
-    let done: (MITMListDraft) -> Void
-    @State private var asking = false
-    @State private var address = ""
-    @State private var reading = false
-    @State private var problem: String?
-
-    var body: some View {
-        HStack {
-            Button("Add a MITM Rule List from the Web…") { asking = true }.disabled(reading)
-            if reading {
-                Spacer()
-                ProgressView().controlSize(.small)
-            }
-        }
-        .alert("Add a List from the Web", isPresented: $asking) {
-            TextField("Address", text: $address, prompt: Text(verbatim: "https://example.com/list.txt")).asTyped()
-            Button("Cancel", role: .cancel) { address = "" }
-            Button("Download", action: download)
-        } message: {
-            Text("The address of a text with one MITM rule per line. You see the rules before they are saved.")
-        }
-        .onChange(of: asking) { open = asking }
-        if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
-    }
-
-    private func download() {
-        guard let url = RuleListDownload.address(address) else {
-            problem = tr("The web address must start with https://.")
-            return
-        }
-        (address, problem, reading) = ("", nil, true)
-        let helper = host.helper
-        Task {
-            defer { reading = false }
-            do {
-                let got = try await helper.readMITMList(try await RuleListDownload.text(from: url))
-                done(MITMListDraft(got, name: RuleListDownload.name(of: url), source: url.absoluteString))
-            } catch {
-                problem = "\(url.host() ?? ""): \(error.localizedDescription)"
-            }
-        }
     }
 }
 
@@ -279,10 +254,13 @@ public struct MITMListEditor<Editor: View>: View {
     private let long: Bool
     /// The rules of a long list show.
     @State private var all = false
+    /// Makes a new list one of the other kind (OpenList.change).
+    private let change: ((_ name: String, _ source: String?, _ text: String?) -> Void)?
 
-    public init(host: any FollowHost, draft: MITMListDraft, @ViewBuilder editor: @escaping (Binding<String>) -> Editor) {
+    public init(host: any FollowHost, draft: MITMListDraft, change: ((String, String?, String?) -> Void)? = nil, @ViewBuilder editor: @escaping (Binding<String>) -> Editor) {
         self.host = host
         self.editor = editor
+        self.change = change
         _draft = State(initialValue: draft)
         long = draft.list.tooLongToEdit
         _rules = State(initialValue: draft.list.tooLongToEdit ? "" : draft.list.text)
@@ -291,6 +269,9 @@ public struct MITMListEditor<Editor: View>: View {
     public var body: some View {
         NavigationStack {
             Form {
+                if let change {
+                    Section { ListKindRow(isMITM: true) { change(draft.list.name, draft.list.source, long ? nil : rules) } }
+                }
                 Section {
                     TextField("Name", text: $draft.list.name)
                     TextField("Web Address (Optional)", text: Binding(get: { draft.list.source ?? "" }, set: { draft.list.source = $0 })).asTyped()
@@ -325,7 +306,7 @@ public struct MITMListEditor<Editor: View>: View {
                     Section { Label(complaint, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
                 }
             }
-            .navigationTitle(draft.old == nil ? tr("New MITM Rule List") : tr("MITM Rule List"))
+            .navigationTitle(draft.old == nil ? tr("New Rule List") : tr("Rule List"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

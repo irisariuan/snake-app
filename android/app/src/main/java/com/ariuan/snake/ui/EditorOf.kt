@@ -58,9 +58,9 @@ internal fun EditorOf(
 
             Editing.OfLists -> RuleListsPage(model, config, snackbar, open = open, onDone = back)
 
-            is Editing.OfList -> key(e) { RuleListEditor(model, config, e.name, snackbar, onDone = back) }
+            is Editing.OfList -> key(e) { RuleListEditor(model, config, e.name, snackbar, replace = replace, onDone = back) }
 
-            is Editing.OfMitmList -> key(e) { MitmListEditor(model, config, e.name, snackbar, onDone = back) }
+            is Editing.OfMitmList -> key(e) { MitmListEditor(model, config, e.name, snackbar, replace = replace, onDone = back) }
 
             is Editing.OfMitmUpdate -> key(e) { MitmUpdatePage(model, config, e.name, snackbar, onDone = back) }
 

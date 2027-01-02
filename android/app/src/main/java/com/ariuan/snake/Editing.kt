@@ -44,7 +44,7 @@ sealed interface Editing {
     /** name null: a new list (RuleListWork.opening, when it was read from somewhere). */
     data class OfList(val name: String?) : Editing
 
-    /** name null: a new MITM rule list (MitmListWork.opening, when it was read from the web). */
+    /** name null: a new MITM rule list (RuleListWork.opening, as with OfList). */
     data class OfMitmList(val name: String?) : Editing
 
     /** A MITM rule list's new version, for the person's yes. */

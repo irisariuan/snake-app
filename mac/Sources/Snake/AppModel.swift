@@ -1195,6 +1195,7 @@ struct Reopen: Identifiable, Equatable {
 
 extension AppModel: FollowHost {
     var followName: String { deviceName }
+    var isElsewhere: Bool { computer != nil }
     func change(_ what: String, _ edit: (inout ClientConfig) -> Void) {
         var c = config
         edit(&c)
