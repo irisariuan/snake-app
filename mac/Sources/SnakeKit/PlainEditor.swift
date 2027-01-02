@@ -235,6 +235,8 @@ extension PlainEditor: NSViewRepresentable {
         if tv.isEditable != context.environment.isEnabled { tv.isEditable = context.environment.isEnabled }
         if context.coordinator.sent.isNew(text, shown: tv.string) {
             tv.string = text
+            // The steps were about places in the text before.
+            context.coordinator.undo.removeAllActions()
             context.coordinator.unmarked()
         }
         if let storage = tv.textStorage { context.coordinator.mark(badLine, in: storage, composing: tv.hasMarkedText()) }
