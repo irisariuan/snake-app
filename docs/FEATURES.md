@@ -84,9 +84,9 @@ app("curl") and port == 22 -> drop   # only this app, on this port
 
 #### Version 2.1
 
-Version 2.1 is built into the Windows, Android, Mac, iPhone and iPad apps. They offer it only
-once the helper, or on Android and iPhone the core in the app, knows all of it. No released
-one does yet. A policy then has one text:
+The apps offer version 2.1 in place of version 2. It is newer than the release of 1 January
+2027, and on a computer the helper has to know it too: with an older one the app offers
+version 2. **Update Snake on all your devices first.** A policy in version 2.1 has one text:
 
 ```
 @rules 2.1
