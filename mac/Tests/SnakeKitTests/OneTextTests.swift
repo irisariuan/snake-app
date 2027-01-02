@@ -112,6 +112,13 @@ import Testing
         c.ruleLists[0].domains = ["@rules 2.1", "a.example"]
         #expect(!c.placesMITM(p))
         #expect(c.saveList(list(one), replacing: "L") == nil && c.policies[0].mitmHeld == true && c.asksAboutHolds)
+        // The same with a new name.
+        var d = c
+        d.policies[0].useMITM()
+        d.ruleLists[0].domains = ["@rules 2.1", "a.example"]
+        var new = list(one)
+        new.name = "M"
+        #expect(d.saveList(new, replacing: "L") == nil && d.policies[0].lists == ["M"] && d.policies[0].mitmHeld == true)
         // The person's own change of them later.
         c.policies[0].useMITM()
         #expect(c.saveList(list(one + ["c.example"]), replacing: "L") == nil && c.policies[0].mitmHeld == nil)
