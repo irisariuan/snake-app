@@ -1,10 +1,10 @@
 package com.ariuan.snake
 
 /**
- * Tells what a text box itself handed on from what others put in its text. The
- * page gives each text back a moment later, when more may have been typed by
- * then: taking that for a change from outside undid the newest letters and sent
- * the cursor to the end.
+ * Tells what a text box itself handed on from what others put in its text. An
+ * effect sees each text only after the page was drawn with it, when more may have
+ * been typed: taking that for a change from outside undid the newest letters and
+ * sent the cursor to the end.
  */
 class OwnTexts {
     private val told = ArrayDeque<String>()
