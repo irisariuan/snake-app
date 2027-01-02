@@ -75,6 +75,8 @@ public sealed partial class DemoHelper : IHelperApi
                     Mitm = ["example.com", "!bank.example.com", "news.example", "drop:news.example/ads"], Content = SampleContent(), MitmLists = ["No Ads in Pages"],
                 },
                 new Policy { Id = 2, Name = "Work sites", Folder = "Work", Exit = "e3", MitmAuto = true, Domains = ["example.org", "*.example.net", "redirect:old.example.com;to:new.example.com"], Cidrs = ["10.20.0.0/16"], Asns = [64500], Lists = ["Video sites"] },
+                new Policy { Id = 13, Name = "Waits", Exit = "e1", MitmHeld = true, Domains = ["@rules 2.1", "example.org", "@place mitm {", "  shop.example/ads -> drop", "}"] },
+                .. (Environment.GetEnvironmentVariable("SNAKE_TWO") == "1" ? new[] { new Policy { Id = 14, Name = "Streaming", Exit = "e1", MitmHeld = true, Domains = ["stream.example"], Mitm = ["stream.example"] } } : []),
                 new Policy { Id = 4, Name = "Work tools", Folder = "Meetings", Exit = "e4", Apps = ["name:/^teams.*$/"] },
                 new Policy { Id = 3, Name = "No updates on hotspot", Enabled = false, Exit = Exit.BlockId, Apps = ["name:MoUsoCoreWorker"] },
                 new Policy { Id = 5, Name = "Everything else", Exit = "e1", AllTraffic = true, Cidrs = ["192.168.50.0/24"] },
