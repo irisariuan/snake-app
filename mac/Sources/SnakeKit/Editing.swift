@@ -819,7 +819,12 @@ extension ClientConfig {
         if let name = copies.first?.folder, !folders.contains(where: { $0.name == name }) {
             folders.append(Folder(name: name))
         }
-        policies.append(contentsOf: copies)
+        // What the router opens for HTTPS interception is not agreed to here.
+        policies.append(contentsOf: copies.map { p in
+            var p = p
+            if p.placesMITM { (p.mitmHeld, p.mitmAgreed) = (true, nil) }
+            return p
+        })
         groupFolders()
     }
 }

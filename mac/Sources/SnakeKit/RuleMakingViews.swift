@@ -134,8 +134,8 @@ struct NewRuleButton: View {
                 if ProcessInfo.processInfo.environment["SNAKE_TEST_NEW_RULE"] == "1" { open = true }
             }
         // Not any more when the helper refused it.
-        if let saved, let p = host.config.policies.first(where: { $0.id == saved.policy }), saved.lines.allSatisfy(p.mitm.contains) {
-            Text(tr("The rule is in the MITM tab of “\(p.name)”.")).font(.caption).foregroundStyle(.secondary)
+        if let saved, let p = host.config.policies.first(where: { $0.id == saved.policy }), saved.lines.allSatisfy(p.hasInTab) {
+            Text(Hiss.isNewer(p.domains) ? tr("The rule is in “\(p.name)”.") : tr("The rule is in the MITM tab of “\(p.name)”.")).font(.caption).foregroundStyle(.secondary)
         }
     }
 }
@@ -251,7 +251,10 @@ struct NewRuleEditor: View {
                     Text("The Rule")
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
-                        if policy?.mitmHeld == true { Text("The rules of this policy wait for your yes in its MITM tab, and this one waits with them.") }
+                        if let p = policy, p.mitmHeld == true {
+                            if Hiss.isNewer(p.domains) { Text("The MITM rules of this policy wait for your yes in its editor, and this one waits with them.") }
+                            else { Text("The rules of this policy wait for your yes in its MITM tab, and this one waits with them.") }
+                        }
                         if let chosen, chosen != took { Text("Another policy, or none, took the connection of this request. A rule counts only for the connections that its policy takes.") }
                     }
                 }
@@ -324,7 +327,7 @@ struct NewRuleEditor: View {
             do {
                 let t = try await host.helper.tryRules(on: exchange.id, lines: all, content: policy?.content ?? [], of: host.status?.canTryStars == false ? nil : policy)
                 try Task.checkCancellation()
-                tried = (all, own.lastIndex(of: last) ?? 0)
+                tried = (all, own.lastIndex { $0.trimmingCharacters(in: .whitespaces) == last.trimmingCharacters(in: .whitespaces) } ?? 0)
                 trial = t
             } catch {
                 // Without a test the rule can still be saved.

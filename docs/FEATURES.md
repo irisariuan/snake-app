@@ -84,9 +84,9 @@ app("curl") and port == 22 -> drop   # only this app, on this port
 
 #### Version 2.1
 
-Version 2.1 is built into the Windows and Android apps, which offer it only once the helper,
-or on Android the core in the app, knows all of it. No released one does yet. A policy then
-has one text:
+The apps offer version 2.1 in place of version 2. It is newer than the release of 1 January
+2027, and on a computer the helper has to know it too: with an older one the app offers
+version 2. **Update Snake on all your devices first.** A policy in version 2.1 has one text:
 
 ```
 @rules 2.1
@@ -103,13 +103,16 @@ example.com                     # goes where the policy sends it
   else it had is below the rules, and a line above them says how many rules open HTTPS.
 - **A policy in version 2** is shown as one text too, and saved that way only once you change
   its rules. Where a rule would mean something else, the policy keeps its two tabs, and
-  **Use version 2.1…** (Android: **Change to version 2.1…**) shows the result first. On
-  Windows it also keeps them while its MITM rules wait for your yes: say yes or take them out
-  before you change the version. On Android they go on waiting in the new text.
+  **Use version 2.1…** (Android: **Change to version 2.1…**, Mac, iPhone and iPad: **Rule
+  Language**) shows the result first. Except on Android, it also keeps them while its MITM
+  rules wait for your yes: say yes or take them out before you change the version. On Android
+  they go on waiting in the new text.
 - **Rule lists** can have MITM rules. Each policy asks once before it uses those of a list,
   and again when other ones come. Until then, the ones from before go on.
 - **Pasted rules** that begin with `@place mitm` become such a block.
 - **Route all traffic** goes on with the rules in `@place mitm { }` and no others.
+- On Mac, iPhone and iPad, a device with an older Snake stops syncing when a policy or rule
+  list is in version 2.1, until you update it there.
 
 An exit can choose its tunnel by order or by what was measured, and can want a
 certain country. [What Snake asks other servers for that](https://github.com/irisariuan/snake-core/blob/main/docs/ARCHITECTURE.md#what-the-core-sends-by-itself).

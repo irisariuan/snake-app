@@ -29,28 +29,31 @@ public enum Hiss {
         return false
     }
 
-    public static func isHiss(text: String) -> Bool {
+    public static func isHiss(text: String) -> Bool { head(of: text).hasPrefix("@rules") }
+
+    /// The first line that is not empty. Texts can be long, so only that is copied.
+    static func head(of text: String) -> String {
         var rest = text[...]
         while true {
             let end = rest.unicodeScalars.firstIndex(of: "\n") ?? rest.endIndex
             let t = bare(rest[..<end])
-            if !t.isEmpty { return t.hasPrefix("@rules") }
-            guard end < rest.endIndex else { return false }
+            if !t.isEmpty || end == rest.endIndex { return t }
             rest = rest[rest.unicodeScalars.index(after: end)...]
         }
     }
 
     /// Without the mark that some editors put at the start of a file.
-    private static func bare(_ line: some StringProtocol) -> String {
+    static func bare(_ line: some StringProtocol) -> String {
         var s = String(line)
         if s.unicodeScalars.first == "\u{FEFF}" { s.unicodeScalars.removeFirst() }
         return s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// The line says something: it is not empty, no comment, and not the first one.
+    /// The line says something: it is not empty, no comment, and neither says the version
+    /// or the place of rules nor ends such a block.
     static func isRule(_ line: String) -> Bool {
         let t = bare(line)
-        return !t.isEmpty && !t.hasPrefix("#") && !t.hasPrefix("@rules")
+        return !t.isEmpty && !t.hasPrefix("#") && !t.hasPrefix("@rules") && !t.hasPrefix("@place") && t != "}"
     }
 
     /// There is no line but the first one, not even a note.
@@ -132,6 +135,11 @@ extension Hiss {
     /// Under an editor.
     public static var help: String {
         tr("example.com is a site and its subdomains, and !example.com leaves one out. AS13335 is a network and 203.0.113.0/24 an address range. After -> stands what happens: ads.example.com -> drop blocks it. Conditions join with and, or and not: app(\"curl\") and example.com. A line that begins with # is a note. Everything is kept just as you write it.")
+    }
+
+    /// The same for version 2.1.
+    public static var oneHelp: String {
+        tr("Rules between @place mitm { and } are for HTTPS interception: a site there is opened with its subdomains, and Snake can read everything sent to it, passwords too. * is every site that the other rules here name, and ** is every site there is. example.com/ads -> drop blocks what is below a path, and !example.com leaves a site alone. The order of the lines does not count.")
     }
 
     /// What a policy does with what it blocks.
@@ -260,11 +268,12 @@ public struct RulesVersion: Equatable, Sendable {
     public init() {}
 
     /// The way to version 2.
-    public func toHiss(_ now: Rules) -> Step {
+    /// - Parameter one: to 2.1, which has no MITM tab.
+    public func toHiss(_ now: Rules, one: Bool = false) -> Step {
         // An app with options is not allowed there; what they say moves into the rules.
         let named = PolicyRules.parse(now.apps, mode: .apps).contains { $0.kind == .app && $0.value.hasPrefix("[") || $0.problem != nil }
         guard (now.text + now.sites).allSatisfy(\.isWhitespace), !named else { return .convert }
-        return .take(Rules(text: Hiss.head + "\n", apps: now.apps, sites: Hiss.head + "\n"))
+        return .take(one ? Rules(text: Hiss.newHead + "\n", apps: now.apps) : Rules(text: Hiss.head + "\n", apps: now.apps, sites: Hiss.head + "\n"))
     }
 
     /// The way back.
@@ -290,6 +299,9 @@ extension ClientConfig {
     /// versions, or a list that its version cannot read.
     public func hissComplaint(about p: Policy) -> String? {
         let rules = Hiss.isHiss(p.domains), tab = Hiss.isHiss(p.mitm)
+        if p.from == nil, !p.mitm.isEmpty, Hiss.isNewer(p.domains) || Hiss.isNewer(p.mitm) {
+            return tr("In version 2.1 a policy has one text. Put its MITM rules among its other rules, in @place mitm { }, and empty the MITM tab.")
+        }
         if rules, !tab, !p.mitm.isEmpty {
             return tr("The rules of this policy are in version 2, so its MITM tab has to begin with the line @rules 2 too. If you wrote both in version 1, take that line out of the rules and choose version 2 above them: this converts both.")
         }

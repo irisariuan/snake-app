@@ -532,6 +532,7 @@ public final class PolicySync {
                     c = there.new
                     (c.revision, c.newer) = (revision, newer)
                     c.olderWords = !there.base.byExits
+                    c.synced = true
                 }) {
                     problem = why
                     return nil
@@ -830,6 +831,7 @@ public final class PolicySync {
                         c = round.config
                         (c.revision, c.newer) = (revision, newer)
                         c.olderWords = !round.doc.byExits
+                        c.synced = true
                         mark = settings.changes()
                     }
                     if let why {

@@ -71,8 +71,7 @@ public struct TransportHelper: HelperAPI {
         guard !config.newer else {
             throw HelperError.refused(tr("the settings hold something this version of Snake does not know and would remove; update Snake on this device"))
         }
-        let path = "/v1/config" + (config.revision.map { "?revision=" + pathSegment($0) } ?? "")
-        return try await call("PUT", path, body: JSONEncoder().encode(config.asSent), timeout: HelperClient.saveTimeout)
+        return try await call("PUT", config.saveTarget, body: JSONEncoder().encode(config.asSent), timeout: HelperClient.saveTimeout)
     }
 
     public func records() async throws -> [FlowRecord] {
@@ -216,6 +215,14 @@ public struct TransportHelper: HelperAPI {
     public func convertRules(_ rules: RulesToConvert) async throws -> RuleConversion {
         do {
             return try await call("POST", "/v1/rules/convert", body: JSONEncoder().encode(rules), timeout: 60)
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(Hiss.olderHelper)
+        }
+    }
+
+    public func upgradeRules(_ text: String, tab: String) async throws -> RuleUpgrade {
+        do {
+            return try await call("POST", "/v1/rules/upgrade", body: JSONEncoder().encode(["text": text, "tab": tab]), timeout: 60)
         } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(Hiss.olderHelper)
         }

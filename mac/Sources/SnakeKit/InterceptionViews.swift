@@ -35,6 +35,67 @@ extension View {
     }
 }
 
+/// The rules of a policy that wait for the person's yes, and what goes on meanwhile.
+struct WaitingRules: View {
+    let host: any FollowHost
+    @Binding var policy: Policy
+    let isHiss: Bool
+    /// As in PolicySitesTab.
+    let led: [String], leading: [String]
+    let elsewhere: Bool
+    let look: () -> Void
+
+    /// The rules used meanwhile, if any.
+    private var agreed: MITMAgreed? {
+        policy.mitmAgreed.flatMap { $0.goesOn(isHiss: isHiss, redirects: leading) ? $0 : nil }
+    }
+
+    /// Rule lists with MITM rules in version 2.1.
+    private var lists: [String] { host.config.placing(policy.lists) }
+
+    var body: some View {
+        Section {
+            Label(agreed == nil ? tr("These MITM rules came from elsewhere, such as a rule list or another of your devices. They are not used here until you say so.")
+                : tr("New MITM rules came from elsewhere, such as a rule list or another of your devices. Until you use them here, the rules you agreed to before go on."), systemImage: "hand.raised")
+                .onAppear(perform: look) // the row below may not be on the screen yet
+            if let agreed { inUse(agreed) }
+            LedElsewhere(led: led)
+            if !policy.mitmLists.isEmpty { Text("The rule lists chosen below count too. Read them on the Rule Lists page.") }
+            if !lists.isEmpty { Text(tr("Rule lists with MITM rules: \(lists.joined(separator: ", ")). Read them on the Rule Lists page.")) }
+            Button("Use These Rules Here") { policy.useMITM() }
+                .disabled(elsewhere)
+        }
+    }
+
+    @ViewBuilder private func inUse(_ a: MITMAgreed) -> some View {
+        DisclosureGroup("Rules in Use Now") {
+            VStack(alignment: .leading, spacing: 6) {
+                let (texts, more) = a.shown(50)
+                if !texts.isEmpty { Text(verbatim: texts.joined(separator: "\n")).monospaced() }
+                if more > 0 { Text(tr("and \(more) more")) }
+                if a.auto { Text(tr("Snake also intercepts the sites that need it by itself.")) }
+                Text(tr("Sites that a new redirect: rule leads elsewhere are left alone for now. If the policy takes other traffic than before, only rules that are names of sites go on."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+}
+
+private struct LedElsewhere: View {
+    let led: [String]
+
+    var body: some View {
+        if !led.isEmpty {
+            Text(tr("This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate."))
+            // Short: another device may have written them.
+            Text(verbatim: led.prefix(20).map { String($0.prefix(200)).escapingControls }.joined(separator: "\n")).monospaced()
+            if led.count > 20 { Text(tr("and \(led.count - 20) more")) }
+        }
+    }
+}
+
 /// The MITM tab of a policy: what is opened of the connections it takes.
 /// `editor` is the app's box for the rules of a policy, whose text is `sites`,
 /// and `apps` the part of a form about apps.
@@ -80,7 +141,7 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     /// There is something to say yes to: a policy that waits may have no rules
     /// any more, and only the switch for the sites that need interception.
     private var asks: Bool {
-        policy.mitmHeld == true && (policy.hasMITMRules || hasLines || !host.config.redirects(of: draft()).isEmpty)
+        policy.mitmHeld == true && (policy.hasMITMRules || hasLines || host.config.placesMITM(policy) || !host.config.redirects(of: draft()).isEmpty)
     }
 
     /// As they count: this device's first.
@@ -91,35 +152,7 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
         (led, leading) = (host.config.shownRedirects(of: p), host.config.redirects(of: p))
     }
 
-    /// The rules used meanwhile, if any.
-    private var agreed: MITMAgreed? {
-        policy.mitmAgreed.flatMap { $0.goesOn(isHiss: isHiss, redirects: leading) ? $0 : nil }
-    }
-
     private var hasLines: Bool { isHiss ? Hiss.count(all.components(separatedBy: "\n")) > 0 : !Lines.split(all).isEmpty }
-
-    @ViewBuilder private func inUse(_ a: MITMAgreed) -> some View {
-        DisclosureGroup("Rules in Use Now") {
-            VStack(alignment: .leading, spacing: 6) {
-                let (texts, more) = a.shown(50)
-                if !texts.isEmpty { Text(verbatim: texts.joined(separator: "\n")).monospaced() }
-                if more > 0 { Text(tr("and \(more) more")) }
-                if a.auto { Text(tr("Snake also intercepts the sites that need it by itself.")) }
-                Text(tr("Sites that a new redirect: rule leads elsewhere are left alone for now. If the policy takes other traffic than before, only rules that are names of sites go on."))
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    @ViewBuilder private var leads: some View {
-        if !led.isEmpty {
-            Text(tr("This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate."))
-            // Short: another device may have written them.
-            Text(verbatim: led.prefix(20).map { String($0.prefix(200)).escapingControls }.joined(separator: "\n")).monospaced()
-            if led.count > 20 { Text(tr("and \(led.count - 20) more")) }
-        }
-    }
 
     @ViewBuilder private var commands: some View {
         Text(tr("A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open."))
@@ -140,19 +173,8 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
     }
 
     public var body: some View {
-        if asks {
-            Section {
-                Label(agreed == nil ? tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so.")
-                    : tr("New rules came from elsewhere, such as another of your devices. Until you use them here, the rules you agreed to before go on."), systemImage: "hand.raised")
-                    .onAppear(perform: look) // the row below may not be on the screen yet
-                if let agreed { inUse(agreed) }
-                leads
-                if !policy.mitmLists.isEmpty { Text("The rule lists chosen below count too. Read them on the Rule Lists page.") }
-                Button("Use These Rules Here") { policy.useMITM() }
-                    .disabled(elsewhere)
-            }
-        }
-        NeededSitesSection(host: host, policy: $policy, sites: all, elsewhere: elsewhere, draft: draft) { leads }
+        if asks { WaitingRules(host: host, policy: $policy, isHiss: isHiss, led: led, leading: leading, elsewhere: elsewhere, look: look) }
+        NeededSitesSection(host: host, policy: $policy, sites: all, elsewhere: elsewhere, draft: draft) { LedElsewhere(led: led) }
         Section {
             editor().disabled(!known || elsewhere)
                 .onAppear(perform: look)
@@ -217,11 +239,13 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
 
 /// The switch for what a policy opens by itself, and the sites that need it.
 /// `leads` stands in for the list where the helper cannot make it.
-private struct NeededSitesSection<Leads: View>: View {
+struct NeededSitesSection<Leads: View>: View {
     let host: any FollowHost
     @Binding var policy: Policy
     let sites: String
     let elsewhere: Bool
+    /// The policy's rules are one text, in version 2.1.
+    var isOne = false
     let draft: () -> Policy
     @ViewBuilder let leads: () -> Leads
     /// nil: the helper did not say yet.
@@ -271,8 +295,8 @@ private struct NeededSitesSection<Leads: View>: View {
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 if !known { Text(verbatim: tr("The Snake that runs the policies is older and would not keep this. Update it first.")) }
-                Text(tr("A redirect: rule shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate."))
-                Text(tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the rules below still leaves a site alone."))
+                Text(isOne ? tr("A rule with redirect shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate.") : tr("A redirect: rule shows another site under the old name. The browser warns that such a page is not secure, unless Snake intercepts the old site and gives its own certificate."))
+                Text(isOne ? tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in @place mitm { } still leaves a site alone.") : tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the rules below still leaves a site alone."))
                 if needed?.isEmpty == true { Text(tr("No site of this policy needs it now.")) }
             }
         }
@@ -777,7 +801,7 @@ public struct InterceptionNotices: View {
     public var body: some View {
         let waiting = host.config.waitingForYes
         if !waiting.isEmpty {
-            Label(tr("Interception rules wait for your yes in the MITM tab of these policies: \(waiting.joined(separator: ", "))."), systemImage: "hand.raised")
+            Label(tr("MITM rules wait for your yes in the editor of these policies: \(waiting.joined(separator: ", "))."), systemImage: "hand.raised")
         }
         let updates = host.config.updatesWaiting
         if !updates.isEmpty {
