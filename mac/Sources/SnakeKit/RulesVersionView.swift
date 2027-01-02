@@ -37,7 +37,7 @@ struct HissTools: View {
 
     var body: some View {
         HStack {
-            Link("What Version 2 Can Do", destination: Hiss.guide)
+            Link("What Hiss Can Do", destination: Hiss.guide)
             Spacer()
             if isWorking || formatting { ProgressView().controlSize(.small) }
             if Hiss.isHiss(text: text) {
@@ -147,7 +147,7 @@ public struct RulesVersionRow: View {
                             titleVisibility: .visible, presenting: returning) { old in
             Button("Go Back", role: .destructive) { take(old) }
         } message: { _ in
-            if version.before != nil { Text("What you changed since you chose version 2 is lost.") } else { Text("The notes here are deleted.") }
+            if version.before != nil { Text("What you changed since you left version 1 is lost.") } else { Text("The notes here are deleted.") }
         }
         HissTools(helper: helper, text: $rules.text, isWorking: working != nil)
         if let problem { RulesProblem(text: problem) }
@@ -163,7 +163,7 @@ public struct RulesVersionRow: View {
                 text(c.new.sites)
             }
             if c.lost > 0 {
-                note(Self.losing(c.lost), "exclamationmark.triangle.fill", .orange)
+                note(Self.losing(c.lost, one: c.isOne), "exclamationmark.triangle.fill", .orange)
             }
             ForEach(Array(c.notes.prefix(50).enumerated()), id: \.offset) { _, n in
                 VStack(alignment: .leading, spacing: 2) {
@@ -186,12 +186,16 @@ public struct RulesVersionRow: View {
         .confirmationDialog(c.isOne ? tr("Use version 2.1 without these rules?") : tr("Use version 2 without these rules?"), isPresented: $confirming, titleVisibility: .visible) {
             Button(c.isOne ? tr("Use Version 2.1") : tr("Use Version 2"), role: .destructive) { use(c) }
         } message: {
-            Text(verbatim: Self.losing(c.lost))
+            Text(verbatim: Self.losing(c.lost, one: c.isOne))
         }
     }
 
-    private static func losing(_ n: Int) -> String {
-        n == 1 ? tr("1 rule has no form in version 2. It would only be a comment and do nothing: a site that it blocks opens again, and one that it leads through a tunnel no longer goes there.")
+    private static func losing(_ n: Int, one: Bool) -> String {
+        if one {
+            return n == 1 ? tr("1 rule has no form in version 2.1. It would only be a comment and do nothing: a site that it blocks opens again, and one that it leads through a tunnel no longer goes there.")
+                : tr("\(n) rules have no form in version 2.1. They would only be comments and do nothing: sites that they block open again, and those that they lead through a tunnel no longer go there.")
+        }
+        return n == 1 ? tr("1 rule has no form in version 2. It would only be a comment and do nothing: a site that it blocks opens again, and one that it leads through a tunnel no longer goes there.")
             : tr("\(n) rules have no form in version 2. They would only be comments and do nothing: sites that they block open again, and those that they lead through a tunnel no longer go there.")
     }
 

@@ -878,14 +878,14 @@
 "Went" = "去向";
 "What Each Policy Does" = "各策略的作用";
 "What Happens" = "会发生什么";
+"What Hiss Can Do" = "Hiss 能做什么";
 "What It Does" = "作用";
-"What Version 2 Can Do" = "版本 2 能做什么";
 "What is in it stays, one level up." = "其中的内容会保留，并上移一级。";
 "What it stores in iCloud still goes there, when you allowed it that." = "如果你允许过，它存储在 iCloud 中的数据仍会上传到 iCloud。";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "此设备上的内容会存入 iCloud 来代替它。你的其他设备会在下次同步时加入各自的内容。";
 "What to Pause" = "暂停的内容";
 "What you changed here is not saved yet." = "您在此处所做的更改尚未保存。";
-"What you changed since you chose version 2 is lost." = "选择版本 2 之后所做的更改会丢失。";
+"What you changed since you left version 1 is lost." = "离开版本 1 之后所做的更改会丢失。";
 "When It Cannot Be Reached" = "无法到达它时";
 "When It Is Found" = "找到时";
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "隧道持续中断、流量因此直连或被阻止，以及 Snake 自行停止时通知。通知中不会出现隧道、网站或地址的名称。";
