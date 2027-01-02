@@ -198,7 +198,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
             tv.isSelectable = true
             if locked { tv.suggestions.hide() }
         }
-        if tv.string != text {
+        if context.coordinator.sent.isNew(text, shown: tv.string) {
             // Changed from outside (Add App…, the children toggle).
             context.coordinator.replace(with: text, in: tv)
             context.coordinator.recheck(cursor: nil)
@@ -217,6 +217,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         private var typed = false
         /// `parent.text` has this change already.
         private var replacing = false
+        var sent = SentTexts()
 
         init(_ parent: RuleTextViewRepresentable) { self.parent = parent }
 
@@ -251,6 +252,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             guard let tv = view, !replacing else { return }
+            sent.send(tv.string)
             parent.text = tv.string
             narrow(tv)
             recheck(cursor: typed ? tv.selectedRange().location : nil)

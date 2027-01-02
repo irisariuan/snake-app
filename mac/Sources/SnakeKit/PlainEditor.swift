@@ -16,6 +16,7 @@ import SwiftUI
 
     @MainActor final class Coordinator: NSObject {
         var text: Binding<String>
+        var sent = SentTexts()
         /// The line that is marked, and in how long a text.
         private var marked: (line: Int, length: Int)?
 
@@ -144,7 +145,7 @@ extension PlainEditor: UIViewRepresentable {
     func updateUIView(_ tv: UITextView, context: Context) {
         context.coordinator.text = $text
         if tv.isEditable != context.environment.isEnabled { tv.isEditable = context.environment.isEnabled }
-        if tv.text != text {
+        if context.coordinator.sent.isNew(text, shown: tv.text) {
             tv.text = text
             context.coordinator.unmarked()
         }
@@ -164,7 +165,10 @@ extension PlainEditor: UIViewRepresentable {
 }
 
 extension PlainEditor.Coordinator: UITextViewDelegate {
-    func textViewDidChange(_ tv: UITextView) { text.wrappedValue = tv.text }
+    func textViewDidChange(_ tv: UITextView) {
+        sent.send(tv.text)
+        text.wrappedValue = tv.text
+    }
 
     /// The form does not move a box of UIKit out from under the keyboard.
     func textViewDidBeginEditing(_ tv: UITextView) {
@@ -210,7 +214,7 @@ extension PlainEditor: NSViewRepresentable {
         context.coordinator.text = $text
         guard let tv = scroll.documentView as? NSTextView else { return }
         if tv.isEditable != context.environment.isEnabled { tv.isEditable = context.environment.isEnabled }
-        if tv.string != text {
+        if context.coordinator.sent.isNew(text, shown: tv.string) {
             tv.string = text
             context.coordinator.unmarked()
         }
@@ -229,7 +233,9 @@ extension PlainEditor: NSViewRepresentable {
 
 extension PlainEditor.Coordinator: NSTextViewDelegate {
     func textDidChange(_ note: Notification) {
-        if let tv = note.object as? NSTextView { text.wrappedValue = tv.string }
+        guard let tv = note.object as? NSTextView else { return }
+        sent.send(tv.string)
+        text.wrappedValue = tv.string
     }
 }
 #endif
