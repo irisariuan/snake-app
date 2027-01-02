@@ -1337,7 +1337,6 @@ $ puts in what a name stands for, as in "Hello $name": write \$ for the sign, or
 ${0} cannot stand inside a text or a name: only one name, word or text can
 ${0} changes while Snake runs: it cannot stand inside a name
 ${0} is a {1} and stays one: this is a {2}
-${0} stands for itself
 % in a path goes with two digits, as in %20, and is no *
 * behind a command is every site that other lines open, and no line opens one: the rule never did anything
 * behind a command was every site that other lines open. In version 2 * is also what the policy takes, so the sites stand in the rule now: add new ones there too
@@ -1645,8 +1644,8 @@ yes or no
 {0} is no site
 {0} is something to do: it goes behind ->
 {0} lacks its {1}
+{0} leads back to itself: {1}
 {0} means something already: choose another name
-{0} stands for itself, or goes too deep
 {0} stands for sites, not for something to do
 {0} stands outside of { }: it counts for the whole text
 {0} takes no more than that ({1})
