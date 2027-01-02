@@ -72,10 +72,12 @@ extension SyncFields {
 extension SyncDoc {
     static let starsFormat = 10
     static let newerFormat = 11
+    static let namedListsFormat = 12
 
     /// A policy or rule list is in version 2.1 or later, as Doc.newer of snake-core
     /// shared/policysync.
     var hasNewer: Bool { (policies + lists).contains { f in ["domains", "mitm"].contains { Hiss.isNewer(f.texts($0)) } } }
+    var hasNewer22: Bool { (policies + lists).contains { f in ["domains", "mitm"].contains { Hiss.isNewer22(f.texts($0)) } } }
 
     var hasNewStars: Bool { policies.contains { $0.hasNewStars("mitm") } || mitmLists.contains { $0.hasNewStars("lines") } }
 

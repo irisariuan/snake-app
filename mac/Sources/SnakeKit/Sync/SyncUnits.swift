@@ -87,6 +87,10 @@ struct SyncUnits: Equatable {
     /// in it.
     var isHiss: Bool { ["domains", "mitm"].contains { Hiss.isHiss(parts[$0]?.strings ?? []) } }
 
+    /// How the rules say what a policy takes: in version 1, in version 2, or from version
+    /// 2.2 on with its rule lists and apps in the text.
+    var form: Int { Hiss.isNewer22(parts["domains"]?.strings ?? []) ? 3 : isHiss ? 2 : 1 }
+
     /// A site line for a tag of the policy's apps means nothing without them.
     var usesTags: Bool { (parts["domains"]?.strings ?? []).contains { $0.range(of: "tag=", options: .caseInsensitive) != nil } }
 }

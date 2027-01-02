@@ -1,0 +1,2312 @@
+[
+ {
+  "text": "@rules 2.2\na.example\nuse list \"A\" # note\nif app(\"Slack\") { use list \"A\" }",
+  "uses": [
+   {
+    "name": "A",
+    "from": 21,
+    "at": 30,
+    "to": 33
+   },
+   {
+    "name": "A",
+    "from": 59,
+    "at": 68,
+    "to": 71
+   }
+  ],
+  "renamed": "@rules 2.2\na.example\nuse list \"it's \\$5 \\\"x\\\"\" # note\nif app(\"Slack\") { use list \"it's \\$5 \\\"x\\\"\" }"
+ },
+ {
+  "text": "@rules 2.1\na.example\nuse list \"A\" # note\nif app(\"Slack\") { use list \"A\" }",
+  "uses": []
+ },
+ {
+  "text": "﻿\n@rules 2.2\na.example\nuse list \"A\" # note\nif app(\"Slack\") { use list \"A\" }",
+  "uses": [
+   {
+    "name": "A",
+    "from": 25,
+    "at": 34,
+    "to": 37
+   },
+   {
+    "name": "A",
+    "from": 63,
+    "at": 72,
+    "to": 75
+   }
+  ],
+  "renamed": "﻿\n@rules 2.2\na.example\nuse list \"it's \\$5 \\\"x\\\"\" # note\nif app(\"Slack\") { use list \"it's \\$5 \\\"x\\\"\" }"
+ },
+ {
+  "text": "@rules 3\na.example\nuse list \"A\" # note\nif app(\"Slack\") { use list \"A\" }",
+  "uses": [
+   {
+    "name": "A",
+    "from": 19,
+    "at": 28,
+    "to": 31
+   },
+   {
+    "name": "A",
+    "from": 57,
+    "at": 66,
+    "to": 69
+   }
+  ],
+  "renamed": "@rules 3\na.example\nuse list \"it's \\$5 \\\"x\\\"\" # note\nif app(\"Slack\") { use list \"it's \\$5 \\\"x\\\"\" }"
+ },
+ {
+  "text": "a.example\nuse list \"A\" # note\nif app(\"Slack\") { use list \"A\" }",
+  "uses": [
+   {
+    "name": "A",
+    "from": 10,
+    "at": 19,
+    "to": 22
+   },
+   {
+    "name": "A",
+    "from": 48,
+    "at": 57,
+    "to": 60
+   }
+  ],
+  "renamed": "a.example\nuse list \"A\" # note\nif app(\"Slack\") { use list \"A\" }"
+ },
+ {
+  "text": "@rules 2.2a.example\nuse list \"A\" # note\nif app(\"Slack\") { use list \"A\" }",
+  "uses": [
+   {
+    "name": "A",
+    "from": 20,
+    "at": 29,
+    "to": 32
+   },
+   {
+    "name": "A",
+    "from": 58,
+    "at": 67,
+    "to": 70
+   }
+  ],
+  "renamed": "@rules 2.2a.example\nuse list \"it's \\$5 \\\"x\\\"\" # note\nif app(\"Slack\") { use list \"it's \\$5 \\\"x\\\"\" }"
+ },
+ {
+  "text": "@rules 2.2\né\"use list 'A'\" ${a b} $ ) use list \"ü $5\" ( \"A\" if $w { ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 39,
+    "at": 48,
+    "to": 55
+   }
+  ],
+  "renamed": "@rules 2.2\né\"use list 'A'\" ${a b} $ ) use list \"ü $5\" ( \"A\" if $w { "
+ },
+ {
+  "text": "@rules 2.2\n|\"use list 'A'\" \"A\"/a[/]b/i = ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n${a b} list ( é {",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\\ \u003c\u003e   é\nif $w { # use list \"A\"${a b} ( if $w { \n\u003c\u003e \n @place mitm { \\ ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n)x= \"$X\" use list \"A\" /a[/]b/i \n use# ! ({use lists \"A\" a.example use list \"ü $5\"",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 77,
+    "at": 86,
+    "to": 93
+   }
+  ],
+  "renamed": "@rules 2.2\n)x= \"$X\" use list \"A\" /a[/]b/i \n use# ! ({use lists \"A\" a.example use list \"ü $5\""
+ },
+ {
+  "text": "@rules 2.2\n\u003c\u003e \"A\" '!list  ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\n use list \"A\", ) = -\u003e drop \u003c\u003e listuse list \"ü $5\"/ ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 13,
+    "at": 22,
+    "to": 25
+   }
+  ],
+  "renamed": "@rules 2.2\n\n use list \"it's \\$5 \\\"x\\\"\", ) = -\u003e drop \u003c\u003e listuse list \"ü $5\"/ "
+ },
+ {
+  "text": "@rules 2.2\nx= ${a b}# use list \"A\"é list use list \"A\" =a \\/a[/]b/i 'x' use list \"A\" \n \"$X\" \" { ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 22,
+    "at": 31,
+    "to": 34
+   },
+   {
+    "name": "A",
+    "from": 42,
+    "at": 51,
+    "to": 54
+   },
+   {
+    "name": "A",
+    "from": 72,
+    "at": 81,
+    "to": 84
+   }
+  ],
+  "renamed": "@rules 2.2\nx= ${a b}# use list \"it's \\$5 \\\"x\\\"\"é list use list \"it's \\$5 \\\"x\\\"\" =a \\/a[/]b/i 'x' use list \"it's \\$5 \\\"x\\\"\" \n \"$X\" \" { "
+ },
+ {
+  "text": "@rules 2.2\n,{ use list list'\n use list \"A\"${a b} =# use list \"A\" \" =a ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 30,
+    "at": 39,
+    "to": 42
+   },
+   {
+    "name": "A",
+    "from": 52,
+    "at": 61,
+    "to": 64
+   }
+  ],
+  "renamed": "@rules 2.2\n,{ use list list'\n use list \"it's \\$5 \\\"x\\\"\"${a b} =# use list \"it's \\$5 \\\"x\\\"\" \" =a "
+ },
+ {
+  "text": "@rules 2.2\né ( use lists \"A\"\u003c\u003e # use list \"A\" \"\\q\" -\u003e \"A\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n,use a.example/use/use list 'B b' \"A\" use list \"A\"use  list\t\"\\\"q\\\\\"('\\use list\"$x\" use use list 'B b' use list 'B b'",
+  "uses": [
+   {
+    "name": "A",
+    "from": 49,
+    "at": 58,
+    "to": 61
+   },
+   {
+    "name": "\"q\\",
+    "from": 61,
+    "at": 71,
+    "to": 78
+   }
+  ],
+  "renamed": "@rules 2.2\n,use a.example/use/use list 'B b' \"A\" use list \"it's \\$5 \\\"x\\\"\"use  list\t\"\\\"q\\\\\"('\\use list\"$x\" use use list 'B b' use list 'B b'"
+ },
+ {
+  "text": "@rules 2.2\n' ) /a[/]b/i\"A\" -\u003e ${a b}'x' @place mitm { /a[/]b/i-\u003e drop =a } list } = =a ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\"$x\" \"# use list \"A\"!   =a use list \"ü $5\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nx= a.example/use if $w {use list \"ü $5\" ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 35,
+    "at": 44,
+    "to": 51
+   }
+  ],
+  "renamed": "@rules 2.2\nx= a.example/use if $w {use list \"ü $5\" "
+ },
+ {
+  "text": "@rules 2.2\nuse lists \"A\" use lists \"A\" x=x= if $w { #\"use list 'A'\" -\u003e drop -\u003e \n use list ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse list \"A\" list\"$X\"\nuse  list\t\"\\\"q\\\\\" é use list |! use list \"A\" -\u003e use list/a[/]b/ié",
+  "uses": [
+   {
+    "name": "A",
+    "from": 11,
+    "at": 20,
+    "to": 23
+   },
+   {
+    "name": "\"q\\",
+    "from": 33,
+    "at": 43,
+    "to": 50
+   },
+   {
+    "name": "A",
+    "from": 66,
+    "at": 75,
+    "to": 78
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"it's \\$5 \\\"x\\\"\" list\"$X\"\nuse  list\t\"\\\"q\\\\\" é use list |! use list \"it's \\$5 \\\"x\\\"\" -\u003e use list/a[/]b/ié"
+ },
+ {
+  "text": "@rules 2.2\n${a b} a.example/use | \n if $w { \"$X\"if $w { use use list \"ü $5\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n= } use  list\t\"\\\"q\\\\\", # use list \"A\" \n\nif $w { $ use \"$x\",# 'x' @place mitm { if $w { ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 15,
+    "at": 25,
+    "to": 32
+   }
+  ],
+  "renamed": "@rules 2.2\n= } use  list\t\"\\\"q\\\\\", # use list \"A\" \n\nif $w { $ use \"$x\",# 'x' @place mitm { if $w { "
+ },
+ {
+  "text": "@rules 2.2\n' if $w { \"$X\"if $w { use lista.example \n é = ' , a.example -  \nuse lists \"A\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n# use list \"A\" - \\ use list\\# use list \"A\"-\u003e drop\n /a[/]b/i' use list \"ü $5\" é /a[/]b/i use  list\t\"\\\"q\\\\\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse lists \"A\" /a[/]b/i # use list \"A\" \u003c\u003e use list \"A\" list(=a -) = -#use list \"ü $5\" @place mitm {",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\na.example =use \n use list 'B b' -\u003e drop=ause  list\t\"\\\"q\\\\\" =\\ ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 28,
+    "at": 37,
+    "to": 42
+   }
+  ],
+  "renamed": "@rules 2.2\na.example =use \n use list 'a\"$\\' -\u003e drop=ause  list\t\"\\\"q\\\\\" =\\ "
+ },
+ {
+  "text": "@rules 2.2\n$ (-\u003e ${a b}@place mitm { use list 'B b' ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 37,
+    "at": 46,
+    "to": 51
+   }
+  ],
+  "renamed": "@rules 2.2\n$ (-\u003e ${a b}@place mitm { use list 'a\"$\\' "
+ },
+ {
+  "text": "@rules 2.2\n\n !!-\u003e dropif $w { \u003c\u003e { use  list\t\"\\\"q\\\\\"x= !a.example/use -\u003e drop 'x' use list 'B b'",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 35,
+    "at": 45,
+    "to": 52
+   },
+   {
+    "name": "B b",
+    "from": 82,
+    "at": 91,
+    "to": 96
+   }
+  ],
+  "renamed": "@rules 2.2\n\n !!-\u003e dropif $w { \u003c\u003e { use  list\t\"\\\"q\\\\\"x= !a.example/use -\u003e drop 'x' use list 'a\"$\\'"
+ },
+ {
+  "text": "@rules 2.2\nuse list \"ü $5\" \n use list \"A\"\"} )\n \n \"$X\"-\u003e ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 11,
+    "at": 20,
+    "to": 27
+   },
+   {
+    "name": "A",
+    "from": 30,
+    "at": 39,
+    "to": 42
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"ü $5\" \n use list \"it's \\$5 \\\"x\\\"\"\"} )\n \n \"$X\"-\u003e "
+ },
+ {
+  "text": "@rules 2.2\nuse list \"A\"x= \n /,",
+  "uses": [
+   {
+    "name": "A",
+    "from": 11,
+    "at": 20,
+    "to": 23
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"it's \\$5 \\\"x\\\"\"x= \n /,"
+ },
+ {
+  "text": "@rules 2.2\nuse\u003c\u003e\n use list \"A\" -\u003e drop\"use list 'A'\"use list \"ü $5\"| - \\ ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 18,
+    "at": 27,
+    "to": 30
+   },
+   {
+    "name": "ü $5",
+    "from": 52,
+    "at": 61,
+    "to": 68
+   }
+  ],
+  "renamed": "@rules 2.2\nuse\u003c\u003e\n use list \"it's \\$5 \\\"x\\\"\" -\u003e drop\"use list 'A'\"use list \"ü $5\"| - \\ "
+ },
+ {
+  "text": "@rules 2.2\n  a.example =a /a[/]b/i  use list ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n( use list \"$X\" use  list\t\"\\\"q\\\\\" use list \"ü $5\" 'x' !# use list \"A\"\n= @place mitm { \"use list 'A'\" é ) \\\n ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse list \"ü $5\" use !",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 11,
+    "at": 20,
+    "to": 27
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"ü $5\" use !"
+ },
+ {
+  "text": "@rules 2.2\n\n ${a b}\"\\q\"=aa.exampleuse }é' 'x'é!use list \"A\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse  list\t\"\\\"q\\\\\" -\u003e drop\"A\" use 'x' { -\u003e= =a!",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 11,
+    "at": 21,
+    "to": 28
+   }
+  ],
+  "renamed": "@rules 2.2\nuse  list\t\"\\\"q\\\\\" -\u003e drop\"A\" use 'x' { -\u003e= =a!"
+ },
+ {
+  "text": "@rules 2.2\nuse list \"ü $5\"   {",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 11,
+    "at": 20,
+    "to": 27
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"ü $5\"   {"
+ },
+ {
+  "text": "@rules 2.2\n$use list \"ü $5\" \n \"$x\" \"\\q\" } list { \n! \n ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n/a[/]b/ié \"use list 'A'\" # / use",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n- x=use listif $w { \"$x\"'x'   \u003c\u003e =use list \"A\" ' use list 'B b'$}use list ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse \" \"$x\" \"| \\ \"$X\" use list#\u003c\u003e a.example/use use list 'B b' ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\"use list 'A'\" \"use list 'A'\" /list 'x' !{'x' = a.example/use= ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse list\"$x\" # é ",
+  "uses": [
+   {
+    "name": "$x",
+    "from": 11,
+    "at": 19,
+    "to": 23
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list\"$x\" # é "
+ },
+ {
+  "text": "@rules 2.2\n# use list \"A\" use lists \"A\" if $w { -\u003e drop=a use list \"ü $5\"   ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n|'x'if $w {if $w {\"A\" - { # use list \"A\" \"=a\u003c\u003euse list 'B b'é, ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\na.example/use $ \u003c\u003e- if $w { use list \"ü $5\" x= -\u003e#use list\n  \"",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 39,
+    "at": 48,
+    "to": 55
+   }
+  ],
+  "renamed": "@rules 2.2\na.example/use $ \u003c\u003e- if $w { use list \"ü $5\" x= -\u003e#use list\n  \""
+ },
+ {
+  "text": "@rules 2.2\n/# use list \"A\"use list \"ü $5\" ' - ) \\ =aif $w {{ use a.example/use) \"$X\"# ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\"$X\" use list 'B b' $ =a\"A\"use lists \"A\" ( \\ useuse list \"ü $5\" use  list\t\"\\\"q\\\\\" \"use list 'A'\"# use list \"A\" \"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n) use list 'B b' @place mitm { ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 13,
+    "at": 22,
+    "to": 27
+   }
+  ],
+  "renamed": "@rules 2.2\n) use list 'a\"$\\' @place mitm { "
+ },
+ {
+  "text": "@rules 2.2\n\\ \"$x\" \"$x\" a.example x= use  list\t\"\\\"q\\\\\" \n \"$x\" ( \"A\" é é \n ! ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 36,
+    "at": 46,
+    "to": 53
+   }
+  ],
+  "renamed": "@rules 2.2\n\\ \"$x\" \"$x\" a.example x= use  list\t\"\\\"q\\\\\" \n \"$x\" ( \"A\" é é \n ! "
+ },
+ {
+  "text": "@rules 2.2\n= use list \"A\" a.example, ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 13,
+    "at": 22,
+    "to": 25
+   }
+  ],
+  "renamed": "@rules 2.2\n= use list \"it's \\$5 \\\"x\\\"\" a.example, "
+ },
+ {
+  "text": "@rules 2.2\nif $w { =a\n !\\ use $list -\u003e )-\u003e use list \"ü $5\" ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 43,
+    "at": 52,
+    "to": 59
+   }
+  ],
+  "renamed": "@rules 2.2\nif $w { =a\n !\\ use $list -\u003e )-\u003e use list \"ü $5\" "
+ },
+ {
+  "text": "@rules 2.2\n' ! \u003c\u003e\"use list 'A'\"use listuse list \"ü $5\" if $w { \u003c\u003e ) use lists \"A\"lista.example x= use  list\t\"\\\"q\\\\\"/a[/]b/i ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\n use list \"ü $5\"${a b} - ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 13,
+    "at": 22,
+    "to": 29
+   }
+  ],
+  "renamed": "@rules 2.2\n\n use list \"ü $5\"${a b} - "
+ },
+ {
+  "text": "@rules 2.2\n@place mitm { use list 'B b'a.example , list \\   \"A\" if $w {list \"A\" use list \"A\" ( -\u003e ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 25,
+    "at": 34,
+    "to": 39
+   },
+   {
+    "name": "A",
+    "from": 80,
+    "at": 89,
+    "to": 92
+   }
+  ],
+  "renamed": "@rules 2.2\n@place mitm { use list 'a\"$\\'a.example , list \\   \"A\" if $w {list \"A\" use list \"it's \\$5 \\\"x\\\"\" ( -\u003e "
+ },
+ {
+  "text": "@rules 2.2\nuse list 'B b' \\ |! \"use list 'A'\"\n \" \"use list 'A'\"",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 11,
+    "at": 20,
+    "to": 25
+   },
+   {
+    "name": "A",
+    "from": 50,
+    "at": 59,
+    "to": 62
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list 'a\"$\\' \\ |! \"use list 'A'\"\n \" \"use list \"it's \\$5 \\\"x\\\"\"\""
+ },
+ {
+  "text": "@rules 2.2\n#use list \"A\"a.example/use${a b}  ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse lists \"A\"\"use list 'A'\" \"use list 'A'\"} ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n=   é -\u003e use list \"ü $5\" -\u003e drop) ${a b} $ , #",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 21,
+    "at": 30,
+    "to": 37
+   }
+  ],
+  "renamed": "@rules 2.2\n=   é -\u003e use list \"ü $5\" -\u003e drop) ${a b} $ , #"
+ },
+ {
+  "text": "@rules 2.2\n' use list \"ü $5\" use list \"$x\" \n \"\\q\"=a a.example/use,=a$,",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse  list\t\"\\\"q\\\\\" if $w {   \\ ! \\ a.example/use x= /a[/]b/i x=|\u003c\u003e } x= use lists \"A\" ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 11,
+    "at": 21,
+    "to": 28
+   }
+  ],
+  "renamed": "@rules 2.2\nuse  list\t\"\\\"q\\\\\" if $w {   \\ ! \\ a.example/use x= /a[/]b/i x=|\u003c\u003e } x= use lists \"A\" "
+ },
+ {
+  "text": "@rules 2.2\nlist /a[/]b/i if $w { use list 'B b' ( ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 33,
+    "at": 42,
+    "to": 47
+   }
+  ],
+  "renamed": "@rules 2.2\nlist /a[/]b/i if $w { use list 'a\"$\\' ( "
+ },
+ {
+  "text": "@rules 2.2\nif $w { \"use list 'A'\"if $w { a.example ' -\u003e=",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\"use list 'A'\" - | @place mitm { use list 'B b' '  x= use lists \"A\"! \u003c\u003e \"use list 'A'\" use list list ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 44,
+    "at": 53,
+    "to": 58
+   }
+  ],
+  "renamed": "@rules 2.2\n\"use list 'A'\" - | @place mitm { use list 'a\"$\\' '  x= use lists \"A\"! \u003c\u003e \"use list 'A'\" use list list "
+ },
+ {
+  "text": "@rules 2.2\n\"A\" use lists \"A\" \n use list \"A\" 'x' -\u003e drop éuse  list\t\"\\\"q\\\\\" - = ( 'use  list\t\"\\\"q\\\\\" use list \"ü $5\"\" ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 31,
+    "at": 40,
+    "to": 43
+   }
+  ],
+  "renamed": "@rules 2.2\n\"A\" use lists \"A\" \n use list \"it's \\$5 \\\"x\\\"\" 'x' -\u003e drop éuse  list\t\"\\\"q\\\\\" - = ( 'use  list\t\"\\\"q\\\\\" use list \"ü $5\"\" "
+ },
+ {
+  "text": "@rules 2.2\n/ !a.example-\u003e drop =a a.example a.example/use\"\\q\" use list 'B b' , =",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n# # use list \"A\" \"use list 'A'\" ) \u003c\u003e /a[/]b/i= use lists \"A\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\"$X\" -\u003e drop use listx= ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n-\u003e | use list \"ü $5\" ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 16,
+    "at": 25,
+    "to": 32
+   }
+  ],
+  "renamed": "@rules 2.2\n-\u003e | use list \"ü $5\" "
+ },
+ {
+  "text": "@rules 2.2\n\"$X\" ! list x= - \\\n | use list 'B b'{ ${a b}- ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 33,
+    "at": 42,
+    "to": 47
+   }
+  ],
+  "renamed": "@rules 2.2\n\"$X\" ! list x= - \\\n | use list 'a\"$\\'{ ${a b}- "
+ },
+ {
+  "text": "@rules 2.2\nuse list \"ü $5\" # -\u003e drop/a[/]b/i \"$X\" use list \"ü $5\"! { ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 11,
+    "at": 20,
+    "to": 27
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"ü $5\" # -\u003e drop/a[/]b/i \"$X\" use list \"ü $5\"! { "
+ },
+ {
+  "text": "@rules 2.2\n-\u003e drop use list \"A\" x= if $w { /a[/]b/i$ -\u003e drop  ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 19,
+    "at": 28,
+    "to": 31
+   }
+  ],
+  "renamed": "@rules 2.2\n-\u003e drop use list \"it's \\$5 \\\"x\\\"\" x= if $w { /a[/]b/i$ -\u003e drop  "
+ },
+ {
+  "text": "@rules 2.2\n-\u003e\"$X\" \"\\q\" !{ use list \"ü $5\"a.example a.example/use \u003c\u003e ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\" //if $w { \n #use list \"A\"use list \"ü $5\"-",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\n \n use list 'B b'\"\\q\"use list-\u003e drop ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 15,
+    "at": 24,
+    "to": 29
+   }
+  ],
+  "renamed": "@rules 2.2\n\n \n use list 'a\"$\\'\"\\q\"use list-\u003e drop "
+ },
+ {
+  "text": "@rules 2.2\n/ -\u003e drop \"A\"-\u003e use  list\t\"\\\"q\\\\\" (${a b} ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\\ \n# use list \"A\" # use list \"A\"use  list\t\"\\\"q\\\\\"\"$x\" }",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\n a.example/use , use list use lists \"A\" \\# use list \"A\" ={ $=a",
+  "uses": [
+   {
+    "name": "A",
+    "from": 55,
+    "at": 64,
+    "to": 67
+   }
+  ],
+  "renamed": "@rules 2.2\n\n a.example/use , use list use lists \"A\" \\# use list \"it's \\$5 \\\"x\\\"\" ={ $=a"
+ },
+ {
+  "text": "@rules 2.2\n) x='} use  list\t\"\\\"q\\\\\" #'x'\"use list 'A'\" \"$x\" # 'x' \n é \"use list 'A'\"x= ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n${a b} -\u003e drop use  list\t\"\\\"q\\\\\" # ='x' ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 26,
+    "at": 36,
+    "to": 43
+   }
+  ],
+  "renamed": "@rules 2.2\n${a b} -\u003e drop use  list\t\"\\\"q\\\\\" # ='x' "
+ },
+ {
+  "text": "@rules 2.2\n\n \"use list 'A'\" \\ use  list\t\"\\\"q\\\\\" \"\\q\"use lists \"A\"${a b}x=@place mitm { useuse list \"A\" =alist ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 30,
+    "at": 40,
+    "to": 47
+   }
+  ],
+  "renamed": "@rules 2.2\n\n \"use list 'A'\" \\ use  list\t\"\\\"q\\\\\" \"\\q\"use lists \"A\"${a b}x=@place mitm { useuse list \"A\" =alist "
+ },
+ {
+  "text": "@rules 2.2\na.example/use| } use list 'B b'! /\n use list \"A\" list\"$x\"\na.example \\ \"use list 'A'\" -\u003e drop",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 28,
+    "at": 37,
+    "to": 42
+   },
+   {
+    "name": "A",
+    "from": 47,
+    "at": 56,
+    "to": 59
+   }
+  ],
+  "renamed": "@rules 2.2\na.example/use| } use list 'a\"$\\'! /\n use list \"it's \\$5 \\\"x\\\"\" list\"$x\"\na.example \\ \"use list 'A'\" -\u003e drop"
+ },
+ {
+  "text": "@rules 2.2\n}\n) )/a[/]b/iuseuse  list\t\"\\\"q\\\\\"}é",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse  list\t\"\\\"q\\\\\" # {, 'x' ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 11,
+    "at": 21,
+    "to": 28
+   }
+  ],
+  "renamed": "@rules 2.2\nuse  list\t\"\\\"q\\\\\" # {, 'x' "
+ },
+ {
+  "text": "@rules 2.2\n\n # use list \"A\"'x'=/a[/]b/i=a list ( ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse list 'B b'use list 'B b'{ ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 11,
+    "at": 20,
+    "to": 25
+   },
+   {
+    "name": "B b",
+    "from": 25,
+    "at": 34,
+    "to": 39
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list 'a\"$\\'use list 'a\"$\\'{ "
+ },
+ {
+  "text": "@rules 2.2\n'x'${a b} use  list\t\"\\\"q\\\\\" use list \"ü $5\" # use list \"A\"@place mitm {use list 'B b'\"$x\" \" -\u003e / \u003c\u003e \n",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 21,
+    "at": 31,
+    "to": 38
+   },
+   {
+    "name": "ü $5",
+    "from": 39,
+    "at": 48,
+    "to": 55
+   }
+  ],
+  "renamed": "@rules 2.2\n'x'${a b} use  list\t\"\\\"q\\\\\" use list \"ü $5\" # use list \"A\"@place mitm {use list 'B b'\"$x\" \" -\u003e / \u003c\u003e \n"
+ },
+ {
+  "text": "@rules 2.2\nuse lists \"A\"use  list\t\"\\\"q\\\\\"'x' /a[/]b/i/ a.example $ @place mitm { if $w { \"$x\" \n $ \u003c\u003e ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 24,
+    "at": 34,
+    "to": 41
+   }
+  ],
+  "renamed": "@rules 2.2\nuse lists \"A\"use  list\t\"\\\"q\\\\\"'x' /a[/]b/i/ a.example $ @place mitm { if $w { \"$x\" \n $ \u003c\u003e "
+ },
+ {
+  "text": "@rules 2.2\n\n ! if $w { \\ ${a b} if $w { , use lists \"A\"$  \u003c\u003e{ \"use list 'A'\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n/a[/]b/i \n ( =a\"use list ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n/ a.exampleuse list 'B b' \"$x\" |é 'x' \"\\q\" {use'x' \"A\" \"$X\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n-use lists \"A\" # - a.example , ,",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\\# use list \"A\" , use list /a[/]b/i$x=-\u003e drop , | ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 14,
+    "at": 23,
+    "to": 26
+   }
+  ],
+  "renamed": "@rules 2.2\n\\# use list \"it's \\$5 \\\"x\\\"\" , use list /a[/]b/i$x=-\u003e drop , | "
+ },
+ {
+  "text": "@rules 2.2\n\n use lists \"A\" use @place mitm { \n \n -\u003e drop \"\\q\"list \"$x\"'x'$-\u003e\"use list 'A'\" é ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n' a.example , ) \u003c\u003e use list \"ü $5\" -\u003e drop =a ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n) - /a[/]b/iuse list \"ü $5\" \"$X\" ${a b}\\use list 'B b' ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n=ause  list\t\"\\\"q\\\\\" if $w { ) use list \"A\" ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 41,
+    "at": 50,
+    "to": 53
+   }
+  ],
+  "renamed": "@rules 2.2\n=ause  list\t\"\\\"q\\\\\" if $w { ) use list \"it's \\$5 \\\"x\\\"\" "
+ },
+ {
+  "text": "@rules 2.2\n'x' \"$x\" \u003c\u003e \nuseuse list \"ü $5\" use list \"ü $5\"- { | list use = /a[/]b/i \"\\q\"",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 44,
+    "at": 53,
+    "to": 60
+   }
+  ],
+  "renamed": "@rules 2.2\n'x' \"$x\" \u003c\u003e \nuseuse list \"ü $5\" use list \"ü $5\"- { | list use = /a[/]b/i \"\\q\""
+ },
+ {
+  "text": "@rules 2.2\nuse list \"A\"é é a.example/use = - use@place mitm { { \"$x\"use list 'B b'",
+  "uses": [
+   {
+    "name": "A",
+    "from": 11,
+    "at": 20,
+    "to": 23
+   },
+   {
+    "name": "B b",
+    "from": 70,
+    "at": 79,
+    "to": 84
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"it's \\$5 \\\"x\\\"\"é é a.example/use = - use@place mitm { { \"$x\"use list 'a\"$\\'"
+ },
+ {
+  "text": "@rules 2.2\n\"\\q\" \"A\" ) = -\u003e drop \" \"$X\" {@place mitm { if $w {\"use list 'A'\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nif $w { use list 'B b' = -\u003e drop\"use list 'A'\" listx= use list 'B b'\"A\"${a b} if $w { = use  list\t\"\\\"q\\\\\" /use \u003c\u003e ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 19,
+    "at": 28,
+    "to": 33
+   },
+   {
+    "name": "B b",
+    "from": 65,
+    "at": 74,
+    "to": 79
+   },
+   {
+    "name": "\"q\\",
+    "from": 99,
+    "at": 109,
+    "to": 116
+   }
+  ],
+  "renamed": "@rules 2.2\nif $w { use list 'a\"$\\' = -\u003e drop\"use list 'A'\" listx= use list 'a\"$\\'\"A\"${a b} if $w { = use  list\t\"\\\"q\\\\\" /use \u003c\u003e "
+ },
+ {
+  "text": "@rules 2.2\n\n -\u003euse list \"A\")\u003c\u003euse list \"ü $5\"= é -\u003e é \"\\q\"if $w {",
+  "uses": [
+   {
+    "name": "A",
+    "from": 15,
+    "at": 24,
+    "to": 27
+   },
+   {
+    "name": "ü $5",
+    "from": 30,
+    "at": 39,
+    "to": 46
+   }
+  ],
+  "renamed": "@rules 2.2\n\n -\u003euse list \"it's \\$5 \\\"x\\\"\")\u003c\u003euse list \"ü $5\"= é -\u003e é \"\\q\"if $w {"
+ },
+ {
+  "text": "@rules 2.2\n= # # use list \"A\" x= list - ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\né \"-\u003e drop -\"\\q\"/\"\\q\"use list ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n'x'\"use list 'A'\"- list list\"A\" list \u003c\u003e use lists \"A\" } use list --\u003euse x={ ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse list \"A\" \u003c\u003e -\u003e drop $\\use  list\t\"\\\"q\\\\\" # use list \"A\" ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 11,
+    "at": 20,
+    "to": 23
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"it's \\$5 \\\"x\\\"\" \u003c\u003e -\u003e drop $\\use  list\t\"\\\"q\\\\\" # use list \"A\" "
+ },
+ {
+  "text": "@rules 2.2\na.example é a.example/use \nuse  list\t\"\\\"q\\\\\" if $w { # use list \"A\" \n # use list \"A\"\"use list 'A'\"-\u003e drop} - { # use list \"A\" ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 39,
+    "at": 49,
+    "to": 56
+   }
+  ],
+  "renamed": "@rules 2.2\na.example é a.example/use \nuse  list\t\"\\\"q\\\\\" if $w { # use list \"A\" \n # use list \"A\"\"use list 'A'\"-\u003e drop} - { # use list \"A\" "
+ },
+ {
+  "text": "@rules 2.2\n\n\nuse list 'B b'-\u003e\"\\q\" \"$X\" # use list \"A\" = use  list\t\"\\\"q\\\\\"@place mitm {' | a.example/use\"\\q\" \"$X\" ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 13,
+    "at": 22,
+    "to": 27
+   }
+  ],
+  "renamed": "@rules 2.2\n\n\nuse list 'a\"$\\'-\u003e\"\\q\" \"$X\" # use list \"A\" = use  list\t\"\\\"q\\\\\"@place mitm {' | a.example/use\"\\q\" \"$X\" "
+ },
+ {
+  "text": "@rules 2.2\n= a.example/use- -\u003e drop${a b} 'x' ${a b}use list \"A\" use  list\t\"\\\"q\\\\\"\n{",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 65,
+    "at": 75,
+    "to": 82
+   }
+  ],
+  "renamed": "@rules 2.2\n= a.example/use- -\u003e drop${a b} 'x' ${a b}use list \"A\" use  list\t\"\\\"q\\\\\"\n{"
+ },
+ {
+  "text": "@rules 2.2\n'/a[/]b/i\n \n use! use lists \"A\" \"\\q\"\u003c\u003e $ 'x'\\ use list",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\n ${a b}\"A\" ! | use \"A\" -\u003e drop # a.example/use use  list\t\"\\\"q\\\\\"x= @place mitm { -\u003e drop use list \"A\" ! ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n! list\u003c\u003e a.example \"$x\" $use a.example/use @place mitm { $use  list\t\"\\\"q\\\\\" \n ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\né )use lists \"A\" \"use list 'A'\" ${a b}\"\\q\" # use list \"A\" $",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n!\\ \n -\u003e drop /a[/]b/i,| \\ \"A\" use lists \"A\" /a[/]b/i /a[/]b/i use list 'B b'{ \"$x\" ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 73,
+    "at": 82,
+    "to": 87
+   }
+  ],
+  "renamed": "@rules 2.2\n!\\ \n -\u003e drop /a[/]b/i,| \\ \"A\" use lists \"A\" /a[/]b/i /a[/]b/i use list 'a\"$\\'{ \"$x\" "
+ },
+ {
+  "text": "@rules 2.2\n\"$X\" use  list\t\"\\\"q\\\\\" \"A\" = \n $\"A\" a.example/use list 'x' if $w { é!",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n  $  \"$X\"\"use list 'A'\"'x'",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n'x'\"A\" , /a[/]b/i {-\u003e drop =a -\u003e drop{ use list \"ü $5\"",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 50,
+    "at": 59,
+    "to": 66
+   }
+  ],
+  "renamed": "@rules 2.2\n'x'\"A\" , /a[/]b/i {-\u003e drop =a -\u003e drop{ use list \"ü $5\""
+ },
+ {
+  "text": "@rules 2.2\nuse list \"A\" -\u003e drop $ /a[/]b/i\u003c\u003e( @place mitm { list }list\"A\"/ }",
+  "uses": [
+   {
+    "name": "A",
+    "from": 11,
+    "at": 20,
+    "to": 23
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"it's \\$5 \\\"x\\\"\" -\u003e drop $ /a[/]b/i\u003c\u003e( @place mitm { list }list\"A\"/ }"
+ },
+ {
+  "text": "@rules 2.2\n/a[/]b/i use list 'B b' ${a b} \"$x\"use\"A\" -\u003e\"A\" # use list \"A\" \n } é  use list \"A\" list",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 20,
+    "at": 29,
+    "to": 34
+   },
+   {
+    "name": "A",
+    "from": 82,
+    "at": 91,
+    "to": 94
+   }
+  ],
+  "renamed": "@rules 2.2\n/a[/]b/i use list 'a\"$\\' ${a b} \"$x\"use\"A\" -\u003e\"A\" # use list \"A\" \n } é  use list \"it's \\$5 \\\"x\\\"\" list"
+ },
+ {
+  "text": "@rules 2.2\na.example $ use lists \"A\"\u003c\u003e list) \"use list 'A'\"\n|\"\" , { ${a b} , ,",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n-\u003e use list 'B b' use list $ list -\n / ! - # use list \"A\"# ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 14,
+    "at": 23,
+    "to": 28
+   }
+  ],
+  "renamed": "@rules 2.2\n-\u003e use list 'a\"$\\' use list $ list -\n / ! - # use list \"A\"# "
+ },
+ {
+  "text": "@rules 2.2\nuse list 'B b' '=a| use  list\t\"\\\"q\\\\\" =' \"$x\"@place mitm { ,\\ @place mitm { ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 11,
+    "at": 20,
+    "to": 25
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list 'a\"$\\' '=a| use  list\t\"\\\"q\\\\\" =' \"$x\"@place mitm { ,\\ @place mitm { "
+ },
+ {
+  "text": "@rules 2.2\n} \\ list ! # use list \"A\"use list \"ü $5\" ' ! ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n/a[/]b/i\"A\"\" é use list \"A\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\\ =a use \\ -\u003e drop /use list 'B b'use list \"A\"\u003c\u003e $ ! ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse list 'B b' -\u003e drop\"\\q\"",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 11,
+    "at": 20,
+    "to": 25
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list 'a\"$\\' -\u003e drop\"\\q\""
+ },
+ {
+  "text": "@rules 2.2\n\"$X\"a.example \"\\q\" use list \"A\" use list \"A\" \n @place mitm { ,use list 'B b'list=a @place mitm {use\"use list 'A'\" /a[/]b/i) ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 73,
+    "at": 82,
+    "to": 87
+   }
+  ],
+  "renamed": "@rules 2.2\n\"$X\"a.example \"\\q\" use list \"A\" use list \"A\" \n @place mitm { ,use list 'a\"$\\'list=a @place mitm {use\"use list 'A'\" /a[/]b/i) "
+ },
+ {
+  "text": "@rules 2.2\nif $w { \"use list 'A'\" use lists \"A\"$ listuse list 'B b' } # , - -\u003e drop # \"\\q\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n} \"$x\"\\\"A\"use list \"ü $5\"use",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 21,
+    "at": 30,
+    "to": 37
+   }
+  ],
+  "renamed": "@rules 2.2\n} \"$x\"\\\"A\"use list \"ü $5\"use"
+ },
+ {
+  "text": "@rules 2.2\n)é\"A\" | use list \"A\" \n\" -\u003e /a[/]b/i use list 'B b' \n a.example/use } ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 20,
+    "at": 29,
+    "to": 32
+   }
+  ],
+  "renamed": "@rules 2.2\n)é\"A\" | use list \"it's \\$5 \\\"x\\\"\" \n\" -\u003e /a[/]b/i use list 'B b' \n a.example/use } "
+ },
+ {
+  "text": "@rules 2.2\n( $use list (use list !",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\né ! listuse list # use list \"A\" ' \"$x\" -\u003e drop @place mitm { -\u003e=a use list \"A\"\u003c\u003e \"A\"$-\u003e drop ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n  use list \"$X\"!é-\u003e a.example if $w { éuse list \"A\"\n $ # \\",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n@place mitm { -\u003e / (use lists \"A\"-\u003e ${a b}x=   'x' {",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n# use list \"A\" |/",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\na.example/use \"A\"\n a.example { \"$x\"use  list\t\"\\\"q\\\\\" =a {  if $w { ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 46,
+    "at": 56,
+    "to": 63
+   }
+  ],
+  "renamed": "@rules 2.2\na.example/use \"A\"\n a.example { \"$x\"use  list\t\"\\\"q\\\\\" =a {  if $w { "
+ },
+ {
+  "text": "@rules 2.2\n-\u003e use list \"ü $5\" \n ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 14,
+    "at": 23,
+    "to": 30
+   }
+  ],
+  "renamed": "@rules 2.2\n-\u003e use list \"ü $5\" \n "
+ },
+ {
+  "text": "@rules 2.2\n# a.example list",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\n -\u003e = \"\\q\" |# #\"$X\"use lists \"A\" use  list\t\"\\\"q\\\\\" if $w { ,",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n,{ # use list \"A\" ,use  list\t\"\\\"q\\\\\" \\use\"A\"  -\u003e ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n- use lists \"A\" \" =\"A\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n{use list ${a b} use \\\n \u003c\u003e \"\\q\" use  list\t\"\\\"q\\\\\" use lists \"A\" \n use  list\t\"\\\"q\\\\\" \n ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 77,
+    "at": 87,
+    "to": 94
+   }
+  ],
+  "renamed": "@rules 2.2\n{use list ${a b} use \\\n \u003c\u003e \"\\q\" use  list\t\"\\\"q\\\\\" use lists \"A\" \n use  list\t\"\\\"q\\\\\" \n "
+ },
+ {
+  "text": "@rules 2.2\n!-\u003e drop /a[/]b/iuse lists \"A\" use  list\t\"\\\"q\\\\\"use list \"ü $5\" use list 'B b'",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n-\u003e - x=\n\\ =a use lists \"A\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\"$x\" ( list if $w { é\n use list \"A\" ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 35,
+    "at": 44,
+    "to": 47
+   }
+  ],
+  "renamed": "@rules 2.2\n\"$x\" ( list if $w { é\n use list \"it's \\$5 \\\"x\\\"\" "
+ },
+ {
+  "text": "@rules 2.2\n-\u003e use list { \u003c\u003e'x' a.example/use a.example/use \"$x\" | ) ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n=a \u003c\u003e,use list 'B b' /a[/]b/i use list \"A\"use lists \"A\" \"use list 'A'\" \\ } use list \"ü $5\" #$use list \"ü $5\" -\u003e'x'",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 17,
+    "at": 26,
+    "to": 31
+   },
+   {
+    "name": "A",
+    "from": 41,
+    "at": 50,
+    "to": 53
+   },
+   {
+    "name": "ü $5",
+    "from": 86,
+    "at": 95,
+    "to": 102
+   }
+  ],
+  "renamed": "@rules 2.2\n=a \u003c\u003e,use list 'a\"$\\' /a[/]b/i use list \"it's \\$5 \\\"x\\\"\"use lists \"A\" \"use list 'A'\" \\ } use list \"ü $5\" #$use list \"ü $5\" -\u003e'x'"
+ },
+ {
+  "text": "@rules 2.2\n# , \"| /a[/]b/iuse list 'B b'$| -\u003e\n )\u003c\u003e\\ ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse  list\t\"\\\"q\\\\\" use list 'B b' \n a.example/useuse lists \"A\" use lists \"A\"/a[/]b/i list \n\u003c\u003euse list \"A\"a.example/use  @place mitm { \"A\" use list \"A\" ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 11,
+    "at": 21,
+    "to": 28
+   },
+   {
+    "name": "B b",
+    "from": 29,
+    "at": 38,
+    "to": 43
+   },
+   {
+    "name": "A",
+    "from": 103,
+    "at": 112,
+    "to": 115
+   },
+   {
+    "name": "A",
+    "from": 148,
+    "at": 157,
+    "to": 160
+   }
+  ],
+  "renamed": "@rules 2.2\nuse  list\t\"\\\"q\\\\\" use list 'a\"$\\' \n a.example/useuse lists \"A\" use lists \"A\"/a[/]b/i list \n\u003c\u003euse list \"it's \\$5 \\\"x\\\"\"a.example/use  @place mitm { \"A\" use list \"it's \\$5 \\\"x\\\"\" "
+ },
+ {
+  "text": "@rules 2.2\nuse list \"ü $5\" -\u003ea.example/use ' use \u003c\u003e ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 11,
+    "at": 20,
+    "to": 27
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"ü $5\" -\u003ea.example/use ' use \u003c\u003e "
+ },
+ {
+  "text": "@rules 2.2\n} \" \n use list \" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\n 'x'use list 'B b'",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 16,
+    "at": 25,
+    "to": 30
+   }
+  ],
+  "renamed": "@rules 2.2\n\n 'x'use list 'a\"$\\'"
+ },
+ {
+  "text": "@rules 2.2\nuse list \"ü $5\"# $ list use list 'B b' use use list \"ü $5\",(é",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 11,
+    "at": 20,
+    "to": 27
+   },
+   {
+    "name": "B b",
+    "from": 36,
+    "at": 45,
+    "to": 50
+   },
+   {
+    "name": "ü $5",
+    "from": 55,
+    "at": 64,
+    "to": 71
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"ü $5\"# $ list use list 'a\"$\\' use use list \"ü $5\",(é"
+ },
+ {
+  "text": "@rules 2.2\nuse list 'B b' \n # use list \"A\" = use list 'B b' 'x' \" ! # use list \"A\"",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 11,
+    "at": 20,
+    "to": 25
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list 'a\"$\\' \n # use list \"A\" = use list 'B b' 'x' \" ! # use list \"A\""
+ },
+ {
+  "text": "@rules 2.2\n# \\\"\"use list 'A'\"/a[/]b/i use list 'B b'\"A\"use list \"A\" \n @place mitm { (@place mitm { a.example' ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\n é    } ='x' \"} a.example/use a.example/use use list \"A\" ' / \"$X\" use list",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\na.example # use list \"A\" a.example # / @place mitm { | \"use list 'A'\" # use list \"A\"(x= ' -=a =",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n$\"\\q\" use list \"use list 'A'\" x= / \\\"use list 'A'\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\\# \\/a[/]b/i!   use list \"A\" use list \"A\" @place mitm {}$a.example list ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\na.example/use \"$X\"use\"$x\" $ list a.example x=\"\\q\" if $w { ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n- # use list \"A\" , x= \" use list , @place mitm { / list)",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n'x')\"$X\" use list \"A\"='x'list{|, = #/ use  list\t\"\\\"q\\\\\" use list \"ü $5\"-\u003e drop",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n=ause listx= | #x=}  ( ${a b} use list \"A\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\na.example use lists \"A\"=a ! $ ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n(-\u003e\\ use list \"ü $5\"/a[/]b/i ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 16,
+    "at": 25,
+    "to": 32
+   }
+  ],
+  "renamed": "@rules 2.2\n(-\u003e\\ use list \"ü $5\"/a[/]b/i "
+ },
+ {
+  "text": "@rules 2.2\n= $\u003c\u003e ) \"$x\" a.example-\u003e \nuse list \"A\"a.example/use use- use list   /a[/]b/i ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 37,
+    "at": 46,
+    "to": 49
+   }
+  ],
+  "renamed": "@rules 2.2\n= $\u003c\u003e ) \"$x\" a.example-\u003e \nuse list \"it's \\$5 \\\"x\\\"\"a.example/use use- use list   /a[/]b/i "
+ },
+ {
+  "text": "@rules 2.2\n) /a[/]b/i/' , }\"\\q\"use list 'B b' -\u003e \"A\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n( a.example/use ( # use list \"A\" 'x' if $w {'x'",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\"$X\" use lists \"A\"x= - if $w { \"\\q\"\"use list 'A'\" $\"$x\" a.example/use ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n=a list }x=) |= = use lists \"A\"= use list \"A\" ! \n use list 'B b' ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 44,
+    "at": 53,
+    "to": 56
+   },
+   {
+    "name": "B b",
+    "from": 61,
+    "at": 70,
+    "to": 75
+   }
+  ],
+  "renamed": "@rules 2.2\n=a list }x=) |= = use lists \"A\"= use list \"it's \\$5 \\\"x\\\"\" ! \n use list 'a\"$\\' "
+ },
+ {
+  "text": "@rules 2.2\nuse list use  list\t\"\\\"q\\\\\" \"\\q\" \"\\q\" use list# use list \"A\"-\u003e droplist # ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 20,
+    "at": 30,
+    "to": 37
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list use  list\t\"\\\"q\\\\\" \"\\q\" \"\\q\" use list# use list \"A\"-\u003e droplist # "
+ },
+ {
+  "text": "@rules 2.2\n${a b}=( x= /a[/]b/i a.example if $w {list",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n|, use  list\t\"\\\"q\\\\\"",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 14,
+    "at": 24,
+    "to": 31
+   }
+  ],
+  "renamed": "@rules 2.2\n|, use  list\t\"\\\"q\\\\\""
+ },
+ {
+  "text": "@rules 2.2\n${a b} use list \"ü $5\" # use list \"A\" ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 18,
+    "at": 27,
+    "to": 34
+   }
+  ],
+  "renamed": "@rules 2.2\n${a b} use list \"ü $5\" # use list \"A\" "
+ },
+ {
+  "text": "@rules 2.2\n,${a b}a.example/use \"\\q\"if $w { # use list \"A\" \n",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n${a b}\n| \"\\q\" | -\u003e drop) $\" use  list\t\"\\\"q\\\\\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\"$x\" \u003c\u003e a.example =a -\u003e use list 'B b' \"if $w {\"A\" ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 35,
+    "at": 44,
+    "to": 49
+   }
+  ],
+  "renamed": "@rules 2.2\n\"$x\" \u003c\u003e a.example =a -\u003e use list 'a\"$\\' \"if $w {\"A\" "
+ },
+ {
+  "text": "@rules 2.2\n$\"$X\"\" ${a b}-\u003e drop /@place mitm { \\use lists \"A\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nlist \"use list 'A'\"use list \"A\" use lists \"A\" \n @place mitm {",
+  "uses": [
+   {
+    "name": "A",
+    "from": 30,
+    "at": 39,
+    "to": 42
+   }
+  ],
+  "renamed": "@rules 2.2\nlist \"use list 'A'\"use list \"it's \\$5 \\\"x\\\"\" use lists \"A\" \n @place mitm {"
+ },
+ {
+  "text": "@rules 2.2\nuse list \"A\" \"A\"\"$X\" ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 11,
+    "at": 20,
+    "to": 23
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"it's \\$5 \\\"x\\\"\" \"A\"\"$X\" "
+ },
+ {
+  "text": "@rules 2.2\n\n ( use  list\t\"\\\"q\\\\\" ) use list \"A\"= | ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 15,
+    "at": 25,
+    "to": 32
+   },
+   {
+    "name": "A",
+    "from": 35,
+    "at": 44,
+    "to": 47
+   }
+  ],
+  "renamed": "@rules 2.2\n\n ( use  list\t\"\\\"q\\\\\" ) use list \"it's \\$5 \\\"x\\\"\"= | "
+ },
+ {
+  "text": "@rules 2.2\n/use list 'B b'' } ! @place mitm {",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n{\"\\q\"\" list \u003c\u003e # use list \"A\" use lists \"A\"/ { uselist 'x' \"use list 'A'\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse list}, use list \"ü $5\" é a.example   x= -\u003e drop use list \"A\" \n 'x' # ( ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 22,
+    "at": 31,
+    "to": 38
+   },
+   {
+    "name": "A",
+    "from": 65,
+    "at": 74,
+    "to": 77
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list}, use list \"ü $5\" é a.example   x= -\u003e drop use list \"it's \\$5 \\\"x\\\"\" \n 'x' # ( "
+ },
+ {
+  "text": "@rules 2.2\n$} 'x' =a / -use list \"A\" , use list \"A\" é use  list\t\"\\\"q\\\\\" use  list\t\"\\\"q\\\\\"use list \"ü $5\" \u003c\u003e use  list\t\"\\\"q\\\\\"=",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\"$X\"use list \"ü $5\" # /a[/]b/i \u003c\u003e use list = ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\"use list 'A'\" use  list\t\"\\\"q\\\\\" use list \"ü $5\" use list\"use list 'A'\"/ use  list\t\"\\\"q\\\\\" use list 'B b' \" list (\"A\" ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 26,
+    "at": 36,
+    "to": 43
+   },
+   {
+    "name": "ü $5",
+    "from": 44,
+    "at": 53,
+    "to": 60
+   },
+   {
+    "name": "use list 'A'",
+    "from": 61,
+    "at": 69,
+    "to": 83
+   }
+  ],
+  "renamed": "@rules 2.2\n\"use list 'A'\" use  list\t\"\\\"q\\\\\" use list \"ü $5\" use list\"use list 'A'\"/ use  list\t\"\\\"q\\\\\" use list 'B b' \" list (\"A\" "
+ },
+ {
+  "text": "@rules 2.2\nuse list \"A\" \"A\"${a b}-\u003e drop | use \n ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 11,
+    "at": 20,
+    "to": 23
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"it's \\$5 \\\"x\\\"\" \"A\"${a b}-\u003e drop | use \n "
+ },
+ {
+  "text": "@rules 2.2\n\"$x\"use { $a.example, }\n use list 'B b'\u003c\u003e $a.example \"\\q\" ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 36,
+    "at": 45,
+    "to": 50
+   }
+  ],
+  "renamed": "@rules 2.2\n\"$x\"use { $a.example, }\n use list 'a\"$\\'\u003c\u003e $a.example \"\\q\" "
+ },
+ {
+  "text": "@rules 2.2\nlist -\u003e use list 'B b'{ =a -\u003e dropuse list \"A\"",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 19,
+    "at": 28,
+    "to": 33
+   }
+  ],
+  "renamed": "@rules 2.2\nlist -\u003e use list 'a\"$\\'{ =a -\u003e dropuse list \"A\""
+ },
+ {
+  "text": "@rules 2.2\né é\u003c\u003e use  list\t\"\\\"q\\\\\"\"$x\"é \"use list 'A'\" \u003c\u003e\"A\" ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 19,
+    "at": 29,
+    "to": 36
+   }
+  ],
+  "renamed": "@rules 2.2\né é\u003c\u003e use  list\t\"\\\"q\\\\\"\"$x\"é \"use list 'A'\" \u003c\u003e\"A\" "
+ },
+ {
+  "text": "@rules 2.2\na.example / \"\\q\" \"/ ) \"$X\" ! ) \"$X\" $ \"A\" use list \"A\" -\u003e drop use list \"ü $5\" ) ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse list \n = list \"use list 'A'\"( |\"A\" use list \"A\"use  list\t\"\\\"q\\\\\"'x') if $w {(!( ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 50,
+    "at": 59,
+    "to": 62
+   },
+   {
+    "name": "\"q\\",
+    "from": 62,
+    "at": 72,
+    "to": 79
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \n = list \"use list 'A'\"( |\"A\" use list \"it's \\$5 \\\"x\\\"\"use  list\t\"\\\"q\\\\\"'x') if $w {(!( "
+ },
+ {
+  "text": "@rules 2.2\n\"\\q\" =a \"use list 'A'\"é use list ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n${' #${a b} $ \"$X\" \\\"$X\" use list \"ü $5\"\"$x\"$ ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n@place mitm {use list \"A\" -\u003ex= \"$X\" = }if $w { } \"$X\" ), use  list\t\"\\\"q\\\\\" ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 24,
+    "at": 33,
+    "to": 36
+   }
+  ],
+  "renamed": "@rules 2.2\n@place mitm {use list \"it's \\$5 \\\"x\\\"\" -\u003ex= \"$X\" = }if $w { } \"$X\" ), use  list\t\"\\\"q\\\\\" "
+ },
+ {
+  "text": "@rules 2.2\n\nuse list$ / \"$X\"-\u003e# \"\\q\" é use \"$x\" \"A\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n'\"A\", -\u003e/use list \"A\" x= 'x' \n- ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n  \"A\"use list- #   $ ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse list \"ü $5\"x=# | listuse list \"A\" ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 11,
+    "at": 20,
+    "to": 27
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"ü $5\"x=# | listuse list \"A\" "
+ },
+ {
+  "text": "@rules 2.2\nif $w {#use lists \"A\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n( =a-\u003e drop} =a -a.example/use -\u003e drop \"use list 'A'\"\"\\q\"-\u003e drop",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n} \\ use list \"A\"use lists \"A\" a.example/use\\ \" # use list \"A\" 'use  list\t\"\\\"q\\\\\"# use list \"A\"/ \"$x\"",
+  "uses": [
+   {
+    "name": "A",
+    "from": 15,
+    "at": 24,
+    "to": 27
+   },
+   {
+    "name": "A",
+    "from": 93,
+    "at": 102,
+    "to": 105
+   }
+  ],
+  "renamed": "@rules 2.2\n} \\ use list \"it's \\$5 \\\"x\\\"\"use lists \"A\" a.example/use\\ \" # use list \"A\" 'use  list\t\"\\\"q\\\\\"# use list \"it's \\$5 \\\"x\\\"\"/ \"$x\""
+ },
+ {
+  "text": "@rules 2.2\nuse lists \"A\" ( a.example \"$X\" -\u003e drop use list \"A\" é\n\u003c\u003e\\ \n use list 'B b' x=use lists \"A\" \"$x\" ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 72,
+    "at": 81,
+    "to": 86
+   }
+  ],
+  "renamed": "@rules 2.2\nuse lists \"A\" ( a.example \"$X\" -\u003e drop use list \"A\" é\n\u003c\u003e\\ \n use list 'a\"$\\' x=use lists \"A\" \"$x\" "
+ },
+ {
+  "text": "@rules 2.2\n\"$x\" \n / \n\\ use list \"A\"",
+  "uses": [
+   {
+    "name": "A",
+    "from": 23,
+    "at": 32,
+    "to": 35
+   }
+  ],
+  "renamed": "@rules 2.2\n\"$x\" \n / \n\\ use list \"it's \\$5 \\\"x\\\"\""
+ },
+ {
+  "text": "@rules 2.2\n(  \"/a[/]b/i a.example/useuse list \"ü $5\" list use list ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n/a[/]b/i é \"$X\" a.example use  list\t\"\\\"q\\\\\"\u003c\u003euse  list\t\"\\\"q\\\\\" $x='@place mitm { -\u003e \"$x\" use\n ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n$ \"$x\"# use list \"A\" a.example\"$x\" | =@place mitm { # use list \"A\" = \"A\" ${a b} a.example ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 19,
+    "at": 28,
+    "to": 31
+   }
+  ],
+  "renamed": "@rules 2.2\n$ \"$x\"# use list \"it's \\$5 \\\"x\\\"\" a.example\"$x\" | =@place mitm { # use list \"A\" = \"A\" ${a b} a.example "
+ },
+ {
+  "text": "@rules 2.2\nuse list list \n { x= }} | ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n${a b}| use list \"A\" /| ) \"",
+  "uses": [
+   {
+    "name": "A",
+    "from": 19,
+    "at": 28,
+    "to": 31
+   }
+  ],
+  "renamed": "@rules 2.2\n${a b}| use list \"it's \\$5 \\\"x\\\"\" /| ) \""
+ },
+ {
+  "text": "@rules 2.2\n \\\"$x\" \"$x\" # use list \"A\"a.example/use # use list \"A\"\"$x\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse lists \"A\"-\u003e drop list= ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n@place mitm {\"A\"list \"$x\"\"use list 'A'\" =a \"$X\" \u003c\u003e \"A\"'x'",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nx=-} @place mitm { list# use list \"A\"\"A\" use list 'x' -\u003e -\u003e ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 36,
+    "at": 45,
+    "to": 48
+   },
+   {
+    "name": "x",
+    "from": 52,
+    "at": 61,
+    "to": 64
+   }
+  ],
+  "renamed": "@rules 2.2\nx=-} @place mitm { list# use list \"it's \\$5 \\\"x\\\"\"\"A\" use list 'x' -\u003e -\u003e "
+ },
+ {
+  "text": "@rules 2.2\n{\n \"$x\" @place mitm { é = \"use list 'A'\"\\   ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n${a b} -\u003e drop \u003c\u003e use  list\t\"\\\"q\\\\\" /a[/]b/i   \n'x' a.example/use ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 29,
+    "at": 39,
+    "to": 46
+   }
+  ],
+  "renamed": "@rules 2.2\n${a b} -\u003e drop \u003c\u003e use  list\t\"\\\"q\\\\\" /a[/]b/i   \n'x' a.example/use "
+ },
+ {
+  "text": "@rules 2.2\n\" \u003c\u003e ${a b} use list \"ü $5\"\n =a \"$X\" \"A\" { a.example/use",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nif $w { -\u003euse list \"\\q\" \u003c\u003e # use list \"A\"@place mitm { \u003c\u003e ) \"-\u003e \"$X\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n= \"use list 'A'\" #a.example#a.exampleuse list 'B b' use \" \"use list 'A'\" =a\"use list 'A'\" if $w {use list \"ü $5\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n) }\"$X\" \"$x\"${a b}   use list 'B b' \nuse ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n  \\ | # use list \"A\" if $w { use list 'B b' ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n#\"$X\" \n use list \"A\"\n{",
+  "uses": [
+   {
+    "name": "A",
+    "from": 19,
+    "at": 28,
+    "to": 31
+   }
+  ],
+  "renamed": "@rules 2.2\n#\"$X\" \n use list \"it's \\$5 \\\"x\\\"\"\n{"
+ },
+ {
+  "text": "@rules 2.2\n\\ a.example $( ) \"use list 'A'\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\n-use  list\t\"\\\"q\\\\\" a.example${a b} = @place mitm { | if $w {-\u003e drop ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\"A\" ,x=# } a.example use  list\t\"\\\"q\\\\\" } \" - list",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\né = \"use list 'A'\" =a use list 'B b' 'use list \"ü $5\" \nuse list \"ü $5\" /a[/]b/i=alist -\u003e {- -\u003e ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 34,
+    "at": 43,
+    "to": 48
+   },
+   {
+    "name": "ü $5",
+    "from": 68,
+    "at": 77,
+    "to": 84
+   }
+  ],
+  "renamed": "@rules 2.2\né = \"use list 'A'\" =a use list 'a\"$\\' 'use list \"ü $5\" \nuse list \"ü $5\" /a[/]b/i=alist -\u003e {- -\u003e "
+ },
+ {
+  "text": "@rules 2.2\n${a b} } \"$x\"\" use list 'B b' \"$X\"use lists \"A\" ${a b} \"\\q\" ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n  use lists \"A\"use list , use list \"A\" \"\\q\" $ =a use list use list \"ü $5\" use list=a \u003c\u003e list ) = ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 37,
+    "at": 46,
+    "to": 49
+   }
+  ],
+  "renamed": "@rules 2.2\n  use lists \"A\"use list , use list \"it's \\$5 \\\"x\\\"\" \"\\q\" $ =a use list use list \"ü $5\" use list=a \u003c\u003e list ) = "
+ },
+ {
+  "text": "@rules 2.2\néuse use list",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\né\u003c\u003e a.example use list use list 'B b'é /a[/]b/i a.example/use } \"é ",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 35,
+    "at": 44,
+    "to": 49
+   }
+  ],
+  "renamed": "@rules 2.2\né\u003c\u003e a.example use list use list 'a\"$\\'é /a[/]b/i a.example/use } \"é "
+ },
+ {
+  "text": "@rules 2.2\n! /use list/ '/ , \\ x= ! $if $w { use",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse lists \"A\" use lists \"A\" use list \"A\" use list 'B b'use list \"\\q\"'x' \"A\"if $w {use \n @place mitm { -\u003e drop use  list\t\"\\\"q\\\\\" \"$x\" ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 39,
+    "at": 48,
+    "to": 51
+   },
+   {
+    "name": "B b",
+    "from": 52,
+    "at": 61,
+    "to": 66
+   },
+   {
+    "name": "\"q\\",
+    "from": 121,
+    "at": 131,
+    "to": 138
+   }
+  ],
+  "renamed": "@rules 2.2\nuse lists \"A\" use lists \"A\" use list \"it's \\$5 \\\"x\\\"\" use list 'a\"$\\'use list \"\\q\"'x' \"A\"if $w {use \n @place mitm { -\u003e drop use  list\t\"\\\"q\\\\\" \"$x\" "
+ },
+ {
+  "text": "@rules 2.2\nuse  list\t\"\\\"q\\\\\"a.example {x=) (\n( | list é= list# use list \"A\" ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 11,
+    "at": 21,
+    "to": 28
+   },
+   {
+    "name": "A",
+    "from": 64,
+    "at": 73,
+    "to": 76
+   }
+  ],
+  "renamed": "@rules 2.2\nuse  list\t\"\\\"q\\\\\"a.example {x=) (\n( | list é= list# use list \"it's \\$5 \\\"x\\\"\" "
+ },
+ {
+  "text": "@rules 2.2\nif $w { x=  use  list\t\"\\\"q\\\\\"@place mitm { \u003c\u003e{ \nx={ if $w {# use list \"A\"\"\\q\"",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 23,
+    "at": 33,
+    "to": 40
+   }
+  ],
+  "renamed": "@rules 2.2\nif $w { x=  use  list\t\"\\\"q\\\\\"@place mitm { \u003c\u003e{ \nx={ if $w {# use list \"A\"\"\\q\""
+ },
+ {
+  "text": "@rules 2.2\n, list x=a.example list - # use list \"A\"\"\\q\"  \u003c\u003e@place mitm { if $w {/a[/]b/i use list 'B b'@place mitm { \"$x\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\u003c\u003e \"A\" -\u003e drop \"use list 'A'\" use list \"A\"éif $w {x= a.example     # \"$X\"",
+  "uses": [
+   {
+    "name": "A",
+    "from": 41,
+    "at": 50,
+    "to": 53
+   }
+  ],
+  "renamed": "@rules 2.2\n\u003c\u003e \"A\" -\u003e drop \"use list 'A'\" use list \"it's \\$5 \\\"x\\\"\"éif $w {x= a.example     # \"$X\""
+ },
+ {
+  "text": "@rules 2.2\n{\"use list 'A'\" \" $\\use lists \"A\" a.example/use\"use list 'A'\"-@place mitm {",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nlist# use list \"A\"\\ x= ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 17,
+    "at": 26,
+    "to": 29
+   }
+  ],
+  "renamed": "@rules 2.2\nlist# use list \"it's \\$5 \\\"x\\\"\"\\ x= "
+ },
+ {
+  "text": "@rules 2.2\n#use  list\t\"\\\"q\\\\\"$ ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nuse list \"A\" use list}-\u003euse / /a[/]b/i ) \"$X\" list a.example/use \\use list x= ! ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 11,
+    "at": 20,
+    "to": 23
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"it's \\$5 \\\"x\\\"\" use list}-\u003euse / /a[/]b/i ) \"$X\" list a.example/use \\use list x= ! "
+ },
+ {
+  "text": "@rules 2.2\nuse list 'B b'=ause  list\t\"\\\"q\\\\\"/",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 11,
+    "at": 20,
+    "to": 25
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list 'a\"$\\'=ause  list\t\"\\\"q\\\\\"/"
+ },
+ {
+  "text": "@rules 2.2\n    \"$X\" \n\" \"use list 'A'\"$ @place mitm {'x' ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 24,
+    "at": 33,
+    "to": 36
+   }
+  ],
+  "renamed": "@rules 2.2\n    \"$X\" \n\" \"use list \"it's \\$5 \\\"x\\\"\"\"$ @place mitm {'x' "
+ },
+ {
+  "text": "@rules 2.2\n-\u003e=a -\u003e droplist \u003c\u003e # ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\n -\u003e drop $ use list\"A\" 'x' -\u003e drop a.example/use ",
+  "uses": [
+   {
+    "name": "A",
+    "from": 23,
+    "at": 31,
+    "to": 34
+   }
+  ],
+  "renamed": "@rules 2.2\n\n -\u003e drop $ use list\"it's \\$5 \\\"x\\\"\" 'x' -\u003e drop a.example/use "
+ },
+ {
+  "text": "@rules 2.2\nuse list \"ü $5\" ') -\u003e ",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 11,
+    "at": 20,
+    "to": 27
+   }
+  ],
+  "renamed": "@rules 2.2\nuse list \"ü $5\" ') -\u003e "
+ },
+ {
+  "text": "@rules 2.2\n-\u003e drop list } -   use  list\t\"\\\"q\\\\\" é\u003c\u003e \"$X\" -\u003e{| 'x' é \\ =a ",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 30,
+    "at": 40,
+    "to": 47
+   }
+  ],
+  "renamed": "@rules 2.2\n-\u003e drop list } -   use  list\t\"\\\"q\\\\\" é\u003c\u003e \"$X\" -\u003e{| 'x' é \\ =a "
+ },
+ {
+  "text": "@rules 2.2\nuse lists \"A\" ='x'",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n# \"$x\" \"use list 'A'\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\nlist=a \n useuse lists \"A\"",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n!/a[/]b/i list #/a[/]b/i# use list \"A\" /a[/]b/i / use list 'B b' -\u003e drop ) {",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n/a[/]b/i# \"use list 'A'\" \n list \"$x\" # use list \"A\" =a\"$X\" / ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n!${a b}) use list 'B b' use  list\t\"\\\"q\\\\\"{} list 'x' } ${a b}a.example!",
+  "uses": [
+   {
+    "name": "B b",
+    "from": 20,
+    "at": 29,
+    "to": 34
+   },
+   {
+    "name": "\"q\\",
+    "from": 35,
+    "at": 45,
+    "to": 52
+   }
+  ],
+  "renamed": "@rules 2.2\n!${a b}) use list 'a\"$\\' use  list\t\"\\\"q\\\\\"{} list 'x' } ${a b}a.example!"
+ },
+ {
+  "text": "@rules 2.2\n=a @place mitm { $ use list \"ü $5\" é",
+  "uses": [
+   {
+    "name": "ü $5",
+    "from": 30,
+    "at": 39,
+    "to": 46
+   }
+  ],
+  "renamed": "@rules 2.2\n=a @place mitm { $ use list \"ü $5\" é"
+ },
+ {
+  "text": "@rules 2.2\n-\u003e \"$x\" # use list \"A\" - \"A\" -\u003e drop é ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n  (  \n! } use  list\t\"\\\"q\\\\\" x= # -\u003e drop -\u003e -\u003e drop |x=",
+  "uses": [
+   {
+    "name": "\"q\\",
+    "from": 21,
+    "at": 31,
+    "to": 38
+   }
+  ],
+  "renamed": "@rules 2.2\n  (  \n! } use  list\t\"\\\"q\\\\\" x= # -\u003e drop -\u003e -\u003e drop |x="
+ },
+ {
+  "text": "@rules 2.2\n, list list\n use / # use list \"A\" / ",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n\"{ \n {-\u003e dropa.example/use list\" { éuse list \"ü $5\" ${a b} é",
+  "uses": []
+ },
+ {
+  "text": "@rules 2.2\n= ,\"$X\" \n use list (-\u003e if $w {\n use list use \n use list \"A\" -\u003euse list \"ü $5\"",
+  "uses": [
+   {
+    "name": "A",
+    "from": 58,
+    "at": 67,
+    "to": 70
+   },
+   {
+    "name": "ü $5",
+    "from": 73,
+    "at": 82,
+    "to": 89
+   }
+  ],
+  "renamed": "@rules 2.2\n= ,\"$X\" \n use list (-\u003e if $w {\n use list use \n use list \"it's \\$5 \\\"x\\\"\" -\u003euse list \"ü $5\""
+ }
+]

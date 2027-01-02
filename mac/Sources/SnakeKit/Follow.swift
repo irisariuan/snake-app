@@ -235,7 +235,7 @@ extension ClientConfig {
         }
         if off { p.enabled = false }
         let named = p.lists
-        p.lists = named.map { ownList($0) }
+        p.renameLists(Dictionary(named.map { ($0, ownList($0)) }, uniquingKeysWith: { a, _ in a }))
         let asked = extensions.filter { x in x.from != nil && Self.asks(extension: x.name)(p.domains, []) }
         for x in asked { p.domains = Self.rules(p.domains, asking: x.name, now: ownExtension(x)) }
         // Not between the router's: in front of them, or behind them when it

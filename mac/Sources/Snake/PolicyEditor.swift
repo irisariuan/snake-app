@@ -234,6 +234,7 @@ struct PolicyEditor: View {
             guard let one = await model.asOne(policy, rules: rules, sites: sites, here: !here.isUnused, elsewhere: model.computer != nil), was == (rules, sites) else { return }
             (asOne, rules, sites) = (one, one.shown.text, "")
         }
+        .onChange(of: rules, initial: true) { policy.readLists(in: rules) }
         .onChange(of: isOne, initial: true) {
             guard isOne else { return }
             // Also once its first line is being typed anew.
@@ -382,10 +383,7 @@ struct PolicyEditor: View {
                 ForEach(listNames, id: \.self) { name in
                     Toggle(isOn: Binding(
                         get: { policy.lists.contains(name) },
-                        set: { on in
-                            policy.lists.removeAll { $0 == name }
-                            if on { policy.lists.append(name) }
-                        })) {
+                        set: { policy.use(list: name, $0, in: &rules) })) {
                         Text(name)
                         if let n = ruleCounts[name] {
                             Text(n == 1 ? tr("1 rule") : tr("\(n) rules"))

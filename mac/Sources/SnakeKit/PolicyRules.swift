@@ -240,6 +240,7 @@ public enum PolicyRules {
         p.domains = lines.filter { $0.kind == .site || $0.kind == .hiss }.map(\.value)
         p.asns = lines.filter { $0.kind == .asn }.compactMap { Int($0.value) }
         p.cidrs = lines.filter { $0.kind == .address }.map(\.value)
+        p.readLists()
         return true
     }
 
