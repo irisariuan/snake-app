@@ -187,7 +187,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         context.coordinator.parent = self
         if context.coordinator.sent.isNew(text, shown: tv.text) {
             // Changed from outside.
-            tv.text = text
+            context.coordinator.replace(with: text, in: tv)
             context.coordinator.recheck(cursor: nil)
         } else if context.coordinator.tagged != PolicyRules.taggedApps(in: others, for: text) {
             context.coordinator.recheck(cursor: nil)
@@ -208,6 +208,8 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         /// The lines of the other box that the last check knew.
         private(set) var tagged: [String] = []
         var sent = SentTexts()
+        /// `parent.text` has this change already.
+        private var replacing = false
         /// The last suggestions and the range they replace.
         private var completion: RuleCompletion?
 
@@ -216,7 +218,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         /// Rules in version 2 have more than one line, set in by two spaces: Return
         /// keeps them, and so does Tab on a keyboard.
         func textView(_ tv: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-            guard tv.markedTextRange == nil, tv.undoManager?.isUndoing != true, tv.undoManager?.isRedoing != true else { return true }
+            guard !replacing, tv.markedTextRange == nil, tv.undoManager?.isUndoing != true, tv.undoManager?.isRedoing != true else { return true }
             if let spaces = TwoSpaces.instead(of: text, in: range, of: tv.text, cursor: tv.selectedRange) {
                 if !spaces.isEmpty { put(spaces, in: range, of: tv) }
                 return false
@@ -244,7 +246,22 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
             return true
         }
 
+        /// The text comes from outside. The form of rules in version 2 (Format) can be undone.
+        func replace(with text: String, in tv: RuleTextView) {
+            let at = tv.selectedRange.location
+            replacing = true
+            defer { replacing = false }
+            guard tv.markedTextRange == nil, Hiss.isHiss(text: tv.text), !Hiss.differ(tv.text, text),
+                  let all = tv.textRange(from: tv.beginningOfDocument, to: tv.endOfDocument) else {
+                tv.text = text
+                return
+            }
+            tv.replace(all, withText: text)
+            tv.selectedRange = NSRange(location: min(at, (text as NSString).length), length: 0)
+        }
+
         func textViewDidChange(_ tv: UITextView) {
+            guard !replacing else { return }
             sent.send(tv.text)
             parent.text = tv.text
             (tv as? RuleTextView)?.setNeedsDisplay()
