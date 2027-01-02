@@ -26,4 +26,13 @@ import Testing
         sent.send("a")
         #expect(new("A", shown: "a", &sent) == true)
     }
+
+    @Test func whatBothHadIsNotNewAfterTheNextKey() {
+        var sent = SentTexts()
+        #expect(new("ab", shown: "", &sent))
+        #expect(new("ab", shown: "ab", &sent) == false)
+        sent.send("abc")
+        #expect(new("ab", shown: "abc", &sent) == false)
+        #expect(new("abc", shown: "abc", &sent) == false)
+    }
 }

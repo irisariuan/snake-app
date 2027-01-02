@@ -16,7 +16,8 @@ public struct SentTexts {
     /// which has `shown`.
     public mutating func isNew(_ text: String, shown: String) -> Bool {
         if text == shown {
-            sent = []
+            // It can be given once more after the next key.
+            sent = [text]
             return false
         }
         // The newest that is the same: what was sent before it does not come any more.
@@ -24,7 +25,7 @@ public struct SentTexts {
             sent.removeFirst(at)
             return false
         }
-        sent = []
+        sent = [text]
         return true
     }
 }
