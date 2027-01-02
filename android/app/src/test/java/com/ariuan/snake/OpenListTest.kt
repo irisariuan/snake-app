@@ -56,9 +56,20 @@ class OpenListTest {
         assertFalse(tab.typed)
         val back = tab.changed("x", web, null)
         assertEquals(l.asRules, back.asRules)
-        // Something was typed: that counts.
-        val typed = back.changed("x", web, "b.example")
-        assertEquals(listOf("b.example"), typed.asMitm.list.lines)
-        assertNull(typed.asMitm.note)
+        // Changed rules of the reader for sites may have lost lines already.
+        assertNull(back.problem("a.example"))
+        assertNotNull(back.problem("b.example"))
+        assertNull(OpenList().problem("b.example"))
+    }
+
+    /** The reader for sites takes "! bank.example" for a comment. */
+    @Test
+    fun losesNoSiteToLeaveAlone() {
+        val l = read(sites(0, "*"), tab(0, "*", "!bank.example"))
+        assertFalse(l.isMitm)
+        assertNull(l.problem("*"))
+        assertEquals(listOf("*", "!bank.example"), l.changed("Mine", web, "*").asMitm.list.lines)
+        // A text that the reader for the MITM tab refuses does not get there.
+        assertTrue(read(sites(1, "a.example"), null).problem(null).orEmpty().contains("MITM list", ignoreCase = true))
     }
 }

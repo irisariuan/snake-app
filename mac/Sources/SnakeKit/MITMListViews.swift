@@ -62,20 +62,25 @@ extension FollowHost {
 /// In the editor of a new list: the tab of a policy that it is for.
 public struct ListKindRow: View {
     private let isMITM: Bool
-    private let change: () -> Void
+    private let change: () -> String?
+    @State private var refused: String?
 
-    public init(isMITM: Bool, change: @escaping () -> Void) {
+    /// - Parameter change: answers why it stays as it is; nil: it changed.
+    public init(isMITM: Bool, change: @escaping () -> String?) {
         self.isMITM = isMITM
         self.change = change
     }
 
     public var body: some View {
-        Picker(selection: Binding(get: { isMITM }, set: { if $0 != isMITM { change() } })) {
+        Picker(selection: Binding(get: { isMITM }, set: { if $0 != isMITM { refused = change() } })) {
             Text("Rules Tab").tag(false)
             Text("MITM Tab").tag(true)
         } label: {
             Text("Used In")
             Text("The tab of a policy where you choose this list.")
+        }
+        if let refused {
+            Label(refused, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.red)
         }
     }
 }
@@ -255,9 +260,9 @@ public struct MITMListEditor<Editor: View>: View {
     /// The rules of a long list show.
     @State private var all = false
     /// Makes a new list one of the other kind (OpenList.change).
-    private let change: ((_ name: String, _ source: String?, _ text: String?) -> Void)?
+    private let change: ((_ name: String, _ source: String?, _ text: String?) -> String?)?
 
-    public init(host: any FollowHost, draft: MITMListDraft, change: ((String, String?, String?) -> Void)? = nil, @ViewBuilder editor: @escaping (Binding<String>) -> Editor) {
+    public init(host: any FollowHost, draft: MITMListDraft, change: ((String, String?, String?) -> String?)? = nil, @ViewBuilder editor: @escaping (Binding<String>) -> Editor) {
         self.host = host
         self.editor = editor
         self.change = change

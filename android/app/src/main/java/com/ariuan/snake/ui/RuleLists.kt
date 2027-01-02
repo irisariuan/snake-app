@@ -348,8 +348,11 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
         complaint?.let { WarningLine(it) }
         // From version 2.1 on, one list has the rules for both.
         if (opened != null && takesMitmLists(model) && !isHiss(rules.orEmpty())) ListKind(false, enabled = !converting) {
-            model.lists.open(opened?.changed(draft.list.name, draft.list.source, rules))
-            replace(Editing.OfMitmList(null))
+            complaint = opened?.problem(rules)
+            if (complaint == null) {
+                model.lists.open(opened?.changed(draft.list.name, draft.list.source, rules))
+                replace(Editing.OfMitmList(null))
+            }
         }
         // A router's: only to look at.
         val from = draft.list.from

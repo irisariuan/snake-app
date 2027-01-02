@@ -54,9 +54,21 @@ public class OpenListTests
         Assert.False(tab.Typed);
         var back = tab.Changed("x", Web, null);
         Assert.Equal(Json.Write(l.AsRules), Json.Write(back.AsRules));
-        // Something was typed: that counts.
-        var typed = back.Changed("x", Web, "b.example");
-        Assert.Equal(["b.example"], typed.AsMitm.List.Lines);
-        Assert.Null(typed.AsMitm.Note);
+        // Changed rules of the reader for sites may have lost lines already.
+        Assert.Null(back.Problem("a.example", e => e.Message));
+        Assert.NotNull(back.Problem("b.example", e => e.Message));
+        Assert.Null(new OpenList().Problem("b.example", e => e.Message));
+    }
+
+    /// The reader for sites takes "! bank.example" for a comment.
+    [Fact]
+    public async Task LosesNoSiteToLeaveAlone()
+    {
+        var l = await Read(Sites(0, "*"), Tab(0, "*", "!bank.example"));
+        Assert.False(l.IsMitm);
+        Assert.Null(l.Problem("*", e => e.Message));
+        Assert.Equal(["*", "!bank.example"], l.Changed("Mine", Web, "*").AsMitm.List.Lines);
+        // A text that the reader for the MITM tab refuses does not get there.
+        Assert.Contains("no MITM list", (await Read(Sites(1, "a.example"), null)).Problem(null, e => e.Message));
     }
 }

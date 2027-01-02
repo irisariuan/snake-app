@@ -283,7 +283,7 @@ struct ListSheet: View {
         }
     }
 
-    private var change: ((String, String?, String?) -> Void)? {
+    private var change: ((String, String?, String?) -> String?)? {
         guard list.isNew, model.takesMITMLists else { return nil }
         return { list.change(name: $0, source: $1, text: $2) }
     }
@@ -324,9 +324,9 @@ struct RuleListEditor: View {
     private let long: Int?
     @State private var summary = ""
     /// Makes a new list one for the MITM tab (OpenList.change).
-    private let change: ((_ name: String, _ source: String?, _ text: String?) -> Void)?
+    private let change: ((_ name: String, _ source: String?, _ text: String?) -> String?)?
 
-    init(draft: RuleListDraft, change: ((String, String?, String?) -> Void)? = nil) {
+    init(draft: RuleListDraft, change: ((String, String?, String?) -> String?)? = nil) {
         self.change = change
         _draft = State(initialValue: draft)
         _version = State(initialValue: draft.version)

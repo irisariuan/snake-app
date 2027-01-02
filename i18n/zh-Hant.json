@@ -3878,7 +3878,9 @@
   "Used In": "用於",
   "Rules tab": "規則分頁",
   "MITM tab": "MITM 分頁",
-  "Used in": "用於"
+  "Used in": "用於",
+  "This list was read as rules for sites, and then changed. Read it again to use it in the MITM tab.": "此列表是按網站規則讀取的，之後又被更改。要在 MITM 分頁中使用，請重新讀取。",
+  "This cannot be a list for the MITM tab: {0}": "此列表不能用於 MITM 分頁：{0}"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

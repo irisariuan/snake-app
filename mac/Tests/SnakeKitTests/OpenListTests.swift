@@ -60,10 +60,10 @@ import Testing
 
     @Test func changesWithWhatWasTyped() throws {
         var l = OpenList(.rules(RuleListDraft(list: RuleList(name: ""))))
-        l.change(name: "Ads", source: "", text: "a.example\n\n# x\nreplace:a.example;text:a;to:b")
+        #expect(l.change(name: "Ads", source: "", text: "a.example\n\n# x\nreplace:a.example;text:a;to:b") == nil)
         guard case .mitm(let m) = l.kind else { throw CocoaError(.featureUnsupported) }
         #expect(m.old == nil && m.list.name == "Ads" && m.list.lines == ["a.example", "# x", "replace:a.example;text:a;to:b"])
-        l.change(name: "Ads 2", source: web, text: "b.example\n# y")
+        #expect(l.change(name: "Ads 2", source: web, text: "b.example\n# y") == nil)
         guard case .rules(let r) = l.kind else { throw CocoaError(.featureUnsupported) }
         #expect(r.list.name == "Ads 2" && r.list.source == web && r.list.text == "b.example\n# y")
     }
@@ -71,20 +71,32 @@ import Testing
     @Test func keepsWhatTheOtherReaderMade() async throws {
         var l = try await Reader(sites: sites(["a.example"], left: 2), tab: tab(["a.example"], left: 3)).readAnyList("x", name: "x", source: web, mitm: true)
         let first = l.kind
-        l.change(name: "x", source: web, text: "a.example")
+        #expect(l.change(name: "x", source: web, text: "a.example") == nil)
         guard case .mitm(let m) = l.kind else { throw CocoaError(.featureUnsupported) }
         #expect(m.note != nil)
-        l.change(name: "x", source: web, text: nil)
+        #expect(l.change(name: "x", source: web, text: nil) == nil)
         #expect(l.kind == first)
-        // Something was typed: that counts.
-        l.change(name: "x", source: web, text: "b.example")
-        guard case .mitm(let typed) = l.kind else { throw CocoaError(.featureUnsupported) }
-        #expect(typed.list.lines == ["b.example"] && typed.note == nil)
+        // Changed rules of the reader for sites may have lost lines already.
+        #expect(l.change(name: "x", source: web, text: "b.example") != nil)
+        #expect(!l.isMITM)
+    }
+
+    /// The reader for sites takes "! bank.example" for a comment.
+    @Test func losesNoSiteToLeaveAlone() async throws {
+        var l = try await Reader(sites: sites(["*"]), tab: tab(["*", "!bank.example"])).readAnyList("x", name: "x", source: web, mitm: true)
+        #expect(!l.isMITM)
+        #expect(l.change(name: "Mine", source: web, text: "*") == nil)
+        guard case .mitm(let m) = l.kind else { throw CocoaError(.featureUnsupported) }
+        #expect(m.list.lines == ["*", "!bank.example"] && m.list.name == "Mine")
+        // A text that the reader for the MITM tab refuses does not get there.
+        var no = try await Reader(sites: sites(["a.example"], left: 1)).readAnyList("x", name: "x", source: web, mitm: true)
+        #expect(no.change(name: "x", source: web, text: nil)?.contains("no MITM list") == true)
+        #expect(!no.isMITM)
     }
 
     @Test func aSavedListKeepsItsKind() {
         var l = OpenList(.mitm(MITMListDraft(list: MITMList(name: "A"), old: "A")))
-        l.change(name: "A", source: nil, text: "x")
+        #expect(l.change(name: "A", source: nil, text: "x") == nil)
         #expect(l.isMITM && !l.isNew)
     }
 }

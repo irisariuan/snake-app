@@ -3875,10 +3875,12 @@
   "The tab of a policy where you choose this list.": "ポリシーのこのタブで、このリストを選びます。",
   "1 MITM rule": "1 件の MITM ルール",
   "{0} MITM rules": "{0} 件の MITM ルール",
-  "Used In": "対象",
+  "Used In": "使うタブ",
   "Rules tab": "ルールタブ",
   "MITM tab": "MITM タブ",
-  "Used in": "対象"
+  "Used in": "使うタブ",
+  "This list was read as rules for sites, and then changed. Read it again to use it in the MITM tab.": "このリストはサイトのルールとして読み込まれ、その後変更されました。MITM タブで使うには、もう一度読み込んでください。",
+  "This cannot be a list for the MITM tab: {0}": "このリストは MITM タブでは使えません：{0}"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

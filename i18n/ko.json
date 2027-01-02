@@ -3878,7 +3878,9 @@
   "Used In": "용도",
   "Rules tab": "규칙 탭",
   "MITM tab": "MITM 탭",
-  "Used in": "용도"
+  "Used in": "용도",
+  "This list was read as rules for sites, and then changed. Read it again to use it in the MITM tab.": "이 목록은 사이트 규칙으로 읽은 뒤 변경되었습니다. MITM 탭에서 쓰려면 다시 읽으십시오.",
+  "This cannot be a list for the MITM tab: {0}": "이 목록은 MITM 탭에서 쓸 수 없습니다: {0}"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

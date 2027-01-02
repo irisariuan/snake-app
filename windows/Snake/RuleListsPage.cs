@@ -255,7 +255,7 @@ public sealed partial class RuleListsPage : LivePage
 
     /// In the editor of a new list: the tab of a policy that it is for. typed:
     /// what the editor holds now.
-    private StackPanel Kind(OpenList list, Func<(string Name, string Source, string? Rules)> typed, Func<ContentDialog> dialog)
+    private StackPanel Kind(OpenList list, Func<(string Name, string Source, string? Rules)> typed, Func<ContentDialog> dialog, InfoBar problem)
     {
         var tabs = new RadioButtons { Header = Tr.T("Used in"), MaxColumns = 2 };
         tabs.Items.Add(Tr.T("Rules tab"));
@@ -265,8 +265,15 @@ public sealed partial class RuleListsPage : LivePage
         tabs.SelectionChanged += (_, _) =>
         {
             if (gone || tabs.SelectedIndex < 0 || tabs.SelectedIndex == (list.IsMitm ? 1 : 0)) return;
-            gone = true;
             var (name, source, rules) = typed();
+            if (list.Problem(rules, Model.Said) is { } no)
+            {
+                Editors.Say(problem, no);
+                problem.Title = "";
+                tabs.SelectedIndex = list.IsMitm ? 1 : 0;
+                return;
+            }
+            gone = true;
             // The other kind has an editor of its own, which shows once this one is closed.
             _ = EditNew(list.Changed(name, source, rules));
             Editors.Close(dialog());
@@ -313,7 +320,7 @@ public sealed partial class RuleListsPage : LivePage
         form.Children.Add(help3);
         ContentDialog? shown = null;
         // From version 2.1 on, one list has the rules for both.
-        var kind = fresh is null || !MayMitm ? null : Kind(fresh, () => (name.Text, address.Text, rules?.Text()), () => shown!);
+        var kind = fresh is null || !MayMitm ? null : Kind(fresh, () => (name.Text, address.Text, rules?.Text()), () => shown!, problem);
         if (kind is not null) form.Children.Insert(1, kind);
         void ShowVersion()
         {
