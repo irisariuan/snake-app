@@ -484,7 +484,11 @@ final class RuleTextView: NSTextView {
     }
 
     override func viewWillMove(toWindow newWindow: NSWindow?) {
-        if newWindow == nil { suggestions.hide() }
+        if newWindow == nil {
+            suggestions.hide()
+            // The window's undo manager stays, and does not keep this view alive.
+            undoManager?.removeAllActions(withTarget: self)
+        }
         super.viewWillMove(toWindow: newWindow)
     }
 
