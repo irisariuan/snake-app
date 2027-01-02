@@ -3878,6 +3878,8 @@
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
+  "\"{0}\" is a path, no name": "“{0}”是路径，不是名称",
+  "\"{0}\" is no full path": "“{0}”不是完整路径",
   "\"{0}\" is not a name": "“{0}”不是名称",
   "\"{0}\" is not a name or an address": "“{0}”不是名称或地址",
   "\"{0}\" is not a rule": "“{0}”不是规则",

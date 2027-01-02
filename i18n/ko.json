@@ -3878,6 +3878,8 @@
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
+  "\"{0}\" is a path, no name": "“{0}”은(는) 이름이 아니라 경로입니다",
+  "\"{0}\" is no full path": "“{0}”은(는) 전체 경로가 아닙니다",
   "\"{0}\" is not a name": "“{0}”은(는) 이름이 아닙니다",
   "\"{0}\" is not a name or an address": "“{0}”은(는) 이름이나 주소가 아님",
   "\"{0}\" is not a rule": "“{0}”은(는) 규칙이 아닙니다",

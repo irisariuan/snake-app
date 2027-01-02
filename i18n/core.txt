@@ -281,6 +281,8 @@ the tunnel "{0}" was deleted, but the policy "{1}" still uses it: choose another
 {0} {1}: "the router decides" is only there at a router
 {0} {1}: action "{2}"
 {0}: a choice for a router that is not saved
+"{0}" is a path, no name
+"{0}" is no full path
 "{0}" is not an address or address range
 profile "{0}": id must be positive
 profile id {0} is used twice
