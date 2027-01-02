@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.RuleCheck
+import com.ariuan.snake.OwnTexts
 import com.ariuan.snake.Problem
 import com.ariuan.snake.RuleText
 import com.ariuan.snake.isHiss
@@ -109,8 +110,9 @@ fun RuleEditor(
     val reportCheck by rememberUpdatedState(onCheck)
     var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     // Changed from outside (a picker added lines): take it, cursor at the end.
+    val own = remember { OwnTexts() }
     LaunchedEffect(text) {
-        if (text != value.text) value = TextFieldValue(text, TextRange(text.length))
+        if (own.isOthers(text, value.text)) value = TextFieldValue(text, TextRange(text.length))
     }
     val interaction = remember { MutableInteractionSource() }
     val focus = remember { FocusRequester() }
@@ -144,7 +146,10 @@ fun RuleEditor(
     val scope = rememberCoroutineScope()
     var formatting by remember { mutableStateOf(false) }
     fun put(new: TextFieldValue) {
+        val changed = new.text != value.text
         value = new
+        if (!changed) return
+        own.tell(new.text)
         onChange(new.text)
     }
 
@@ -174,9 +179,7 @@ fun RuleEditor(
                     if (indented != null) {
                         put(TextFieldValue(indented.first, TextRange(indented.second)))
                     } else {
-                        val changed = it.text != value.text
-                        value = it
-                        if (changed) onChange(it.text)
+                        put(it)
                     }
                 },
                 readOnly = readOnly,
