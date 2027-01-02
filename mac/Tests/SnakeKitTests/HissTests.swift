@@ -182,4 +182,20 @@ import Testing
         let c = try JSONDecoder().decode(RuleConversion.self, from: Data(#"{"apps":null,"text":"@rules 2\n","notes":[{"rule":"a","text":"b"}],"lost":0}"#.utf8))
         #expect(c == RuleConversion(text: "@rules 2\n", notes: [.init(rule: "a", text: "b")]))
     }
+
+    /// The list of policies says as many rules as the editor, which shows both texts as one.
+    @Test func theListCountsTheMITMRules() {
+        var p = Policy(id: 1, name: "P")
+        p.domains = ["@rules 2", "a.example", "b.example"]
+        #expect(PolicyRules.summary(PolicyRules.counted(p)) == "2 rules")
+        p.mitm = ["@rules 2", "# mine", "c.example", "d.example"]
+        #expect(PolicyRules.summary(PolicyRules.counted(p)) == "4 rules")
+        #expect(Hiss.places(p.domains) + Hiss.mitmRules(p) == 4)
+        p.mitmHeld = true
+        #expect(PolicyRules.summary(PolicyRules.counted(p)) == "2 rules")
+        p.mitmHeld = nil
+        p.domains = ["a.example"]
+        p.mitm = ["c.example"]
+        #expect(Hiss.mitmRules(p) == 0)
+    }
 }

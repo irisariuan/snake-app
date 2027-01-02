@@ -77,6 +77,10 @@ public enum Hiss {
     /// How many rules for sites and addresses there are, in either version.
     public static func places(_ lines: [String]) -> Int { isHiss(lines) ? count(lines) : lines.count }
 
+    /// How many MITM rules in version 2 stand beside the policy's other rules. Those that wait
+    /// for a yes do not count, and the editor shows them apart.
+    public static func mitmRules(_ p: Policy) -> Int { isHiss(p.mitm) && p.mitmHeld != true ? count(p.mitm) : 0 }
+
     /// A text that is taken just as it stands. In `"…"` a `\` stands before each
     /// sign that means something there.
     static func quoted(_ s: String) -> String {
