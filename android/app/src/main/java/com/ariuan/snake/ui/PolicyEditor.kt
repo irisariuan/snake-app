@@ -437,8 +437,9 @@ fun PolicyEditor(
         key(tab) {
             val scroll = if (tab == MITM_TAB) mitmScroll else rememberScrollState()
             LaunchedEffect(yesAt) {
-                yesAt?.let {
-                    scroll.scrollTo(it)
+                val at = yesAt
+                if (toYes && at != null) {
+                    scroll.scrollTo(at)
                     toYes = false
                 }
             }
@@ -649,7 +650,7 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     val locked = LocalLocked.current
     // Rule lists can be long.
     val led = remember(config, p.domains, p.lists) { config.redirects(p) }
-    HeldRules(model, config, p, led, set)
+    HeldRules(model, config, p, led, set = set)
     NeededSites(model, config, p, led, locked, set)
     if (!known) {
         Note(olderText())
