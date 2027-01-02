@@ -11,7 +11,10 @@ struct ExchangeContents: View {
     let read: Bool
     /// What of it to show: the iPhone shows all in one form, the Mac's panel a part.
     var part = Part.all
-    @AppStorage("liveTrafficRaw") private var raw = false
+    @AppStorage("liveTrafficRaw") private var wantsRaw = false
+    /// Without the choice, what there is shows parsed.
+    private var raw: Bool { wantsRaw && choice }
+    private var choice: Bool { exchange.hasRaw(request: request, answer: answer, messages: part == .all || part == .messages) }
 
     enum Part { case all, request, answer, messages }
     private var request: Bool { part == .all || part == .request }
@@ -19,12 +22,14 @@ struct ExchangeContents: View {
 
     var body: some View {
         if let parsed = exchange.parsed {
-            Section {
-                Picker("Show Contents", selection: $raw) {
-                    Text("Parsed").tag(false)
-                    Text("Raw").tag(true)
+            if choice {
+                Section {
+                    Picker("Show Contents", selection: $wantsRaw) {
+                        Text("Parsed").tag(false)
+                        Text("Raw").tag(true)
+                    }
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
             }
             messages
             if raw {

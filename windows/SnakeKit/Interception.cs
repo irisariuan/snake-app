@@ -339,6 +339,11 @@ public sealed class Exchange
     [JsonPropertyName("resp_body")] public string? AnswerBody { get; set; }
     /// What to draw of the above; an older helper does not say.
     [JsonPropertyName("parsed")] public ParsedExchange? Parsed { get; set; }
+    /// Something was kept that looks different parsed and raw: a header, a
+    /// body or a message. An address with parameters alone is not.
+    [JsonIgnore]
+    public bool HasRaw => Parsed is { } p && (RequestHeaders.Count > 0 || AnswerHeaders.Count > 0
+        || p.RequestBody?.Raw.Count > 0 || p.AnswerBody?.Raw.Count > 0 || Messages.Any(m => m.Opens));
     /// It became a WebSocket, which is done when its connection ends.
     [JsonPropertyName("websocket")] public bool WebSocket { get; set; }
     /// Its answer comes, or came, bit by bit; an older helper does not say.

@@ -393,6 +393,13 @@ data class Exchange(
             if (done && requestHeaders.isEmpty() && answerHeaders.isEmpty()) tr("Its headers and bodies were not kept. Switch live traffic on before the request is made.") else null,
         )
 
+    /** Something was kept that looks different parsed and raw: a header, a body or a message. An address with parameters alone is not. */
+    val hasRaw: Boolean
+        get() = parsed != null && (
+            requestHeaders.isNotEmpty() || answerHeaders.isNotEmpty() || messages.any { it.opens } ||
+                listOfNotNull(parsed.requestBody, parsed.answerBody).any { it.raw.isNotEmpty() }
+            )
+
     /** A WebSocket that goes on, maybe for hours. */
     val openSocket: Boolean get() = webSocket && !done
 

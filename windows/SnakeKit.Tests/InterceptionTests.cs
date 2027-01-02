@@ -363,6 +363,26 @@ public class InterceptionTests
         var logo = (await demo.ExchangeAsync(2)).Parsed!.AnswerBody!;
         Assert.Equal((ParsedExchange.Body.Image, 473, 1), (logo.Kind, logo.Data.Length, logo.Raw.Count));
         Assert.Null(Json.Read<Exchange>("""{"id":1,"resp_body":"x"}""").Parsed);
+        // Parsed or raw is a choice only for what was kept.
+        static bool Raw(string rest) => Json.Read<Exchange>("{\"id\":1,\"done\":true," + rest + "}").HasRaw;
+        Assert.False(Raw("""
+            "parsed":{"query":[{"name":"q","value":"1"}]}
+            """));
+        Assert.False(Raw("""
+            "parsed":{"resp_body":{"kind":"left_out"}}
+            """));
+        Assert.False(Raw("""
+            "resp_headers":["a: b"]
+            """));
+        Assert.True(Raw("""
+            "resp_headers":["a: b"],"parsed":{"resp_body":{"kind":"left_out"}}
+            """));
+        Assert.True(Raw("""
+            "parsed":{"resp_body":{"kind":"text","raw":["x"]}}
+            """));
+        Assert.True(Raw("""
+            "messages":[{"n":1,"time":"2026-12-24T10:00:00Z","kind":"text","size":5}],"parsed":{}
+            """));
         Assert.Equal(("a\n", "a"), (ParsedExchange.WithoutLastBreak("a\n\n"), ParsedExchange.WithoutLastBreak("a")));
     }
 
