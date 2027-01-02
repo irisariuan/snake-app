@@ -343,7 +343,9 @@ struct PolicyEditor: View {
 
     /// The sites and the rule lists: what Route All Traffic hides.
     @ViewBuilder private var siteSections: some View {
-        let parsed = lines, hiss = isHiss
+        let hiss = isHiss
+        // What the box shows, not what is saved for it: the two can be in different versions.
+        let parsed = PolicyRules.parse(rules, mode: .sites)
         Section {
             if policy.from == nil {
                 RulesVersionRow(helper: model.helper, stop: model.hissStop(policy, sites: sites, here: here, elsewhere: model.computer != nil), rules: Binding(
