@@ -14,6 +14,7 @@ struct PoliciesView: View {
     @State private var testing = false
     @State private var copying = false
     @State private var path: ShownPath?
+    @State private var reviewing: MITMList?
     @State private var namingFolder = false
     @State private var folderName = ""
     @State private var showProfiles = false
@@ -44,7 +45,7 @@ struct PoliciesView: View {
                     // Interception is only this device's own.
                     if model.computer == nil, InterceptionNotices.any(model.config) {
                         Section {
-                            InterceptionNotices(host: model, sheet: { AnyView($0.holdsNotices()) }) {
+                            InterceptionNotices(host: model, review: { reviewing = $0 }) {
                                 editing = Draft(policy: $0, isNew: false, tab: .mitm)
                             }
                         }
@@ -159,6 +160,7 @@ struct PoliciesView: View {
         }
         .sheet(isPresented: $testing) { TestSheet() }
         .sheet(item: $path) { model.pathSheet($0) }
+        .reviewsMITMList($reviewing, host: model, sheet: { AnyView($0.holdsNotices()) })
         .sheet(isPresented: $copying) { CopySheet() }
         .alert("New Folder", isPresented: $namingFolder) {
             TextField("Name", text: $folderName)

@@ -82,8 +82,8 @@ other devices in iCloud, a new version of a rule list from its web address, and 
 `redirect:` rule that a router you follow has changed. Rules such as `*` also wait when
 another device gives their policy other sites, in the policy or in its rule lists.
 
-The Policies page says what waits. On the Mac, iPhone and iPad, a click on that line opens
-the place where you say yes.
+The Policies page says what waits. On the Mac, iPhone and iPad, click or tap
+that line to get to the place where you say yes. With several, choose one first.
 
 **Accept Incoming MITM Rules** in the settings, under HTTPS Interception, uses them at once
 instead. It is off at first and counts for one device only. Whoever can change those rules

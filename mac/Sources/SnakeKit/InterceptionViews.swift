@@ -791,20 +791,15 @@ private struct FollowsInterception: ViewModifier {
 /// place for the yes; with several, a menu asks which.
 public struct InterceptionNotices: View {
     private let host: any FollowHost
-    /// Wraps the sheet about a new version (the iPhone's holds alerts back).
-    private let sheet: (AnyView) -> AnyView
+    /// Shows the new version of a list (reviewsMITMList, on the page: this row
+    /// can go while it is read).
+    private let review: (MITMList) -> Void
     /// Opens the policy's editor where it asks for the yes.
     private let edit: (Policy) -> Void
-    @State private var reviewing: Reviewed?
 
-    private struct Reviewed: Identifiable {
-        let list: MITMList
-        var id: String { list.name }
-    }
-
-    public init(host: any FollowHost, sheet: @escaping (AnyView) -> AnyView = { $0 }, edit: @escaping (Policy) -> Void) {
+    public init(host: any FollowHost, review: @escaping (MITMList) -> Void, edit: @escaping (Policy) -> Void) {
         self.host = host
-        self.sheet = sheet
+        self.review = review
         self.edit = edit
     }
 
@@ -822,8 +817,7 @@ public struct InterceptionNotices: View {
         let updates = host.config.mitmLists.filter { $0.waiting != nil }
         if !updates.isEmpty {
             row(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: \(updates.map(\.shownName).joined(separator: ", "))."),
-                updates, id: \.name, name: \.shownName) { reviewing = Reviewed(list: $0) }
-                .sheet(item: $reviewing) { sheet(AnyView(MITMUpdateReview(host: host, list: $0.list))) }
+                updates, id: \.name, name: \.shownName, open: review)
         }
     }
 
@@ -852,6 +846,21 @@ public struct InterceptionNotices: View {
             .buttonStyle(.plain)
         }
     }
+}
+
+extension View {
+    /// Asks about the new version of a MITM rule list. sheet: wraps what it
+    /// shows (the iPhone's holds alerts back).
+    public func reviewsMITMList(_ list: Binding<MITMList?>, host: any FollowHost, sheet: @escaping (AnyView) -> AnyView = { $0 }) -> some View {
+        self.sheet(item: Binding(get: { list.wrappedValue.map { ReviewedList(list: $0) } }, set: { list.wrappedValue = $0?.list })) {
+            sheet(AnyView(MITMUpdateReview(host: host, list: $0.list)))
+        }
+    }
+}
+
+private struct ReviewedList: Identifiable {
+    let list: MITMList
+    var id: String { list.name }
 }
 
 /// How interception works, for the section with its switch on the

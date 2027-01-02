@@ -16,6 +16,7 @@ struct PoliciesPage: View {
     @State private var deleting: Policy?
     @State private var copying = false
     @State private var path: ShownPath?
+    @State private var reviewing: MITMList?
     @State private var newFolder = false
     @State private var folderName = ""
     /// A folder open in its editor.
@@ -44,7 +45,7 @@ struct PoliciesPage: View {
             // Interception is only this Mac's own.
             if model.status != nil, model.computer == nil, InterceptionNotices.any(model.config) {
                 VStack(alignment: .leading, spacing: 10) {
-                    InterceptionNotices(host: model) { editing = Draft(policy: $0, isNew: false, tab: .mitm) }
+                    InterceptionNotices(host: model, review: { reviewing = $0 }) { editing = Draft(policy: $0, isNew: false, tab: .mitm) }
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
@@ -104,6 +105,7 @@ struct PoliciesPage: View {
         }
         .sheet(isPresented: $testing) { TestSheet() }
         .sheet(item: $path) { model.pathSheet($0) }
+        .reviewsMITMList($reviewing, host: model)
         .onChange(of: model.reopen, initial: true) {
             // "Edit Again" after a refused save: open the editor with what was typed.
             switch model.reopen?.draft {
