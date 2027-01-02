@@ -466,7 +466,13 @@ class HissTest {
         for (rule in listOf("~ads -> record", "/ads/ -> record", "ad?.example", "not x.example -> record", "port == 443 -> record", "a.example or b.example -> record")) {
             assertTrue(rule, opensOthers(block(rule), block(rule) + "shop.example"))
         }
-        for (rule in listOf("a.example", "!a.example", "a.example/ads -> drop")) assertFalse(rule, opensOthers(block(rule), block(rule) + "shop.example"))
+        for (rule in listOf("a.example", "!a.example", "a.example/ads -> drop", "=a.example -> record", "a.example # mine")) assertFalse(rule, opensOthers(block(rule), block(rule) + "shop.example"))
+        // A # in a regular expression neither: then a new rule gets a block of its own.
+        val pattern = listOf(ONE_TEXT_HEAD, "@place mitm {", "if / #b/ {", "a.example -> record", "}", "}")
+        assertEquals(pattern + listOf("", "@place mitm {", "  n.example", "}"), addingToOneText("n.example", pattern))
+        // { in one above a block does not hide the block.
+        assertTrue(opensSites(listOf(ONE_TEXT_HEAD, "/[/{]x/", "@place mitm {", "b.example", "}")))
+        assertTrue(opensSites(listOf(ONE_TEXT_HEAD, "@place policy {", "/[/{]x/", "}", "@place mitm {", "b.example", "}")))
         // A new rule never goes in the block of another place.
         val made = addingToOneText("n.example", ways[3] + listOf("@place policy {", "p.example", "}"))
         assertEquals(listOf("", "@place mitm {", "  n.example", "}"), made.takeLast(4))
@@ -492,6 +498,8 @@ class HissTest {
         fun refreshed(lines: List<String>) = c.refreshList(list, RuleListImport(list.copy(domains = lines)), "Mac")
         val sites = refreshed(listOf(ONE_TEXT_HEAD, "more.example") + block("b.example").drop(1)) as RuleListRefresh.Changed
         assertFalse(sites.config.policies.single().mitmHeld)
+        val either = list.copy(domains = block("a.example or b.example"))
+        assertNull(c.copy(ruleLists = listOf(either)).listOnlyThere(either.copy(domains = either.domains + "shop.example"), "L", "Mac"))
         assertTrue(refreshed(listOf(ONE_TEXT_HEAD, "more.example")) is RuleListRefresh.Refused)
         assertTrue((refreshed(block("c.example")) as RuleListRefresh.Refused).why.contains("Mac"))
     }

@@ -117,7 +117,7 @@ private fun sureOfPlaces(lines: List<String>): Boolean = lines.none { l ->
         t.startsWith("#") && PLACE !in t && '{' !in t && '}' !in t -> false
         PLACE in t && (m == null || m.groupValues[3].isNotEmpty()) -> true
         // Where a text ends, and where a note begins behind one.
-        '#' in t && ('"' in t || '\'' in t) -> true
+        '#' in t && ('"' in t || '\'' in t || noteInPattern.containsMatchIn(t)) -> true
         else -> '{' in rest || '}' in rest || t.count { it == '\'' } % 2 != 0 || t.count { it == '"' } % 2 != 0
     }
 }
@@ -140,6 +140,9 @@ internal fun saysSomething(l: String) = l.bare().let { it.isNotEmpty() && !it.st
 /** The text has MITM rules of its own. A name that it gives counts too: what is not sure is asked about. */
 fun opensSites(lines: List<String>): Boolean = mitmPart(lines).any(::saysSomething)
 
+/** The MITM rules of two texts are written the same. */
+internal fun sameMitm(a: List<String>, b: List<String>): Boolean = mitmPart(a).filter(::saysSomething).map { it.trim() } == mitmPart(b).filter(::saysSomething).map { it.trim() }
+
 /**
  * With the lines now in place of was, a rule list may open other sites, or do
  * something else there. Names that its other rules give can change that from
@@ -156,7 +159,10 @@ fun opensOthers(was: List<String>, now: List<String>): Boolean {
     return rules != said(policyPart(was)) && (rules.any(names::containsMatchIn) || !new.all(ofOneSite::containsMatchIn))
 }
 
-private val ofOneSite = Regex("""^!?[\p{L}\p{N}._-]+(/[^\s*?]*)?(\s*->.*)?$""")
+private val ofOneSite = Regex("""^!?=?[\p{L}\p{N}._-]+(/[^\s*?]*)?(\s*->.*)?(\s+#.*)?$""")
+
+/** A regular expression with a # in it, or what looks like one: said() may take that for a note. */
+private val noteInPattern = Regex("""(^|[\s(,!])/.*#""")
 
 private val names = Regex("""^((global|local)\s+)?(const|var|fn|use)\s""")
 
@@ -303,8 +309,8 @@ fun addingToOneText(rule: String, lines: List<String>): List<String> {
     if (lines.indices.any { at[it] == RulePlace.NONE && placeLine.find(lines[it].said())?.groupValues?.let { m -> m[1] == "mitm" && m[2].isEmpty() } == true }) return addingHiss(new.first(), lines) + new.drop(1)
     val block = new.map { if (it.isBlank()) "" else "  $it" }
     val begins = lines.indices.lastOrNull { at[it] == RulePlace.NONE && lines[it].said().let { l -> l.startsWith("@place") && "mitm" in l } }
-    // Where it does not end with a line of its own, the rule gets a new block.
-    val ends = begins?.let { b -> (b + 1..lines.lastIndex).firstOrNull { at[it] != RulePlace.MITM } }?.takeIf { lines[it].said() == "}" }
+    // Where it does not end with a line of its own, or that is not sure, the rule gets a new block.
+    val ends = begins?.let { b -> (b + 1..lines.lastIndex).firstOrNull { at[it] != RulePlace.MITM } }?.takeIf { lines[it].said() == "}" && sureOfPlaces(lines) }
     if (ends != null) return lines.take(ends).dropLastWhile { it.isBlank() } + block + lines.drop(ends)
     return lines.dropLastWhile { it.isBlank() } + "" + "@place mitm {" + block + "}"
 }
