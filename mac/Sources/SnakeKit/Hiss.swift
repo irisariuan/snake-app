@@ -71,6 +71,32 @@ public enum Hiss {
         return String(ns.substring(with: NSRange(location: start, length: at - start)).prefix { $0 == " " || $0 == "\t" })
     }
 
+    /// Where the cursor (in UTF-16 units) stands when Format has made `new` of `old`: at the
+    /// same sign, as it mostly changes blanks and line ends.
+    public static func place(_ cursor: Int, in old: String, after new: String) -> Int {
+        func blank(_ u: UInt16) -> Bool { u == 0x20 || u == 0x09 || u == 0x0A || u == 0x0D }
+        let was = Array(old.utf16), now = Array(new.utf16), at = min(max(cursor, 0), was.count)
+        let signs = was[..<at].count { !blank($0) }
+        var n = 0, seen = 0
+        while n < now.count, seen < signs {
+            if !blank(now[n]) { seen += 1 }
+            n += 1
+        }
+        // At the start of a word it stays there, and does not go to the end of the one before.
+        if at < was.count, !blank(was[at]), at == 0 || blank(was[at - 1]) {
+            while n < now.count, blank(now[n]) { n += 1 }
+            return n
+        }
+        // Among blanks: in the same line, as far as there are as many.
+        var lines = was[..<at].reversed().prefix { blank($0) }.count { $0 == 0x0A }
+        var end = n
+        while lines > 0, end < now.count, blank(now[end]) {
+            end += 1
+            if now[end - 1] == 0x0A { (lines, n) = (lines - 1, end) }
+        }
+        return n
+    }
+
     /// How many lines say something. A rule can have several.
     public static func count(_ lines: some Sequence<String>) -> Int { lines.reduce(0) { $0 + (isRule($1) ? 1 : 0) } }
 

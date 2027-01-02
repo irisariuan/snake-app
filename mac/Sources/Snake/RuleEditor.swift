@@ -247,17 +247,31 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         /// The text comes from outside. The form of rules in version 2 (Format) can
         /// be undone.
         func replace(with text: String, in tv: RuleTextView) {
-            let all = NSRange(location: 0, length: (tv.string as NSString).length), at = tv.selectedRange().location
+            let all = NSRange(location: 0, length: (tv.string as NSString).length)
+            let old = tv.selectedRange().location, at = Hiss.place(old, in: tv.string, after: text)
             replacing = true
             defer { replacing = false }
-            guard tv.isEditable, Hiss.isHiss(text: tv.string), !Hiss.differ(tv.string, text), tv.shouldChangeText(in: all, replacementString: text) else {
+            guard tv.isEditable, Hiss.isHiss(text: tv.string), !Hiss.differ(tv.string, text) else {
                 // What could be undone was typed in the other version.
                 if Hiss.differ(tv.string, text) { tv.undoManager?.removeAllActions() }
                 tv.string = text
                 return
             }
+            tv.breakUndoCoalescing()
+            // A group of its own: SwiftUI calls this after the click's event, so the group that
+            // the undo manager opens by itself would take in the next key too.
+            let byEvent = tv.undoManager?.groupsByEvent ?? true
+            tv.undoManager?.groupsByEvent = false
+            tv.undoManager?.beginUndoGrouping()
+            defer {
+                tv.undoManager?.endUndoGrouping()
+                tv.undoManager?.groupsByEvent = byEvent
+            }
+            tv.step(CursorStep(at: old, undoing: true))
+            guard tv.shouldChangeText(in: all, replacementString: text) else { return tv.string = text }
             tv.textStorage?.replaceCharacters(in: all, with: NSAttributedString(string: text, attributes: tv.typingAttributes))
             tv.didChangeText()
+            tv.step(CursorStep(at: at, undoing: false))
             tv.setSelectedRange(NSRange(location: min(at, (text as NSString).length), length: 0))
         }
 
@@ -422,6 +436,17 @@ final class RuleTextView: NSTextView {
     /// Closes the sheet: Esc in rules that are only to look at.
     var leave: (() -> Void)?
 
+    /// Registers the step for the next undo, or the next redo.
+    func step(_ step: CursorStep) { undoManager?.registerUndo(withTarget: self, selector: #selector(take(_:)), object: step) }
+
+    @objc private func take(_ step: CursorStep) {
+        if step.counts(undoing: undoManager?.isUndoing == true) {
+            setSelectedRange(NSRange(location: min(step.at, (string as NSString).length), length: 0))
+            scrollRangeToVisible(selectedRange())
+        }
+        self.step(step)
+    }
+
     override func complete(_ sender: Any?) {
         guard isEditable else { return }
         if suggestions.isShown { suggestions.hide() } else { ask?() }
@@ -466,7 +491,13 @@ final class RuleTextView: NSTextView {
     }
 
     override func viewWillMove(toWindow newWindow: NSWindow?) {
-        if newWindow == nil { suggestions.hide() }
+        if newWindow == nil {
+            suggestions.hide()
+            // The window's undo manager stays, and does not keep this view alive.
+            undoManager?.removeAllActions(withTarget: self)
+            // What was typed is registered for the text, not for the view.
+            if let textStorage { undoManager?.removeAllActions(withTarget: textStorage) }
+        }
         super.viewWillMove(toWindow: newWindow)
     }
 

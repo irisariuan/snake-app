@@ -198,4 +198,21 @@ import Testing
         p.mitm = ["c.example"]
         #expect(Hiss.mitmRules(p) == 0)
     }
+
+    /// Format puts blanks in and takes some out: the cursor stays at its sign.
+    @Test func theCursorStaysAtItsSign() {
+        let old = "a.example   ->drop\n\n\nb.example.", new = "a.example -> drop\n\n  b.example."
+        func sign(_ cursor: Int) -> String { let n = Hiss.place(cursor, in: old, after: new); return (new as NSString).substring(to: n) }
+        #expect(sign(0) == "")
+        #expect(sign(3) == "a.e")
+        #expect(sign(14) == "a.example ->")
+        #expect(sign(21) == "a.example -> drop\n\n  ")
+        #expect(sign(31) == new)
+        #expect(sign(99) == new)
+        #expect(Hiss.place(2, in: "ab  ", after: "ab") == 2)
+        // On an empty line, and where there is one less of them.
+        #expect(Hiss.place(2, in: "a\n\nb", after: "a\n\nb") == 2)
+        #expect(Hiss.place(3, in: "a\n\n\nb", after: "a\n\n\nb") == 3)
+        #expect(Hiss.place(2, in: "a\n\n\nb", after: "a\nb") == 2)
+    }
 }

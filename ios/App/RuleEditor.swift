@@ -187,7 +187,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         context.coordinator.parent = self
         if context.coordinator.sent.isNew(text, shown: tv.text) {
             // Changed from outside.
-            tv.text = text
+            context.coordinator.replace(with: text, in: tv)
             context.coordinator.recheck(cursor: nil)
         } else if context.coordinator.tagged != PolicyRules.taggedApps(in: others, for: text) {
             context.coordinator.recheck(cursor: nil)
@@ -208,6 +208,8 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         /// The lines of the other box that the last check knew.
         private(set) var tagged: [String] = []
         var sent = SentTexts()
+        /// `parent.text` has this change already.
+        private var replacing = false
         /// A text is put in here, which is not to be asked about again.
         private var putting = false
         /// The last suggestions and the range they replace.
@@ -218,7 +220,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         /// Rules in version 2 have more than one line, set in by two spaces: Return
         /// keeps them, and so does Tab on a keyboard.
         func textView(_ tv: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-            guard !putting, tv.markedTextRange == nil, tv.undoManager?.isUndoing != true, tv.undoManager?.isRedoing != true else { return true }
+            guard !putting, !replacing, tv.markedTextRange == nil, tv.undoManager?.isUndoing != true, tv.undoManager?.isRedoing != true else { return true }
             if TwoSpaces.isSecond(text, in: range, of: tv.text) { return !put(text, in: range, of: tv) }
             guard Hiss.isHiss(text: tv.text) else { return true }
             let new: String
@@ -245,7 +247,28 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
             return true
         }
 
+        /// The text comes from outside. The form of rules in version 2 (Format) can be undone.
+        func replace(with text: String, in tv: RuleTextView) {
+            replacing = true
+            defer { replacing = false }
+            guard tv.markedTextRange == nil, Hiss.isHiss(text: tv.text), !Hiss.differ(tv.text, text),
+                  let all = tv.textRange(from: tv.beginningOfDocument, to: tv.endOfDocument) else {
+                // What could be undone was typed in the other version.
+                if Hiss.differ(tv.text, text) { tv.undoManager?.removeAllActions() }
+                tv.text = text
+                return
+            }
+            let old = tv.selectedRange.location, new = Hiss.place(old, in: tv.text, after: text)
+            tv.undoManager?.beginUndoGrouping()
+            tv.step(CursorStep(at: old, undoing: true))
+            tv.replace(all, withText: text)
+            tv.step(CursorStep(at: new, undoing: false))
+            tv.undoManager?.endUndoGrouping()
+            tv.selectedRange = NSRange(location: new, length: 0)
+        }
+
         func textViewDidChange(_ tv: UITextView) {
+            guard !replacing else { return }
             sent.send(tv.text)
             parent.text = tv.text
             (tv as? RuleTextView)?.setNeedsDisplay()
@@ -253,6 +276,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         }
 
         func textViewDidChangeSelection(_ tv: UITextView) {
+            if (tv as? RuleTextView)?.keepCursor() == true { return }
             // While typing (the text is newer than the binding) the strip
             // stays until the next answer, so it does not blink at every
             // key; a tap on it does nothing meanwhile.
@@ -386,6 +410,31 @@ final class RuleTextView: UITextView {
 
     private static func font(_ weight: UIFont.Weight) -> UIFont {
         UIFontMetrics(forTextStyle: .body).scaledFont(for: .monospacedSystemFont(ofSize: 15, weight: weight))
+    }
+
+    /// The cursor that undoing just set. UIKit selects its own once more when the undo is over,
+    /// still in the same call.
+    private var keep: NSRange?
+
+    /// Takes back what UIKit selected after the undo. True: it did.
+    func keepCursor() -> Bool {
+        guard let keep, undoManager?.isUndoing != true, undoManager?.isRedoing != true, selectedRange != keep else { return false }
+        self.keep = nil
+        selectedRange = keep
+        return true
+    }
+
+    /// Registers the step for the next undo, or the next redo.
+    func step(_ step: CursorStep) { undoManager?.registerUndo(withTarget: self, selector: #selector(take(_:)), object: step) }
+
+    @objc private func take(_ step: CursorStep) {
+        if step.counts(undoing: undoManager?.isUndoing == true) {
+            let cursor = NSRange(location: min(step.at, (text as NSString).length), length: 0)
+            selectedRange = cursor
+            keep = cursor
+            DispatchQueue.main.async { [weak self] in self?.keep = nil }
+        }
+        self.step(step)
     }
 
     var placeholder = "" { didSet { setNeedsDisplay() } }
