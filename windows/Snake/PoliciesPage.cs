@@ -29,8 +29,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     }
 
     /// A notice that leads to what it is about, with a click on it or on its button. Of several a menu asks which.
+    /// can: false only says it, where nothing can be done here.
     private InfoBar Leads(string text, bool can, List<(string Name, Func<Task> Open)> to)
     {
+        if (!can) return Ui.Info(InfoBarSeverity.Informational, "", text);
         var opening = false;
         async Task Go(Func<Task> open)
         {
@@ -54,7 +56,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             }
             button = new DropDownButton { Content = Tr.T("Review…"), Flyout = menu };
         }
-        Editing(button).IsEnabled &= can;
+        Editing(button);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(button, text);
         var bar = Ui.Info(InfoBarSeverity.Informational, "", text, button);
         bar.Tapped += (_, e) =>
