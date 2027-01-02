@@ -559,7 +559,7 @@ private fun NeededSites(model: AppModel, config: Config, p: Policy, led: List<St
     )
     SwitchRow(
         title = tr("Intercept sites that need it"),
-        text = if (known) tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the rules below still leaves a site alone.") else olderText(),
+        text = if (!known) olderText() else if (p.isOneText && p.from == null) tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the MITM rules still leaves a site alone.") else tr("With the switch on, Snake does that by itself for the sites of this policy that need it, while HTTPS interception is on. It can read everything sent to them. !name in the rules below still leaves a site alone."),
         checked = p.mitmAuto,
         enabled = known && !locked,
     ) { set(p.copy(mitmAuto = it)) }
@@ -620,7 +620,7 @@ private fun OneTextMore(model: AppModel, config: Config, p: Policy, text: String
         if (config.listsOpening(p).isNotEmpty()) Note(tr("The MITM rules of rule lists are not tested here."))
     }
     Note(
-        if (config.takesNothing(p)) tr("This policy names no traffic, so its MITM rules count for the connections that no other policy takes.")
+        if (remember(config.ruleLists, p) { config.takesNothing(p) }) tr("This policy names no traffic, so its MITM rules count for the connections that no other policy takes.")
         else tr("The MITM rules count only for connections that this policy takes. Of the sites in its other rules, only those that need it can be opened too, with the switch above."),
     )
     HissTabHelp(model, oneText = true)
@@ -650,7 +650,7 @@ private fun SitesTab(model: AppModel, config: Config, p: Policy, text: String, o
     // Kept requests are this phone's own.
     if (model.there == null && knows(model, FEATURE_TRY)) TryRules(model, text, config.mitmLines(p.mitmLists), p)
     Note(
-        if (config.takesNothing(p)) tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
+        if (remember(config.ruleLists, p) { config.takesNothing(p) }) tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
         else tr("These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves."),
     )
     if (hiss) {
@@ -899,7 +899,12 @@ private fun RulesTab(
                 ) { on ->
                     // While others wait, these wait with them.
                     if (on && opens && !p.mitmHeld) asking = name
-                    else set(p.copy(lists = if (on) p.lists + name else p.lists - name))
+                    else {
+                        val new = p.copy(lists = if (on) p.lists + name else p.lists - name)
+                        // "Not Yet" was about the lists with MITM rules. Without one of them nothing waits that did not before.
+                        val unasked = p.mitmHeld && !on && opens && config.listsOpening(new).isEmpty() && config.policies.firstOrNull { it.id == p.id }.let { it == null || it.from == null && !it.mitmHeld }
+                        set(if (unasked) new.copy(mitmHeld = false) else new)
+                    }
                 }
             }
             asking?.let { name ->

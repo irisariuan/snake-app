@@ -430,4 +430,78 @@ class HissTest {
         val old = Config(policies = listOf(hiss("a.example").copy(from = Origin("k"), mitm = listOf(HISS_HEAD, "m.example")))).stopFollowing("k", remove = false).policies.single()
         assertTrue(old.mitm.size == 2 && !old.mitmHeld)
     }
+
+    @Test
+    fun blocksWrittenInOtherWays() {
+        // All of these are MITM rules to the core (hiss.CompileBoth), so they ask.
+        val ways = listOf(
+            listOf(ONE_TEXT_HEAD, "ads.example", "@place mitm { bank.example -> record }"),
+            listOf(ONE_TEXT_HEAD, "ads.example", "@place mitm {# mine", "bank.example -> record", "}"),
+            listOf(ONE_TEXT_HEAD, "@place policy {", "if port == 80 {", "a.example }", "}", "@place mitm {", "bank.example -> record", "}"),
+            listOf(ONE_TEXT_HEAD, "ads.example", "@place mitm {", "bank.example -> record }"),
+            listOf(ONE_TEXT_HEAD, "@place policy {", "a.example -> drop # {", "}", "@place mitm { # }", "bank.example -> record", "}"),
+        )
+        val user = hiss("a.example").copy(lists = listOf("L"))
+        for (w in ways) {
+            assertTrue(w.toString(), opensSites(w))
+            assertTrue(opensOthers(block(), w) && opensOthers(listOf(ONE_TEXT_HEAD, "ads.example"), w))
+            val was = RuleList("L", domains = listOf("ads.example"))
+            val r = Config(policies = listOf(user), ruleLists = listOf(was)).refreshList(was, RuleListImport(was.copy(domains = w))) as RuleListRefresh.Changed
+            assertTrue(r.config.policies.single().mitmHeld && r.held.size == 1)
+            // Held goes on in what is saved.
+            assertTrue(Policy(id = 1, name = "P", domains = w, mitmHeld = true).toJson().getBoolean("mitm_held"))
+        }
+        // Texts do not count, and the rules behind a block are for connections again.
+        val lines = listOf(ONE_TEXT_HEAD, "@place mitm {", "a.example -> replace('}', \"{\\\"\")", "b.example", "}", "c.example")
+        assertEquals(lines.subList(2, 4), mitmPart(lines))
+        assertEquals(listOf(ONE_TEXT_HEAD, "c.example"), policyPart(lines))
+        // Where the end is hard to tell, each change asks.
+        assertTrue(opensOthers(lines, lines + "d.example"))
+        assertFalse(opensOthers(lines, lines))
+        // A new rule never goes in the block of another place.
+        val made = addingToOneText("n.example", ways[3] + listOf("@place policy {", "p.example", "}"))
+        assertEquals(listOf("", "@place mitm {", "  n.example", "}"), made.takeLast(4))
+    }
+
+    @Test
+    fun aRoutersListAsksWhenThePolicyIsOnesOwn() {
+        val list = RuleList("L", domains = block("b.example"), from = Origin("k"))
+        for (rules in listOf(listOf(ONE_TEXT_HEAD, "a.example"), listOf(HISS_HEAD, "a.example"))) {
+            val theirs = policy.copy(domains = rules, lists = listOf("L"), from = Origin("k"))
+            assertTrue(Config(policies = listOf(theirs), ruleLists = listOf(list)).stopFollowing("k", remove = false).policies.single().mitmHeld)
+        }
+        // Names are given once in a text: both stay then.
+        val named = policy.copy(domains = listOf(ONE_TEXT_HEAD, "const x = a.example", "x"), mitm = listOf(ONE_TEXT_HEAD, "@place mitm", "const x = b.example", "x"), from = Origin("k"))
+        val own = Config(policies = listOf(named)).stopFollowing("k", remove = false).policies.single()
+        assertEquals(named.domains to named.mitm, own.domains to own.mitm)
+    }
+
+    @Test
+    fun anotherComputersListWithMitmRules() {
+        val list = RuleList("L", domains = block("b.example"))
+        val c = Config(policies = listOf(hiss("a.example").copy(lists = listOf("L"))), ruleLists = listOf(list))
+        fun refreshed(lines: List<String>) = c.refreshList(list, RuleListImport(list.copy(domains = lines)), "Mac")
+        val sites = refreshed(listOf(ONE_TEXT_HEAD, "more.example") + block("b.example").drop(1)) as RuleListRefresh.Changed
+        assertFalse(sites.config.policies.single().mitmHeld)
+        assertTrue((refreshed(block("c.example")) as RuleListRefresh.Refused).why.contains("Mac"))
+    }
+
+    @Test
+    fun aSiteIsNotAddedToMitmRules() {
+        val list = RuleList("L", domains = listOf("l.example"))
+        val p = policy.copy(domains = listOf(ONE_TEXT_HEAD, "@place mitm", "b.example"), lists = listOf("L"))
+        assertTrue(endsInMitm(p.domains) && !endsInMitm(block("b.example")))
+        assertNull(p.uses(RecordRule("github.com", "github.com"), listOf(list)))
+    }
+
+    @Test
+    fun sitesAreNotSentForATest() {
+        val lines = listOf(ONE_TEXT_HEAD, "a.example", "b.example", "c.example or", "d.example -> drop", "e.example", "@place mitm {", "f.example", "g.example", "h.example", "}")
+        assertEquals(emptySet<Int>(), plainBetween(lines))
+        val long = listOf(ONE_TEXT_HEAD) + List(5) { "s$it.example" } + lines.drop(6)
+        assertEquals(setOf(2, 3, 4), plainBetween(long))
+        val trial = RuleTrial(lines = List(long.size - 3) { RuleTrial.Line("$it") }).among(long.size, setOf(2, 3, 4))
+        assertEquals(long.size, trial.lines.size)
+        assertEquals(listOf("1", "other", "other", "other", "2"), trial.lines.subList(1, 6).map { it.state })
+    }
 }

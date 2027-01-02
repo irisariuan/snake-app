@@ -54,6 +54,7 @@ import com.ariuan.snake.RuleList
 import com.ariuan.snake.RuleListDownload
 import com.ariuan.snake.RuleListDraft
 import com.ariuan.snake.RuleText
+import com.ariuan.snake.listOnlyThere
 import com.ariuan.snake.listProblem
 import com.ariuan.snake.policiesUsing
 import com.ariuan.snake.ruleCounts
@@ -289,6 +290,8 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
         if (complaint != null) return
         val list = if (text == null) draft.list else draft.list.withText(text)
         complaint = c.listProblem(list, has?.name)
+        if (complaint != null) return
+        model.there?.let { complaint = c.listOnlyThere(list, has?.name, model.here) }
         if (complaint != null) return
         if (use == null) c.openingMore(list, has?.name).let {
             if (it.isNotEmpty()) {

@@ -30,7 +30,7 @@ data class RuleList(
     val count: Int get() = policyCount + mitmPart(domains).count(::saysSomething)
 
     /** Those for connections: one in version 2.1 can have MITM rules too. */
-    val policyCount: Int get() = (if (isHiss) hissRules(domains).size else domains.count { !it.startsWith("#") }) + asns.size + cidrs.size
+    val policyCount: Int by lazy { (if (isHiss) hissRules(domains).size else domains.count { !it.startsWith("#") }) + asns.size + cidrs.size }
 
     /** It has MITM rules. Read once, because it can be long. */
     val opensSites: Boolean by lazy { opensSites(domains) }
@@ -232,14 +232,23 @@ sealed interface RuleListRefresh {
     data class Refused(val why: String) : RuleListRefresh
 }
 
-/** Puts what was downloaded in the list was, as it was when the download began. It keeps its name and its address. */
-fun Config.refreshList(was: RuleList, read: RuleListImport): RuleListRefresh {
+/** Why another computer cannot get that list from here, or null. It takes what its MITM rules are only from itself. */
+fun Config.listOnlyThere(new: RuleList, old: String?, computer: String): String? =
+    if (openingMore(new, old).isEmpty()) null else tr("This changes the MITM rules of policies that use the list, and those can be changed only on {0} itself.", computer)
+
+/**
+ * Puts what was downloaded in the list was, as it was when the download began.
+ * It keeps its name and its address. computer: the name of another computer
+ * that the settings are of.
+ */
+fun Config.refreshList(was: RuleList, read: RuleListImport, computer: String? = null): RuleListRefresh {
     if (ruleList(was.name) != was) return RuleListRefresh.OtherList
     val list = read.list.copy(name = was.name, source = was.source, description = read.list.description.ifEmpty { was.description }, rest = was.rest + read.list.rest)
     // As text: a rule of several lines is one entry or several.
     if (list.text == was.text && list.description == was.description) return RuleListRefresh.Same
     listProblem(list, was.name)?.let { return RuleListRefresh.Refused(it) }
     val new = copy(ruleLists = ruleLists.map { if (it.name == was.name) list else it })
+    if (computer != null) return listOnlyThere(list, was.name, computer)?.let { RuleListRefresh.Refused(it) } ?: RuleListRefresh.Changed(new)
     // What came by itself asks each policy, but where the person takes all that comes.
     return if (mitm?.acceptIncoming == true) RuleListRefresh.Changed(new)
     else RuleListRefresh.Changed(new.holdingFor(list), openingMore(list, was.name))

@@ -130,10 +130,10 @@ data class NeededSite(val title: String, val state: String) {
     /** What a newer core says shows as it is. */
     val detail: String
         get() = when (state) {
-            "listed" -> tr("Intercepted: a rule of this tab names it")
+            "listed" -> tr("Intercepted: a MITM rule names it")
             "auto" -> tr("Intercepted by itself")
             "needed" -> tr("Not intercepted: the browser will warn that the page is not secure")
-            "left_out" -> tr("Not intercepted: a rule of this tab leaves it out")
+            "left_out" -> tr("Not intercepted: a MITM rule leaves it out")
             "address" -> tr("Not intercepted: this is an address, and Snake intercepts sites by name")
             "held" -> tr("Not intercepted until you use the rules that came from elsewhere")
             "off" -> tr("Not intercepted: HTTPS interception is off")

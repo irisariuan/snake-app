@@ -72,7 +72,7 @@ class RuleListWork(private val model: AppModel) {
             val why = outcomeOf { model.readList(withContext(Dispatchers.IO) { RuleListDownload.text(url) }) }.fold(
                 onSuccess = { got ->
                     // The settings as they are now, not as they were when it began.
-                    when (val r = model.config.value.refreshList(was, got)) {
+                    when (val r = model.config.value.refreshList(was, got, model.there?.let { model.here })) {
                         is RuleListRefresh.Changed -> {
                             changed = r.config
                             if (r.held.isEmpty()) tr("Refreshed") else tr("Refreshed. Its new MITM rules wait for your yes in: {0}", r.held.joinToString { it.name })

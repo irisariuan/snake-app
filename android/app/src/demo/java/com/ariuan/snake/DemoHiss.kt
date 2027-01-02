@@ -55,8 +55,11 @@ object DemoHiss {
         }
         if (open > 0) lines.getJSONObject(rows.size - 1).put("error", "a { is not closed with }")
         return JSONObject().put("lines", lines).put("errors", if (open > 0) 1 else 0).put("warnings", 0)
-            .put("mitm", mitmPart(rows).count { l -> l.isNotBlank() && !l.trim().startsWith("#") && !l.trim().startsWith("}") }).toString()
+            .put("mitm", mitmPart(rows).count { l -> l.isNotBlank() && !l.trim().startsWith("#") && !names.containsMatchIn(l.trim()) }).toString()
     }
+
+    /** What is no rule that opens a site: a name, a condition, an end. */
+    private val names = Regex("""^(@|\}|((global|local)\s+)?(const|var|fn|use|if|sequence)\s)""")
 
     /** /v1/rules/upgrade: both texts as one, without a look at the order of the lines. */
     fun upgrade(body: String): String {

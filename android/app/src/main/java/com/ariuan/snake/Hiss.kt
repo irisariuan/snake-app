@@ -54,31 +54,72 @@ private val blanks = Regex("""\s+""")
 private val note = Regex("""(^|\s)#.*$""")
 
 /** "@place mitm {" begins a block, and "@place mitm" above all rules says where all of them go. */
-private val placeLine = Regex("""^@place\s+(policy|mitm)\s*(\{)?$""")
+private val placeLine = Regex("""^@place\s+(policy|mitm)(?:\s*(\{)\s*(.*))?$""")
+
+/** A note behind a bracket needs no space before it. */
+private val behindBracket = Regex("""(?<=[{}])#.*$""")
 
 private enum class RulePlace { POLICY, MITM, NONE }
 
-/** Where each line of rules in version 2.1 goes. NONE: it only says where. */
+/**
+ * Where each line of rules in version 2.1 goes. NONE: it only says where.
+ * What is not sure counts as a MITM rule, as those are asked about.
+ */
 private fun places(lines: List<String>): List<RulePlace> {
     var at = RulePlace.POLICY
     var depth = 0 // of { }, in a block
     return lines.map { l ->
-        val t = l.bare().replace(note, "").trimEnd()
-        val m = if (depth == 0) placeLine.find(t) else null
-        if (m != null) {
+        // Most lines are a plain site.
+        if ('@' !in l && '{' !in l && '}' !in l) return@map at
+        val t = l.said()
+        val here: RulePlace
+        if (PLACE in t) {
+            // Blocks do not stand in each other, so this ends the one before.
+            val m = placeLine.find(t) ?: return@map if ("mitm" in t) RulePlace.MITM else at
             at = if (m.groupValues[1] == "mitm") RulePlace.MITM else RulePlace.POLICY
-            if (m.groupValues[2].isNotEmpty()) depth = 1
-            return@map RulePlace.NONE
+            here = if (m.groupValues[3].isEmpty()) RulePlace.NONE else at
+            depth = if (m.groupValues[2].isEmpty()) return@map here else 1 + deeper(m.groupValues[3])
+        } else {
+            if (depth == 0) return@map at
+            here = if (t == "}" && depth == 1) RulePlace.NONE else at
+            depth += deeper(t)
         }
-        if (depth > 0) {
-            if (t.startsWith("}")) depth--
-            if (depth == 0) {
-                at = RulePlace.POLICY
-                return@map RulePlace.NONE
-            }
-            if (t.endsWith("{")) depth++
+        if (depth <= 0) {
+            depth = 0
+            at = RulePlace.POLICY
         }
-        at
+        here
+    }
+}
+
+private const val PLACE = "@place"
+
+/** How many { more than } a line has, outside of texts. */
+private fun deeper(line: String): Int {
+    var n = 0
+    var quote: Char? = null
+    var i = 0
+    while (i < line.length) {
+        val c = line[i++]
+        when {
+            quote != null -> if (c == '\\' && quote == '"') i++ else if (c == quote) quote = null
+            c == '"' || c == '\'' -> quote = c
+            c == '{' -> n++
+            c == '}' -> n--
+        }
+    }
+    return n
+}
+
+/** places() reads these lines as the core does for sure: nothing in them makes the end of a block hard to tell. */
+private fun sureOfPlaces(lines: List<String>): Boolean = lines.none { l ->
+    val t = l.bare()
+    val m = if (PLACE in t) placeLine.find(t) else null
+    val rest = t.removePrefix("}").removeSuffix("{")
+    when {
+        t.startsWith("#") && PLACE !in t && '{' !in t && '}' !in t -> false
+        PLACE in t && (m == null || m.groupValues[3].isNotEmpty()) -> true
+        else -> '{' in rest || '}' in rest || t.count { it == '\'' } % 2 != 0 || t.count { it == '"' } % 2 != 0
     }
 }
 
@@ -87,7 +128,7 @@ private fun part(lines: List<String>, place: RulePlace): List<String> {
     return lines.filterIndexed { i, _ -> at[i] == place }
 }
 
-private fun placed(lines: List<String>) = lines.any { it.bare().startsWith("@place") } && isOneText(lines)
+private fun placed(lines: List<String>) = lines.any { PLACE in it } && isOneText(lines)
 
 /** Of a policy's or a list's rules those for connections: in version 2.1 the text has its MITM rules too. */
 fun policyPart(lines: List<String>): List<String> = if (placed(lines)) part(lines, RulePlace.POLICY) else lines
@@ -109,12 +150,30 @@ fun opensOthers(was: List<String>, now: List<String>): Boolean {
     fun said(lines: List<String>) = lines.filter(::saysSomething).map { it.trim() }
     val new = said(mitmPart(now))
     if (new.isEmpty()) return false
+    if (!sureOfPlaces(was) || !sureOfPlaces(now)) return said(now) != said(was)
     if (new != said(mitmPart(was))) return true
     val rules = said(policyPart(now))
     return rules != said(policyPart(was)) && (rules.any(names::containsMatchIn) || new.any { '*' in it })
 }
 
 private val names = Regex("""^((global|local)\s+)?(const|var|fn|use)\s""")
+
+/** What is added below these lines becomes a MITM rule: @place mitm above them is for all of them. */
+internal fun endsInMitm(lines: List<String>): Boolean = placed(lines) && places(lines + "a.example").last() == RulePlace.MITM
+
+/**
+ * The places of lines that can be left out where only the MITM rules count:
+ * plain sites between plain sites, so none of them is a part of another rule.
+ */
+internal fun plainBetween(lines: List<String>): Set<Int> {
+    if (!isOneText(lines)) return emptySet()
+    val at = places(lines)
+    val plain = lines.indices.map { i -> at[i] == RulePlace.POLICY && lines[i].said().let { it.isEmpty() || isPlainSite(it) || RuleText.isAddress(it) } }
+    return (1 until lines.lastIndex).filter { plain[it - 1] && plain[it] && plain[it + 1] }.toSet()
+}
+
+/** The text gives names, which may be given once only. */
+internal fun givesNames(lines: List<String>): Boolean = lines.any { names.containsMatchIn(it.bare()) }
 
 /** Whether each line of rules in version 2.1 is only about where rules go. */
 internal fun placeLines(lines: List<String>): List<Boolean> = if (placed(lines)) places(lines).map { it == RulePlace.NONE } else lines.map { false }
@@ -226,7 +285,7 @@ fun addingToTab(rule: String, lines: List<String>): List<String> {
     if (!answers(rule)) return addingHiss(new.first(), old) + new.drop(1)
     var head = old.indexOfFirst { it.bare().isNotEmpty() }
     // Of a router's policy in version 2.1: "@place mitm" stands above all rules.
-    val place = old.indexOfFirst { placeLine.matches(it.bare()) }
+    val place = old.indexOfFirst { l -> placeLine.find(l.said())?.let { it.groupValues[2].isEmpty() } == true }
     if (place > head && old.subList(head + 1, place).none(::saysSomething)) head = place
     return old.take(head + 1) + new + old.drop(head + 1)
 }
@@ -239,12 +298,13 @@ fun addingToOneText(rule: String, lines: List<String>): List<String> {
     if (lines.indices.any { at[it] == RulePlace.NONE && placeLine.find(lines[it].said())?.groupValues?.let { m -> m[1] == "mitm" && m[2].isEmpty() } == true }) return addingHiss(new.first(), lines) + new.drop(1)
     val block = new.map { if (it.isBlank()) "" else "  $it" }
     val begins = lines.indices.lastOrNull { at[it] == RulePlace.NONE && lines[it].said().let { l -> l.startsWith("@place") && "mitm" in l } }
-    val ends = begins?.let { b -> (b + 1..lines.lastIndex).firstOrNull { at[it] == RulePlace.NONE } }
+    // Where it does not end with a line of its own, the rule gets a new block.
+    val ends = begins?.let { b -> (b + 1..lines.lastIndex).firstOrNull { at[it] != RulePlace.MITM } }?.takeIf { lines[it].said() == "}" }
     if (ends != null) return lines.take(ends).dropLastWhile { it.isBlank() } + block + lines.drop(ends)
     return lines.dropLastWhile { it.isBlank() } + "" + "@place mitm {" + block + "}"
 }
 
-private fun String.said() = bare().replace(note, "").trimEnd()
+private fun String.said() = bare().let { if ('#' in it) it.replace(note, "").replace(behindBracket, "").trimEnd() else it }
 
 /**
  * After rules for one place were pasted in a text of version 2.1: they begin
@@ -255,6 +315,8 @@ private fun String.said() = bare().replace(note, "").trimEnd()
 fun pastingPlace(old: String, from: Int, to: Int, new: String, cursor: Int): Pair<String, Int>? {
     if (from < 0 || from >= cursor || cursor > new.length || new.length - (cursor - from) != old.length - (to - from)) return null
     if (!new.startsWith(old.substring(0, from)) || new.substring(cursor) != old.substring(to)) return null
+    // This runs with each letter that is typed.
+    if (!new.substring(from, cursor).contains(PLACE)) return null
     val before = old.substring(0, from)
     val behind = old.substring(to)
     // Alone it is a whole text already.

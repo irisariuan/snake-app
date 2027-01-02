@@ -207,7 +207,7 @@ fun Config.makeOwn(id: Int, keep: Boolean): Config {
     val own = was.copy(
         id = new, from = null, folder = if (holder != null) holder.parent else was.folder, lists = lists, domains = sites,
         enabled = was.enabled && !off, rest = was.rest - "uid",
-    ).joined()
+    ).let { c.joined(it) }
     // Not between the router's: in front of them, or behind them when it was
     // the last, or takes all traffic and was not the first.
     val first = policies.indexOfFirst { it.from?.router == router }
@@ -246,15 +246,15 @@ fun Config.makeOwn(id: Int, keep: Boolean): Config {
  * A router's policy in version 2.1 that is the person's now has one text, with
  * the rules of its MITM tab in it. The router carried out the MITM rules in its
  * text, so here they wait for a yes (snake-core config.JoinTab, HoldTab). A tab
- * that the core has to upgrade first stays until its answer.
+ * that the core has to upgrade first stays until its answer, and so does one
+ * that may not fit in the text. The router did the same for its rule lists, so
+ * those with MITM rules are asked about too.
  */
-private fun Policy.joined(): Policy {
-    if (!isOneText) return this
-    val one = if (mitm.isEmpty() || !isOneText(mitm)) this else copy(
-        domains = domains + "@place mitm {" + mitmPart(mitm) + "}",
-        mitm = emptyList(),
-    )
-    return if (opensSites(domains)) one.copy(mitmHeld = true, rest = one.rest - "mitm_agreed") else one
+private fun Config.joined(p: Policy): Policy {
+    val rules = mitmPart(p.mitm)
+    val fits = p.isOneText && isOneText(p.mitm) && rules.none { "@place" in it } && !(givesNames(p.mitm) && givesNames(p.domains)) && !endsInMitm(p.domains)
+    val one = if (fits) p.copy(domains = p.domains + "@place mitm {" + rules + "}", mitm = emptyList()) else p
+    return if (opensSites(p.domains) || listsOpening(p).isNotEmpty()) one.copy(mitmHeld = true, rest = one.rest - "mitm_agreed") else one
 }
 
 /** With a list of the person that says the same as a router's, which changes with the router; and its name. */
@@ -287,7 +287,7 @@ fun Config.stopFollowing(router: String, remove: Boolean): Config {
     fun theirs(from: Origin?) = from?.router == router
     if (!remove) {
         return copy(
-            policies = policies.map { if (theirs(it.from)) it.copy(from = null).joined() else it },
+            policies = policies.map { if (theirs(it.from)) joined(it.copy(from = null)) else it },
             folders = folders.map { if (theirs(it.from)) it.copy(from = null) else it },
             profiles = profiles.map { if (theirs(it.from)) it.copy(from = null) else it },
             ruleLists = ruleLists.map { if (theirs(it.from)) it.copy(from = null) else it },

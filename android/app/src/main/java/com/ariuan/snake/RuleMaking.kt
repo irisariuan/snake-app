@@ -166,6 +166,13 @@ data class RuleTrial(
             if ((lines + content).any { it.state == "untried" }) tr("Extensions and rules for WebSocket messages are not tested.") else null,
         )
 
+    /** For all of so many lines, of which those without were not tested. */
+    fun among(size: Int, without: Set<Int>): RuleTrial {
+        if (without.isEmpty()) return this
+        val tested = lines.iterator()
+        return copy(lines = (0 until size).mapNotNull { i -> if (i in without) Line("other") else if (tested.hasNext()) tested.next() else null })
+    }
+
     companion object {
         fun parse(text: String): RuleTrial = JSONObject(text).let { o ->
             fun lines(name: String) = o.objects(name).map { Line(it.optString("state"), it.optInt("count"), it.optString("error")) }
@@ -221,8 +228,10 @@ suspend fun AppModel.makeRule(id: Long, form: RuleForm): MadeRule =
 
 /** Nothing is sent, saved or counted. */
 suspend fun AppModel.tryRules(id: Long, lines: List<String>, of: Policy?): RuleTrial {
-    val ask = JSONObject().put("id", id).put("lines", JSONArray(lines)).put("content", JSONArray(of?.content.orEmpty().map { it.toJson() }))
+    // The core takes only so many lines, and a policy can have thousands of sites.
+    val without = if (lines.size > 2000) plainBetween(lines) else emptySet()
+    val ask = JSONObject().put("id", id).put("lines", JSONArray(lines.filterIndexed { i, _ -> i !in without })).put("content", JSONArray(of?.content.orEmpty().map { it.toJson() }))
     // "*" stands for the sites in the policy's rules. They can be many: only where it is used.
-    if (of != null && (if (isHiss(lines)) isOneText(lines) || lines.any { '*' in it } else lines.any(loneStar::matches))) ask.put("policy", of.toJson())
-    return RuleTrial.parse(mitm("POST", "/try", ask))
+    if (of != null && (if (isHiss(lines)) (if (isOneText(lines)) mitmPart(lines) else lines).any { '*' in it } else lines.any(loneStar::matches))) ask.put("policy", of.toJson())
+    return RuleTrial.parse(mitm("POST", "/try", ask)).among(lines.size, without)
 }
