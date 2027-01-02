@@ -232,6 +232,6 @@ suspend fun AppModel.tryRules(id: Long, lines: List<String>, of: Policy?): RuleT
     val without = if (lines.size > 2000) plainBetween(lines) else emptySet()
     val ask = JSONObject().put("id", id).put("lines", JSONArray(lines.filterIndexed { i, _ -> i !in without })).put("content", JSONArray(of?.content.orEmpty().map { it.toJson() }))
     // "*" stands for the sites in the policy's rules. They can be many: only where it is used.
-    if (of != null && (if (isHiss(lines)) (if (isOneText(lines)) mitmPart(lines) else lines).any { '*' in it } else lines.any(loneStar::matches))) ask.put("policy", of.toJson())
+    if (of != null && (if (isHiss(lines)) (if (isOneText(lines)) namesAllSites(lines) else lines.any { '*' in it }) else lines.any(loneStar::matches))) ask.put("policy", of.toJson())
     return RuleTrial.parse(mitm("POST", "/try", ask)).among(lines.size, without)
 }

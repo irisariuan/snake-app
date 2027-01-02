@@ -901,8 +901,9 @@ private fun RulesTab(
                     if (on && opens && !p.mitmHeld) asking = name
                     else {
                         val new = p.copy(lists = if (on) p.lists + name else p.lists - name)
-                        // "Not Yet" was about the lists with MITM rules. Without one of them nothing waits that did not before.
-                        val unasked = p.mitmHeld && !on && opens && config.listsOpening(new).isEmpty() && config.policies.firstOrNull { it.id == p.id }.let { it == null || it.from == null && !it.mitmHeld }
+                        // "Not Yet" was about a list with MITM rules. With only those that are in use already nothing waits.
+                        val saved = config.policies.firstOrNull { it.id == p.id }
+                        val unasked = p.mitmHeld && !on && opens && (saved == null || saved.from == null && !saved.mitmHeld) && saved?.lists.orEmpty().containsAll(config.listsOpening(new))
                         set(if (unasked) new.copy(mitmHeld = false) else new)
                     }
                 }

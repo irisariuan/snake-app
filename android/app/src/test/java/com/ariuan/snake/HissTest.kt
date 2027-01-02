@@ -458,6 +458,15 @@ class HissTest {
         // Where the end is hard to tell, each change asks.
         assertTrue(opensOthers(lines, lines + "d.example"))
         assertFalse(opensOthers(lines, lines))
+        // A # in a text begins no note.
+        val inText = listOf(ONE_TEXT_HEAD, "@place mitm {", "if request_url contains \"a #b\" {", "a.example -> record", "}", "}")
+        assertEquals(inText.subList(2, 5), mitmPart(inText))
+        assertTrue(opensOthers(inText, inText.dropLast(1) + listOf("bank.example -> record", "}")))
+        // These go by what the policy takes.
+        for (rule in listOf("~ads -> record", "/ads/ -> record", "ad?.example", "not x.example -> record", "port == 443 -> record", "a.example or b.example -> record")) {
+            assertTrue(rule, opensOthers(block(rule), block(rule) + "shop.example"))
+        }
+        for (rule in listOf("a.example", "!a.example", "a.example/ads -> drop")) assertFalse(rule, opensOthers(block(rule), block(rule) + "shop.example"))
         // A new rule never goes in the block of another place.
         val made = addingToOneText("n.example", ways[3] + listOf("@place policy {", "p.example", "}"))
         assertEquals(listOf("", "@place mitm {", "  n.example", "}"), made.takeLast(4))
@@ -483,6 +492,7 @@ class HissTest {
         fun refreshed(lines: List<String>) = c.refreshList(list, RuleListImport(list.copy(domains = lines)), "Mac")
         val sites = refreshed(listOf(ONE_TEXT_HEAD, "more.example") + block("b.example").drop(1)) as RuleListRefresh.Changed
         assertFalse(sites.config.policies.single().mitmHeld)
+        assertTrue(refreshed(listOf(ONE_TEXT_HEAD, "more.example")) is RuleListRefresh.Refused)
         assertTrue((refreshed(block("c.example")) as RuleListRefresh.Refused).why.contains("Mac"))
     }
 

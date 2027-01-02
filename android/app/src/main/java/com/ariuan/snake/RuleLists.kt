@@ -233,8 +233,12 @@ sealed interface RuleListRefresh {
 }
 
 /** Why another computer cannot get that list from here, or null. It takes what its MITM rules are only from itself. */
-fun Config.listOnlyThere(new: RuleList, old: String?, computer: String): String? =
-    if (openingMore(new, old).isEmpty()) null else tr("This changes the MITM rules of policies that use the list, and those can be changed only on {0} itself.", computer)
+fun Config.listOnlyThere(new: RuleList, old: String?, computer: String): String? {
+    val was = ruleList(old ?: return null) ?: return null
+    // Fewer count too, and so do those that wait.
+    if (policiesUsing(was.name).none { it.isHiss } || !opensOthers(was.domains, new.domains) && !opensOthers(new.domains, was.domains)) return null
+    return tr("This changes the MITM rules of policies that use the list, and those can be changed only on {0} itself.", computer)
+}
 
 /**
  * Puts what was downloaded in the list was, as it was when the download began.

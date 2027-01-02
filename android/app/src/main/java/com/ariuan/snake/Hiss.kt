@@ -56,9 +56,6 @@ private val note = Regex("""(^|\s)#.*$""")
 /** "@place mitm {" begins a block, and "@place mitm" above all rules says where all of them go. */
 private val placeLine = Regex("""^@place\s+(policy|mitm)(?:\s*(\{)\s*(.*))?$""")
 
-/** A note behind a bracket needs no space before it. */
-private val behindBracket = Regex("""(?<=[{}])#.*$""")
-
 private enum class RulePlace { POLICY, MITM, NONE }
 
 /**
@@ -119,6 +116,8 @@ private fun sureOfPlaces(lines: List<String>): Boolean = lines.none { l ->
     when {
         t.startsWith("#") && PLACE !in t && '{' !in t && '}' !in t -> false
         PLACE in t && (m == null || m.groupValues[3].isNotEmpty()) -> true
+        // Where a text ends, and where a note begins behind one.
+        '#' in t && ('"' in t || '\'' in t) -> true
         else -> '{' in rest || '}' in rest || t.count { it == '\'' } % 2 != 0 || t.count { it == '"' } % 2 != 0
     }
 }
@@ -143,8 +142,9 @@ fun opensSites(lines: List<String>): Boolean = mitmPart(lines).any(::saysSomethi
 
 /**
  * With the lines now in place of was, a rule list may open other sites, or do
- * something else there. Names that its other rules give, and "*", can change
- * that from outside of the blocks.
+ * something else there. Names that its other rules give can change that from
+ * outside of the blocks, and so can all that the policy takes, where a MITM rule
+ * is not for one plain site: as with "*", ~ads or port == 443.
  */
 fun opensOthers(was: List<String>, now: List<String>): Boolean {
     fun said(lines: List<String>) = lines.filter(::saysSomething).map { it.trim() }
@@ -153,8 +153,10 @@ fun opensOthers(was: List<String>, now: List<String>): Boolean {
     if (!sureOfPlaces(was) || !sureOfPlaces(now)) return said(now) != said(was)
     if (new != said(mitmPart(was))) return true
     val rules = said(policyPart(now))
-    return rules != said(policyPart(was)) && (rules.any(names::containsMatchIn) || new.any { '*' in it })
+    return rules != said(policyPart(was)) && (rules.any(names::containsMatchIn) || !new.all(ofOneSite::containsMatchIn))
 }
+
+private val ofOneSite = Regex("""^!?[\p{L}\p{N}._-]+(/[^\s*?]*)?(\s*->.*)?$""")
 
 private val names = Regex("""^((global|local)\s+)?(const|var|fn|use)\s""")
 
@@ -174,6 +176,9 @@ internal fun plainBetween(lines: List<String>): Set<Int> {
 
 /** The text gives names, which may be given once only. */
 internal fun givesNames(lines: List<String>): Boolean = lines.any { names.containsMatchIn(it.bare()) }
+
+/** What the MITM rules of a text depend on has "*", which stands for what the policy takes. */
+internal fun namesAllSites(lines: List<String>): Boolean = (mitmPart(lines) + lines.filter { names.containsMatchIn(it.bare()) }).any { '*' in it }
 
 /** Whether each line of rules in version 2.1 is only about where rules go. */
 internal fun placeLines(lines: List<String>): List<Boolean> = if (placed(lines)) places(lines).map { it == RulePlace.NONE } else lines.map { false }
@@ -304,7 +309,23 @@ fun addingToOneText(rule: String, lines: List<String>): List<String> {
     return lines.dropLastWhile { it.isBlank() } + "" + "@place mitm {" + block + "}"
 }
 
-private fun String.said() = bare().let { if ('#' in it) it.replace(note, "").replace(behindBracket, "").trimEnd() else it }
+/** The line without its note: # outside of a text, behind a space or a bracket. */
+private fun String.said(): String {
+    val t = bare()
+    if ('#' !in t) return t
+    var quote: Char? = null
+    var i = 0
+    while (i < t.length) {
+        val c = t[i]
+        when {
+            quote != null -> if (c == '\\' && quote == '"') i++ else if (c == quote) quote = null
+            c == '"' || c == '\'' -> quote = c
+            c == '#' && (i == 0 || t[i - 1].isWhitespace() || t[i - 1] in "{}()[],") -> return t.substring(0, i).trimEnd()
+        }
+        i++
+    }
+    return t
+}
 
 /**
  * After rules for one place were pasted in a text of version 2.1: they begin
