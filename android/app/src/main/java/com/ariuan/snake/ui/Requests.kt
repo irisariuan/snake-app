@@ -214,7 +214,7 @@ internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean, rules: 
 /** What RequestActions opens. */
 @Composable
 internal fun RequestDialogs(use: RequestUse, model: AppModel, e: Exchange, policy: Int?) {
-    if (use.making) NewRuleDialog(model, e, policy, onClose = { use.making = false }) { name -> use.note = name?.let { tr("The rule is in the MITM tab of \u201c{0}\u201d.", it) } }
+    if (use.making) NewRuleDialog(model, e, policy, onClose = { use.making = false }) { name -> use.note = name?.let { tr("The rule is among the MITM rules of \u201c{0}\u201d.", it) } }
     use.editing?.let { (draft, held) -> RequestEditor(model, draft, held, onClose = { use.editing = null }) { use.send(it, held) } }
     use.answer?.let { draft -> AnswerEditor(model, draft, onClose = { use.answer = null }) { use.passOn(it) } }
 }

@@ -207,7 +207,7 @@ fun Config.makeOwn(id: Int, keep: Boolean): Config {
     val own = was.copy(
         id = new, from = null, folder = if (holder != null) holder.parent else was.folder, lists = lists, domains = sites,
         enabled = was.enabled && !off, rest = was.rest - "uid",
-    )
+    ).joined()
     // Not between the router's: in front of them, or behind them when it was
     // the last, or takes all traffic and was not the first.
     val first = policies.indexOfFirst { it.from?.router == router }
@@ -242,6 +242,21 @@ fun Config.makeOwn(id: Int, keep: Boolean): Config {
     )
 }
 
+/**
+ * A router's policy in version 2.1 that is the person's now has one text, with
+ * the rules of its MITM tab in it. The router carried out the MITM rules in its
+ * text, so here they wait for a yes (snake-core config.JoinTab, HoldTab). A tab
+ * that the core has to upgrade first stays until its answer.
+ */
+private fun Policy.joined(): Policy {
+    if (!isOneText) return this
+    val one = if (mitm.isEmpty() || !isOneText(mitm)) this else copy(
+        domains = domains + "@place mitm {" + mitmPart(mitm) + "}",
+        mitm = emptyList(),
+    )
+    return if (opensSites(domains)) one.copy(mitmHeld = true, rest = one.rest - "mitm_agreed") else one
+}
+
 /** With a list of the person that says the same as a router's, which changes with the router; and its name. */
 private fun Config.withOwnList(name: String): Pair<Config, String> {
     val l = ruleLists.firstOrNull { it.name == name }
@@ -272,7 +287,7 @@ fun Config.stopFollowing(router: String, remove: Boolean): Config {
     fun theirs(from: Origin?) = from?.router == router
     if (!remove) {
         return copy(
-            policies = policies.map { if (theirs(it.from)) it.copy(from = null) else it },
+            policies = policies.map { if (theirs(it.from)) it.copy(from = null).joined() else it },
             folders = folders.map { if (theirs(it.from)) it.copy(from = null) else it },
             profiles = profiles.map { if (theirs(it.from)) it.copy(from = null) else it },
             ruleLists = ruleLists.map { if (theirs(it.from)) it.copy(from = null) else it },

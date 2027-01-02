@@ -75,7 +75,7 @@ class RuleListWork(private val model: AppModel) {
                     when (val r = model.config.value.refreshList(was, got)) {
                         is RuleListRefresh.Changed -> {
                             changed = r.config
-                            tr("Refreshed")
+                            if (r.held.isEmpty()) tr("Refreshed") else tr("Refreshed. Its new MITM rules wait for your yes in: {0}", r.held.joinToString { it.name })
                         }
                         RuleListRefresh.Same -> tr("Nothing new")
                         RuleListRefresh.OtherList -> tr("Not refreshed: the list was changed meanwhile")

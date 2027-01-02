@@ -40,7 +40,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.BeforeHiss
 import com.ariuan.snake.Conversion
+import com.ariuan.snake.FEATURE_ONE_TEXT
+import com.ariuan.snake.holdingFor
 import com.ariuan.snake.isHiss
+import com.ariuan.snake.isOneText
+import com.ariuan.snake.openingMore
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
 import com.ariuan.snake.Policy
@@ -271,25 +275,43 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
     var conversion by rememberDraft<Conversion?>(model.drafts, "list.conversion") { null }
     var beforeHiss by rememberDraft<BeforeHiss?>(model.drafts, "list.beforeHiss") { null }
     var converting by remember { mutableStateOf(false) }
+    val knowsOneText = knows(model, FEATURE_ONE_TEXT)
 
-    val save: () -> Unit = save@{
+    // The policies that would use other MITM rules with it.
+    var asking by remember { mutableStateOf<List<Policy>>(emptyList()) }
+
+    fun saving(use: Boolean?) {
         val c = model.config.value
         val has = base.value?.let { c.ruleList(it.name) }
-        if (!model.unchanged(base, has)) return@save
+        if (!model.unchanged(base, has)) return
         val text = rules
         complaint = text?.let { rulesProblem(tr("Rules"), RULES_SITES, it, check) ?: draft.list.problemIn(it) }
-        if (complaint != null) return@save
+        if (complaint != null) return
         val list = if (text == null) draft.list else draft.list.withText(text)
         complaint = c.listProblem(list, has?.name)
-        if (complaint != null) return@save
+        if (complaint != null) return
+        if (use == null) c.openingMore(list, has?.name).let {
+            if (it.isNotEmpty()) {
+                asking = it
+                return
+            }
+        }
+        val new = c.withList(list, has?.name)
         // Shown at once; a refusal undoes it with a message (AppModel.save).
-        model.save(c.withList(list, has?.name), edit = Editing.OfList(has?.name))
+        model.save(if (use == false) new.holdingFor(list.copy(name = list.name.trim())) else new, edit = Editing.OfList(has?.name))
         onDone()
     }
+    if (asking.isNotEmpty()) AskMitm(
+        tr("Use the new MITM rules?"),
+        tr("These policies use this list: {0}. With its MITM rules Snake opens their secure connections, and can read and change what is sent, passwords too.", asking.joinToString { it.name }) + "\n\n" +
+            tr("\u201cNot Yet\u201d saves the list. Its MITM rules then wait in each of these policies, until you press \u201cUse these rules here\u201d there."),
+        onClose = { asking = emptyList() },
+    ) { saving(it) }
 
     conversion?.let { made ->
         ConversionPage(model, made, snackbar, onUse = {
-            beforeHiss = BeforeHiss("", rules.orEmpty(), "", made.text)
+            // From version 2 there is no way back to version 1.
+            if (!isHiss(rules.orEmpty())) beforeHiss = BeforeHiss("", rules.orEmpty(), "", made.text)
             rules = made.text
             conversion = null
         }, onBack = { conversion = null })
@@ -300,7 +322,7 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
         title = if (name == null) tr("New rule list") else tr("Rule list"),
         snackbar = snackbar,
         canSave = !converting && draft.list.from == null && draft.list.name.isNotBlank(),
-        onSave = save,
+        onSave = { saving(null) },
         onBack = leaving(model.drafts, "list", { listOf(draft, rules) }, onDone),
     ) {
         complaint?.let { WarningLine(it) }
@@ -340,7 +362,11 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
                 },
                 busy = converting,
                 setBusy = { converting = it },
-                convert = { model.convertRules(emptyList(), text, allTraffic = false, lists = false) },
+                convert = {
+                    val made = model.convertRules(emptyList(), text, allTraffic = false, lists = false)
+                    if (knowsOneText) made.upgraded(model.upgradeRules(made.text, "")) else made
+                },
+                upgrade = { model.upgradeRules(text, "").let { it.copy(lost = 0, changed = it.lost) } },
                 onConverted = { conversion = it },
                 onText = {
                     if (isHiss(it)) beforeHiss = BeforeHiss("", text, "", it)
@@ -354,11 +380,17 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
                 },
                 loses = beforeHiss?.isUntouched("", text) == false,
             )
+            if (isOneText(text)) OpensHttps(text, check)
             RuleEditor(model = model, text = text, onChange = { rules = it }, mode = RULES_SITES, label = tr("Rules"), placeholder = "example.com", onCheck = { check = it }, readOnly = from != null || converting)
             Note(remember(text) { RuleText.summary(RuleText.parse(text, RULES_SITES)) })
         }
         draft.note?.let { Note(it) }
-        if (text?.let { isHiss(it) } ?: draft.list.isHiss) HissHelp()
+        if (text?.let { isHiss(it) } ?: draft.list.isHiss) {
+            HissHelp()
+            if (text?.let { isOneText(it) } ?: isOneText(draft.list.domains)) {
+                Note(tr("A list can have MITM rules too: a line @place mitm { begins a block of them, and a line with only } ends it. Each policy asks you before it uses them."))
+            }
+        }
         else Note(tr("One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment."))
     }
 }

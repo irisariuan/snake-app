@@ -82,6 +82,28 @@ app("curl") and port == 22 -> drop   # only this app, on this port
 - Single rules in version 2 cannot be only on this device, but the whole policy can.
 - On iPhone and iPad, `app("…")` never matches.
 
+**Version 2.1** has one **Rules** tab instead of two. It is built in the Android app, which
+offers it only once the core inside knows it, and no released core does yet. The MITM rules
+stand in the same text, in a block:
+
+```
+@rules 2.1
+
+example.com
+
+@place mitm {
+  example.com -> record
+}
+```
+
+- A policy that was written in version 2 opens in its 2.1 form when nothing in it changes
+  its meaning. It is saved like that once you change something. Otherwise **Change to
+  version 2.1…** shows the result and what is different first.
+- From version 1, Snake converts straight to 2.1.
+- A rule list can have MITM rules in such a block too. Each policy asks once before it uses
+  them, and again when other ones come. Until you say yes, the policy uses only the other
+  rules of the list, and the MITM rules that you said yes to before.
+
 An exit can choose its tunnel by order or by what was measured, and can want a
 certain country. [What Snake asks other servers for that](https://github.com/irisariuan/snake-core/blob/main/docs/ARCHITECTURE.md#what-the-core-sends-by-itself).
 

@@ -8,7 +8,8 @@ object DemoLists {
     /** For rule_lists in a sample configuration. */
     const val SAMPLES = """[
         {"name":"Trackers","source":"https://lists.example.org/trackers.rules","domains":["# Made by example.org","ads.example.com","*.track.example.net"],"cidrs":["203.0.113.0/24"]},
-        {"name":"Video sites","domains":["video.example","**.stream.example"],"asns":[64496]}]"""
+        {"name":"Video sites","domains":["video.example","**.stream.example"],"asns":[64496]},
+        {"name":"Shop Without Ads","domains":["@rules 2.1","shop.example","","@place mitm {","  shop.example/ads -> drop","  shop.example -> remove('Sponsored')","}"]}]"""
 
     /** For mitm_lists. */
     const val MITM = """[
@@ -32,6 +33,6 @@ object DemoLists {
         val rules = lines.filter { !it.startsWith("@") }.joinToString("\n") { if (it.startsWith("||") && it.endsWith("^")) it.substring(2, it.length - 1) else it }
         val list = RuleList(name = lines.firstOrNull { it.startsWith("@name ") }?.removePrefix("@name ") ?: "")
         list.problemIn(rules)?.let { return ApiResult(400, JSONObject().put("error", it).toString()) }
-        return ApiResult(200, JSONObject().put("list", list.withText(rules).toJson()).toString())
+        return ApiResult(200, list.withText(rules).let { JSONObject().put("list", it.toJson()).put("mitm", it.count - it.policyCount) }.toString())
     }
 }

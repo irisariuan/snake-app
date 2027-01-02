@@ -54,7 +54,18 @@ object DemoHiss {
             lines.put(JSONObject().put("line", i + 1).put("kind", kind).put("parts", parts))
         }
         if (open > 0) lines.getJSONObject(rows.size - 1).put("error", "a { is not closed with }")
-        return JSONObject().put("lines", lines).put("errors", if (open > 0) 1 else 0).put("warnings", 0).toString()
+        return JSONObject().put("lines", lines).put("errors", if (open > 0) 1 else 0).put("warnings", 0)
+            .put("mitm", mitmPart(rows).count { l -> l.isNotBlank() && !l.trim().startsWith("#") && !l.trim().startsWith("}") }).toString()
+    }
+
+    /** /v1/rules/upgrade: both texts as one, without a look at the order of the lines. */
+    fun upgrade(body: String): String {
+        val q = JSONObject(body)
+        fun rules(name: String) = withoutHead(q.optString(name)).trim('\n')
+        val policy = rules("text")
+        val tab = rules("tab")
+        val block = if (tab.isEmpty()) "" else tab.lines().joinToString("\n", "\n@place mitm {\n", "\n}\n") { if (it.isEmpty()) it else "  $it" }
+        return JSONObject().put("text", "$ONE_TEXT_HEAD\n" + (if (policy.isEmpty()) "" else "$policy\n") + block).put("notes", JSONArray()).put("lost", 0).toString()
     }
 
     /** /v1/rules/format: the indent, and the blanks around "->". */

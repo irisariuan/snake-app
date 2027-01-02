@@ -52,6 +52,7 @@ import com.ariuan.snake.RuleForm
 import com.ariuan.snake.RuleTrial
 import com.ariuan.snake.addingRule
 import com.ariuan.snake.inHiss
+import com.ariuan.snake.isOneText
 import com.ariuan.snake.placeOf
 import com.ariuan.snake.tabWith
 import com.ariuan.snake.controlsShown
@@ -197,7 +198,7 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
         outcomeOf {
             var m = model.makeRule(e.id, form)
             m.fake?.let { from -> m = outcomeOf { model.writeFake(answered(from)) }.fold({ m.copy(line = it) }, { m.copy(error = it.reason) }) }
-            if (into?.inHiss == true && m.line.isNotEmpty()) m = outcomeOf { model.inHiss(m.line) }.fold({ m.copy(line = it) }, { m.copy(line = "", error = it.reason) })
+            if (into?.inHiss == true && m.line.isNotEmpty()) m = outcomeOf { model.inHiss(m.line, into.isOneText && into.from == null) }.fold({ m.copy(line = it) }, { m.copy(line = "", error = it.reason) })
             ensureActive() // a failure that comes after a change ends here, as an outdated answer does
             made = m
             madeFor = question
@@ -260,7 +261,7 @@ internal fun NewRuleDialog(model: AppModel, e: Exchange, policy: Int?, onClose: 
 
             SectionTitle(tr("Save in"))
             Pick(into?.name ?: tr("Choose a policy"), config.policies.map { it.id to it.name }) { chosen = it }
-            if (into?.mitmHeld == true) Note(tr("The rules of this policy wait for your yes in its MITM tab, and this one waits with them."))
+            if (into?.mitmHeld == true) Note(tr("The MITM rules of this policy wait for your yes, and this one waits with them."))
             if (chosen != null && chosen != policy) Note(tr("Another policy, or none, took the connection of this request. A rule counts only for the connections that its policy takes."))
             if (made.line.isNotEmpty()) SelectionContainer {
                 Text(made.line.take(500).controlsShown(), style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace), maxLines = 6, modifier = Modifier.padding(vertical = 8.dp))
