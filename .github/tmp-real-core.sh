@@ -24,18 +24,12 @@ for n in re.findall(r'<node [^>]*>',sys.stdin.read()):
 seek() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do find_ "$1"; [ -s /tmp/at ] && break; down; done; echo "seek $1: $(cat /tmp/at)"; }
 hit() { adb shell input tap $(cat /tmp/at); sleep 4; }
 # a line more at the end of the rules
-line() { seek "@rules 2.1"; hit; adb shell input keycombination 113 123; sleep 1; adb shell input keyevent 66; adb shell input text "$1"; sleep 3; adb shell input keyevent 111; sleep 1; }
+line() { seek "@rules 2.1"; hit; adb shell input keyevent 123; sleep 1; adb shell input keyevent 66; adb shell input text "$1"; sleep 3; adb shell input keyevent 111; sleep 1; }
 save() { find_ "Save"; hit; }
 saved seed
-# 1 and 2: a policy in version 2
-open 1; seek "@rules 2.1"; pic two; line "more.example"; pic two-more; save; pic two-saved; saved "version 2 to 2.1"
-open 1; seek "@rules 2.1"; pic two-again
-# a policy in version 1
-open 4; seek "Version 2.1"; hit; pic one-made; find_ "Use"; hit; save; pic one-saved; saved "version 1 to 2.1"
-# 3: a list with MITM rules
-open 2; seek "Shop Without"; adb shell input tap 960 $(cut -d' ' -f2 /tmp/at); sleep 3; pic ask; find_ "Not Yet"; hit; save; saved "not yet"
-open 2; seek "Use these rules here"; pic waits; hit; save; saved "yes"
-open 2; seek "@rules 2.1"; pic yes
+# typing in the middle
+open 2; seek "@rules 2.1"; hit; adb shell input keyevent 123; adb shell input keyevent 66
+for t in aaaa.example bbbb.example cccc.example dddd.example eeee.example; do adb shell input text "$t"; adb shell input keyevent 66; done; sleep 2; pic typed; save; saved "typed in the middle"
 # 4: rules that contradict each other
 open 3; line 'a.example\ -\>\ redirect\(c.example\)'; pic clash; save; pic clash-save; saved "clash"
 adb logcat -b crash -d | head -60
