@@ -66,6 +66,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -139,7 +141,7 @@ import kotlinx.coroutines.delay
 /** The editor's tabs, in order; pictures open one by its name. */
 val policyTabs = listOf(mark("Rules"), mark("Leak protection"), mark("MITM"))
 private const val LEAK_TAB = 1
-private const val MITM_TAB = 2
+internal const val MITM_TAB = 2
 
 private const val POLICY_USE = "policy.use"
 
@@ -177,6 +179,10 @@ fun PolicyEditor(
         if (from != null && original != null) model.following()?.let { value = it.notes(original.id) }
     }
     var tab by rememberSaveable { mutableStateOf(startTab) }
+    // Opened for the yes that its MITM rules wait for. In version 2.1 that
+    // question stands in the middle of the first tab, which scrolls to it once.
+    var toYes by rememberSaveable { mutableStateOf(startTab == MITM_TAB && original?.mitmHeld == true) }
+    var yesAt by remember { mutableStateOf<Int?>(null) }
     var saving by remember { mutableStateOf(false) }
     // The rules as text (with comments and blank lines while editing),
     // and the core's last check of each box.
@@ -419,6 +425,7 @@ fun PolicyEditor(
                             // Rules typed or cleared: an empty tab says its version again.
                             if (i == MITM_TAB && p.isHiss && opens.isBlank()) opens = "$HISS_HEAD\n"
                             tab = i
+                            toYes = false
                         }, text = { Text(tr(policyTabs[i])) })
                     }
                 }
@@ -428,11 +435,18 @@ fun PolicyEditor(
     ) { padding ->
         // Each tab scrolls by itself, from its top.
         key(tab) {
+            val scroll = if (tab == MITM_TAB) mitmScroll else rememberScrollState()
+            LaunchedEffect(yesAt) {
+                yesAt?.let {
+                    scroll.scrollTo(it)
+                    toYes = false
+                }
+            }
             Column(
                 modifier = Modifier
                     .padding(padding)
                     .imePadding()
-                    .verticalScroll(if (tab == MITM_TAB) mitmScroll else rememberScrollState())
+                    .verticalScroll(scroll)
                     .padding(horizontal = 16.dp)
                     .padding(top = 12.dp, bottom = 32.dp),
             ) {
@@ -500,7 +514,7 @@ fun PolicyEditor(
                             )
                             upgraded?.takeIf { isOneText(sitesText) }?.let { UpgradedNote(it) }
                             // Another computer takes MITM rules only from itself.
-                            if (from == null && p.isOneText) OneTextMitm(model, config, p, sitesText, sitesCheck) { p = it }
+                            if (from == null && p.isOneText) OneTextMitm(model, config, p, sitesText, sitesCheck, if (toYes) Modifier.onPlaced { yesAt = it.positionInParent().y.toInt() } else Modifier) { p = it }
                         }, below = {
                             if (from == null && p.isOneText) CompositionLocalProvider(LocalLocked provides (model.there != null)) {
                                 OneTextMore(model, config, p, sitesText, converting, rules.setSites, { editingRule = it ?: -1 }) { p = it }
@@ -579,12 +593,13 @@ private fun NeededSites(model: AppModel, config: Config, p: Policy, led: List<St
     }
 }
 
-/** The policy's MITM rules came from elsewhere and wait for the person's yes. */
+/** The policy's MITM rules came from elsewhere and wait for the person's yes. at: on its top, to find the place. */
 @Composable
-private fun HeldRules(model: AppModel, config: Config, p: Policy, led: List<String>, set: (Policy) -> Unit) {
+private fun HeldRules(model: AppModel, config: Config, p: Policy, led: List<String>, at: Modifier = Modifier, set: (Policy) -> Unit) {
     val lists = remember(config.ruleLists, p.lists, p.domains) { config.listsOpening(p) }
     // Without rules, and with only the switch, there is nothing to say yes to.
     if (!p.mitmHeld || !p.hasMitm && lists.isEmpty() && led.isEmpty()) return
+    Spacer(at)
     WarningLine(
         if (p.isOneText) tr("The MITM rules of this policy came from elsewhere, such as another of your devices or a rule list. They are not used here until you say so. Its other rules are.")
         else tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."),
@@ -597,9 +612,9 @@ private fun HeldRules(model: AppModel, config: Config, p: Policy, led: List<Stri
 
 /** What a text in version 2.1 opens, above it. */
 @Composable
-private fun OneTextMitm(model: AppModel, config: Config, p: Policy, text: String, check: RuleCheck?, set: (Policy) -> Unit) {
+private fun OneTextMitm(model: AppModel, config: Config, p: Policy, text: String, check: RuleCheck?, yes: Modifier, set: (Policy) -> Unit) {
     val led = remember(config, p.domains, p.lists) { config.redirects(p) }
-    HeldRules(model, config, p, led, set)
+    HeldRules(model, config, p, led, yes, set)
     OpensHttps(text, check)
     val opens = remember(config.ruleLists, p) { config.hasMitm(p) }
     if (opens && model.there != null) Note(tr("The MITM rules can be changed only on {0} itself.", model.here))

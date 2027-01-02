@@ -380,7 +380,7 @@ class HissTest {
         // Held, it stays so when it is saved.
         val held = user.copy(mitmHeld = true)
         assertTrue(Policy.from(held.toJson()).mitmHeld)
-        assertEquals(listOf("P"), c.copy(policies = listOf(held)).waitingForYes)
+        assertEquals(listOf("P"), c.copy(policies = listOf(held)).waitingForYes.map { it.name })
         // Only MITM rules name no traffic, and a policy for apps would take all of theirs.
         val only = list.copy(domains = listOf(ONE_TEXT_HEAD, "@place mitm", "b.example"))
         assertTrue(c.copy(ruleLists = listOf(only)).takesNothing(hiss().copy(lists = listOf("L"))))
