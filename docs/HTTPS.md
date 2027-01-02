@@ -127,4 +127,6 @@ this one does not get to see them.
 - **Rules in version 2 (Hiss):** a policy that uses them has its MITM tab in version 2 too
   ([its rules](https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md#mitm-rules)),
   and cannot use MITM rule lists.
+- **Version 2.1**, which is [not offered yet](FEATURES.md#version-21), has no MITM tab: the
+  rules stand in `@place mitm { }` among the policy's others.
 - **iPhone:** a rule for one app (`app=`) does nothing there.

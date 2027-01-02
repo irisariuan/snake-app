@@ -193,6 +193,8 @@ public static partial class RuleMaking
             at = FakeLines.All(line).Count == 0 ? lines.Count : 0;
             return [.. lines[..at], line, .. lines[at..]];
         }
+        // There the order says nothing.
+        if (Hiss.IsNewer(lines)) return Hiss.WithMitm(lines, Hiss.Lines(Hiss.WithoutHeader(line)), out at);
         var all = lines.ToList();
         while (all.Count > 0 && string.IsNullOrWhiteSpace(all[^1])) all.RemoveAt(all.Count - 1);
         if (all.Count == 0) all.Add(Hiss.Header);
@@ -209,7 +211,9 @@ public static partial class RuleMaking
     public static void AddRule(this ClientConfig c, string line, int policy)
     {
         if (c.Policies.Find(p => p.Id == policy) is not { } p) return;
-        p.Mitm = Adding(line, p.Mitm, out _);
+        var all = Adding(line, p.MitmText(), out _);
+        if (p.InOneText()) p.Domains = all;
+        else p.Mitm = all;
         p.SettleVersion();
     }
 

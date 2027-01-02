@@ -68,6 +68,7 @@ NOT_SHOWN = re.compile(
 # tasks, fonts, formats, searches, samples of the test pictures.
 NOT_TEXTS = {
     # Rules as they are written.
+    "@place mitm {",
     """example.com/ads -> drop
 example.com and anywhere contains 'secret' -> drop
 example.com -> record

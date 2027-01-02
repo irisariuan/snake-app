@@ -141,15 +141,41 @@ public static class PolicySites
 
     public static bool SameSites(this Policy a, Policy b) => a.Mitm.SequenceEqual(b.Mitm) && Json.Write(a.Content) == Json.Write(b.Content) && a.MitmLists.SequenceEqual(b.MitmLists) && a.MitmAuto == b.MitmAuto && a.MitmHeld == true == (b.MitmHeld == true);
 
-    /// Something of its MITM tab is set.
-    public static bool HasMitm(this Policy p) => p.MitmAuto || p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0;
+    /// Something of its MITM tab is set, or stands in its one text. Its rule lists are not looked at.
+    public static bool HasMitm(this Policy p) => p.MitmAuto || p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0 || p.InOneText() && Hiss.MayHaveMitm(p.Domains);
 
-    public static bool HasSites(this Policy p) => Hiss.Is(p.Mitm) ? Hiss.Count(p.Mitm) > 0 : p.Mitm.Exists(l => !l.StartsWith('#'));
+    public static bool HasSites(this Policy p) => p.InOneText() ? Hiss.MayHaveMitm(p.Domains) : Hiss.Is(p.Mitm) ? Hiss.Count(p.Mitm) > 0 : p.Mitm.Exists(l => !l.StartsWith('#'));
+
+    /// What can wait for a yes: MITM rules, its own and those of its rule lists, and redirects.
+    public static bool CanWait(this ClientConfig c, Policy p) =>
+        p.HasSites() || p.Content.Count + p.MitmLists.Count > 0 || c.HasPlacedMitm(p) || p.MitmAuto && c.Redirects(p).Count > 0;
+
+    /// The rules of a list changed, and the person did not say yes to its MITM rules: they
+    /// wait in the policies that use it. The helper goes on with those from before, and has
+    /// nothing wait where none is new.
+    public static void HoldList(this ClientConfig c, string list)
+    {
+        if (c.FindList(list) is not { } l || !Hiss.MayHaveMitm(l.Domains)) return;
+        foreach (var p in c.Asking(list)) p.MitmHeld = true;
+    }
+
+    /// A policy is saved from an editor that showed the settings as they were then. MITM rules
+    /// that came into its rule lists since, or began to wait, were not shown in it: they wait.
+    public static void HoldUnseen(this ClientConfig now, Policy p, ClientConfig shown)
+    {
+        if (!p.IsInHiss()) return;
+        bool Waits(ClientConfig c) => c.Policies.Find(x => x.Id == p.Id)?.MitmHeld == true;
+        if (Waits(now) && !Waits(shown) || p.Lists.Exists(n => now.FindList(n) is { } l && Hiss.MayHaveMitm(l.Domains) && !(shown.FindList(n)?.Domains ?? []).SequenceEqual(l.Domains)))
+            p.MitmHeld = true;
+    }
+
+    /// The policies that use a list's MITM rules, and do not wait for a yes already.
+    public static List<Policy> Asking(this ClientConfig c, string list) => c.PoliciesWithList(list).FindAll(p => p.From is null && p.IsInHiss() && p.MitmHeld != true);
 
     /// The policies whose rules came from elsewhere and are not used until
-    /// the person says yes in their MITM tab.
+    /// the person says yes.
     public static List<string> WaitingForYes(this ClientConfig c) =>
-        [.. c.Policies.Where(p => p.MitmHeld == true && (p.HasSites() || p.Content.Count + p.MitmLists.Count > 0 || p.MitmAuto && c.Redirects(p).Count > 0)).Select(p => p.Name)];
+        [.. c.Policies.Where(p => p.MitmHeld == true && c.CanWait(p)).Select(p => p.Name)];
 
     /// The redirect: rules of a policy, those in its rule lists too. With a yes to its MITM rules
     /// Snake shows where these lead under the old name.

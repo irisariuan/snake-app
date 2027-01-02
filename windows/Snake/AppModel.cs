@@ -234,6 +234,8 @@ public sealed partial class AppModel
             var answer = await Helper.SetConfigAsync(c);
             revisions.Saved(c.Revision, answer.Revision);
             saveAnswer = answer;
+            // It says what goes on meanwhile, and has nothing wait where no MITM rule is new.
+            if (c.Policies.Exists(p => p.MitmHeld == true)) rereadConfig = true;
         },
         () => Helper.ConfigAsync(),
         () => rereadConfig = true,
