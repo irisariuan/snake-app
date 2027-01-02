@@ -34,6 +34,14 @@ public class AppReleaseTests
         foreach (var bad in new[] { "{}", "[{}]", "no" }) Assert.Throws<InvalidDataException>(() => AppRelease.Newest(bad));
     }
 
+    [Fact]
+    public void TheAppHasItsKey()
+    {
+        using var key = ECDsa.Create();
+        key.ImportFromPem(AppRelease.Key);
+        Assert.Equal(256, key.KeySize);
+    }
+
     /// Made with openssl as the workflow does it, with a key that is thrown away.
     [Fact]
     public void OpensslsSignature()
