@@ -297,7 +297,107 @@ public class HissTests
     [InlineData("@rules 2\n\n @rules 2", 10)]
     [InlineData("@rules 2\na.example\n@rules 2", 0)]
     [InlineData("@rules 2\n@rules 3", 0)]
+    // Pasted into a box that only had its first line.
+    [InlineData("@rules 2.1\n@rules 2\na.example", 11)]
     [InlineData("a.example\n@rules 2", 0)]
     [InlineData("", 0)]
     public void AFirstLineThatWasPastedAgain(string text, int second) => Assert.Equal(second, Hiss.SecondHeader(text));
+
+    static List<string> One(params string[] lines) => ["@rules 2.1", .. lines];
+    static readonly string[] Block = ["@place mitm {", "  bank.example/a -> drop", "", "  if x {", "    c.example", "  }", "}"];
+
+    [Theory]
+    [InlineData("@rules 2", false)]
+    [InlineData("@rules  2 # note", false)]
+    [InlineData("\n@rules 2.1", true)]
+    [InlineData("@rules 3", true)]
+    [InlineData("a.example", false)]
+    public void VersionsWithOneText(string text, bool newer) => Assert.Equal(newer, Hiss.IsNewer(text));
+
+    [Fact]
+    public void WhereRulesGo()
+    {
+        var (policy, mitm) = Hiss.Places(One(["a.example", .. Block, "@place policy { # mine", "b.example", "}", "if y {", "  d.example", "}"]));
+        Assert.Equal(One("a.example", "b.example", "if y {", "  d.example", "}"), policy);
+        Assert.Equal(["  bank.example/a -> drop", "", "  if x {", "    c.example", "  }"], mitm);
+        (policy, mitm) = Hiss.Places(One("# note", "@place mitm", "a.example -> replace('{', 'x')", "b.example"));
+        Assert.Equal(One("# note"), policy);
+        Assert.Equal(2, mitm.Count);
+        // In version 2 there are no places.
+        Assert.Empty(Hiss.Places(Two("@place mitm", "a.example")).Mitm);
+    }
+
+    [Fact]
+    public void MitmRulesAreNoRulesOfThePolicy()
+    {
+        var p = new Policy { Id = 1, Name = "P", Domains = One(["!left.example", "app('x') and y.example", .. Block]) };
+        Assert.Equal(2, p.RuleCount());
+        Assert.Equal(["!left.example"], Hiss.LeftOut(p.Domains));
+        p.Domains = One(["@place mitm {", "a.example", "!b.example", "app('x') and c.example", "}"]);
+        Assert.Empty(Hiss.Plain(p.Domains));
+        Assert.Empty(Hiss.LeftOut(p.Domains));
+        Assert.False(Hiss.NamesApps(p.Domains));
+        Assert.True(p.TakesNothing());
+        Assert.True(p.HasSites());
+        Assert.True(p.HasMitm());
+        Assert.Equal(["a.example"], Hiss.Plain(One("a.example", "b.example", "then c.example -> drop", "d.example else", "e.example")));
+        Assert.Null(RulesText.HiddenNote("@rules 2.1\n@place mitm\na.example", 0));
+        Assert.Contains("@place mitm", RulesText.HiddenNote("@rules 2.1\na.example", 0));
+    }
+
+    [Fact]
+    public void AddsToOneText()
+    {
+        Assert.Equal(One(["a.example", .. Block[..^1], "  new.example -> drop", "}"]), Hiss.WithMitm(One(["a.example", .. Block]), ["new.example -> drop"], out var at));
+        Assert.Equal(8, at);
+        Assert.Equal(One("a.example", "", "@place mitm {", "  new.example", "}"), Hiss.WithMitm(One("a.example", ""), ["new.example"], out at));
+        Assert.Equal(4, at);
+        Assert.Equal(One("@place mitm {", "  a.example", "  new.example", "}"), Hiss.WithMitm(One("@place mitm", "a.example"), ["new.example"], out at));
+        Assert.Equal(3, at);
+        // A block that is not finished is left alone.
+        Assert.Equal(One("@place mitm {", "a.example", "", "@place mitm {", "  new.example", "}"), Hiss.WithMitm(One("@place mitm {", "a.example"), ["new.example"], out _));
+        Assert.Equal("@rules 2.1\n@place mitm {\n  a.example\n}\nb.example", Hiss.WithRule("@rules 2.1\n@place mitm\na.example\n", "b.example"));
+        Assert.Equal("@rules 2.1\na.example\nb.example", Hiss.WithRule("@rules 2.1\n@place policy\na.example", "b.example"));
+        Assert.Equal("a.example\nb.example", Hiss.WithRule("a.example\n", "b.example"));
+        Assert.Equal("b.example", Hiss.WithRule("", "b.example"));
+    }
+
+    [Fact]
+    public void ARuleFromARequestInOneText()
+    {
+        var c = Of(new Policy { Id = 1, Domains = One("a.example") }, new Policy { Id = 2, From = new(), Domains = One("a.example") });
+        c.AddRule("@rules 2\nb.example -> fake('x')\n", 1);
+        Assert.Equal(One("a.example", "", "@place mitm {", "  b.example -> fake('x')", "}"), c.Policies[0].Domains);
+        Assert.Empty(c.Policies[0].Mitm);
+        // The rules of a router's policy are the router's.
+        c.AddRule("@rules 2\nb.example -> drop\n", 2);
+        Assert.Equal(One("a.example"), c.Policies[1].Domains);
+        Assert.Equal(Two("b.example -> drop"), c.Policies[1].Mitm);
+    }
+
+    [Fact]
+    public void Pasted()
+    {
+        Assert.Equal("@place mitm {\n  a.example\n}", Hiss.ToPaste("@rules 2.1\n@place mitm\na.example\n"));
+        Assert.Equal("a.example", Hiss.ToPaste("@rules 2.1\n\n@place policy\na.example"));
+        Assert.Equal("a.example", Hiss.ToPaste("a.example"));
+        // What its order says would be lost.
+        Assert.Equal("@rules 2\na.example", Hiss.ToPaste("@rules 2\na.example"));
+    }
+
+    [Fact]
+    public void AListWaitsInItsPolicies()
+    {
+        var c = Of(new Policy { Id = 1, Name = "A", Domains = One("a.example"), Lists = ["L"] }, P(2, "a.example"), new Policy { Id = 3, Name = "C", From = new(), Domains = Two("a.example"), Lists = ["L"] });
+        c.RuleLists = [new() { Name = "L", Domains = One("b.example") }];
+        c.HoldList("L");
+        Assert.Null(c.Policies[0].MitmHeld);
+        c.RuleLists[0].Domains = One("@place mitm", "b.example");
+        c.HoldList("L");
+        Assert.Equal([true, null, null], c.Policies.Select(p => p.MitmHeld));
+        Assert.Equal(["A"], c.WaitingForYes());
+        // A policy for apps would take all of theirs, without a rule for it in its list.
+        c.RuleLists[0].Domains = One("b.example");
+        Assert.NotNull(c.SaveList(new() { Name = "L", Domains = One("@place mitm", "b.example") }, "L"));
+    }
 }

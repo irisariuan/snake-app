@@ -4,12 +4,13 @@ using SnakeKit;
 
 namespace Snake;
 
-/// The fake: lines of a policy's MITM tab, to add and change in a form. The
-/// form stands in the tab: only one dialog can be open.
+/// The fake: lines of a policy's MITM rules, to add and change in a form. The
+/// form stands below them: only one dialog can be open.
 internal sealed class FakeForm
 {
     private readonly AppModel model;
-    private readonly RuleEditor sites;
+    /// The box with the MITM rules: of the tab, or of the policy's one text.
+    private RuleEditor sites;
     private readonly bool known;
     private readonly StackPanel list = Ui.Stack(4);
     /// In version 2 the form only adds: the box is where they are changed.
@@ -34,6 +35,17 @@ internal sealed class FakeForm
             Ui.Note(known ? Tr.T("Snake answers these requests itself, also when the site is down or does not exist. Only secure pages (https) can be answered.")
                 : Tr.T("The Snake that runs the policies is older and would not keep this. Update it first.")));
         sites.Checked += List;
+    }
+
+    /// Another box has the rules now.
+    public void Use(RuleEditor box)
+    {
+        if (box == sites) return;
+        if (Open) Close();
+        sites.Checked -= List;
+        sites = box;
+        sites.Checked += List;
+        List();
     }
 
     /// Shows the lines of the box, once it is on the screen.

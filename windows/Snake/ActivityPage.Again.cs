@@ -343,7 +343,7 @@ public sealed partial class ActivityPage
             try
             {
                 await NewRuleDialog.Ask(Root, page.Model, request, policy,
-                    name => Say(null, name.Length == 0 ? null : Tr.F($"The rule is in the MITM tab of \u201c{name}\u201d.")));
+                    name => Say(null, name.Length == 0 ? null : Tr.F($"The rule is among the MITM rules of \u201c{name}\u201d.")));
             }
             finally { changing = false; }
         }

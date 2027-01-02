@@ -93,7 +93,11 @@ public sealed class RuleEditor
         };
         edit.TextChanging += (_, e) => typedIn |= e.IsContentChanging;
         // All that is pasted or dropped, and not only where it is another text than before.
-        edit.Paste += (_, _) => strokes.Lost();
+        edit.Paste += (_, e) =>
+        {
+            strokes.Lost();
+            PasteRules(e);
+        };
         edit.AddHandler(UIElement.DropEvent, new DragEventHandler((_, _) => strokes.Lost()), handledEventsToo: true);
         edit.TextChanged += (_, _) =>
         {
@@ -163,21 +167,22 @@ public sealed class RuleEditor
     public void AddLine(string line)
     {
         var t = Text();
-        SetText(t.Length == 0 ? line : t.TrimEnd('\n') + "\n" + line);
+        // Below "@place mitm" it would be one of the MITM rules.
+        SetText(mode == RulesText.ModeSites && Hiss.IsNewer(t) ? Hiss.WithRule(t, line) : t.Length == 0 ? line : t.TrimEnd('\n') + "\n" + line);
     }
 
     /// Nothing can be typed. Not IsReadOnly: that also refuses the colours.
     public bool Locked { set => edit.IsEnabled = !value; }
 
-    /// An empty box gets the first line of version 2, and typing goes on below it.
-    public void BeginHiss()
+    /// An empty box gets the first line of version 2 (or 2.1), and typing goes on below it.
+    public void BeginHiss(string header = Hiss.Header)
     {
-        if (unshown is not null) SetText(Hiss.Header + "\n");
+        if (unshown is not null) SetText(header + "\n");
         else
         {
             // This can be undone, and what was there before it.
             strokes.Lost();
-            edit.Document.GetRange(0, Text().Length).Text = Hiss.Header + "\r";
+            edit.Document.GetRange(0, Text().Length).Text = header + "\r";
             touched = true;
             _ = Check();
         }
@@ -196,6 +201,25 @@ public sealed class RuleEditor
         typed = false;
         touched = true;
         _ = Check();
+    }
+
+    /// Rules copied from a text of their own, pasted among others in version 2.1: the line of
+    /// their version goes, and "@place mitm" above them becomes a block.
+    private async void PasteRules(TextControlPasteEventArgs e)
+    {
+        if (mode != RulesText.ModeSites || !Hiss.IsNewer(Text()) || Hiss.OnlyHeader(Hiss.Lines(Text()))) return;
+        var clip = Windows.ApplicationModel.DataTransfer.Clipboard.GetContent();
+        if (!clip.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.Text)) return;
+        e.Handled = true;
+        string text;
+        try { text = Lines(await clip.GetTextAsync() + "\n"); }
+        catch (Exception) { return; } // another program has the clipboard now
+        if (!edit.IsEnabled) return;
+        strokes.Lost();
+        var selection = edit.Document.Selection;
+        selection.Text = Hiss.ToPaste(text).Replace('\n', '\r');
+        selection.Collapse(false);
+        selection.ScrollIntoView(PointOptions.None);
     }
 
     /// Gives rules in version 2 the usual form. Other text stays, and so does

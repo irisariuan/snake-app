@@ -13,6 +13,10 @@ namespace SnakeKit;
 public static partial class Hiss
 {
     public const string Header = "@rules 2";
+    /// From here on a policy has one text: its MITM rules stand in it, in "@place mitm { }".
+    public const string Newest = "@rules 2.1";
+    /// The helper can do all of version 2.1, so it is offered.
+    public const string OneText = "hiss_extensions";
     /// The helper runs it, and lets it stand in the MITM tab too.
     public const string Feature = "hiss", InMitm = "hiss_mitm";
     public const string Guide = "https://github.com/irisariuan/snake-hiss/blob/main/LANGUAGE.md";
@@ -44,6 +48,112 @@ public static partial class Hiss
 
     private static bool IsHeader(string line) => line.StartsWith("@rules", StringComparison.Ordinal);
 
+    /// Version 2.1 or later.
+    public static bool IsNewer(IEnumerable<string> lines) => lines.Select(Bare).FirstOrDefault(l => l.Length > 0) is { } first && IsHeader(first) && !Two().IsMatch(first);
+
+    public static bool IsNewer(string text) => IsNewer(text.Split('\n'));
+
+    /// Its rules and its MITM rules are one text. Of a router's policy only the
+    /// rules come from there: the MITM tab is this device's own.
+    public static bool InOneText(this Policy p) => p.From is null && IsNewer(p.Domains);
+
+    /// Where the policy's MITM rules stand.
+    public static List<string> MitmText(this Policy p) => p.InOneText() ? p.Domains : p.Mitm;
+
+    /// The lines of a text that are for the policy and those for interception, without
+    /// the lines that say which ("@place mitm {" and its "}"). Before version 2.1 all are
+    /// for the place where the text stands.
+    public static (List<string> Policy, List<string> Mitm) Places(IEnumerable<string> lines)
+    {
+        var all = lines as IList<string> ?? [.. lines];
+        if (!IsNewer(all) || !all.Any(l => l.Contains("@place", StringComparison.Ordinal))) return ([.. all], []);
+        List<string> policy = [], mitm = [];
+        var (mine, depth, block) = (policy, 0, false);
+        foreach (var line in all)
+        {
+            var bare = WithoutComment(Bare(line));
+            if (depth == 0 && Place().Match(bare) is { Success: true } place)
+            {
+                mine = place.Groups[1].Value == "mitm" ? mitm : policy;
+                block = place.Groups[2].Success;
+                if (block) depth = 1;
+                continue;
+            }
+            depth = Deeper(depth, bare);
+            if (block && depth == 0)
+            {
+                (mine, block) = (policy, false);
+                continue;
+            }
+            mine.Add(line);
+        }
+        return (policy, mitm);
+    }
+
+    private static int Deeper(int depth, string line)
+    {
+        if (line.Length == 0 || line[0] == '#' || !line.AsSpan().ContainsAny('{', '}')) return depth;
+        var signs = Quoted().Replace(line, "");
+        return Math.Max(0, depth + signs.Count(c => c == '{') - signs.Count(c => c == '}'));
+    }
+
+    /// The text has rules for interception.
+    public static bool HasMitm(IEnumerable<string> lines) => Said(Places(lines).Mitm).Any();
+
+    /// The policy's own text, or a rule list that it uses, has MITM rules in version 2.1.
+    public static bool HasPlacedMitm(this ClientConfig c, Policy p) => p.InOneText() && HasMitm(p.Domains) || p.IsInHiss() && p.Lists.Exists(n => c.FindList(n) is { } l && HasMitm(l.Domains));
+
+    /// "@place mitm" above all rules, as a block around them: then others can stand beside it.
+    private static List<string> InBlocks(List<string> lines)
+    {
+        var at = lines.FindIndex(l => Bare(l) is { Length: > 0 } b && b[0] != '#' && !IsHeader(b));
+        if (at < 0 || Place().Match(WithoutComment(Bare(lines[at]))) is not { Success: true } place || place.Groups[2].Success) return lines;
+        // Rules outside of all blocks are the policy's.
+        if (place.Groups[1].Value != "mitm") return [.. lines[..at], .. lines[(at + 1)..]];
+        var rules = lines[(at + 1)..];
+        while (rules.Count > 0 && Bare(rules[^1]).Length == 0) rules.RemoveAt(rules.Count - 1);
+        return [.. lines[..at], "@place mitm {", .. rules.Select(Indented), "}"];
+    }
+
+    private static string Indented(string line) => Bare(line).Length == 0 ? "" : "  " + line;
+
+    /// A text in version 2.1 with one more rule for the policy, at its end.
+    public static string WithRule(string text, string rule)
+    {
+        var lines = IsNewer(text) ? InBlocks(Lines(text)) : Lines(text);
+        while (lines.Count > 0 && Bare(lines[^1]).Length == 0) lines.RemoveAt(lines.Count - 1);
+        return string.Join("\n", lines.Append(rule));
+    }
+
+    /// A text in version 2.1 with more MITM rules: in its last block for those, else in a new
+    /// one at its end. at: the line where they begin.
+    public static List<string> WithMitm(List<string> lines, List<string> rules, out int at)
+    {
+        var all = InBlocks(lines);
+        while (all.Count > 0 && Bare(all[^1]).Length == 0) all = all[..^1];
+        if (all.Count == 0) all = [Newest];
+        var (depth, block, end) = (0, false, -1);
+        for (var i = 0; i < all.Count; i++)
+        {
+            var bare = WithoutComment(Bare(all[i]));
+            if (depth == 0) block = Place().Match(bare) is { Success: true } place && place.Groups[1].Value == "mitm";
+            var was = depth;
+            depth = Deeper(depth, bare);
+            if (block && was > 0 && depth == 0 && bare == "}") end = i;
+        }
+        List<string> added = [.. rules.Select(Indented)];
+        at = end >= 0 ? end : all.Count + 2;
+        return end >= 0 ? [.. all[..end], .. added, .. all[end..]] : [.. all, "", "@place mitm {", .. added, "}"];
+    }
+
+    /// Rules copied from elsewhere, as they can stand among others in version 2.1: without
+    /// the line of their version, and in a block where they say which place they are for.
+    public static string ToPaste(string text)
+    {
+        if (!IsNewer(text)) return text;
+        return WithoutHeader(string.Join("\n", InBlocks(Lines(text))));
+    }
+
     /// The lines of an editor's text, each as it is.
     public static List<string> Lines(string text) => [.. text.Split('\n').Select(l => l.TrimEnd('\r'))];
 
@@ -66,7 +176,7 @@ public static partial class Hiss
         return string.Join("\n", lines).Trim('\n');
     }
 
-    /// Where the second of two first lines with the same version begins; 0: there is one at most.
+    /// Where the second of two first lines that say the version begins; 0: there is one at most.
     public static int SecondHeader(string text)
     {
         var (at, first) = (0, "");
@@ -75,7 +185,7 @@ public static partial class Hiss
             var bare = Bare(line);
             if (bare.Length > 0)
             {
-                if (first.Length > 0) return bare == first ? at : 0;
+                if (first.Length > 0) return bare == first || bare is Header or Newest ? at : 0;
                 if (!IsHeader(bare)) return 0;
                 first = bare;
             }
@@ -91,23 +201,25 @@ public static partial class Hiss
     /// How many lines say something.
     public static int Count(IEnumerable<string> lines) => Said(lines).Count();
 
-    /// The site lines that rules have, in either version.
-    public static int RuleCount(this Policy p) => (p.InHiss() ? Count(p.Domains) : p.Domains.Count) + p.Asns.Count + p.Cidrs.Count;
+    /// How many of them are for the policy.
+    public static int PolicyCount(IEnumerable<string> lines) => Count(Places(lines).Policy);
+
+    /// The site lines that rules have, in either version. MITM rules are none.
+    public static int RuleCount(this Policy p) => (p.InHiss() ? PolicyCount(p.Domains) : p.Domains.Count) + p.Asns.Count + p.Cidrs.Count;
 
     /// The sites, addresses and networks that stand alone on a line, outside of
     /// any if: the policy routes them, whatever else its rules say. One too few is
     /// possible, one too many is not.
     public static List<string> Plain(IEnumerable<string> lines)
     {
-        var said = Said(lines).Select(WithoutComment).ToList();
+        var said = Said(Places(lines).Policy).Select(WithoutComment).ToList();
         var plain = new List<string>();
         var depth = 0;
         for (var i = 0; i < said.Count; i++)
         {
             if (depth == 0 && Target().IsMatch(said[i]) && (i == 0 || !GoesOn().IsMatch(said[i - 1])) && (i + 1 == said.Count || !Continues().IsMatch(said[i + 1])))
                 plain.Add(said[i]);
-            var signs = Quoted().Replace(said[i], "");
-            depth = Math.Max(0, depth + signs.Count(c => c == '{') - signs.Count(c => c == '}'));
+            depth = Deeper(depth, said[i]);
         }
         return plain;
     }
@@ -115,12 +227,18 @@ public static partial class Hiss
     /// What rules leave out, as "!example.com". A line that may do so in a way
     /// that is not read here is "!?".
     public static List<string> LeftOut(IEnumerable<string> lines) =>
-        [.. Said(lines).Select(WithoutComment).Where(l => Not().IsMatch(l)).Select(l => l[0] == '!' && l.Count(c => c == '!') == 1 ? l : "!?")];
+        [.. Said(Places(lines).Policy).Select(WithoutComment).Where(l => Not().IsMatch(l)).Select(l => l[0] == '!' && l.Count(c => c == '!') == 1 ? l : "!?")];
 
     /// The rules may be for some programs or devices only.
-    public static bool NamesApps(IEnumerable<string> lines) => Said(lines).Any(l => App().IsMatch(l));
+    public static bool NamesApps(IEnumerable<string> lines) => Said(Places(lines).Policy).Any(l => App().IsMatch(l));
 
     private static string WithoutComment(string line) => Comment().Replace(line, "$1");
+
+    [GeneratedRegex(@"^@rules\s+2(?:\s|#|$)")]
+    private static partial Regex Two();
+
+    [GeneratedRegex(@"^@place\s+(policy|mitm)\s*(\{)?$")]
+    private static partial Regex Place();
 
     /// A # in quotes begins none.
     [GeneratedRegex(@"^((?:'[^']*'|""(?:\\.|[^""\\])*""|[^'""])*?)\s+#.*$")]
@@ -131,10 +249,10 @@ public static partial class Hiss
     private static partial Regex Target();
 
     /// The next line belongs to this one, and this one to the line before.
-    [GeneratedRegex(@"(?:->|[,(|\[=]|(?<![\w.$-])(?:and|or|not|in|matches|contains))$")]
+    [GeneratedRegex(@"(?:->|[,(|\[=]|(?<![\w.$-])(?:and|or|not|in|matches|contains|then|else))$")]
     private static partial Regex GoesOn();
 
-    [GeneratedRegex(@"^(?:->|[,)|\]]|(?:and|or)(?![\w.-]))")]
+    [GeneratedRegex(@"^(?:->|[,)|\]]|(?:and|or|then|else)(?![\w.-]))")]
     private static partial Regex Continues();
 
     [GeneratedRegex(@"'[^']*'|""(?:\\.|[^""\\])*""|/(?:\\.|[^/\\])+/")]
@@ -211,6 +329,15 @@ public sealed class ConvertedRules
     [JsonPropertyName("lost")] public int Lost { get; set; }
 }
 
+/// Rules in version 2 as one text in version 2.1 (POST /v1/rules/upgrade).
+public sealed class UpgradedRules
+{
+    [JsonPropertyName("text")] public string Text { get; set; } = "";
+    /// Lost: the rule no longer means the same.
+    [JsonPropertyName("notes")] public List<ConvertedRules.Note> Notes { get; set => field = value ?? []; } = [];
+    [JsonPropertyName("lost")] public int Lost { get; set; }
+}
+
 /// What is to be converted: a policy's apps and the text of its rules.
 public sealed record RulesToConvert(
     [property: JsonPropertyName("apps")] List<string> Apps,
@@ -225,6 +352,10 @@ public partial interface IHelperApi
     Task<string> FormatRulesAsync(string text, CancellationToken ct = default);
     /// Rules of version 1 in version 2. Throws why they cannot be.
     Task<ConvertedRules> ConvertRulesAsync(RulesToConvert rules, CancellationToken ct = default);
+
+    /// Rules of a policy and of its MITM tab, both in version 2, as one text in
+    /// version 2.1. Either can be empty. Throws why they cannot be.
+    Task<UpgradedRules> UpgradeRulesAsync(string text, string tab, CancellationToken ct = default);
 
     /// A line that the helper made for a MITM tab, which is in version 1, in
     /// version 2 with its first line; or why it has no form there.
@@ -243,6 +374,9 @@ public sealed partial class HelperClient
 
     public Task<ConvertedRules> ConvertRulesAsync(RulesToConvert rules, CancellationToken ct = default) =>
         Known(Call<ConvertedRules>(HttpMethod.Post, "/v1/rules/convert", Json.Write(rules), 60, ct), OlderHiss);
+
+    public Task<UpgradedRules> UpgradeRulesAsync(string text, string tab, CancellationToken ct = default) =>
+        Known(Call<UpgradedRules>(HttpMethod.Post, "/v1/rules/upgrade", Json.Write(new { text, tab }), 60, ct), OlderHiss);
 
     private static string OlderHiss => Tr.T("the running helper is older and does not know version 2 of the rules; update Snake there");
 }

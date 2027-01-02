@@ -18,6 +18,8 @@ public sealed class RuleListImport
     }
 
     [JsonPropertyName("list")] public RuleList List { get; set => field = value ?? new(); } = new();
+    /// How many of its rules have Snake open sites.
+    [JsonPropertyName("mitm")] public int Mitm { get; set; }
     /// The first of the lines left out, and how many there are.
     [JsonPropertyName("left_out")] public List<LeftOutLine> LeftOut { get; set => field = value ?? []; } = [];
     [JsonPropertyName("left_out_count")] public int LeftOutCount { get; set; }
@@ -70,6 +72,9 @@ public static class RuleLists
 
     /// Its rules: comments do not count.
     public static int Count(this RuleList l) => (l.InHiss() ? Hiss.Count(l.Domains) : l.Domains.Count(d => !d.StartsWith('#'))) + l.Asns.Count + l.Cidrs.Count;
+
+    /// Those that say which connections a policy takes.
+    private static int PolicyCount(this RuleList l) => l.InHiss() ? Hiss.PolicyCount(l.Domains) + l.Asns.Count + l.Cidrs.Count : l.Count();
 
     public static bool TooLongToEdit(this RuleList l) => l.Domains.Count + l.Asns.Count + l.Cidrs.Count > EditMax;
 
@@ -145,7 +150,7 @@ public static class RuleLists
         if (name != old && c.FindList(name) is not null) return Tr.F($"There is a rule list named \u201c{name}\u201d already.");
         var at = old is null ? -1 : c.RuleLists.FindIndex(l => l.Name == old);
         // A policy with apps and no sites takes everything of its apps.
-        if (at >= 0 && list.Count() == 0 && c.RuleLists[at].Count() > 0 && c.PoliciesWithList(old!).FirstOrDefault() is { } p)
+        if (at >= 0 && list.PolicyCount() == 0 && c.RuleLists[at].PolicyCount() > 0 && c.PoliciesWithList(old!).FirstOrDefault() is { } p)
             return Tr.F($"The policy \u201c{p.Name}\u201d uses this list, so it needs a rule. Without one the policy could take everything of its apps.");
         (list.Name, list.Source) = (name, string.IsNullOrEmpty(source) ? null : source);
         if (at < 0)

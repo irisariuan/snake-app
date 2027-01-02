@@ -58,7 +58,7 @@ public sealed partial class RuleListsPage : LivePage
     protected override string Key() => Json.Write(new
     {
         mitm = MitmKey(), Model.Problem, Work.Reading, Work.Refreshing, Work.Said,
-        l = Model.Config.RuleLists.Select(l => new { l.Name, l.Source, n = l.Count(), from = l.From?.Router }).ToList(), r = Model.Config.Routers.Select(r => r.Shown).ToList(),
+        l = Model.Config.RuleLists.Select(l => new { l.Name, l.Source, n = l.Count(), mitm = Hiss.HasMitm(l.Domains), from = l.From?.Router }).ToList(), r = Model.Config.Routers.Select(r => r.Shown).ToList(),
         p = Model.Config.Policies.Where(p => p.Lists.Count > 0).Select(p => new { p.Name, p.Lists }).ToList(),
     });
 
@@ -116,6 +116,7 @@ public sealed partial class RuleListsPage : LivePage
                 _ => Tr.F($"used by {users.Count} policies"),
             },
         };
+        if (Hiss.HasMitm(l.Domains)) parts.Add(Tr.T("has MITM rules"));
         if (l.From is { } from) parts.Add(Tr.F($"from the router \u201c{Model.Config.RouterName(from.Router)}\u201d"));
         else if (l.Site() is { } site) parts.Add(Tr.F($"from {site}"));
         return string.Join(" · ", parts);
@@ -191,10 +192,22 @@ public sealed partial class RuleListsPage : LivePage
                 _ => Tr.T("Not refreshed: the list was changed meanwhile"),
             };
             // Shown at once; a refusal undoes it.
-            if (problem is null && how == RuleListRefresh.Changed && await Model.Save(c => c.RefreshList(was, got, out _)) is { } refused)
+            if (problem is null && how == RuleListRefresh.Changed)
             {
-                said = null;
-                await Report(refused);
+                // Nobody has read its new MITM rules yet.
+                var asks = false;
+                var refused = await Model.Save(c =>
+                {
+                    if (c.RefreshList(was, got, out _) != RuleListRefresh.Changed || Model.Computer is not null) return;
+                    c.HoldList(was.Name);
+                    asks = c.PoliciesWithList(was.Name).Exists(p => p.MitmHeld == true);
+                });
+                if (refused is not null)
+                {
+                    said = null;
+                    await Report(refused);
+                }
+                else if (asks) said = Tr.T("Refreshed. If its MITM rules are new, they wait for your yes in each policy that uses it.");
             }
         }
         catch (Exception e) { said = Tr.F($"Not refreshed: {Model.Said(e)}"); }
@@ -263,11 +276,21 @@ public sealed partial class RuleListsPage : LivePage
         if (version is not null) form.Children.Add(version.Tidy);
         form.Children.Add(rules is null ? Ui.Note(Tr.F($"This list has {list.Count()} rules, too many to edit here.")) : rules.View);
         if (note is not null) form.Children.Add(Ui.Note(note));
+        // Its MITM rules are only used after a yes.
+        var mine = old is null || Model.Computer is not null ? [] : Model.Config.Asking(old);
+        var yes = new CheckBox { Content = Tr.T("Use the changed MITM rules at once"), IsChecked = Hiss.HasMitm(list.Domains) };
+        var asks = Ui.Stack(8, yes, Ui.Note(Tr.F($"These policies use this list: {string.Join(", ", mine.Select(p => p.Name))}. Without the tick, its new MITM rules wait for your yes in each of them, and those from before go on.")));
+        bool Asks(string text) => mine.Count > 0 && !Hiss.Same(text, list.Text()) && Hiss.HasMitm(Hiss.Lines(text));
+        asks.Visibility = Visibility.Collapsed;
+        if (rules is not null) rules.Checked += () => asks.Visibility = Ui.Shown(Asks(rules.Text()));
+        form.Children.Add(asks);
         var help1 = Ui.Note(Tr.T("One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment."));
         var help2 = Ui.Note(Tr.T("One rule per line, as in a policy in version 2: example.com a site and its subdomains, AS13335 a network, 203.0.113.0/24 a range, # a comment."));
+        var help3 = Ui.Note(Tr.T("In version 2.1 a list can have MITM rules too, in @place mitm { }. Each policy asks once before it uses them."));
         form.Children.Add(help1);
         form.Children.Add(help2);
-        void ShowVersion() => (help1.Visibility, help2.Visibility) = (Ui.Shown(version?.InHiss != true), Ui.Shown(version?.InHiss == true));
+        form.Children.Add(help3);
+        void ShowVersion() => (help1.Visibility, help2.Visibility, help3.Visibility) = (Ui.Shown(version?.InHiss != true), Ui.Shown(version?.InHiss == true), Ui.Shown(version?.One == true));
         if (version is not null) version.Changed += ShowVersion;
         ShowVersion();
 
@@ -285,7 +308,11 @@ public sealed partial class RuleListsPage : LivePage
             if (changed?.Invoke() is { } elsewhere) return elsewhere;
             // Deleted elsewhere: the next save adds it again.
             if (Model.Config.Copy().SaveList(typed, old) is { } no) return no;
-            return await Model.Save(c => c.SaveList(typed, old));
+            var waits = rules is not null && yes.IsChecked != true && Asks(rules.Text());
+            return await Model.Save(c =>
+            {
+                if (c.SaveList(typed, old) is null && waits) c.HoldList(typed.Name);
+            });
         });
         await Ui.InTurn(dialog);
         Rebuild();

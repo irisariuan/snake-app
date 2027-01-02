@@ -20,7 +20,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     private void Notices(StackPanel page)
     {
         if (Model.Config.WaitingForYes() is { Count: > 0 } waiting)
-            page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "", Tr.F($"Interception rules wait for your yes in the MITM tab of these policies: {string.Join(", ", waiting)}.")));
+            page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "", Tr.F($"Interception rules wait for your yes in these policies. Open a policy to say it: {string.Join(", ", waiting)}.")));
         if (Model.Config.UpdatesWaiting() is { Count: > 0 } updates)
             page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "", Tr.F($"These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {string.Join(", ", updates.Select(MitmLists.Shown))}.")));
     }
@@ -292,6 +292,24 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     /// the Activity page; this page need not be on screen).
     public Task Use(RuleUse use) => Edit(use.PolicyId, use: use);
 
+    /// A policy in version 2 is shown in version 2.1, where nothing in it means something else
+    /// then. Else, and where the helper does not answer soon, it keeps its two tabs.
+    private async Task<bool> AsOneText(Policy p)
+    {
+        if (Model.Status?.Knows(Hiss.OneText) != true || !p.IsInHiss() || Hiss.IsNewer(p.Domains) || Hiss.IsNewer(p.Mitm)
+            // What waits, and what goes on meanwhile, are in version 2; and another computer changes its MITM rules only itself.
+            || p.MitmHeld == true || p.Mitm.Count > 0 && (Model.Computer is not null || !Hiss.Is(p.Mitm)) || p.Domains.Count > 0 && !p.InHiss()) return false;
+        try
+        {
+            using var soon = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            var one = await Model.Helper.UpgradeRulesAsync(string.Join("\n", p.Domains), string.Join("\n", p.Mitm), soon.Token);
+            if (one.Lost > 0) return false;
+            (p.Domains, p.Mitm) = (Hiss.Lines(Hiss.Boxed(one.Text)), []);
+            return true;
+        }
+        catch (Exception) { return false; }
+    }
+
     /// The editor, for a new policy (id null) or an existing one. It stays
     /// open with the helper's words when the helper refuses the policy.
     private async Task Edit(int? id, int tab = 0, bool tryRules = false, bool openRule = false, bool convertRules = false, RuleUse? use = null)
@@ -304,6 +322,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             await EditFollowed(p, tab);
             return;
         }
+        var was = p.Copy();
+        var asOne = await AsOneText(p);
         var changed = id is null ? null : Model.Watch(x => new { p = BySettings(x.Policies.Find(y => y.Id == id)), on = x.Profiles.Select(y => new { y.Id, on = y.Policies.Contains(id.Value), exit = y.Exits?.GetValueOrDefault(id.Value) }) });
         var known = c.Policies.Select(x => x.Id).ToHashSet();
 
@@ -364,10 +384,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 : !mitm.CanChange && !mitm.InHiss && mitm.Text.Length > 0 ? Tr.T("The rules in the MITM tab of this policy cannot be changed here, and they need the same version.") : null,
         };
         var noMitm = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2, so “Intercept sites that need it” is off for it."));
-        version.View.Children.Insert(1, Ui.Note(Tr.T("The rules and the MITM tab of a policy are in the same version.")));
+        var sameVersion = Ui.Note(Tr.T("The rules and the MITM tab of a policy are in the same version."));
+        version.View.Children.Insert(1, sameVersion);
+        var onlyShown = Ui.Note(Tr.T("These rules are in version 2. Here they are one text, as in version 2.1, with the MITM rules in @place mitm { }. They are saved so once you change them."));
+        version.View.Children.Insert(2, onlyShown);
         var noMitmTab = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2."));
         // It is there with "Route all traffic" too: the MITM tab has the same version.
-        var sitesPart = Ui.Stack(12, Ui.Heading(Tr.T("Sites")), version.Tidy);
+        var opens = Ui.Note("");
+        var oneHelp = Ui.Note(Tr.T("One text has all rules of the policy. Those in @place mitm { } have Snake open HTTPS connections, which is explained below."));
+        var sitesPart = Ui.Stack(12, Ui.Heading(Tr.T("Sites")), version.Tidy, opens, oneHelp);
         var help1 = Ui.Note(Tr.T("Names (example.com, *.example.org), networks (asn:13335) and address ranges (cidr:203.0.113.0/24). app[tag=web]:example.com is for the programs with that tag only, app:(name:curl):example.com for one program that needs no line above."));
         var help2 = Ui.Note(Tr.T("One rule per line. example.com takes a site and what is below it, !example.com leaves it out, and example.com -> drop blocks it. 203.0.113.0/24 is an address range and AS13335 a network. app('C:\\Program Files\\App\\app.exe') and example.com is for one program."));
         sitesPart.Children.Add(help1);
@@ -379,11 +404,38 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             foreach (var (_, box) in listBoxes) sitesPart.Children.Add(box);
             sitesPart.Children.Add(Ui.Note(Tr.T("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule lists.")));
         }
+        // MITM rules of a list are only used after a yes, which each policy asks once for.
+        var listsAsk = Ui.Stack(8);
+        sitesPart.Children.Add(listsAsk);
+        var listsYes = new CheckBox { Content = Tr.T("Use the MITM rules of these lists in this policy") };
+        bool AsksLists() => listsAsk.Visibility == Visibility.Visible && Model.Computer is null && listsYes.IsChecked != true;
+        void ShowListsAsk()
+        {
+            listsAsk.Children.Clear();
+            var asks = version.InHiss && mitm?.Waiting != true
+                ? listBoxes.Where(x => x.box.IsChecked == true && !p.Lists.Contains(x.Name) && c.FindList(x.Name) is { } l && Hiss.HasMitm(l.Domains)).Select(x => $"\u201c{x.Name}\u201d").ToList() : [];
+            listsAsk.Visibility = Ui.Shown(asks.Count > 0);
+            if (asks.Count == 0) return;
+            listsAsk.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", Tr.F($"These rule lists also have MITM rules: {string.Join(", ", asks)}. With them Snake opens HTTPS connections of this policy and can read everything in them. Read them on the Rule Lists page.")));
+            if (Model.Computer is { } far) listsAsk.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {far.Name} itself.")));
+            else
+            {
+                listsAsk.Children.Add(listsYes);
+                listsAsk.Children.Add(Ui.Note(Tr.T("Without it only their other rules are used. New MITM rules of this policy then wait for your yes, and those from before go on.")));
+            }
+        }
+        foreach (var (_, box) in listBoxes)
+        {
+            box.Checked += (_, _) => ShowListsAsk();
+            box.Unchecked += (_, _) => ShowListsAsk();
+        }
         var newerLists = Ui.Note(Tr.T("A rule list in version 2 works only in a policy in version 2."));
         sitesPart.Children.Add(newerLists);
         void ShowSites(bool show)
         {
-            both.Visibility = sitesPart.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            both.Visibility = Ui.Shown(show);
+            // Its MITM rules count all the same.
+            sitesPart.Visibility = Ui.Shown(show || version.One);
             var note = show ? null : !knowsPrivate ? Tr.T("The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.") : RulesText.HiddenNote(sites.Text(), listBoxes.Count(x => x.box.IsChecked == true));
             hiddenNote.Text = note ?? "";
             hiddenNote.Visibility = note is null ? Visibility.Collapsed : Visibility.Visible;
@@ -427,7 +479,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         rulesTab.Children.Add(commands2);
         void ShowVersion()
         {
-            var two = version.InHiss;
+            var (two, one) = (version.InHiss, version.One);
+            opens.Visibility = oneHelp.Visibility = Ui.Shown(one);
+            sameVersion.Visibility = Ui.Shown(!one);
+            onlyShown.Visibility = Ui.Shown(one && asOne);
             help1.Visibility = commands1.Visibility = tagsNote.Visibility = Ui.Shown(!two);
             help2.Visibility = commands2.Visibility = Ui.Shown(two);
             noMitm.Visibility = noMitmTab.Visibility = Ui.Shown(two && !knowsMitm);
@@ -440,8 +495,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 newer |= !two && c.FindList(called)?.InHiss() == true;
             }
             newerLists.Visibility = Ui.Shown(newer);
+            ShowSites(all.IsChecked != true);
+            ShowListsAsk();
         }
-        version.Changed += ShowVersion;
+        sites.Checked += () =>
+        {
+            var n = sites.Last?.Mitm ?? 0;
+            opens.Text = n == 0 ? Tr.T("Opens no HTTPS connections.") : n == 1 ? Tr.T("Opens HTTPS: 1 rule") : Tr.F($"Opens HTTPS: {n} rules");
+            if (all.IsChecked == true) ShowSites(false);
+        };
 
         // What it opens
         var rulesSeen = false;
@@ -457,12 +519,13 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             });
 
         version.Tab = mitm;
-        bool NoSites() => string.IsNullOrWhiteSpace(sites.Text()) || Hiss.Is(sites.Text()) && Hiss.Count(sites.Text().Split('\n')) == 0;
+        bool NoSites() => string.IsNullOrWhiteSpace(sites.Text()) || Hiss.Is(sites.Text()) && Hiss.PolicyCount(sites.Text().Split('\n')) == 0;
 
         var tabs = new SelectorBar();
-        (string, UIElement)[] panes = [(Tr.T("Rules"), rulesTab), (Tr.T("MITM"), Ui.Stack(12, noMitmTab, mitm.View))];
-        ShowVersion();
-        var body = new Grid();
+        var mitmHeading = Ui.Heading(Tr.T("HTTPS interception"));
+        var mitmTab = Ui.Stack(12, mitmHeading, noMitmTab, mitm.View);
+        (string, UIElement)[] panes = [(Tr.T("Rules"), rulesTab), (Tr.T("MITM"), mitmTab)];
+        var body = Ui.Stack(12);
         foreach (var (text, pane) in panes)
         {
             tabs.Items.Add(new SelectorBarItem { Text = text });
@@ -471,13 +534,33 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         void ShowTab()
         {
             var at = Math.Max(0, tabs.Items.IndexOf(tabs.SelectedItem));
-            for (var i = 0; i < panes.Length; i++) panes[i].Item2.Visibility = i == at ? Visibility.Visible : Visibility.Collapsed;
-            rulesSeen |= at == 0;
-            if (at == panes.Length - 1) mitm.Shown();
+            // One text has one tab: what the MITM tab has besides its rules stands below it.
+            var one = version.One;
+            tabs.Visibility = Ui.Shown(!one);
+            mitmHeading.Visibility = Ui.Shown(one);
+            for (var i = 0; i < panes.Length; i++) panes[i].Item2.Visibility = Ui.Shown(one || i == at);
+            rulesSeen |= one || at == 0;
+            if (one || at == panes.Length - 1) mitm.Shown();
         }
-        tabs.SelectionChanged += (_, _) => ShowTab();
+        // What waits for a yes is asked at the top, where it is seen.
+        StackPanel? asked = null;
+        void ShowText()
+        {
+            ShowVersion();
+            mitm.Use(version.One ? sites : null);
+            var to = version.One ? rulesTab : mitmTab;
+            if (mitm.Question is { } question && asked != to)
+            {
+                asked?.Children.Remove(question);
+                (asked = to).Children.Insert(0, question);
+            }
+            ShowTab();
+        }
+        version.Changed += ShowText;
+        mitm.Answered += ShowListsAsk;
         tabs.SelectedItem = tabs.Items[Math.Clamp(tab, 0, tabs.Items.Count - 1)];
-        ShowTab();
+        ShowText();
+        tabs.SelectionChanged += (_, _) => ShowTab();
 
         var problem = Editors.Problem();
         var dialog = Editors.Dialog(Root, id is null ? Tr.T("New policy") : Tr.T("Edit policy"), Ui.Stack(14, problem, tabs, body), 640);
@@ -526,7 +609,11 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             if (p.SetRules(apps.Text(), sites.Text(), listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name)) is { } bad) return bad;
             if (c.UseExits == true && string.IsNullOrEmpty(p.Exit)) return Tr.T("Choose where the policy goes.");
             if (await mitm.Problem() is { } mitmBad) return mitmBad;
+            var asksLists = AsksLists();
             mitm.Apply(p);
+            if (asksLists) p.MitmHeld = true;
+            // Only shown in version 2.1, its rules stay as they are saved.
+            if (asOne && p.Mitm.Count == 0 && Hiss.Same(string.Join("\n", p.Domains), startSites)) (p.Domains, p.Mitm) = ([.. was.Domains], [.. was.Mitm]);
             if (p.IsInHiss() && !knowsMitm) p.MitmAuto = false;
             p.Name = name.Text.Trim();
             p.Folder = inFolder;
@@ -681,6 +768,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             if (rulesSeen) q.Lists = [.. listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name)];
             return q;
         });
+        if (mitm.Question is { } question) mitm.View.Children.Insert(0, question);
         var noMitm = Ui.Note(Tr.T("HTTPS interception does not work yet for a policy whose rules are in version 2."));
         void ShowTab()
         {

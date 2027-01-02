@@ -119,7 +119,7 @@ public sealed partial class DemoHelper : IHelperApi
     {
         // First: it can add a profile.
         Follows = Follows(),
-        Version = "demo", Features = ["hiss", "hiss_mitm", "named_stars", "site_groups", "mitm_accept", "exits", "country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "mitm_requests", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "mitm_again", "mitm_answers", "keep_bodies", "all_private", "path", "follow_router", "follow_own", "extensions", "extensions_watch", "extensions_timer", "extensions_websocket", "policy_content", "mitm_lists", "mitm_try", "mitm_auto", "browser_pages"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
+        Version = "demo", Features = ["hiss", "hiss_mitm", "hiss_extensions", "named_stars", "site_groups", "mitm_accept", "exits", "country", "selection", "selection_speed", "dns_protocol", "own_dns", "dns_lists", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "mitm_requests", "policy_mitm", "mitm_ech", "open_ech", "fake", "mitm_edit", "mitm_where", "mitm_rewrite", "mitm_rewrite_site", "mitm_again", "mitm_answers", "keep_bodies", "all_private", "path", "follow_router", "follow_own", "extensions", "extensions_watch", "extensions_timer", "extensions_websocket", "policy_content", "mitm_lists", "mitm_try", "mitm_auto", "browser_pages"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
         Paused = stopped || paused?.Until < DateTimeOffset.Now ? null : paused,
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {
@@ -198,6 +198,14 @@ public sealed partial class DemoHelper : IHelperApi
             : rules.Text.Contains("redirect:old.example.com", StringComparison.Ordinal)
                 ? Task.FromResult(new ConvertedRules { Apps = rules.Apps, Text = WorkInHiss })
                 : throw new HelperException("Sample data has only the rules of “Work sites” in version 2.");
+
+    /// Only puts both in one text.
+    public Task<UpgradedRules> UpgradeRulesAsync(string text, string tab, CancellationToken ct = default)
+    {
+        var tabRules = Hiss.Lines(Hiss.WithoutHeader(tab)).FindAll(l => l.Trim().Length > 0);
+        List<string> all = [Hiss.Newest, .. Hiss.Lines(Hiss.WithoutHeader(text)).FindAll(l => l.Length > 0)];
+        return Task.FromResult(new UpgradedRules { Text = string.Join("\n", tabRules.Count == 0 ? all : Hiss.WithMitm(all, tabRules, out _)) + "\n" });
+    }
 
     public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
         cfg.Tunnels.Any(t => t.Id == id) ? StatusAsync(ct) : throw new HelperException($"no tunnel \"{id}\"");
