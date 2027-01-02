@@ -579,6 +579,15 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         return why
     }
 
+    /// Something was kept that looks different parsed and raw: a header, a
+    /// body or a message. An address with parameters alone is not.
+    func hasRaw(request: Bool = true, answer: Bool = true, messages: Bool = true) -> Bool {
+        guard let parsed else { return false }
+        return request && (!requestHeaders.isEmpty || parsed.requestBody?.raw.isEmpty == false)
+            || answer && (!answerHeaders.isEmpty || parsed.answerBody?.raw.isEmpty == false)
+            || messages && self.messages.contains(where: \.opens)
+    }
+
     mutating func dropContents() {
         (requestHeaders, answerHeaders, requestBody, answerBody, parsed) = ([], [], nil, nil, nil)
         messages = []

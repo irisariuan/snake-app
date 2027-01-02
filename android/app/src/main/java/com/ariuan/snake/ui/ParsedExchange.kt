@@ -61,10 +61,12 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /** The headers and bodies of a request and its answer, parsed or as they came. */
-internal fun LazyListScope.exchangeContents(e: Exchange, model: AppModel, read: Boolean, dark: Boolean, raw: Boolean, messages: MessagesShown, onRaw: (Boolean) -> Unit) {
+internal fun LazyListScope.exchangeContents(e: Exchange, model: AppModel, read: Boolean, dark: Boolean, wantsRaw: Boolean, messages: MessagesShown, onRaw: (Boolean) -> Unit) {
     val requestHeaders = listOf(e.requestHeaders.joinToString("\n") { it.controlsShown() })
     val answerHeaders = listOf(e.answerHeaders.joinToString("\n") { it.controlsShown() })
     val parsed = e.parsed
+    // Without the choice, what there is shows parsed.
+    val raw = wantsRaw && e.hasRaw
     if (parsed == null) {
         socketMessages(e, read, dark, raw, messages)
         // The list has no contents, and an older core does not parse.
@@ -74,7 +76,7 @@ internal fun LazyListScope.exchangeContents(e: Exchange, model: AppModel, read: 
         rawText(tr("Answer body"), listOf(e.answerBody))
         return
     }
-    item(key = "how") {
+    if (e.hasRaw) item(key = "how") {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             listOf(tr("Parsed") to false, tr("Raw") to true).forEachIndexed { i, (text, value) ->
                 SegmentedButton(selected = raw == value, onClick = { onRaw(value) }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(text) }

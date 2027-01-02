@@ -218,8 +218,18 @@ import Testing
         var talk = try await demo.exchange(4)
         #expect(talk.messages.map(\.sent) == [true, nil, true, nil] && talk.messages[2].detail == "17 bytes · Blocked" && talk.messages[3].line == "Binary data")
         #expect(try await demo.message(1, of: 4).parsed?.format == "JSON")
+        #expect(talk.hasRaw() && talk.hasRaw(request: false, answer: false))
         talk.dropContents()
-        #expect(talk.messages.isEmpty)
+        #expect(talk.messages.isEmpty && !talk.hasRaw())
+        // Parsed or raw is a choice only for what was kept.
+        func raw(_ rest: String) throws -> Exchange {
+            try GoTime.decoder().decode(Exchange.self, from: Data(#"{"id":1,"time":"2026-12-24T10:00:00Z","app":{},"scheme":"https","host":"a.example","method":"GET","path":"/?q=1","sent":0,"received":9,"ms":1,"done":true,"matches":[],\#(rest)}"#.utf8))
+        }
+        #expect(try !raw(#""parsed":{"query":[{"name":"q","value":"1"}]}"#).hasRaw())
+        #expect(try !raw(#""parsed":{"resp_body":{"kind":"left_out"}}"#).hasRaw())
+        #expect(try !raw(#""resp_headers":["a: b"]"#).hasRaw())
+        let answered = try raw(#""resp_headers":["a: b"],"parsed":{"resp_headers":[{"name":"A","value":"b"}],"resp_body":{"kind":"left_out"}}"#)
+        #expect(answered.hasRaw() && !answered.hasRaw(answer: false))
         let news = try await demo.exchange(1), logo = try await demo.exchange(2)
         #expect(news.answerHeaders.count == 2 && news.parsed?.query.map(\.name) == ["page", "lang"])
         #expect(news.parsed?.requestHeaders[1].parts.map(\.value) == ["7f3a", "dark"])

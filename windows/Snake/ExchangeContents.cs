@@ -23,6 +23,8 @@ public sealed partial class ExchangeContents : StackPanel
     /// Only this, in place of an exchange.
     private readonly (string Title, ParsedExchange.Body Body)? message;
     private readonly StackPanel shown = Ui.Stack(8);
+    /// The choice between parsed and raw, there while it makes a difference.
+    private readonly SelectorBar? how;
 
     /// chosen is called when the choice between parsed and raw changes.
     public ExchangeContents(Exchange e, AppModel model, Action? chosen = null)
@@ -31,7 +33,7 @@ public sealed partial class ExchangeContents : StackPanel
         Spacing = 8;
         if (e.Parsed is not null)
         {
-            var how = new SelectorBar();
+            how = new SelectorBar();
             AutomationProperties.SetName(how, Tr.T("Show contents"));
             how.Items.Add(new SelectorBarItem { Text = Tr.T("Parsed") });
             how.Items.Add(new SelectorBarItem { Text = Tr.T("Raw") });
@@ -105,6 +107,7 @@ public sealed partial class ExchangeContents : StackPanel
 
     public void Fill()
     {
+        if (how is not null) how.Visibility = exchange.HasRaw ? Visibility.Visible : Visibility.Collapsed;
         parts = [];
         Collect();
         Put(shown, parts);
@@ -128,7 +131,7 @@ public sealed partial class ExchangeContents : StackPanel
             Raw(Tr.T("Answer headers"), answered);
             Raw(Tr.T("Answer body"), [exchange.AnswerBody ?? ""]);
         }
-        else if (Prefs.Get(RawKey, false))
+        else if (exchange.HasRaw && Prefs.Get(RawKey, false))
         {
             Raw(Tr.T("Request headers"), sent);
             RawBody(Tr.T("Request body"), p.RequestBody, exchange.WholeRequest, true);

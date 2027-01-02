@@ -305,6 +305,17 @@ class InterceptionTest {
     }
 
     @Test
+    fun parsedOrRawOnlyForWhatWasKept() {
+        fun raw(rest: String) = Exchange.parse("""{"id":1,"done":true,$rest}""").hasRaw
+        assertFalse(raw(""""parsed":{"query":[{"name":"q","value":"1"}]}"""))
+        assertFalse(raw(""""parsed":{"resp_body":{"kind":"left_out"}}"""))
+        assertFalse(raw(""""resp_headers":["a: b"]"""))
+        assertTrue(raw(""""resp_headers":["a: b"],"parsed":{"resp_body":{"kind":"left_out"}}"""))
+        assertTrue(raw(""""parsed":{"resp_body":{"kind":"text","raw":["x"]}}"""))
+        assertTrue(raw(""""messages":[{"n":1,"kind":"text","size":5}],"parsed":{}"""))
+    }
+
+    @Test
     fun linesOfFakes() {
         val text = "a.example\n fake:b.example;body:x \nFAKE[status=404]:c.example\n!fake.example\nfake.example\n\n"
         val all = fakeLines(text)
