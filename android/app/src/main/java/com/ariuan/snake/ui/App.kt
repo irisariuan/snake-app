@@ -113,11 +113,14 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
 
     var path by rememberSaveable(stateSaver = ShownPathSaver) { mutableStateOf<ShownPath?>(null) }
 
-    /** Opens another editor (null: none), with nothing typed in it yet. */
+    var startPolicyTab by rememberSaveable { mutableStateOf(0) }
+
+    /** Opens another editor (null: none), with nothing typed in it yet. A policy's starts at its first tab. */
     fun edit(e: Editing?) {
         if (e != editing) {
             model.drafts.clear()
             model.computers.show(emptyList())
+            startPolicyTab = 0
         }
         editing = e
     }
@@ -129,7 +132,6 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
     }
     val loaded by model.loaded.collectAsStateWithLifecycle()
     var opened by remember { mutableStateOf(open == null) }
-    var startPolicyTab by rememberSaveable { mutableStateOf(0) }
     // After the process was ended, the editor that comes back may name
     // something that is gone by the time the configuration is read.
     LaunchedEffect(loaded) {
@@ -139,7 +141,6 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
         if (opened || !loaded || open == null) return@LaunchedEffect
         opened = true
         val config = model.config.value
-        startPolicyTab = policyTabs.indexOfFirst { it.replace(' ', '-').equals(open.tab, ignoreCase = true) }.coerceAtLeast(0)
         edit(when {
             open.policy != 0 -> Editing.OfPolicy(open.policy)
             open.folder.isNotEmpty() -> Editing.OfFolder(open.folder, false)
@@ -170,6 +171,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.tunnel.isNotEmpty() -> Editing.OfTunnel(open.tunnel)
             else -> null
         })
+        startPolicyTab = policyTabs.indexOfFirst { it.replace(' ', '-').equals(open.tab, ignoreCase = true) }.coerceAtLeast(0)
     }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -243,7 +245,6 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
         Arriving(e) { EditorOf(
             model, e, snackbar, open = ::edit, replace = ::edit,
             back = {
-                startPolicyTab = 0
                 edit(
                     when {
                         e is Editing.OfProfile -> Editing.OfProfiles
@@ -352,6 +353,11 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     onLists = { edit(Editing.OfLists) },
                     onExtensions = { edit(Editing.OfExtensions) },
                     onEdit = { edit(Editing.OfPolicy(it)) },
+                    onYes = {
+                        edit(Editing.OfPolicy(it))
+                        startPolicyTab = MITM_TAB
+                    },
+                    onUpdate = { edit(Editing.OfMitmUpdate(it)) },
                     onFolder = { edit(Editing.OfFolder(it, false)) },
                     startOrdering = open?.screen == "reorder",
                     startTesting = open?.screen == "test",
