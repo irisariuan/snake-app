@@ -66,8 +66,8 @@ struct RootView: View {
                 case .exit(let e): ExitEditor(host: shown, draft: e).holdsNotices()
                 case .profile(let p, let isNew, let isDefault): ProfileEditor(profile: p, isNew: isNew, isDefault: isDefault)
                 case .server(let there, let s): ServerSettingsSheet(settings: s).environment(there)
-                case .list(let d): RuleListEditor(draft: d)
-                case .mitmList(let d): MITMListSheet(draft: d)
+                case .list(let d): ListSheet(list: OpenList(.rules(d)))
+                case .mitmList(let d): ListSheet(list: OpenList(.mitm(d)))
                 case .extension(let d): ExtensionEditor(host: shown, draft: d)
                 case .router(let r): NavigationStack { RouterDetail(key: r.key, draft: r) }.holdsNotices()
                 }

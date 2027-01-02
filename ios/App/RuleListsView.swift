@@ -6,8 +6,7 @@ import UniformTypeIdentifiers
 /// typed here, read from a file or downloaded from the web.
 struct RuleListsView: View {
     @Environment(AppModel.self) private var model
-    @State private var editing: RuleListDraft?
-    @State private var editingMITM: MITMListDraft?
+    @State private var editing: OpenList?
     @State private var importing = false
     @State private var asking = false
     @State private var address = ""
@@ -17,9 +16,8 @@ struct RuleListsView: View {
     @State private var reading: [Int: String] = [:]
     @State private var readings = 0
     /// Lists that were read while something else was open.
-    @State private var next: [RuleListDraft] = []
-    @State private var nextMITM: [MITMListDraft] = []
-    /// The section of the MITM lists has something open.
+    @State private var next: [OpenList] = []
+    /// A row of a MITM list has something open.
     @State private var openMITM = false
     @State private var counts: [String: Int] = [:]
     /// How the last refresh of a list went.
@@ -31,8 +29,7 @@ struct RuleListsView: View {
 
     var body: some View {
         page
-        .sheet(item: $editing) { RuleListEditor(draft: $0) }
-        .sheet(item: $editingMITM) { MITMListSheet(draft: $0) }
+        .sheet(item: $editing) { ListSheet(list: $0) }
         .asksToKeepHere($asked, host: model)
         .onChange(of: busy) {
             // Once what was open has gone: a sheet does not open over it.
@@ -50,7 +47,7 @@ struct RuleListsView: View {
             Button("Cancel", role: .cancel) { address = "" }
             Button("Download") { download() }
         } message: {
-            Text("The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format.")
+            Text("The address of a .rules file, of a block list in the AdBlock, hosts or dnsmasq format, or of a text with one MITM rule per line. You see the rules before they are saved.")
         }
         // Lists have many endings, so any file can be picked.
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .text]) { result in
@@ -82,11 +79,12 @@ struct RuleListsView: View {
     private var page: some View {
         List {
             Section {
-                if model.config.ruleLists.isEmpty, reading.isEmpty {
-                    Text("No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web.")
+                if model.config.ruleLists.isEmpty, model.config.mitmLists.isEmpty, reading.isEmpty {
+                    Text("No rule lists yet. A rule list is a set of rules that several policies can use, such as a block list from the web.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(model.config.ruleLists, id: \.name) { row($0) }
+                MITMListRows(host: model, checks: model.mitmChecks, open: $openMITM, sheet: { AnyView($0.holdsNotices()) }) { editing = OpenList(.mitm($0)) }
                 ForEach(reading.keys.sorted(), id: \.self) { n in
                     HStack {
                         Text("Reading \(reading[n] ?? "")…")
@@ -96,13 +94,12 @@ struct RuleListsView: View {
                     .foregroundStyle(.secondary)
                 }
             } footer: {
-                if !model.config.ruleLists.isEmpty {
-                    Text("Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more.")
+                if !model.config.ruleLists.isEmpty || !model.config.mitmLists.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more.")
+                        MITMListsNote(host: model)
+                    }
                 }
-            }
-            MITMListsSection(host: model, checks: model.mitmChecks, elsewhere: model.computer != nil, editing: $editingMITM, open: $openMITM, sheet: { AnyView($0.holdsNotices()) }) {
-                nextMITM.append($0)
-                showNext()
             }
         }
         .disabled(!model.ready)
@@ -113,7 +110,7 @@ struct RuleListsView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu("Add Rule List", systemImage: "plus") {
-                    Button("New List", systemImage: "square.and.pencil") { editing = RuleListDraft(list: RuleList(name: "")) }
+                    Button("New List", systemImage: "square.and.pencil") { editing = OpenList(.rules(RuleListDraft(list: RuleList(name: "")))) }
                     Button("Import a File", systemImage: "square.and.arrow.down") { importing = true }
                     Button("Add from the Web", systemImage: "globe") { asking = true }
                 }
@@ -186,14 +183,14 @@ struct RuleListsView: View {
     }
 
     /// Something is open that a list that was read must not take away.
-    private var busy: Bool { editing != nil || editingMITM != nil || openMITM || asking || importing || exporting != nil || deleting != nil || asked != nil }
+    private var busy: Bool { editing != nil || openMITM || asking || importing || exporting != nil || deleting != nil || asked != nil }
 
     private func showNext() {
         guard !busy else { return }
-        if !next.isEmpty { editing = next.removeFirst() } else if !nextMITM.isEmpty { editingMITM = nextMITM.removeFirst() }
+        if !next.isEmpty { editing = next.removeFirst() }
     }
 
-    private func edit(_ list: RuleList) { editing = RuleListDraft(list: list, old: list.name) }
+    private func edit(_ list: RuleList) { editing = OpenList(.rules(RuleListDraft(list: list, old: list.name))) }
 
     private func delete(_ name: String) {
         var c = model.config
@@ -223,8 +220,7 @@ struct RuleListsView: View {
         Task {
             defer { reading[mine] = nil }
             do {
-                let got = try await model.helper.readList(try await text())
-                next.append(RuleListDraft(got, name: name, source: source))
+                next.append(try await model.helper.readAnyList(try await text(), name: name, source: source, mitm: model.takesMITMLists))
                 showNext()
             } catch {
                 model.alert = "\(what): \(model.reason(error))"
@@ -269,16 +265,27 @@ struct RuleListsView: View {
     }
 }
 
-/// The editor of a MITM rule list.
-struct MITMListSheet: View {
+/// The editor of a list. A new one can be for the MITM tab instead.
+struct ListSheet: View {
     @Environment(AppModel.self) private var model
-    let draft: MITMListDraft
+    @State private var list: OpenList
+
+    init(list: OpenList) { _list = State(initialValue: list) }
 
     var body: some View {
-        MITMListEditor(host: model, draft: draft) { rules in
-            RuleEditor(text: rules, mode: .intercept, label: tr("Rules"), placeholder: "example.com")
+        switch list.kind {
+        case .rules(let draft): RuleListEditor(draft: draft, change: change)
+        case .mitm(let draft):
+            MITMListEditor(host: model, draft: draft, change: change) { rules in
+                RuleEditor(text: rules, mode: .intercept, label: tr("Rules"), placeholder: "example.com")
+            }
+            .holdsNotices()
         }
-        .holdsNotices()
+    }
+
+    private var change: ((String, String?, String?) -> String?)? {
+        guard list.isNew, model.takesMITMLists else { return nil }
+        return { list.change(name: $0, source: $1, text: $2) }
     }
 }
 
@@ -316,8 +323,11 @@ struct RuleListEditor: View {
     /// Too many rules to edit: how many.
     private let long: Int?
     @State private var summary = ""
+    /// Makes a new list one for the MITM tab (OpenList.change).
+    private let change: ((_ name: String, _ source: String?, _ text: String?) -> String?)?
 
-    init(draft: RuleListDraft) {
+    init(draft: RuleListDraft, change: ((String, String?, String?) -> String?)? = nil) {
+        self.change = change
         _draft = State(initialValue: draft)
         _version = State(initialValue: draft.version)
         long = draft.list.tooLongToEdit ? draft.list.count : nil
@@ -327,6 +337,10 @@ struct RuleListEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                // From version 2.1 on, one list has the rules for both.
+                if let change, !Hiss.isHiss(text: rules), long == nil || !Hiss.isHiss(draft.list.domains) {
+                    Section { ListKindRow(isMITM: false) { change(draft.list.name, draft.list.source, long == nil ? rules : nil) } }
+                }
                 Section {
                     Group {
                         TextField("Name", text: $draft.list.name)

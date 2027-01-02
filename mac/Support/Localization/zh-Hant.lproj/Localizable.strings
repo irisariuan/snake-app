@@ -31,6 +31,7 @@
 "A device with an older version tried to connect. To compare icons with it, start again." = "一台使用舊版本的裝置曾嘗試連線。要與它比對圖示，請重新開始。";
 "A helper update is ready" = "輔助程式有可用更新";
 "A line that starts with # is off. The built-in list is updated with Snake; a list you changed stays as you wrote it." = "以 # 開頭的行不生效。內建列表會隨 Snake 更新；你改過的列表會保持你寫的樣子。";
+"A list for the MITM tab with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings." = "有網址的 MITM 分頁列表會在本應用程式開啟期間大約每天檢查一次。新版本需要你同意後才會使用，除非你在設定中選擇自動接受傳入的 MITM 規則。";
 "A lookup follows the policy of the app that asked and the name it asked for%@. Lookups no policy takes, and those the system makes for itself, go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "DNS 查詢遵循發起查詢的 App 和所查名稱對應的策略%1$@。除由已儲存的路由器承載流量的情況外，沒有策略接管的查詢以及系統自身的查詢會走你在這裡選擇的路徑。如果該通道無法回應，查詢會直接發出。";
 "A lookup follows the policy of the app that asked and the name it asked for%lld. Lookups no policy takes, and those the system makes for itself, go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "DNS 查詢遵循發起查詢的 App 和所查名稱對應的策略%1$lld。除由已儲存的路由器承載流量的情況外，沒有策略接管的查詢以及系統自身的查詢會走你在這裡選擇的路徑。如果該通道無法回應，查詢會直接發出。";
 "A new version waits for your yes on the Rule Lists page." = "有新版本，需要你在「規則列表」頁面中同意。";
@@ -59,7 +60,6 @@
 "Add a Device by Code" = "用代碼新增裝置";
 "Add a Device…" = "新增裝置…";
 "Add a List from the Web" = "從網路新增列表";
-"Add a MITM Rule List from the Web…" = "從網路新增 MITM 規則列表…";
 "Add a tunnel first." = "請先新增通道。";
 "Add from the Web…" = "從網路新增…";
 "Address" = "位址";
@@ -412,6 +412,8 @@
 "Let Other Devices Manage This Mac" = "允許其他裝置管理這台 Mac";
 "Let Your Devices Sync Through This Mac" = "允許你的裝置透過這台 Mac 同步";
 "List" = "列表";
+"Lists for the MITM tab can be changed only on %@ itself." = "MITM 分頁的列表只能在%1$@本機上更改。";
+"Lists for the MITM tab can be changed only on %lld itself." = "MITM 分頁的列表只能在%1$lld本機上更改。";
 "Live Traffic" = "即時流量";
 "Living Room TV" = "客廳電視";
 "Log" = "日誌";
@@ -427,6 +429,7 @@
 "Look for a Router on This Network" = "在此網路中尋找路由器";
 "MITM" = "MITM";
 "MITM Rule Lists" = "MITM 規則列表";
+"MITM Tab" = "MITM 分頁";
 "Made Your Own" = "已變為你自己的";
 "Make Exits" = "建立出口";
 "Make It Your Own…" = "變為我自己的…";
@@ -463,7 +466,6 @@
 "New Extension…" = "新增擴充功能…";
 "New Folder" = "新建資料夾";
 "New List…" = "新建列表…";
-"New MITM Rule List…" = "新建 MITM 規則列表…";
 "New Policy…" = "新建策略…";
 "New Profile" = "新建方案";
 "New Rule…" = "新規則…";
@@ -488,7 +490,7 @@
 "No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "沒有保留的請求。請在「活動」頁面開啟即時流量並打開一個被攔截的網站，然後返回。";
 "No router or computer yet." = "還沒有路由器或電腦。";
 "No router saved yet. On the network of a Snake router, compare its fingerprint and choose Save This Router." = "還沒有儲存路由器。在 Snake 路由器的網路中，核對其指紋，然後選擇「儲存此路由器」。";
-"No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "還沒有規則列表。規則列表是一組網站和位址，可供多個策略共用，例如網路上的阻擋列表。";
+"No rule lists yet. A rule list is a set of rules that several policies can use, such as a block list from the web." = "還沒有規則列表。規則列表是一組規則，可供多個策略共用，例如網路上的阻擋列表。";
 "No saved router matches “%@”." = "沒有與「%1$@」符合的已儲存路由器。";
 "No saved router matches “%lld”." = "沒有與「%1$lld」符合的已儲存路由器。";
 "No tunnel is in use. Add one on the Exits page and choose it in a policy." = "沒有通道在使用。請在「出口」頁面新增一個，並在策略中選擇它。";
@@ -663,7 +665,7 @@
 "Rule Lists" = "規則列表";
 "Rules" = "規則";
 "Rules Not Applied" = "未應用的規則";
-"Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings." = "供多個策略共用的 MITM 分頁規則。請在該分頁中選用。有網址的列表會在本應用程式開啟期間大約每天檢查一次。新版本需要你同意後才會使用，除非你在設定中選擇自動接受傳入的 MITM 規則。";
+"Rules Tab" = "規則分頁";
 "Rules in Use Now" = "目前使用的規則";
 "Running" = "正在執行";
 "Running Apps" = "正在執行的 App";
@@ -809,12 +811,12 @@
 "The Snake that runs the policies is older and cannot make rules from requests. Update it first." = "執行策略的 Snake 版本較舊，無法用請求建立規則。請先更新它。";
 "The Snake that runs the policies is older and cannot test rules. Update it first." = "執行策略的 Snake 版本較舊，無法測試規則。請先更新它。";
 "The Snake that runs the policies is older and does not know exits. Until you update it, its policies go on as they are, and where they go cannot be changed here." = "執行策略的 Snake 版本較舊，不認識出口。在你更新它之前，它的策略照舊執行，這裡不能變更它們的去向。";
+"The Snake that runs the policies is older and would not keep changes of lists for the MITM tab. Update it first." = "執行策略的 Snake 版本較舊，不會保留對 MITM 分頁列表的更改。請先更新它。";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "執行策略的 Snake 版本較舊，不會保留此設定。請先更新它。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "執行策略的 Snake 版本較舊：開啟此項後，私人網路仍在通道之外，已儲存的規則也仍然生效。更新它即可改變這一點。";
 "The Top One" = "最上面的通道";
 "The Whole Site" = "整個網站";
-"The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
-"The address of a text with one MITM rule per line. You see the rules before they are saved." = "一份文字檔的網址，每行一條 MITM 規則。儲存之前你會先看到這些規則。";
+"The address of a .rules file, of a block list in the AdBlock, hosts or dnsmasq format, or of a text with one MITM rule per line. You see the rules before they are saved." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址，也可以是每行一條 MITM 規則的文字檔的網址。儲存之前你會先看到這些規則。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "裝置在此網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";
 "The answer has more than this." = "回應中還有更多內容。";
 "The app gets an answer from Snake that says so, and the site gets nothing." = "App 會收到 Snake 說明此事的回應，網站不會收到任何內容。";
@@ -875,6 +877,7 @@
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "伺服器只接受其所有者允許的裝置，所以請把此裝置代碼交給所有者。如果伺服器使用 snakey 程式，所有者執行「snakey device add」，並在提示時貼上代碼。如果是 Snake 路由器或裝有 Snake 的電腦，所有者用代碼加入此裝置。在此之前，通道會自動不斷重試。";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "您的連線依序經過的伺服器。啟用快速直達後，Snake 會直接連線到能連上的最後一台，並略過它前面的伺服器。";
 "The switches from iCloud could not all be used. Try again later." = "無法使用 iCloud 中的全部開關狀態。請稍後再試。";
+"The tab of a policy where you choose this list." = "在策略的這個分頁中選用此列表。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。其中包含此通道的金鑰，金鑰保留在%1$@上。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。其中包含此通道的金鑰，金鑰保留在%1$lld上。";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "沒有可用於測試的請求。請在「活動」中開啟即時流量，然後開啟該網站的一個頁面。";
@@ -979,6 +982,7 @@
 "Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files. What else it needs, such as a storage or the network, its code asks for, and you switch each on by itself. It runs only after you have allowed its code on this device, and again after each change." = "在策略中用規則 extension:NAME 來使用擴充功能，或在策略的 MITM 分頁中用 extension:example.com;run:NAME。擴充功能無法存取檔案。它需要的其他內容，例如儲存空間或網路，由其程式碼提出要求，你逐項開啟。只有在你於此裝置上允許其程式碼之後，它才會執行；每次更改程式碼後都需要重新允許。";
 "Use the One in iCloud" = "使用 iCloud 中的版本";
 "Use the Ones in iCloud" = "使用 iCloud 中的設定";
+"Used In" = "用於";
 "Used by" = "使用者";
 "User Name" = "使用者名稱";
 "VPN Profile" = "設定檔";

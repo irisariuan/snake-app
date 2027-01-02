@@ -997,6 +997,7 @@ extension String {
 
 extension AppModel: FollowHost {
     var followName: String { computer?.name ?? UIDevice.current.name }
+    var isElsewhere: Bool { computer != nil }
     func change(_ what: String, _ edit: (inout ClientConfig) -> Void) {
         var c = config
         edit(&c)

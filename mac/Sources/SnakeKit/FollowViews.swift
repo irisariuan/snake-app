@@ -13,6 +13,8 @@ public protocol FollowHost: AnyObject {
     var sync: PolicySync? { get }
     /// The device the model is about, inside a sentence.
     var here: String { get }
+    /// That is another computer.
+    var isElsewhere: Bool { get }
     /// What the router's owner sees of it, unless the person writes something else.
     var followName: String { get }
     /// Shows what is expected at once, and asks the helper. Returns why it

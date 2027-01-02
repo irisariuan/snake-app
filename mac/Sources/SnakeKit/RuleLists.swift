@@ -124,6 +124,10 @@ public struct RuleListDraft: Equatable, Identifiable, Sendable {
     public var note: String?
     /// The way back to version 1 of its rules, after a refused save.
     public var version = RulesVersion()
+    /// The rules are what the reader for sites made of a text. It leaves out lines
+    /// that mean something in the MITM tab, such as a site to leave alone: only
+    /// the reader for that tab may make MITM rules of the text (OpenList).
+    var wasRead = false
 
     public init(list: RuleList, old: String? = nil, note: String? = nil) {
         id = UUID()
@@ -138,6 +142,7 @@ public struct RuleListDraft: Equatable, Identifiable, Sendable {
         if list.name.isEmpty { list.name = name }
         list.source = source ?? list.source.flatMap { RuleListDownload.address($0)?.absoluteString }
         self.init(list: list, note: read.note)
+        wasRead = true
     }
 }
 

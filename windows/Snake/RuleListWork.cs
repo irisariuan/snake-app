@@ -15,9 +15,8 @@ public sealed class RuleListWork
     /// Something came into Done.
     public event Action? Finished;
 
-    /// Problem: a title and a text, when there is no list. Mitm: a MITM rule
-    /// list was read, not a List.
-    public sealed record Read(RuleList List, string? Note, (string Title, string Text)? Problem = null, MitmList? Mitm = null);
+    /// Problem: a title and a text, when there is no list.
+    public sealed record Read(OpenList List, (string Title, string Text)? Problem = null);
 
     public void Finish(Read read)
     {

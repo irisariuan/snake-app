@@ -88,9 +88,9 @@ public sealed class MitmListImport
     /// What was left out, for the person: null when nothing was.
     [JsonIgnore] public string? Note => new RuleListImport { LeftOut = LeftOut, LeftOutCount = LeftOutCount }.Note;
 
-    /// A new list from an address: the one the person typed, not one that
-    /// the text names.
-    public MitmList ToList(string name, string source)
+    /// A new list from an address, the one the person typed and not one that
+    /// the text names, or from a file (null).
+    public MitmList ToList(string name, string? source)
     {
         if (List.Name.Length == 0) List.Name = name;
         List.Source = source;

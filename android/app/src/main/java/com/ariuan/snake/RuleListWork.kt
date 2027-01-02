@@ -25,18 +25,18 @@ class RuleListWork(private val model: AppModel) {
     val said = MutableStateFlow<Map<String, String>>(emptyMap())
 
     /** New lists that were read, for the page to open one after another. */
-    val ready = MutableStateFlow<List<RuleListDraft>>(emptyList())
+    val ready = MutableStateFlow<List<OpenList>>(emptyList())
 
-    private var opening: RuleListDraft? = null
+    private var opening: OpenList? = null
 
     /** The editor of a new list opens next, with this in it (null: nothing). */
-    fun open(draft: RuleListDraft?) {
+    fun open(draft: OpenList?) {
         opening = draft
         ready.value = ready.value.filter { it !== draft }
     }
 
     /** What a new list's editor starts with. */
-    fun take(): RuleListDraft = (opening ?: RuleListDraft(RuleList(name = ""))).also { opening = null }
+    fun take(): OpenList = (opening ?: OpenList()).also { opening = null }
 
     fun download(url: URL) = read(url.host, RuleListDownload.nameOf(url), url.toString()) { RuleListDownload.text(url) }
 
@@ -51,7 +51,9 @@ class RuleListWork(private val model: AppModel) {
         val mine = ++readings
         reading.value += mine to what
         model.scope.launch {
-            outcomeOf { RuleListDraft.of(model.readList(withContext(Dispatchers.IO) { text() }), name, source) }
+            // Another computer takes lists for the MITM tab only from itself.
+            val mitm = model.there == null && model.status.value.knows("mitm_lists")
+            outcomeOf { OpenList.read(withContext(Dispatchers.IO) { text() }, name, source, model::readList, if (mitm) model::readMitmList else null) }
                 .onSuccess { ready.value += it }
                 .onFailure { model.report(Problem(tr("Could not read \u201c{0}\u201d", what), it.reason)) }
             reading.value -= mine

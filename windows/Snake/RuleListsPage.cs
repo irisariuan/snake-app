@@ -41,8 +41,7 @@ public sealed partial class RuleListsPage : LivePage
             while (onScreen && Work.Done.TryDequeue(out var read))
             {
                 if (read.Problem is { } p) await Ui.Tell(Root, p.Title, p.Text);
-                else if (read.Mitm is { } m) await EditMitm(m, null, read.Note);
-                else await Edit(read.List, null, read.Note);
+                else await EditNew(read.List);
             }
         }
         finally { showing = false; }
@@ -75,11 +74,11 @@ public sealed partial class RuleListsPage : LivePage
         page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Rule lists"))), Ui.Across(8,
             Editing(Ui.Button(Tr.T("Add from the web…"), Ui.Glyph.Globe, () => _ = FromWeb())),
             Editing(Ui.Button(Tr.T("Import a file…"), Ui.Glyph.OpenFile, () => _ = FromFile())),
-            Editing(Ui.Button(Tr.T("New list"), Ui.Glyph.Add, () => _ = Edit(new RuleList(), null), accent: true)))));
+            Editing(Ui.Button(Tr.T("New list"), Ui.Glyph.Add, () => _ = EditNew(new()), accent: true)))));
         if (HelperProblem(page)) return;
         var lists = Model.Config.RuleLists;
-        page.Children.Add(Ui.Note(lists.Count == 0
-            ? Tr.T("No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web.")
+        page.Children.Add(Ui.Note(lists.Count == 0 && Model.Config.MitmLists.Count == 0
+            ? Tr.T("No rule lists yet. A rule list is a set of rules that several policies can use, such as a block list from the web.")
             : Tr.T("Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies.")));
         foreach (var l in lists)
         {
@@ -133,38 +132,35 @@ public sealed partial class RuleListsPage : LivePage
 
     private async Task FromWeb()
     {
-        if (await AskAddress(Tr.T("The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format.")) is not { } url) return;
+        if (await AskAddress() is not { } url) return;
         await Read(url.Host, RuleListDownload.NameOf(url), url.ToString(), () => RuleListDownload.From(url));
     }
 
     /// Asks for a list's web address; null: not given.
-    private static async Task<Uri?> AskAddress(string about)
+    private static async Task<Uri?> AskAddress()
     {
         var address = new TextBox { Header = Tr.T("Web address"), PlaceholderText = "https://example.com/list.txt", IsSpellCheckEnabled = false };
         var problem = Editors.Problem();
         problem.Title = "";
-        var dialog = Editors.Dialog(Root, Tr.T("Add a list from the web"), Ui.Stack(12, problem, address, Ui.Note(about)), 460);
+        var dialog = Editors.Dialog(Root, Tr.T("Add a list from the web"), Ui.Stack(12, problem, address, Ui.Note(Tr.T("The address of a .rules file, of a block list in the AdBlock, hosts or dnsmasq format, or of a text with one MITM rule per line. You see the rules before they are saved."))), 460);
         dialog.PrimaryButtonText = Tr.T("Download");
         Editors.OnSave(dialog, problem, () => Task.FromResult<Saved>(RuleListDownload.Address(address.Text) is null ? Tr.T("The web address must start with https://.") : null));
         return await Ui.InTurn(dialog) == ContentDialogResult.Primary ? RuleListDownload.Address(address.Text) : null;
     }
 
     /// Reads a new list, for the editor.
-    private Task Read(string what, string name, string? source, Func<Task<string>> text) => Read(what, async () =>
-    {
-        var got = await Model.Helper.ReadListAsync(await text());
-        return new(got.ToList(name, source), got.Note);
-    });
-
-    private async Task Read(string what, Func<Task<RuleListWork.Read>> read)
+    private async Task Read(string what, string name, string? source, Func<Task<string>> text)
     {
         RuleListWork.Read done;
         Work.Reading.Add(what);
         Model.Redraw();
-        try { done = await read(); }
+        try
+        {
+            done = new(await OpenList.Read(await text(), name, source, t => Model.Helper.ReadListAsync(t), MayMitm ? t => Model.Helper.ReadMitmListAsync(t) : null));
+        }
         catch (Exception e)
         {
-            done = new(new RuleList(), null, (Tr.F($"Could not read \u201c{what}\u201d"), Model.Said(e)));
+            done = new(new(), (Tr.F($"Could not read \u201c{what}\u201d"), Model.Said(e)));
         }
         finally
         {
@@ -254,10 +250,46 @@ public sealed partial class RuleListsPage : LivePage
         await Ui.InTurn(dialog);
     }
 
-    /// A list's name, address and rules; old null: a new one. note: what
-    /// was left out when its file was read.
-    private async Task Edit(RuleList list, string? old, string? note = null)
+    /// The editor of a new list of either kind.
+    private Task EditNew(OpenList list) => list.IsMitm ? EditMitm(list.AsMitm.List, null, list) : Edit(list.AsRules.List, null, list);
+
+    /// In the editor of a new list: the tab of a policy that it is for. typed:
+    /// what the editor holds now.
+    private StackPanel Kind(OpenList list, Func<(string Name, string Source, string? Rules)> typed, Func<ContentDialog> dialog)
     {
+        var tabs = new RadioButtons { Header = Tr.T("Used in"), MaxColumns = 2 };
+        tabs.Items.Add(Tr.T("Rules tab"));
+        tabs.Items.Add(Tr.T("MITM tab"));
+        tabs.SelectedIndex = list.IsMitm ? 1 : 0;
+        var refused = Ui.Note("");
+        refused.Visibility = Visibility.Collapsed;
+        var gone = false;
+        void Choose()
+        {
+            if (gone || tabs.SelectedIndex < 0 || tabs.SelectedIndex == (list.IsMitm ? 1 : 0)) return;
+            var (name, source, rules) = typed();
+            if (list.Problem(rules, Model.Said) is { } no)
+            {
+                refused.Text = no;
+                refused.Visibility = Visibility.Visible;
+                tabs.SelectedIndex = list.IsMitm ? 1 : 0;
+                return;
+            }
+            gone = true;
+            // The other kind has an editor of its own, which shows once this one is closed.
+            _ = EditNew(list.Changed(name, source, rules));
+            Editors.Close(dialog());
+        }
+        // Not at once: within its event the buttons do not take another choice.
+        tabs.SelectionChanged += (_, _) => tabs.DispatcherQueue.TryEnqueue(Choose);
+        return Ui.Stack(4, tabs, refused, Ui.Note(Tr.T("The tab of a policy where you choose this list.")));
+    }
+
+    /// A list's name, address and rules; old null: a new one. fresh: that one
+    /// as it was read or typed so far.
+    private async Task Edit(RuleList list, string? old, OpenList? fresh = null)
+    {
+        var note = fresh?.AsRules.Note;
         var changed = old is null ? null : Model.Watch(c => c.FindList(old));
         var name = new TextBox { Header = Tr.T("Name"), Text = list.Name };
         var address = new TextBox { Header = Tr.T("Web address (optional)"), Text = list.Source ?? "", IsSpellCheckEnabled = false };
@@ -290,11 +322,19 @@ public sealed partial class RuleListsPage : LivePage
         form.Children.Add(help1);
         form.Children.Add(help2);
         form.Children.Add(help3);
-        void ShowVersion() => (help1.Visibility, help2.Visibility, help3.Visibility) = (Ui.Shown(version?.InHiss != true), Ui.Shown(version?.InHiss == true), Ui.Shown(version?.One == true));
+        ContentDialog? shown = null;
+        // From version 2.1 on, one list has the rules for both.
+        var kind = fresh is null || !MayMitm ? null : Kind(fresh, () => (name.Text, address.Text, rules?.Text()), () => shown!);
+        if (kind is not null) form.Children.Insert(1, kind);
+        void ShowVersion()
+        {
+            (help1.Visibility, help2.Visibility, help3.Visibility) = (Ui.Shown(version?.InHiss != true), Ui.Shown(version?.InHiss == true), Ui.Shown(version?.One == true));
+            if (kind is not null) kind.Visibility = Ui.Shown(!(version?.InHiss ?? Hiss.Is(list.Domains)));
+        }
         if (version is not null) version.Changed += ShowVersion;
         ShowVersion();
 
-        var dialog = Editors.Dialog(Root, old is null ? Tr.T("New rule list") : Tr.T("Edit rule list"), form);
+        var dialog = shown = Editors.Dialog(Root, old is null ? Tr.T("New rule list") : Tr.T("Edit rule list"), form);
         Editors.OnSave(dialog, problem, async () =>
         {
             var typed = Json.Read<RuleList>(Json.Write(list));
@@ -313,7 +353,7 @@ public sealed partial class RuleListsPage : LivePage
             {
                 if (c.SaveList(typed, old) is null && waits) c.HoldList(typed.Name);
             });
-        });
+        }, fresh?.Typed == true);
         await Ui.InTurn(dialog);
         Rebuild();
     }

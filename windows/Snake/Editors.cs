@@ -320,14 +320,15 @@ public static class Editors
     /// refuses it, a message says why and offers "Edit again", which shows
     /// this same dialog again with everything typed in it.
     /// Cancel and Esc ask before they drop what was typed or chosen.
-    public static void OnSave(ContentDialog dialog, InfoBar problem, Func<Task<Saved>> save)
+    /// typed: it opens with something typed already.
+    public static void OnSave(ContentDialog dialog, InfoBar problem, Func<Task<Saved>> save, bool typed = false)
     {
         dialog.PrimaryButtonClick += (sender, args) => _ = Run(dialog, problem, args, save);
         string? first = null;
         dialog.Opened += (_, _) =>
         {
             // "Edit again" shows the same dialog: what counts is how it was at first.
-            first ??= Typed(dialog.Content);
+            first ??= typed ? "" : Typed(dialog.Content);
             dialog.Tag = null;
         };
         dialog.Closing += (_, args) =>

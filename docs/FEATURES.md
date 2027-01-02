@@ -79,6 +79,9 @@ app("curl") and port == 22 -> drop   # only this app, on this port
 - The **MITM** tab is always in the same version as the policy's other rules: Snake converts
   and shows both together. MITM rule lists stay in version 1, so a policy in version 2 cannot
   use them: copy their rules into the tab.
+- The Rule Lists page shows both kinds of lists together. *Used In* in a new list in version 1
+  chooses the tab of a policy it is for, and a list read from a file or the web opens for the tab
+  that can use more of it.
 - Single rules in version 2 cannot be only on this device, but the whole policy can.
 - On iPhone and iPad, `app("…")` never matches.
 

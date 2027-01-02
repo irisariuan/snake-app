@@ -5,7 +5,7 @@ using SnakeKit;
 
 namespace Snake;
 
-/// The MITM rule lists on the Rule lists page.
+/// The lists for the MITM tab on the Rule lists page, among the others.
 public sealed partial class RuleListsPage
 {
     private bool KnowsMitm => Model.Status?.Knows("mitm_lists") ?? true;
@@ -34,12 +34,6 @@ public sealed partial class RuleListsPage
 
     private void BuildMitm(StackPanel page)
     {
-        page.Children.Add(Ui.Row(Ui.Heading(Tr.T("MITM rule lists")), Ui.Across(8,
-            ForMitm(Ui.Button(Tr.T("Add from the web…"), Ui.Glyph.Globe, () => _ = MitmFromWeb())),
-            ForMitm(Ui.Button(Tr.T("New MITM rule list"), Ui.Glyph.Add, () => _ = EditMitm(new MitmList(), null))))));
-        if (!KnowsMitm) page.Children.Add(Editors.Older(false));
-        else if (Model.Computer is not null) page.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {Model.Computer.Name} itself.")));
-        page.Children.Add(Ui.Note(Tr.T("Rules for the MITM tab that several policies can use. Choose them in that tab. A list with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings.")));
         foreach (var l in Model.Config.MitmLists)
         {
             var name = l.Name;
@@ -60,13 +54,17 @@ public sealed partial class RuleListsPage
             page.Children.Add(l.Waiting is null ? Ui.Card(row)
                 : Ui.Card(row, Ui.Info(InfoBarSeverity.Warning, "", Tr.T("A new version waits for your yes."), ForMitm(Ui.Button(Tr.T("Review…"), null, () => WithMitm(name, Review))))));
         }
+        if (Model.Config.MitmLists.Count == 0) return;
+        if (!KnowsMitm) page.Children.Add(Ui.Note(Tr.T("The Snake that runs the policies is older and would not keep changes of lists for the MITM tab. Update it first.")));
+        else if (Model.Computer is not null) page.Children.Add(Ui.Note(Tr.F($"Lists for the MITM tab can be changed only on {Model.Computer.Name} itself.")));
+        page.Children.Add(Ui.Note(Tr.T("A list for the MITM tab with a web address is looked at about once a day while this app is open. A new version waits for your yes, unless you accept incoming MITM rules in the settings.")));
     }
 
     private static string MitmDetails(MitmList l, List<Policy> users)
     {
         var parts = new List<string>
         {
-            l.Count == 1 ? Tr.T("1 rule") : Tr.F($"{l.Count} rules"),
+            l.Count == 1 ? Tr.T("1 MITM rule") : Tr.F($"{l.Count} MITM rules"),
             users.Count switch
             {
                 0 => Tr.T("no policy uses it"),
@@ -76,16 +74,6 @@ public sealed partial class RuleListsPage
         };
         if (l.Site is { } site) parts.Add(Tr.F($"from {site}"));
         return string.Join(" · ", parts);
-    }
-
-    private async Task MitmFromWeb()
-    {
-        if (await AskAddress(Tr.T("The address of a text with one MITM rule per line. You see the rules before they are saved.")) is not { } url) return;
-        await Read(url.Host, async () =>
-        {
-            var got = await Model.Helper.ReadMitmListAsync(await RuleListDownload.From(url));
-            return new(new RuleList(), got.Note, Mitm: got.ToList(RuleListDownload.NameOf(url), url.ToString()));
-        });
     }
 
     private async Task DeleteMitm(string name)
@@ -143,10 +131,11 @@ public sealed partial class RuleListsPage
         await report(await model.Save(c => c.AnswerMitmList(name, mark, yes)));
     }
 
-    /// A list's name, address and rules; old null: a new one. note: what was
-    /// left out when it was read.
-    private async Task EditMitm(MitmList list, string? old, string? note = null)
+    /// A list's name, address and rules; old null: a new one. fresh: that
+    /// one as it was read or typed so far.
+    private async Task EditMitm(MitmList list, string? old, OpenList? fresh = null)
     {
+        var note = fresh?.AsMitm.Note;
         // What waits is not edited here, and may come meanwhile.
         var changed = old is null ? null : Model.Watch(c => c.FindMitmList(old) is { } l ? new { l.Name, l.Source, l.Lines, l.Description } : null);
         var name = new TextBox { Header = Tr.T("Name"), Text = list.Name };
@@ -168,7 +157,9 @@ public sealed partial class RuleListsPage
         if (note is not null) form.Children.Add(Ui.Note(note));
         form.Children.Add(Ui.Note(Tr.T("One rule per line, as in the MITM tab of a policy. !name leaves a site alone in every policy that uses this list. Read a list from the web before you save it: its rules decide whose secure traffic Snake can read and change.")));
 
-        var dialog = Editors.Dialog(Root, old is null ? Tr.T("New MITM rule list") : Tr.T("MITM rule list"), form);
+        ContentDialog? shown = null;
+        if (fresh is not null) form.Children.Insert(1, Kind(fresh, () => (name.Text, address.Text, rules?.Text()), () => shown!));
+        var dialog = shown = Editors.Dialog(Root, old is null ? Tr.T("New rule list") : Tr.T("Edit rule list"), form);
         Editors.OnSave(dialog, problem, async () =>
         {
             MitmList Typed()
@@ -186,7 +177,7 @@ public sealed partial class RuleListsPage
             // Made anew each time: the save may run again on newer settings.
             var kept = Json.Write(Typed());
             return await Model.Save(c => c.SaveMitmList(Json.Read<MitmList>(kept), old));
-        });
+        }, fresh?.Typed == true);
         await Ui.InTurn(dialog);
         Rebuild();
     }
