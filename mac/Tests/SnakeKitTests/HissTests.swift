@@ -191,6 +191,9 @@ import Testing
         p.mitm = ["@rules 2", "# mine", "c.example", "d.example"]
         #expect(PolicyRules.summary(PolicyRules.counted(p)) == "4 rules")
         #expect(Hiss.places(p.domains) + Hiss.mitmRules(p) == 4)
+        p.mitmHeld = true
+        #expect(PolicyRules.summary(PolicyRules.counted(p)) == "2 rules")
+        p.mitmHeld = nil
         p.domains = ["a.example"]
         p.mitm = ["c.example"]
         #expect(Hiss.mitmRules(p) == 0)
