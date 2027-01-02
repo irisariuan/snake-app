@@ -878,14 +878,14 @@
 "Went" = "経路";
 "What Each Policy Does" = "各ポリシーの動作";
 "What Happens" = "どうなるか";
+"What Hiss Can Do" = "Hiss でできること";
 "What It Does" = "動作";
-"What Version 2 Can Do" = "バージョン 2 でできること";
 "What is in it stays, one level up." = "中身は 1 つ上の階層に残ります。";
 "What it stores in iCloud still goes there, when you allowed it that." = "許可している場合、この拡張機能が iCloud に保存するデータは引き続き iCloud に送られます。";
 "What this device has goes to iCloud in its place. Your other devices add what they have when they sync next." = "代わりに、このデバイスにある内容が iCloud に入ります。ほかのデバイスは、次に同期するときにそれぞれの内容を加えます。";
 "What to Pause" = "一時停止する対象";
 "What you changed here is not saved yet." = "ここで変更した内容はまだ保存されていません。";
-"What you changed since you chose version 2 is lost." = "バージョン 2 を選んでから行った変更は失われます。";
+"What you changed since you left version 1 is lost." = "バージョン 1 から切り替えた後に行った変更は失われます。";
 "When It Cannot Be Reached" = "到達できないとき";
 "When It Is Found" = "見つかったとき";
 "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "トンネルが切れたままのとき、そのために通信が直接出ていく、またはブロックされるとき、Snake がひとりでに停止したときに通知します。通知にトンネル、サイト、アドレスの名前は表示されません。";
