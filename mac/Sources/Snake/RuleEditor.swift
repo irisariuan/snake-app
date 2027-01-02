@@ -41,9 +41,20 @@ struct RuleEditor: View {
             if let opens = check.opens(text) { Text(verbatim: opens).font(.caption).foregroundStyle(.secondary) }
             RuleTextViewRepresentable(text: $text, check: $check, wrong: wrong, mode: mode, apps: apps, label: label, placeholder: placeholder, locked: locked,
                                       helper: model.helper, filesHere: model.computer == nil, leave: { if let closeEditor { closeEditor() } else { dismiss() } })
-                .frame(minHeight: 140)
+                .frame(minHeight: height)
             RuleProblems(check: check)
         }
+    }
+
+    /// Room for the lines there are, up to 24: a longer text scrolls.
+    private var height: CGFloat {
+        var lines = 1
+        for c in text.utf8 where c == 0x0A {
+            lines += 1
+            if lines == 24 { break }
+        }
+        let font = RuleTextView.font
+        return max(140, CGFloat(lines) * (font.ascender - font.descender + font.leading).rounded(.up) + 16)
     }
 }
 
