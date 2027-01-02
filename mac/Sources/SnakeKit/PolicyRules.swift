@@ -69,6 +69,11 @@ public enum PolicyRules {
         Hiss.isHiss(p.domains) ? parse(appsText(of: p), mode: .apps) + parse(sitesText(of: p), mode: .sites) : parse(text(of: p))
     }
 
+    /// For the list of policies: in version 2 the MITM rules count too, as in the editor.
+    public static func counted(_ p: Policy) -> [Line] {
+        lines(of: p) + (Hiss.mitmRules(p) > 0 ? parse(p.mitm.joined(separator: "\n"), mode: .sites) : [])
+    }
+
     private static func text(of p: Policy, together: Bool) -> String {
         if Hiss.isHiss(p.domains) { return p.domains.joined(separator: "\n") }
         var blocks: [[String]] = []
