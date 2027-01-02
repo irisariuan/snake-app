@@ -1798,7 +1798,7 @@
 "no tunnel": "没有隧道",
 "no tunnel to it": "没有到它的隧道",
 "off": "关闭",
-"old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server needs a certificate for the old name.": "old.example.com -> redirect(new.example.com) 会连接到另一台服务器，而不是网站自己的服务器。App 仍使用旧名称。Snake 拦截旧网站时（MITM 标签页），会用新名称向新服务器请求，并向 App 提供 Snake 自己的证书。否则新服务器需要有旧名称的证书。",
+"old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name. While Snake intercepts the old site, it asks the new server for the new name and gives the app its own certificate. Otherwise the new server needs a certificate for the old name.": "old.example.com -> redirect(new.example.com) 会连接到另一台服务器，而不是网站自己的服务器。App 仍使用旧名称。Snake 拦截旧网站时，会用新名称向新服务器请求，并向 App 提供 Snake 自己的证书。否则新服务器需要有旧名称的证书。",
 "on": "开启",
 "one file, nothing else": "仅此一个文件",
 "one running process": "一个正在运行的进程",

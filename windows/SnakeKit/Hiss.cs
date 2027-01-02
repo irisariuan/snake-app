@@ -224,6 +224,14 @@ public static partial class Hiss
     /// How many lines say something.
     public static int Count(IEnumerable<string> lines) => Said(lines).Count();
 
+    /// The same without the signs around MITM rules.
+    public static int RulesIn(IList<string> lines)
+    {
+        if (!MayHaveMitm(lines)) return Count(lines);
+        var (policy, mitm) = Places(lines);
+        return Count(policy) + Count(mitm);
+    }
+
     /// How many of them are for the policy.
     public static int PolicyCount(IEnumerable<string> lines) => Count(Places(lines).Policy);
 

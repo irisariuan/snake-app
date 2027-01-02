@@ -415,6 +415,7 @@ public class HissTests
         var (p, m) = Hiss.Places(lines);
         Assert.Equal(policy, string.Join("|", p.Skip(1)));
         Assert.Equal(mitm, string.Join("|", m.Select(l => l.Trim())));
+        Assert.Equal((policy + "|" + mitm).Split('|').Count(l => l.Length > 0), Hiss.RulesIn([.. lines]));
         Assert.True(Hiss.MayHaveMitm(lines));
         if (policy.Length == 0) Assert.Empty(Hiss.Plain(lines));
     }

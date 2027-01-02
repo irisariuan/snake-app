@@ -168,8 +168,12 @@ public sealed partial class DemoHelper : IHelperApi
         return StatusAsync(ct);
     }
 
-    public Task<RulesCheck> CheckRulesAsync(string text, string mode, string? apps, int? cursor, CancellationToken ct = default) =>
-        Task.FromResult(Hiss.Same(text, WorkInHiss) ? WorkColours() : RulesText.Local(text, mode, cursor));
+    public Task<RulesCheck> CheckRulesAsync(string text, string mode, string? apps, int? cursor, CancellationToken ct = default)
+    {
+        var got = Hiss.Same(text, WorkInHiss) ? WorkColours() : RulesText.Local(text, mode, cursor);
+        got.Mitm = Hiss.Count(Hiss.Places(text.Split('\n')).Mitm);
+        return Task.FromResult(got);
+    }
 
     // "Work sites" in version 2, as the helper converts and colours it.
     private const string WorkInHiss = "@rules 2\nexample.org\n*.example.net\nold.example.com -> redirect(new.example.com)\nAS64500\n10.20.0.0/16\n";

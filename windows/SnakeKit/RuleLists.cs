@@ -71,7 +71,7 @@ public static class RuleLists
     public const int EditMax = 2000;
 
     /// Its rules: comments do not count.
-    public static int Count(this RuleList l) => (l.InHiss() ? Hiss.Count(l.Domains) : l.Domains.Count(d => !d.StartsWith('#'))) + l.Asns.Count + l.Cidrs.Count;
+    public static int Count(this RuleList l) => (l.InHiss() ? Hiss.RulesIn(l.Domains) : l.Domains.Count(d => !d.StartsWith('#'))) + l.Asns.Count + l.Cidrs.Count;
 
     /// Those that say which connections a policy takes.
     private static int PolicyCount(this RuleList l) => l.InHiss() ? Hiss.PolicyCount(l.Domains) + l.Asns.Count + l.Cidrs.Count : l.Count();

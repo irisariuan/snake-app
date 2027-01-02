@@ -1798,7 +1798,7 @@
 "no tunnel": "トンネルなし",
 "no tunnel to it": "ここへのトンネルなし",
 "off": "オフ",
-"old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name. While Snake intercepts the old site (MITM tab), it asks the new server for the new name and gives the app its own certificate. Otherwise the new server needs a certificate for the old name.": "old.example.com -> redirect(new.example.com) と書くと、サイト本来のサーバーの代わりに別のサーバーに接続します。アプリは元の名前を使い続けます。Snake が元のサイトを傍受しているとき（「MITM」タブ）は、新しいサーバーに新しい名前で要求し、アプリには Snake 自身の証明書を渡します。それ以外のときは、新しいサーバーに元の名前の証明書が必要です。",
+"old.example.com -> redirect(new.example.com) connects to another server in place of a site’s own. The app keeps the old name. While Snake intercepts the old site, it asks the new server for the new name and gives the app its own certificate. Otherwise the new server needs a certificate for the old name.": "old.example.com -> redirect(new.example.com) と書くと、サイト本来のサーバーの代わりに別のサーバーに接続します。アプリは元の名前を使い続けます。Snake が元のサイトを傍受しているときは、新しいサーバーに新しい名前で要求し、アプリには Snake 自身の証明書を渡します。それ以外のときは、新しいサーバーに元の名前の証明書が必要です。",
 "on": "オン",
 "one file, nothing else": "その 1 ファイルだけ",
 "one running process": "実行中の 1 つのプロセス",
