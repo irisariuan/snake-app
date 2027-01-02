@@ -216,7 +216,12 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         /// Rules in version 2 have more than one line, set in by two spaces: Return
         /// keeps them, and so does Tab on a keyboard.
         func textView(_ tv: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-            guard tv.markedTextRange == nil, tv.undoManager?.isUndoing != true, tv.undoManager?.isRedoing != true, Hiss.isHiss(text: tv.text) else { return true }
+            guard tv.markedTextRange == nil, tv.undoManager?.isUndoing != true, tv.undoManager?.isRedoing != true else { return true }
+            if let spaces = TwoSpaces.instead(of: text, in: range, of: tv.text, cursor: tv.selectedRange) {
+                if !spaces.isEmpty { put(spaces, in: range, of: tv) }
+                return false
+            }
+            guard Hiss.isHiss(text: tv.text) else { return true }
             let new: String
             switch text {
             case "\t": new = "  "
@@ -226,12 +231,17 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
                 guard parent.mode != .apps, parent.mode != .intercept, let block = Hiss.pasted(text, into: tv.text, at: range) else { return true }
                 new = block
             }
-            guard new != text, let from = tv.position(from: tv.beginningOfDocument, offset: range.location),
-                  let to = tv.position(from: from, offset: range.length), let there = tv.textRange(from: from, to: to) else { return true }
+            return new == text || !put(new, in: range, of: tv)
+        }
+
+        /// Puts in another text than the one typed.
+        @discardableResult private func put(_ new: String, in range: NSRange, of tv: UITextView) -> Bool {
+            guard let from = tv.position(from: tv.beginningOfDocument, offset: range.location),
+                  let to = tv.position(from: from, offset: range.length), let there = tv.textRange(from: from, to: to) else { return false }
             tv.replace(there, withText: new)
             // For the user's changes only, as in insert.
             if parent.text != tv.text { textViewDidChange(tv) }
-            return false
+            return true
         }
 
         func textViewDidChange(_ tv: UITextView) {
