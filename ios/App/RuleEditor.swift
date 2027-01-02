@@ -210,6 +210,9 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         var sent = SentTexts()
         /// `parent.text` has this change already.
         private var replacing = false
+        /// What Format changed, with the cursor before and after it: undoing selects all of the
+        /// text, and the next key would take its place.
+        private var formats: [(old: String, oldCursor: Int, new: String, newCursor: Int)] = []
         /// A text is put in here, which is not to be asked about again.
         private var putting = false
         /// The last suggestions and the range they replace.
@@ -249,20 +252,41 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
 
         /// The text comes from outside. The form of rules in version 2 (Format) can be undone.
         func replace(with text: String, in tv: RuleTextView) {
-            let at = tv.selectedRange.location
             replacing = true
             defer { replacing = false }
             guard tv.markedTextRange == nil, Hiss.isHiss(text: tv.text), !Hiss.differ(tv.text, text),
                   let all = tv.textRange(from: tv.beginningOfDocument, to: tv.endOfDocument) else {
                 tv.text = text
+                formats = []
                 return
             }
+            let old = tv.text ?? "", oldCursor = tv.selectedRange.location
+            let cursor = Hiss.place(oldCursor, in: old, after: text)
             tv.replace(all, withText: text)
-            tv.selectedRange = NSRange(location: min(at, (text as NSString).length), length: 0)
+            tv.selectedRange = NSRange(location: cursor, length: 0)
+            formats.append((old, oldCursor, text, cursor))
+            if formats.count > 20 { formats.removeFirst() }
+        }
+
+        /// Format was undone or done again: the cursor goes back to where it was then.
+        private func cursorAfterUndo(in tv: UITextView) {
+            let text = tv.text ?? ""
+            let at: Int
+            if tv.undoManager?.isUndoing == true, let f = formats.last(where: { $0.old == text }) {
+                at = f.oldCursor
+            } else if tv.undoManager?.isRedoing == true, let f = formats.last(where: { $0.new == text }) {
+                at = f.newCursor
+            } else { return }
+            // UIKit selects the text only after this.
+            DispatchQueue.main.async { [weak tv] in
+                guard let tv, tv.text == text else { return }
+                tv.selectedRange = NSRange(location: at, length: 0)
+            }
         }
 
         func textViewDidChange(_ tv: UITextView) {
             guard !replacing else { return }
+            cursorAfterUndo(in: tv)
             sent.send(tv.text)
             parent.text = tv.text
             (tv as? RuleTextView)?.setNeedsDisplay()

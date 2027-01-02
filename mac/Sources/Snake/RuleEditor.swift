@@ -247,7 +247,8 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         /// The text comes from outside. The form of rules in version 2 (Format) can
         /// be undone.
         func replace(with text: String, in tv: RuleTextView) {
-            let all = NSRange(location: 0, length: (tv.string as NSString).length), at = tv.selectedRange().location
+            let all = NSRange(location: 0, length: (tv.string as NSString).length)
+            let at = Hiss.place(tv.selectedRange().location, in: tv.string, after: text)
             replacing = true
             defer { replacing = false }
             guard tv.isEditable, Hiss.isHiss(text: tv.string), !Hiss.differ(tv.string, text), tv.shouldChangeText(in: all, replacementString: text) else {
