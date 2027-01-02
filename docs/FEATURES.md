@@ -84,8 +84,8 @@ app("curl") and port == 22 -> drop   # only this app, on this port
 
 #### Version 2.1
 
-Version 2.1 is built into the Mac, iPhone and iPad apps, but **Rule Language** does not offer
-it yet: it comes when every app and the router can use it. A policy then has one text:
+Version 2.1 is built into the Windows, Mac, iPhone and iPad apps. They offer it only once
+their helper knows all of it, and no released helper does yet. A policy then has one text:
 
 ```
 @rules 2.1
@@ -98,18 +98,19 @@ example.com                     # goes where the policy sends it
 }
 ```
 
-- **One tab.** The MITM rules stand in `@place mitm { }`, so the **MITM** tab is gone. A line
-  above the rules says how many of them open HTTPS sites. **Intercept Sites That Need It** is
-  below the rules.
-- **A policy in version 2** is shown as one text too. It is saved that way only once you
-  change its rules. Where a rule would get lost, the two tabs stay, and **Rule Language**
-  shows you the result first.
+- **One tab.** The MITM rules stand in `@place mitm { }`, so the **MITM** tab is gone. What
+  else it had is below the rules, and a line above them says how many rules open HTTPS.
+- **A policy in version 2** is shown as one text too, and saved that way only once you change
+  its rules. Where a rule would mean something else, the policy keeps its two tabs, and
+  **Use version 2.1…** (on Mac, iPhone and iPad **Rule Language**) shows the result first. It
+  also keeps them while its MITM rules wait for your yes: say yes or take them out before you
+  change the version.
 - **Rule lists** can have MITM rules. Each policy asks once before it uses those of a list,
-  and again when they change from elsewhere.
+  and again when other ones come. Until then, the ones from before go on.
 - **Pasted rules** that begin with `@place mitm` become such a block.
-- **Route All Traffic** goes on with the rules in `@place mitm { }` and no others.
-- A device with an older Snake stops syncing when a policy or rule list is in version 2.1,
-  until you update it there.
+- **Route all traffic** goes on with the rules in `@place mitm { }` and no others.
+- On Mac, iPhone and iPad, a device with an older Snake stops syncing when a policy or rule
+  list is in version 2.1, until you update it there.
 
 An exit can choose its tunnel by order or by what was measured, and can want a
 certain country. [What Snake asks other servers for that](https://github.com/irisariuan/snake-core/blob/main/docs/ARCHITECTURE.md#what-the-core-sends-by-itself).

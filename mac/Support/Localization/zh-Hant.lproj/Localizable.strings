@@ -879,7 +879,7 @@
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。其中包含此通道的金鑰，金鑰保留在%1$lld上。";
 "There is no request to test with. Switch live traffic on in Activity and open a page of the site." = "沒有可用於測試的請求。請在「活動」中開啟即時流量，然後開啟該網站的一個頁面。";
 "There, It Follows" = "在那裡遵循";
-"These rules are in version 2. Here they are one text, as in version 2.1, with the MITM rules in @place mitm { }. They are saved so once you change them." = "這些規則為版本 2。此處按版本 2.1 的方式顯示為一個文字，MITM 規則位於 @place mitm { } 中。只有在你變更規則後，才會以這種方式儲存。";
+"These rules are in version 2. Here they are one text, as in version 2.1, with the MITM rules in @place mitm { }. They are saved so once you change them." = "這些規則為版本 2。此處按版本 2.1 的方式顯示為一份文字，MITM 規則位於 @place mitm { } 中。只有在你更改規則後，才會以這種方式儲存。";
 "These rules can be changed only on %@ itself." = "這些規則只能在%1$@本機上更改。";
 "These rules can be changed only on %lld itself." = "這些規則只能在%1$lld本機上更改。";
 "They Differ" = "不一致";

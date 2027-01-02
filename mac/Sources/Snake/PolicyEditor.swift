@@ -127,8 +127,9 @@ struct PolicyEditor: View {
     private var isOne: Bool { policy.from == nil && Hiss.isNewer(text: rules) && Hiss.hasNone(sites) }
     /// Both texts as they are saved.
     private var kept: (rules: String, sites: String) { asOne?.saved(rules, sites) ?? (rules, isOne ? "" : sites) }
-    /// Version 2.1 can be chosen here. MITM rules of another computer stay where they are.
-    private var offersOne: Bool { model.offersOneText && (model.computer == nil || Hiss.hasNone(sites)) }
+    /// Version 2.1 can be chosen here. MITM rules that wait, or of another computer, stay where
+    /// they are.
+    private var offersOne: Bool { model.offersOneText && policy.mitmHeld != true && (model.computer == nil || Hiss.hasNone(sites)) }
     private var appLines: [PolicyRules.Line] { isHiss ? PolicyRules.appLines(apps) : PolicyRules.parse(apps, mode: .apps) }
 
     /// A router's policy (SnakeKit Follow.swift): where it goes is chosen

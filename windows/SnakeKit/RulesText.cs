@@ -11,6 +11,8 @@ public sealed partial class RulesCheck
     [JsonPropertyName("lines")] public List<RuleLine> Lines { get; set => field = value ?? []; } = [];
     [JsonPropertyName("errors")] public int Errors { get; set; }
     [JsonPropertyName("warnings")] public int Warnings { get; set; }
+    /// In version 2.1: how many rules have Snake open sites.
+    [JsonPropertyName("mitm")] public int Mitm { get; set; }
     [JsonPropertyName("completion")] public RuleCompletion? Completion { get; set; }
 }
 
@@ -138,11 +140,12 @@ public static class RulesText
     /// while "Route all traffic" hides them; null when there are none.
     public static string? HiddenNote(string sites, int lists)
     {
-        var n = Hiss.Is(sites) ? Hiss.Count(sites.Split('\n')) : Read("", sites).Count;
+        var n = Hiss.Is(sites) ? Hiss.PolicyCount(sites.Split('\n')) : Read("", sites).Count;
         List<string> parts = [];
         if (n > 0) parts.Add(n == 1 ? Tr.T("1 rule") : Tr.F($"{n} rules"));
         if (lists > 0) parts.Add(lists == 1 ? Tr.T("1 rule list") : Tr.F($"{lists} rule lists"));
         return parts.Count == 0 ? null
+            : Hiss.IsNewer(sites) ? Tr.F($"While this is on, only the rules in \u201c@place mitm\u201d count. The others are saved but not used: {string.Join(" · ", parts)}. This includes those with drop, so the sites they block open again.")
             : Tr.F($"Your rules are saved but not used while this is on: {string.Join(" · ", parts)}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.");
     }
 

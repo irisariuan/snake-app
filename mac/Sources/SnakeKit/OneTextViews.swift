@@ -141,10 +141,10 @@ public struct AsksAboutListRules: ViewModifier {
 
 extension FollowHost {
     /// A policy's rules in version 2 as one text, for its editor. nil: it shows them as
-    /// they are.
+    /// they are, also while some wait for a yes.
     /// - Parameter here: it has rules that only this device has.
     public func asOne(_ p: Policy, rules: String, sites: String, here: Bool, elsewhere: Bool) async -> ShownAsOne? {
-        guard p.from == nil, !here, offersOneText, Hiss.isHiss(text: rules), !Hiss.isNewer(text: rules), !Hiss.isNewer(text: sites) else { return nil }
+        guard p.from == nil, p.mitmHeld != true, !here, offersOneText, Hiss.isHiss(text: rules), !Hiss.isNewer(text: rules), !Hiss.isNewer(text: sites) else { return nil }
         let empty = Hiss.hasNone(sites)
         // MITM rules of another computer are changed only there.
         guard !elsewhere || empty, let got = try? await helper.upgradeRules(rules, tab: empty ? "" : sites) else { return nil }

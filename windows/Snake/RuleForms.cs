@@ -135,7 +135,7 @@ internal sealed class NewRuleDialog
         headers = Ui.Typed(Tr.T("Headers"), "", "X-Test: 1", 60);
     private readonly CodeBox body;
     private readonly ComboBox into = new() { Header = Tr.T("Save in"), PlaceholderText = Tr.T("Choose a policy"), HorizontalAlignment = HorizontalAlignment.Stretch };
-    private readonly TextBlock heldNote = Ui.Note(Tr.T("The rules of this policy wait for your yes in its MITM tab, and this one waits with them."));
+    private readonly TextBlock heldNote = Ui.Note(Tr.T("The MITM rules of this policy wait for your yes, and this one waits with them."));
     private readonly TextBlock otherNote = Ui.Note(Tr.T("Another policy, or none, took the connection of this request. A rule counts only for the connections that its policy takes."));
     private readonly TextBlock line = RuleViews.Code("");
     private readonly InfoBar warning = new() { Severity = InfoBarSeverity.Warning, IsClosable = false }, wrong = new() { Severity = InfoBarSeverity.Error, IsClosable = false };
@@ -260,7 +260,7 @@ internal sealed class NewRuleDialog
                 }
                 if (rule.Line is { Length: > 0 } made)
                 {
-                    var lines = RuleMaking.Adding(made, Into?.Mitm ?? [], out var at);
+                    var lines = RuleMaking.Adding(made, Into?.MitmText() ?? [], out var at);
                     if (!Hiss.Is(lines)) lines.AddRange(model.Config.MitmListLines(Into?.MitmLists ?? []));
                     try { tried = (await model.Helper.TryRulesAsync(exchange.Id, lines, Into?.Content ?? [], (model.Status?.Knows(RuleMaking.Stars) ?? true) ? Into : null), lines, at); }
                     catch (Exception e) { untried = model.Said(e); } // the rule can still be saved
@@ -327,8 +327,8 @@ internal sealed class NewRuleDialog
     }
 }
 
-/// Tries all rules of a policy, as they stand in its MITM tab (saved or not),
-/// on a request that is kept. It stands in the tab: only one dialog can be open.
+/// Tries all MITM rules of a policy, as they stand in its editor (saved or not),
+/// on a request that is kept. It stands in there: only one dialog can be open.
 internal sealed class RuleTester
 {
     private readonly AppModel model;

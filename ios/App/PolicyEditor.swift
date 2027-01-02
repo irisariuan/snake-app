@@ -125,8 +125,9 @@ struct PolicyEditor: View {
     private var isOne: Bool { policy.from == nil && Hiss.isNewer(text: rules) && Hiss.hasNone(sites) }
     /// Both texts as they are saved.
     private var kept: (rules: String, sites: String) { asOne?.saved(rules, sites) ?? (rules, isOne ? "" : sites) }
-    /// Version 2.1 can be chosen here. MITM rules of another computer stay where they are.
-    private var offersOne: Bool { model.offersOneText && (model.computer == nil || Hiss.hasNone(sites)) }
+    /// Version 2.1 can be chosen here. MITM rules that wait, or of another computer, stay where
+    /// they are.
+    private var offersOne: Bool { model.offersOneText && policy.mitmHeld != true && (model.computer == nil || Hiss.hasNone(sites)) }
     /// What Route All Traffic hides: in version 2.1 the MITM rules in the box still count.
     private var hidden: Bool { hidesRules && !isOne }
     private var lines: [PolicyRules.Line] { isHiss ? PolicyRules.appLines(apps) + PolicyRules.parse(kept.rules) : PolicyRules.parse(allRules) }
