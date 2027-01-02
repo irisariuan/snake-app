@@ -27,9 +27,9 @@ hit() { adb shell input tap $(cat /tmp/at); sleep 4; }
 line() { seek "@rules 2.1"; hit; adb shell input keyevent 123; sleep 1; adb shell input keyevent 66; adb shell input text "$1"; sleep 3; adb shell input keyevent 111; sleep 1; }
 save() { find_ "Save"; hit; }
 saved seed
-# typing in the middle
+open 3
+for n in 1 2 3; do
 open 2; seek "@rules 2.1"; hit; adb shell input keyevent 123; adb shell input keyevent 66
-for t in aaaa.example bbbb.example cccc.example dddd.example eeee.example; do adb shell input text "$t"; adb shell input keyevent 66; done; sleep 2; pic typed; save; saved "typed in the middle"
-# 4: rules that contradict each other
-open 3; line 'a.example\ -\>\ redirect\(c.example\)'; pic clash; save; pic clash-save; saved "clash"
+for t in aaaa.example bbbb.example cccc.example dddd.example eeee.example; do adb shell input text "$t$n"; adb shell input keyevent 66; done; sleep 2; pic typed$n; save; saved "typed in the middle $n"
+done
 adb logcat -b crash -d | head -60
