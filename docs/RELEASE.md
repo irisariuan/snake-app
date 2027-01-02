@@ -21,7 +21,7 @@ They can run side by side.
 2. **The Mac and iPhone go together** when the format of the iCloud sync changed. An older
    app stops syncing then.
 3. **The documents.** Something new is released now: take its "not released yet" marks out.
-   `grep -rni 'not released yet' --include='*.md' .` finds them.
+   `grep -rniE 'not released yet|next release' --include='*.md' .` finds them.
 4. **The core.** The workflows take the newest `main` of snake-core. The field `core`
    takes another branch, tag or commit.
 
