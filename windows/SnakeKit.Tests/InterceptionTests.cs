@@ -107,7 +107,7 @@ public class InterceptionTests
         var led = p.Copy();
         (led.Name, led.Domains) = ("Led", ["redirect:a.example;to:b.example"]);
         // They wait only where a rule leads a site.
-        Assert.Equal(["Led"], new ClientConfig { Policies = [p, led] }.WaitingForYes());
+        Assert.Equal(["Led"], new ClientConfig { Policies = [p, led] }.PoliciesWaiting().Select(p => p.Name));
         // It is this computer's, also of a router's policy.
         var was = p.Copy();
         (was.MitmAuto, was.MitmHeld) = (false, null);
@@ -436,7 +436,7 @@ public class InterceptionTests
         c.Policies.Add(new Policy { Id = 2, Name = "Rules", Content = [new ContentRule { Pattern = "x" }], MitmHeld = true });
         c.Policies.Add(new Policy { Id = 3, Name = "Only a note", Mitm = ["# why"], MitmHeld = true });
         c.Policies.Add(new Policy { Id = 4, Name = "Used", Mitm = ["a.example"] });
-        Assert.Equal(["Sites", "Rules"], c.WaitingForYes());
+        Assert.Equal(["Sites", "Rules"], c.PoliciesWaiting().Select(p => p.Name));
     }
 
     [Fact]

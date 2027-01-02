@@ -19,10 +19,54 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     /// What interception rules need of the person: only there until that is done.
     private void Notices(StackPanel page)
     {
-        if (Model.Config.WaitingForYes() is { Count: > 0 } waiting)
-            page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "", Tr.F($"Interception rules wait for your yes in these policies. Open a policy to say it: {string.Join(", ", waiting)}.")));
+        // The last tab has the question, or the top of the only one.
+        if (Model.Config.PoliciesWaiting() is { Count: > 0 } waiting)
+            page.Children.Add(Leads(Tr.F($"Interception rules wait for your yes in these policies. Open a policy to say it: {string.Join(", ", waiting.Select(p => p.Name))}."), true,
+                [.. waiting.Select(p => (p.Name, (Func<Task>)(() => Edit(p.Id, 2))))]));
         if (Model.Config.UpdatesWaiting() is { Count: > 0 } updates)
-            page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "", Tr.F($"These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {string.Join(", ", updates.Select(MitmLists.Shown))}.")));
+            page.Children.Add(Leads(Tr.F($"These MITM rule lists have a new version that waits for your yes on the Rule Lists page: {string.Join(", ", updates.Select(MitmLists.Shown))}."), Model.Computer is null,
+                [.. updates.Select(name => (MitmLists.Shown(name), (Func<Task>)(() => Model.Config.FindMitmList(name) is { } l ? RuleListsPage.Review(Model, Root, l, Report) : Task.CompletedTask)))]));
+    }
+
+    /// A notice that leads to what it is about, with a click on it or on its button. Of several a menu asks which.
+    private InfoBar Leads(string text, bool can, List<(string Name, Func<Task> Open)> to)
+    {
+        var opening = false;
+        async Task Go(Func<Task> open)
+        {
+            // An editor can take a moment: a second click is not for another one.
+            if (opening) return;
+            opening = true;
+            try { await open(); }
+            finally { opening = false; }
+        }
+        Button button;
+        MenuFlyout? menu = null;
+        if (to.Count == 1) button = Ui.Button(Tr.T("Review…"), null, () => _ = Go(to[0].Open));
+        else
+        {
+            menu = new MenuFlyout();
+            foreach (var (name, open) in to)
+            {
+                var item = new MenuFlyoutItem { Text = name };
+                item.Click += (_, _) => _ = Go(open);
+                menu.Items.Add(item);
+            }
+            button = new DropDownButton { Content = Tr.T("Review…"), Flyout = menu };
+        }
+        Editing(button).IsEnabled &= can;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(button, text);
+        var bar = Ui.Info(InfoBarSeverity.Informational, "", text, button);
+        bar.Tapped += (_, e) =>
+        {
+            // The button has its own click.
+            for (var at = e.OriginalSource as DependencyObject; at is not null && at != bar; at = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(at))
+                if (at == button) return;
+            if (!button.IsEnabled) return;
+            if (menu is null) _ = Go(to[0].Open);
+            else menu.ShowAt(button);
+        };
+        return bar;
     }
 
     /// What stays here is only worth a word while the rest goes elsewhere.

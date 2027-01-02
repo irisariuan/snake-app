@@ -395,7 +395,7 @@ public class HissTests
         c.RuleLists[0].Domains = One("@place mitm", "b.example");
         c.HoldList("L");
         Assert.Equal([true, null, null], c.Policies.Select(p => p.MitmHeld));
-        Assert.Equal(["A"], c.WaitingForYes());
+        Assert.Equal(["A"], c.PoliciesWaiting().Select(p => p.Name));
         // A policy for apps would take all of theirs, without a rule for it in its list.
         c.RuleLists[0].Domains = One("b.example");
         Assert.NotNull(c.SaveList(new() { Name = "L", Domains = One("@place mitm", "b.example") }, "L"));

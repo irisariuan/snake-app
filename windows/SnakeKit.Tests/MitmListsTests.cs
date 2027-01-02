@@ -140,7 +140,7 @@ public class MitmListsTests
     {
         var c = Config();
         (c.Policies[1].MitmLists, c.Policies[1].MitmHeld) = (["Mine"], true);
-        Assert.Equal(["Two"], c.WaitingForYes());
+        Assert.Equal(["Two"], c.PoliciesWaiting().Select(p => p.Name));
         // The person's own, also of a policy a router gives.
         var opened = c.Policies[0].Copy();
         var own = opened.Copy();
