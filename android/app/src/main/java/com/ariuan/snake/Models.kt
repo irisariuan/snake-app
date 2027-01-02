@@ -312,7 +312,7 @@ data class Policy(
     val allTrafficRules: Boolean = false,
     /** The router it follows (null: this device's own policy). */
     val from: Origin? = null,
-    /** The rules of its MITM tab: what Snake opens of the connections it takes while HTTPS interception is on. */
+    /** The rules of its MITM tab: what Snake opens of the connections it takes while HTTPS interception is on. Empty for one with one text (isOneText). */
     val mitm: List<String> = emptyList(),
     /** Its content rules, which that tab has too. */
     val content: List<ContentRule> = emptyList(),
@@ -410,7 +410,8 @@ data class Policy(
         put("content", JSONArray().also { a -> content.forEach { a.put(it.toJson()) } })
         put("mitm_lists", JSONArray(mitmLists))
         put("mitm_auto", mitmAuto)
-        if (mitmHeld && (mitm.isNotEmpty() || content.isNotEmpty() || mitmLists.isNotEmpty() || mitmAuto)) put("mitm_held", true)
+        // A rule list can have MITM rules too, in version 2.1. Without any the core takes it away.
+        if (mitmHeld && (hasMitm || mitm.isNotEmpty() || mitmAuto || isHiss && lists.isNotEmpty())) put("mitm_held", true)
         if (exit.isNotEmpty()) put("exit", exit)
     }
 
@@ -1232,6 +1233,8 @@ data class Record(
     val matched: Boolean = false,
     /** The policy's id; null: none, or a setting for all apps. */
     val policy: Int? = null,
+    /** A rule that says something else than rule, so it was blocked: nothing tells which of them counts. */
+    val against: String = "",
 ) {
     /** "120 ms" or "2.3 s"; null when not known. */
     val took: String? get() = tookMs?.let { if (it < 1000) tr("{0} ms", it) else tr("{0} s", String.format(java.util.Locale.ROOT, "%.1f", it / 1000.0)) }
@@ -1350,6 +1353,7 @@ data class Record(
                     conn = o.optLong("conn"),
                     matched = v.optBoolean("matched"),
                     policy = v.optInt("policy").takeIf { it != 0 },
+                    against = v.optString("against"),
                 )
             }
             return out
@@ -1370,6 +1374,8 @@ data class Verdict(
     val via: String = "",
     /** "away", or the name of the saved router the device is at. */
     val place: String = "",
+    /** As in Record. */
+    val against: String = "",
 ) {
     /** The answer in words. */
     fun describe(config: Config): String {
@@ -1395,7 +1401,7 @@ data class Verdict(
             via.isEmpty() -> tr("{0} sends it through {1}.", who, names) + fallback
             else -> tr("{0} is for the router \u201c{1}\u201d and tries {2}.", who, via, names) + fallback
         }
-        return what + if (place.isEmpty() || place == "away") "" else "\n" + tr("Decided for the network of \u201c{0}\u201d.", place)
+        return what + (if (against.isEmpty()) "" else "\n" + rulesDisagree(rule, against)) + if (place.isEmpty() || place == "away") "" else "\n" + tr("Decided for the network of \u201c{0}\u201d.", place)
     }
 
     companion object {
@@ -1411,10 +1417,15 @@ data class Verdict(
                 routerPolicy = v.optString("router_policy"),
                 via = v.optString("via"),
                 place = v.optString("place"),
+                against = v.optString("against"),
             )
         }
     }
 }
+
+/** Why a connection is blocked that two rules are for (Verdict.Against in snake-core). */
+fun rulesDisagree(rule: String, against: String): String =
+    tr("Two rules say different things about it, and nothing tells which one counts: \u201c{0}\u201d and \u201c{1}\u201d. One of them is from a rule list. Take one out, or write a line with prioritize(...) in the policy.", rule.take(200).controlsShown(), against.take(200).controlsShown())
 
 /** The name people know a program on a computer by, from its path (Windows' too). */
 fun nameOfProgram(path: String): String {

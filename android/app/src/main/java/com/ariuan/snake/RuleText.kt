@@ -80,11 +80,14 @@ object RuleText {
     /** The lines of a box in version 2: only told apart, not read. */
     private fun hissLines(text: String): List<Line> {
         var kind = Kind.Version // of the next line that says something
-        return text.split("\n").mapIndexed { i, raw ->
+        val rows = text.split("\n")
+        val where = placeLines(rows)
+        return rows.mapIndexed { i, raw ->
             val t = raw.removePrefix("\uFEFF").trim()
             when {
                 t.isEmpty() -> Line(i + 1, raw, Kind.Blank, "", null)
                 t.startsWith("#") -> Line(i + 1, raw, Kind.Comment, "", null)
+                where[i] -> Line(i + 1, raw, Kind.Version, t, null)
                 else -> Line(i + 1, raw, kind, t, null).also { kind = Kind.Rule }
             }
         }
@@ -158,9 +161,10 @@ object RuleText {
     /**
      * What the editor says in place of the sites box and the rule lists
      * while "Route all traffic" hides them; null when there are none.
+     * MITM rules in the same text go on counting.
      */
     fun hiddenNote(sites: String, lists: Int): String? {
-        val lines = parse(sites, RULES_SITES).filter { it.kind == Kind.Site || it.kind == Kind.Asn || it.kind == Kind.Address || it.kind == Kind.Rule }
+        val lines = parse(policyPart(sites.split("\n")).joinToString("\n"), RULES_SITES).filter { it.kind == Kind.Site || it.kind == Kind.Asn || it.kind == Kind.Address || it.kind == Kind.Rule }
         val parts = listOfNotNull(
             lines.takeIf { it.isNotEmpty() }?.let { summary(it) },
             if (lists == 0) null else if (lists == 1) tr("1 rule list") else tr("{0} rule lists", lists),
@@ -252,6 +256,8 @@ data class RuleCheck(
     val errors: Int,
     val warnings: Int,
     val completion: RuleCompletion?,
+    /** How many rules open sites, in a text that has the MITM rules too. */
+    val mitm: Int = 0,
 ) {
     companion object {
         /** apps is the apps box's text when text is the sites box's: its lines use the tags. */
@@ -281,7 +287,7 @@ data class RuleCheck(
                     c.objects("items").map { RuleSuggestion(it.optString("text"), it.optString("detail"), it.optString("kind")) },
                 )
             }
-            return RuleCheck(lines, o.optInt("errors"), o.optInt("warnings"), c)
+            return RuleCheck(lines, o.optInt("errors"), o.optInt("warnings"), c, o.optInt("mitm"))
         }
     }
 }

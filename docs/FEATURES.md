@@ -84,8 +84,9 @@ app("curl") and port == 22 -> drop   # only this app, on this port
 
 #### Version 2.1
 
-Version 2.1 is built into the Windows app, which offers it only once its helper knows all of
-it, and no released helper does yet. A policy then has one text:
+Version 2.1 is built into the Windows and Android apps, which offer it only once the helper,
+or on Android the core in the app, knows all of it. No released one does yet. A policy then
+has one text:
 
 ```
 @rules 2.1
@@ -102,8 +103,9 @@ example.com                     # goes where the policy sends it
   else it had is below the rules, and a line above them says how many rules open HTTPS.
 - **A policy in version 2** is shown as one text too, and saved that way only once you change
   its rules. Where a rule would mean something else, the policy keeps its two tabs, and
-  **Use version 2.1…** shows the result first. It also keeps them while its MITM rules wait
-  for your yes: say yes or take them out before you change the version.
+  **Use version 2.1…** (Android: **Change to version 2.1…**) shows the result first. On
+  Windows it also keeps them while its MITM rules wait for your yes: say yes or take them out
+  before you change the version. On Android they go on waiting in the new text.
 - **Rule lists** can have MITM rules. Each policy asks once before it uses those of a list,
   and again when other ones come. Until then, the ones from before go on.
 - **Pasted rules** that begin with `@place mitm` become such a block.

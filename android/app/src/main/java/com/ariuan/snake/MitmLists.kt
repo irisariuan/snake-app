@@ -143,8 +143,14 @@ fun Config.policiesUsingMitm(list: String): List<Policy> = policies.filter { lis
 /** The lists whose new version waits for a yes. */
 val Config.updatesWaiting: List<String> get() = mitmLists.filter { it.waiting != null }.map { it.name }
 
-/** Its MITM tab has rules, of its own or of lists. */
+/** It has MITM rules, of its own or of MITM rule lists. */
 val Policy.hasMitm: Boolean get() = hasSites || content.isNotEmpty() || mitmLists.isNotEmpty()
+
+/** The same, with those that its rule lists have. */
+fun Config.hasMitm(p: Policy): Boolean = p.hasMitm || listsOpening(p).isNotEmpty()
+
+/** The rule lists of a policy that have MITM rules. A policy in version 1 cannot use these. */
+fun Config.listsOpening(p: Policy): List<String> = if (p.isHiss) p.lists.filter { ruleList(it)?.opensSites == true } else emptyList()
 
 fun Policy.usingMitm(list: String, on: Boolean): Policy {
     val p = copy(mitmLists = mitmLists - list + if (on) listOf(list) else emptyList())

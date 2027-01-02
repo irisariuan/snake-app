@@ -92,17 +92,21 @@ fun Policy.withSites(text: String): Policy = copy(
 fun Policy.withContent(rule: ContentRule, at: Int?): Policy =
     copy(content = if (at == null || at !in content.indices) content + rule else content.toMutableList().also { it[at] = rule })
 
-/** The MITM tab opens something. */
-val Policy.hasSites: Boolean get() = if (isHiss(mitm)) hissRules(mitm).isNotEmpty() else mitm.any { !it.startsWith("#") }
+/** Its MITM tab opens something, or its one text does. */
+val Policy.hasSites: Boolean get() = opensSites(domains) || if (isHiss(mitm)) hissRules(mitm).isNotEmpty() else mitm.any { !it.startsWith("#") }
 
 /** It names no traffic: its MITM rules count for the connections that no policy takes. */
 val Policy.takesNothing: Boolean get() = !allTraffic && rules.isEmpty()
+
+/** The same, where a rule list that it uses can have only MITM rules (config.TakesNothing). */
+fun Config.takesNothing(p: Policy): Boolean =
+    p.takesNothing || p.isHiss && p.copy(lists = p.lists.filter { ruleList(it)?.let { l -> l.policyCount > 0 } == true }).takesNothing
 
 /** The interception settings, empty ones when there are none. */
 val Config.intercepts: Interception get() = mitm ?: Interception()
 
 /** The policies whose rules came from elsewhere and are not used until the person says yes in their MITM tab. */
-val Config.waitingForYes: List<String> get() = policies.filter { it.mitmHeld && (it.hasMitm || it.mitmAuto && redirects(it).isNotEmpty()) }.map { it.name }
+val Config.waitingForYes: List<String> get() = policies.filter { it.mitmHeld && (hasMitm(it) || it.mitmAuto && redirects(it).isNotEmpty()) }.map { it.name }
 
 /**
  * The redirect: rules of a policy, those in its rule lists too. With a yes to
@@ -126,10 +130,10 @@ data class NeededSite(val title: String, val state: String) {
     /** What a newer core says shows as it is. */
     val detail: String
         get() = when (state) {
-            "listed" -> tr("Intercepted: a rule of this tab names it")
+            "listed" -> tr("Intercepted: a MITM rule names it")
             "auto" -> tr("Intercepted by itself")
             "needed" -> tr("Not intercepted: the browser will warn that the page is not secure")
-            "left_out" -> tr("Not intercepted: a rule of this tab leaves it out")
+            "left_out" -> tr("Not intercepted: a MITM rule leaves it out")
             "address" -> tr("Not intercepted: this is an address, and Snake intercepts sites by name")
             "held" -> tr("Not intercepted until you use the rules that came from elsewhere")
             "off" -> tr("Not intercepted: HTTPS interception is off")

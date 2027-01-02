@@ -27,6 +27,7 @@ import com.ariuan.snake.FakeResponse
 import com.ariuan.snake.RULES_APPS
 import com.ariuan.snake.RuleCheck
 import com.ariuan.snake.controlsShown
+import com.ariuan.snake.addingToOneText
 import com.ariuan.snake.addingToTab
 import com.ariuan.snake.fakeLines
 import com.ariuan.snake.inHiss
@@ -38,9 +39,9 @@ import com.ariuan.snake.tr
 import com.ariuan.snake.writeFake
 import kotlinx.coroutines.launch
 
-/** The fake: lines of the MITM tab's box, to add and change in a form. hiss: it is in version 2, where they are only added, as the app does not read the language. */
+/** The fake: lines of the MITM tab's box, to add and change in a form. hiss: it is in version 2, where they are only added, as the app does not read the language. oneText: in version 2.1, among the policy's other rules. */
 @Composable
-internal fun FakeResponses(model: AppModel, text: String, hiss: Boolean, locked: Boolean, onChange: (String) -> Unit) {
+internal fun FakeResponses(model: AppModel, text: String, hiss: Boolean, locked: Boolean, oneText: Boolean = false, onChange: (String) -> Unit) {
     val known = knows(model, "fake")
     val scope = rememberCoroutineScope()
     var form by rememberDraft<FakeForm?>(model.drafts, "policy.fake") { null }
@@ -71,14 +72,20 @@ internal fun FakeResponses(model: AppModel, text: String, hiss: Boolean, locked:
     Note(if (known) tr("Snake answers these requests itself, also when the site is down or does not exist. Only secure pages (https) can be answered.") else olderText())
     form?.let { f ->
         Dialog(onDismissRequest = { form = null }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-            FakeResponseEditor(model, f, set = { form = it }, onDone = { form = null }, hiss = hiss) { line, _ -> onChange(if (hiss) addingToTab(line, text.split("\n")).joinToString("\n") else puttingFake(line, f.old, text)) }
+            FakeResponseEditor(model, f, set = { form = it }, onDone = { form = null }, hiss = hiss, oneText = oneText) { line, _ ->
+                onChange(
+                    if (oneText) addingToOneText(line, text.split("\n")).joinToString("\n")
+                    else if (hiss) addingToTab(line, text.split("\n")).joinToString("\n")
+                    else puttingFake(line, f.old, text),
+                )
+            }
         }
     }
 }
 
 /** The form of a fake response. It gives back a line for the box, and what the line says. onlyAnswer: which requests it is for is chosen elsewhere. hiss: the line is for a tab in version 2. */
 @Composable
-internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) -> Unit, onDone: () -> Unit, onlyAnswer: Boolean = false, hiss: Boolean = false, put: (String, FakeResponse) -> Unit) {
+internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm) -> Unit, onDone: () -> Unit, onlyAnswer: Boolean = false, hiss: Boolean = false, oneText: Boolean = false, put: (String, FakeResponse) -> Unit) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var check by remember { mutableStateOf<RuleCheck?>(null) }
@@ -95,7 +102,7 @@ internal fun FakeResponseEditor(model: AppModel, form: FakeForm, set: (FakeForm)
         if (read == null || complaint != null) return@save
         asking = true
         scope.launch {
-            outcomeOf { model.writeFake(read).let { if (hiss) model.inHiss(it) else it } }
+            outcomeOf { model.writeFake(read).let { if (hiss) model.inHiss(it, oneText) else it } }
                 .onSuccess {
                     put(it, read)
                     leave()

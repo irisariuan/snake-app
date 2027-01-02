@@ -166,6 +166,13 @@ data class RuleTrial(
             if ((lines + content).any { it.state == "untried" }) tr("Extensions and rules for WebSocket messages are not tested.") else null,
         )
 
+    /** For all of so many lines, of which those without were not tested. */
+    fun among(size: Int, without: Set<Int>): RuleTrial {
+        if (without.isEmpty()) return this
+        val tested = lines.iterator()
+        return copy(lines = (0 until size).mapNotNull { i -> if (i in without) Line("other") else if (tested.hasNext()) tested.next() else null })
+    }
+
     companion object {
         fun parse(text: String): RuleTrial = JSONObject(text).let { o ->
             fun lines(name: String) = o.objects(name).map { Line(it.optString("state"), it.optInt("count"), it.optString("error")) }
@@ -193,29 +200,38 @@ fun addingRule(line: String, lines: List<String>): List<String> = if (fakeLines(
 
 /** line: in the version of the policy (AppModel.lineFor). Rules that wait for a yes go on waiting, and this one with them. null: the policy is gone. */
 fun Config.addingRule(line: String, policy: Int): Config? =
-    if (policies.none { it.id == policy }) null else copy(policies = policies.map { if (it.id == policy) it.copy(mitm = it.tabWith(line)) else it })
+    if (policies.none { it.id == policy }) null else copy(policies = policies.map { if (it.id == policy) it.withMitmRule(line) else it })
 
-/** The MITM tab with a new line, which is in the version of the policy. */
-fun Policy.tabWith(line: String): List<String> = if (inHiss) addingToTab(line, mitm) else addingRule(line, mitm)
+/** With a new line among its MITM rules, which is in the version of the policy. */
+fun Policy.withMitmRule(line: String): Policy = if (isOneText && from == null) copy(domains = tabWith(line)) else copy(mitm = tabWith(line))
+
+/** The text that has the MITM rules, with a new line: the MITM tab or, in version 2.1, the policy's one text. A router's policy keeps the tab for the person's own. */
+fun Policy.tabWith(line: String): List<String> = if (isOneText && from == null) addingToOneText(line, domains) else if (inHiss) addingToTab(line, mitm) else addingRule(line, mitm)
 
 /** Where a line that tabWith added is among the lines. */
 fun placeOf(line: String, lines: List<String>): Int {
-    val new = line.lines()
-    val before = if (isHiss(lines)) answers(line) else fakeLines(line).isNotEmpty()
+    // In one text it stands in a block.
+    val new = line.lines().let { l -> if (isOneText(lines) && Collections.indexOfSubList(lines, l) < 0) l.map { if (it.isBlank()) "" else "  $it" } else l }
+    val before = !isOneText(lines) && if (isHiss(lines)) answers(line) else fakeLines(line).isNotEmpty()
     val at = if (before) Collections.indexOfSubList(lines, new) else Collections.lastIndexOfSubList(lines, new)
     return at + maxOf(0, new.indexOfFirst { it.isNotBlank() && !it.startsWith("#") })
 }
 
-/** A line that the core wrote for a MITM tab, for one in version 2. It fails with what has no form there. */
-suspend fun AppModel.inHiss(line: String): String = convertTab(line).toAdd()
+/** A line that the core wrote for a MITM tab, for one in version 2 or, with oneText, for a text in 2.1. It fails with what has no form there. */
+suspend fun AppModel.inHiss(line: String, oneText: Boolean = false): String {
+    val made = convertTab(line)
+    return if (oneText) made.upgraded(upgradeRules("", made.text)).toAddToOneText() else made.toAdd()
+}
 
 suspend fun AppModel.makeRule(id: Long, form: RuleForm): MadeRule =
     MadeRule.parse(mitm("POST", "/rule", JSONObject().put("id", id).put("make", form.toJson())))
 
 /** Nothing is sent, saved or counted. */
 suspend fun AppModel.tryRules(id: Long, lines: List<String>, of: Policy?): RuleTrial {
-    val ask = JSONObject().put("id", id).put("lines", JSONArray(lines)).put("content", JSONArray(of?.content.orEmpty().map { it.toJson() }))
+    // The core takes only so many lines, and a policy can have thousands of sites.
+    val without = if (lines.size > 2000) plainBetween(lines) else emptySet()
+    val ask = JSONObject().put("id", id).put("lines", JSONArray(lines.filterIndexed { i, _ -> i !in without })).put("content", JSONArray(of?.content.orEmpty().map { it.toJson() }))
     // "*" stands for the sites in the policy's rules. They can be many: only where it is used.
-    if (of != null && (if (isHiss(lines)) lines.any { '*' in it } else lines.any(loneStar::matches))) ask.put("policy", of.toJson())
-    return RuleTrial.parse(mitm("POST", "/try", ask))
+    if (of != null && (if (isHiss(lines)) (if (isOneText(lines)) namesAllSites(lines) else lines.any { '*' in it }) else lines.any(loneStar::matches))) ask.put("policy", of.toJson())
+    return RuleTrial.parse(mitm("POST", "/try", ask)).among(lines.size, without)
 }

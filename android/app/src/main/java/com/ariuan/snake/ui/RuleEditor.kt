@@ -65,6 +65,7 @@ import com.ariuan.snake.Problem
 import com.ariuan.snake.RuleText
 import com.ariuan.snake.isHiss
 import com.ariuan.snake.keepingIndent
+import com.ariuan.snake.pastingPlace
 import com.ariuan.snake.outcomeOf
 import com.ariuan.snake.reason
 import com.ariuan.snake.samePlace
@@ -167,7 +168,9 @@ fun RuleEditor(
             BasicTextField(
                 value = value,
                 onValueChange = {
-                    val indented = if (hiss && it.selection.collapsed) keepingIndent(value.text, value.selection.min, value.selection.max, it.text, it.selection.start) else null
+                    // Rules for one place become a block of the text.
+                    val pasted = if (hiss && it.selection.collapsed) pastingPlace(value.text, value.selection.min, value.selection.max, it.text, it.selection.start) else null
+                    val indented = pasted ?: if (hiss && it.selection.collapsed) keepingIndent(value.text, value.selection.min, value.selection.max, it.text, it.selection.start) else null
                     if (indented != null) {
                         put(TextFieldValue(indented.first, TextRange(indented.second)))
                     } else {

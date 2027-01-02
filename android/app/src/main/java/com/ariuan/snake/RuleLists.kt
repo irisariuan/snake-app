@@ -27,7 +27,13 @@ data class RuleList(
     val rest: Map<String, String> = emptyMap(),
 ) {
     /** Its rules: comments do not count. It looks at each line, so what is drawn often keeps it. */
-    val count: Int get() = (if (isHiss) hissRules(domains).size else domains.count { !it.startsWith("#") }) + asns.size + cidrs.size
+    val count: Int get() = policyCount + mitmPart(domains).count(::saysSomething)
+
+    /** Those for connections: one in version 2.1 can have MITM rules too. */
+    val policyCount: Int by lazy { (if (isHiss) hissRules(domains).size else domains.count { !it.startsWith("#") }) + asns.size + cidrs.size }
+
+    /** It has MITM rules. Read once, because it can be long. */
+    val opensSites: Boolean by lazy { opensSites(domains) }
 
     /** What can be read of rules in version 2; null in version 1. Read once, because they can be long. */
     val hissLines: HissLines? by lazy { if (isHiss) HissLines(domains) else null }
@@ -101,12 +107,24 @@ data class RuleList(
 }
 
 /** What the core read from a file. */
-data class RuleListImport(val list: RuleList, val leftOut: List<LeftOut> = emptyList(), val leftOutCount: Int = leftOut.size) {
+data class RuleListImport(
+    val list: RuleList,
+    val leftOut: List<LeftOut> = emptyList(),
+    val leftOutCount: Int = leftOut.size,
+    /** How many of its rules open sites. */
+    val mitm: Int = 0,
+) {
     /** A line that is no rule. */
     data class LeftOut(val line: Int, val error: String)
 
     /** What was left out, for the person: null when nothing was. */
     val note: String?
+        get() = listOfNotNull(opens, leftOutNote).joinToString("\n").ifEmpty { null }
+
+    private val opens: String?
+        get() = if (mitm <= 0) null else tr("This list has MITM rules ({0}): with them Snake can read what is sent to their sites, passwords too. Each policy asks you before it uses them.", mitm)
+
+    private val leftOutNote: String?
         get() {
             if (leftOutCount <= 0) return null
             val lines = leftOut.take(3).map { tr("Line {0}: {1}", it.line, said(it.error)) }
@@ -122,7 +140,7 @@ data class RuleListImport(val list: RuleList, val leftOut: List<LeftOut> = empty
         fun parse(text: String): RuleListImport {
             val o = JSONObject(text)
             val left = o.objects("left_out").map { LeftOut(it.optInt("line"), it.optString("error")) }
-            return RuleListImport(RuleList.from(o.getJSONObject("list")), left, o.optInt("left_out_count", left.size))
+            return RuleListImport(RuleList.from(o.getJSONObject("list")), left, o.optInt("left_out_count", left.size), o.optInt("mitm"))
         }
     }
 }
@@ -161,7 +179,7 @@ fun Config.listProblem(new: RuleList, old: String?): String? {
     if (source.isNotEmpty() && RuleListDownload.address(source) == null) return tr("The web address must start with https://.")
     if (name != old && ruleList(name) != null) return tr("There is a rule list named \u201c{0}\u201d already.", name)
     // A policy with apps and no sites takes everything of its apps.
-    if (old != null && new.count == 0 && (ruleList(old)?.count ?: 0) > 0) {
+    if (old != null && new.policyCount == 0 && (ruleList(old)?.policyCount ?: 0) > 0) {
         policiesUsing(old).firstOrNull()?.let {
             return tr("The policy \u201c{0}\u201d uses this list, so it needs a rule. Without one the policy could take everything of its apps.", it.name)
         }
@@ -187,9 +205,24 @@ fun Config.withList(new: RuleList, old: String?): Config {
     )
 }
 
+/** The policies that would use other MITM rules with the list new in the place of the one named old, and do not wait for a yes already. */
+fun Config.openingMore(new: RuleList, old: String?): List<Policy> {
+    val was = ruleList(old ?: return emptyList()) ?: return emptyList()
+    return if (opensOthers(was.domains, new.domains)) policiesUsing(old).filter { it.isHiss && !it.mitmHeld } else emptyList()
+}
+
+/**
+ * With the MITM rules of the policies that use a list waiting for the person's
+ * yes, if the list has some. The core keeps in use what was before, and lets
+ * those go on whose MITM rules do the same as before.
+ */
+fun Config.holdingFor(list: RuleList): Config =
+    if (!list.opensSites) this else copy(policies = policies.map { if (list.name in it.lists && it.isHiss) it.copy(mitmHeld = true) else it })
+
 /** What a download did to its list. */
 sealed interface RuleListRefresh {
-    data class Changed(val config: Config) : RuleListRefresh
+    /** held: the policies whose MITM rules wait for a yes now, as far as the app can tell. */
+    data class Changed(val config: Config, val held: List<Policy> = emptyList()) : RuleListRefresh
     data object Same : RuleListRefresh
 
     /** The list was changed or deleted meanwhile, so it was left alone. */
@@ -199,14 +232,30 @@ sealed interface RuleListRefresh {
     data class Refused(val why: String) : RuleListRefresh
 }
 
-/** Puts what was downloaded in the list was, as it was when the download began. It keeps its name and its address. */
-fun Config.refreshList(was: RuleList, read: RuleListImport): RuleListRefresh {
+/** Why another computer cannot get that list from here, or null. It takes what its MITM rules are only from itself. */
+fun Config.listOnlyThere(new: RuleList, old: String?, computer: String): String? {
+    val was = ruleList(old ?: return null) ?: return null
+    // Fewer count too, and so do those that wait. What else can change them only that computer knows, and says.
+    if (policiesUsing(was.name).none { it.isHiss } || sameMitm(was.domains, new.domains)) return null
+    return tr("This changes the MITM rules of policies that use the list, and those can be changed only on {0} itself.", computer)
+}
+
+/**
+ * Puts what was downloaded in the list was, as it was when the download began.
+ * It keeps its name and its address. computer: the name of another computer
+ * that the settings are of.
+ */
+fun Config.refreshList(was: RuleList, read: RuleListImport, computer: String? = null): RuleListRefresh {
     if (ruleList(was.name) != was) return RuleListRefresh.OtherList
     val list = read.list.copy(name = was.name, source = was.source, description = read.list.description.ifEmpty { was.description }, rest = was.rest + read.list.rest)
     // As text: a rule of several lines is one entry or several.
     if (list.text == was.text && list.description == was.description) return RuleListRefresh.Same
     listProblem(list, was.name)?.let { return RuleListRefresh.Refused(it) }
-    return RuleListRefresh.Changed(copy(ruleLists = ruleLists.map { if (it.name == was.name) list else it }))
+    val new = copy(ruleLists = ruleLists.map { if (it.name == was.name) list else it })
+    if (computer != null) return listOnlyThere(list, was.name, computer)?.let { RuleListRefresh.Refused(it) } ?: RuleListRefresh.Changed(new)
+    // What came by itself asks each policy, but where the person takes all that comes.
+    return if (mitm?.acceptIncoming == true) RuleListRefresh.Changed(new)
+    else RuleListRefresh.Changed(new.holdingFor(list), openingMore(list, was.name))
 }
 
 /**

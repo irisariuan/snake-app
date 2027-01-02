@@ -1078,6 +1078,12 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         return withContext(Dispatchers.Default) { Conversion.parse(got) }
     }
 
+    /** The rules of a policy and of its MITM tab, both in version 2, as one text in version 2.1. Nothing is saved. */
+    suspend fun upgradeRules(text: String, tab: String): Conversion {
+        val got = asked("POST", "/rules/upgrade", Conversion.upgrade(text, tab), olderLists)
+        return withContext(Dispatchers.Default) { Conversion.parse(got) }
+    }
+
     /** The sites of a policy, maybe one that is not saved, that need interception; null when the core does not say. */
     suspend fun neededSites(p: Policy): List<NeededSite>? = withContext(Dispatchers.IO) {
         try {
