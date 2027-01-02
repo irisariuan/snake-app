@@ -43,7 +43,11 @@ struct PoliciesView: View {
                 List {
                     // Interception is only this device's own.
                     if model.computer == nil, InterceptionNotices.any(model.config) {
-                        Section { InterceptionNotices(host: model) }
+                        Section {
+                            InterceptionNotices(host: model, sheet: { AnyView($0.holdsNotices()) }) {
+                                editing = Draft(policy: $0, isNew: false, tab: .mitm)
+                            }
+                        }
                     }
                     Section {
                         ProfileSwitcher()

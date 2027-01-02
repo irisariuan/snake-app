@@ -787,11 +787,26 @@ private struct FollowsInterception: ViewModifier {
 }
 
 /// What the Policies page says about interception rules that need the
-/// person: rows that are there only until that is done.
+/// person: rows that are there only until that is done. A click leads to the
+/// place for the yes; with several, a menu asks which.
 public struct InterceptionNotices: View {
-    let host: any FollowHost
+    private let host: any FollowHost
+    /// Wraps the sheet about a new version (the iPhone's holds alerts back).
+    private let sheet: (AnyView) -> AnyView
+    /// Opens the policy's editor where it asks for the yes.
+    private let edit: (Policy) -> Void
+    @State private var reviewing: Reviewed?
 
-    public init(host: any FollowHost) { self.host = host }
+    private struct Reviewed: Identifiable {
+        let list: MITMList
+        var id: String { list.name }
+    }
+
+    public init(host: any FollowHost, sheet: @escaping (AnyView) -> AnyView = { $0 }, edit: @escaping (Policy) -> Void) {
+        self.host = host
+        self.sheet = sheet
+        self.edit = edit
+    }
 
     /// There is something to say.
     public static func any(_ config: ClientConfig) -> Bool {
@@ -799,13 +814,42 @@ public struct InterceptionNotices: View {
     }
 
     public var body: some View {
-        let waiting = host.config.waitingForYes
+        let waiting = host.config.policiesWaiting
         if !waiting.isEmpty {
-            Label(tr("MITM rules wait for your yes in the editor of these policies: \(waiting.joined(separator: ", "))."), systemImage: "hand.raised")
+            row(tr("MITM rules wait for your yes in the editor of these policies: \(waiting.map(\.name).joined(separator: ", "))."),
+                waiting, id: \.id, name: \.name, open: edit)
         }
-        let updates = host.config.updatesWaiting
+        let updates = host.config.mitmLists.filter { $0.waiting != nil }
         if !updates.isEmpty {
-            Label(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: \(updates.map { MITMList(name: $0).shownName }.joined(separator: ", "))."), systemImage: "hand.raised")
+            row(tr("These MITM rule lists have a new version that waits for your yes on the Rule Lists page: \(updates.map(\.shownName).joined(separator: ", "))."),
+                updates, id: \.name, name: \.shownName) { reviewing = Reviewed(list: $0) }
+                .sheet(item: $reviewing) { sheet(AnyView(MITMUpdateReview(host: host, list: $0.list))) }
+        }
+    }
+
+    @ViewBuilder private func row<T, ID: Hashable>(_ text: String, _ items: [T], id: KeyPath<T, ID>, name: KeyPath<T, String>, open: @escaping (T) -> Void) -> some View {
+        let label = HStack {
+            Label { Text(verbatim: text).multilineTextAlignment(.leading) } icon: { Image(systemName: "hand.raised") }
+            Spacer(minLength: 8)
+            Image(systemName: items.count == 1 ? "chevron.forward" : "chevron.down")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        if items.count == 1 {
+            Button { open(items[0]) } label: { label }
+                .buttonStyle(.plain)
+        } else {
+            Menu {
+                ForEach(items, id: id) { item in
+                    Button { open(item) } label: { Text(verbatim: item[keyPath: name]) }
+                }
+            } label: { label }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .buttonStyle(.plain)
         }
     }
 }

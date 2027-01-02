@@ -159,8 +159,11 @@ extension ClientConfig {
 
     /// The policies whose rules came from elsewhere and are not used until
     /// the person says yes in their MITM tab.
-    public var waitingForYes: [String] {
-        policies.filter { $0.mitmHeld == true && ($0.hasSites || placesMITM($0) || !$0.content.isEmpty || !$0.mitmLists.isEmpty || $0.mitmAuto && !redirects(of: $0).isEmpty) }.map(\.name)
+    public var waitingForYes: [String] { policiesWaiting.map(\.name) }
+
+    /// The same as waitingForYes, whole.
+    public var policiesWaiting: [Policy] {
+        policies.filter { $0.mitmHeld == true && ($0.hasSites || placesMITM($0) || !$0.content.isEmpty || !$0.mitmLists.isEmpty || $0.mitmAuto && !redirects(of: $0).isEmpty) }
     }
 
     /// The redirect: rules of a policy, those in its rule lists too. With a

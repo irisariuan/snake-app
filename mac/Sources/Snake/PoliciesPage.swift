@@ -43,7 +43,9 @@ struct PoliciesPage: View {
         VStack(spacing: 0) {
             // Interception is only this Mac's own.
             if model.status != nil, model.computer == nil, InterceptionNotices.any(model.config) {
-                VStack(alignment: .leading, spacing: 10) { InterceptionNotices(host: model) }
+                VStack(alignment: .leading, spacing: 10) {
+                    InterceptionNotices(host: model) { editing = Draft(policy: $0, isNew: false, tab: .mitm) }
+                }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
                 Divider()
