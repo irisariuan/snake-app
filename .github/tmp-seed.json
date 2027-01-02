@@ -1,7 +1,0 @@
-{"policies":[
- {"id":1,"name":"Two","enabled":true,"action":"direct","domains":["@rules 2","shop.example"],"mitm":["@rules 2","shop.example","shop.example/ads -> drop"]},
- {"id":2,"name":"News","enabled":true,"action":"direct","domains":["@rules 2.1","news.example","","@place mitm {","  news.example -> record","}"]},
- {"id":3,"name":"Lead","enabled":true,"action":"direct","domains":["@rules 2.1","a.example -> redirect(b.example)"]},
- {"id":4,"name":"One","enabled":true,"action":"direct","domains":["old.example"],"mitm":["old.example","drop:old.example/ads"]}],
- "rule_lists":[{"name":"Shop Without Ads","domains":["@rules 2.1","ads.example","@place mitm {","  ads.example -> drop","}"]}],
- "mitm":{"on":true}}
