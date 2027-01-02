@@ -270,16 +270,14 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
 
         /// Format was undone or done again: the cursor goes back to where it was then.
         private func cursorAfterUndo(in tv: UITextView) {
-            let text = tv.text ?? ""
-            let at: Int
-            if tv.undoManager?.isUndoing == true, let f = formats.last(where: { $0.old == text }) {
-                at = f.oldCursor
-            } else if tv.undoManager?.isRedoing == true, let f = formats.last(where: { $0.new == text }) {
-                at = f.newCursor
-            } else { return }
-            // UIKit selects the text only after this.
+            let undoing = tv.undoManager?.isUndoing == true
+            guard undoing || tv.undoManager?.isRedoing == true, !formats.isEmpty, let text = tv.text,
+                  let f = formats.last(where: { (undoing ? $0.old : $0.new) == text }) else { return }
+            let at = undoing ? f.oldCursor : f.newCursor
+            // UIKit sets its own only after this: all of the text, or the end of it. Where it
+            // did not, something typed was undone.
             DispatchQueue.main.async { [weak tv] in
-                guard let tv, tv.text == text else { return }
+                guard let tv, tv.text == text, undoing ? tv.selectedRange.length > 0 : tv.selectedRange.location == (text as NSString).length else { return }
                 tv.selectedRange = NSRange(location: at, length: 0)
             }
         }

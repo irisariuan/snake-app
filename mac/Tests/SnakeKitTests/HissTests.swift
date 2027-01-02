@@ -210,5 +210,9 @@ import Testing
         #expect(sign(31) == new)
         #expect(sign(99) == new)
         #expect(Hiss.place(2, in: "ab  ", after: "ab") == 2)
+        // On an empty line, and where there is one less of them.
+        #expect(Hiss.place(2, in: "a\n\nb", after: "a\n\nb") == 2)
+        #expect(Hiss.place(3, in: "a\n\n\nb", after: "a\n\n\nb") == 3)
+        #expect(Hiss.place(2, in: "a\n\n\nb", after: "a\nb") == 2)
     }
 }
