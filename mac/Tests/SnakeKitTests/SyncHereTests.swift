@@ -288,6 +288,21 @@ import Testing
         #expect(a["New"].folder == "F" && a.config.folders.count == 2 && b.names == a.names && b.names.count == 4)
     }
 
+    /// A policy that is only here stood in a folder that another device deletes.
+    /// What was off with that folder does not come on.
+    @Test(arguments: [true, false]) func offWithItsFolder(off: Bool) throws {
+        var (a, b, cloud) = try pair { $0.config.folders = [Folder(name: "F")]; $0.config.addProfile(name: "Home") }
+        a.add("Mine") { ($0.folder, $0.onlyHere) = ("F", true) }
+        a.config.setOn(true, policy: a["Mine"].id, in: a.config.profiles[0].id)
+        if off { a.config.folders[0].off = true }
+        for _ in 0..<2 { try a.sync(&cloud); try b.sync(&cloud) }
+        b.config.folders.removeAll()
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.config.folders.isEmpty && a["Mine"].id > 0 && a["Mine"].folder == nil)
+        #expect(a["Mine"].enabled == !off && a.config.profiles[0].policies.contains(a["Mine"].id) == !off)
+    }
+
     /// Three devices do many things in turn. Nothing that is kept on one gets into
     /// iCloud, none of it changes there, and the rest ends the same.
     @Test(arguments: 0..<24) func nothingGetsOut(seed: Int) throws {
