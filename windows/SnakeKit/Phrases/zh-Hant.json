@@ -1446,7 +1446,7 @@
 "These policies are new from other devices: {0}. They are switched off here, because this device does not sync which policies are on.": "以下是來自其他裝置的新策略：{0}。由於此裝置不同步策略的開關狀態，它們在這裡處於關閉狀態。",
 "These policies use this list: {0}. Without the tick, its new MITM rules wait for your yes in each of them, and those from before go on.": "以下策略使用此列表：{0}。不勾選時，新的 MITM 規則需要你在每個策略中同意後才會使用，原有的繼續生效。",
 "These rule lists also have MITM rules: {0}. With them Snake opens HTTPS connections of this policy and can read everything in them. Read them on the Rule Lists page.": "以下規則列表還含有 MITM 規則：{0}。使用後，Snake 會開啟此策略的 HTTPS 連線，並能讀取其中的全部內容。可在「規則列表」頁面中查看這些規則。",
-"These rules are in version 2. Here they are one text, as in version 2.1, with the MITM rules in @place mitm { }. They are saved so once you change them.": "這些規則為版本 2。此處按版本 2.1 的方式顯示為一個文字，MITM 規則位於 @place mitm { } 中。只有在你變更規則後，才會以這種方式儲存。",
+"These rules are in version 2. Here they are one text, as in version 2.1, with the MITM rules in @place mitm { }. They are saved so once you change them.": "這些規則為版本 2。此處按版本 2.1 的方式顯示為一份文字，MITM 規則位於 @place mitm { } 中。只有在你更改規則後，才會以這種方式儲存。",
 "These rules came from elsewhere, such as another of your devices. They are not used here until you say so.": "這些規則來自別處，例如你的另一台裝置。在你同意之前，它們不會在此使用。",
 "These rules can be changed only on {0} itself.": "這些規則只能在{0}本機上更改。",
 "These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves.": "這些規則只對此策略接管的連線有效。在策略其他規則的網站中，只有上面列出的網站可以自動被開啟。",

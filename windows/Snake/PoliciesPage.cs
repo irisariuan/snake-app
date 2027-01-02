@@ -323,8 +323,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             return;
         }
         var was = p.Copy();
-        var asOne = await AsOneText(p);
         var changed = id is null ? null : Model.Watch(x => new { p = BySettings(x.Policies.Find(y => y.Id == id)), on = x.Profiles.Select(y => new { y.Id, on = y.Policies.Contains(id.Value), exit = y.Exits?.GetValueOrDefault(id.Value) }) });
+        var asOne = await AsOneText(p);
         var known = c.Policies.Select(x => x.Id).ToHashSet();
 
         // Rules
@@ -409,12 +409,16 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         sitesPart.Children.Add(listsAsk);
         var listsYes = new CheckBox { Content = Tr.T("Use the MITM rules of these lists in this policy") };
         bool AsksLists() => listsAsk.Visibility == Visibility.Visible && Model.Computer is null && listsYes.IsChecked != true;
+        List<string> askedFor = [];
         void ShowListsAsk()
         {
             listsAsk.Children.Clear();
             var asks = version.InHiss && mitm?.Waiting != true
-                ? listBoxes.Where(x => x.box.IsChecked == true && !p.Lists.Contains(x.Name) && c.FindList(x.Name) is { } l && Hiss.HasMitm(l.Domains)).Select(x => $"\u201c{x.Name}\u201d").ToList() : [];
+                ? listBoxes.Where(x => x.box.IsChecked == true && !was.Lists.Contains(x.Name) && c.FindList(x.Name) is { } l && Hiss.MayHaveMitm(l.Domains)).Select(x => $"\u201c{x.Name}\u201d").ToList() : [];
             listsAsk.Visibility = Ui.Shown(asks.Count > 0);
+            // A yes is for the lists that were named with it.
+            if (asks.Except(askedFor).Any()) listsYes.IsChecked = false;
+            askedFor = asks;
             if (asks.Count == 0) return;
             listsAsk.Children.Add(Ui.Info(InfoBarSeverity.Warning, "", Tr.F($"These rule lists also have MITM rules: {string.Join(", ", asks)}. With them Snake opens HTTPS connections of this policy and can read everything in them. Read them on the Rule Lists page.")));
             if (Model.Computer is { } far) listsAsk.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {far.Name} itself.")));
@@ -503,6 +507,9 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var n = sites.Last?.Mitm ?? 0;
             opens.Text = n == 0 ? Tr.T("Opens no HTTPS connections.") : n == 1 ? Tr.T("Opens HTTPS: 1 rule") : Tr.F($"Opens HTTPS: {n} rules");
             if (all.IsChecked == true) ShowSites(false);
+            if (!version.One) return;
+            mitm?.Shown();
+            ShowListsAsk();
         };
 
         // What it opens

@@ -148,7 +148,7 @@ internal sealed class SitesTab
                 Answered?.Invoke();
             });
             use.IsEnabled = here;
-            if (lists.Count > 0 || p.IsInHiss() && p.Lists.Exists(n => model.Config.FindList(n) is { } l && Hiss.HasMitm(l.Domains))) Question.Children.Add(Ui.Note(Tr.T("The rule lists chosen below count too. Read them on the Rule Lists page.")));
+            if (lists.Count > 0 || p.IsInHiss() && p.Lists.Exists(n => model.Config.FindList(n) is { } l && Hiss.MayHaveMitm(l.Domains))) Question.Children.Add(Ui.Note(Tr.T("The rule lists chosen below count too. Read them on the Rule Lists page.")));
             Question.Children.Add(use);
         }
         if (model.Config.Redirects(p) is { Count: > 0 } led)

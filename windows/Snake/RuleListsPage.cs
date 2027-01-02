@@ -58,7 +58,7 @@ public sealed partial class RuleListsPage : LivePage
     protected override string Key() => Json.Write(new
     {
         mitm = MitmKey(), Model.Problem, Work.Reading, Work.Refreshing, Work.Said,
-        l = Model.Config.RuleLists.Select(l => new { l.Name, l.Source, n = l.Count(), mitm = Hiss.HasMitm(l.Domains), from = l.From?.Router }).ToList(), r = Model.Config.Routers.Select(r => r.Shown).ToList(),
+        l = Model.Config.RuleLists.Select(l => new { l.Name, l.Source, n = l.Count(), mitm = Hiss.MayHaveMitm(l.Domains), from = l.From?.Router }).ToList(), r = Model.Config.Routers.Select(r => r.Shown).ToList(),
         p = Model.Config.Policies.Where(p => p.Lists.Count > 0).Select(p => new { p.Name, p.Lists }).ToList(),
     });
 
@@ -116,7 +116,7 @@ public sealed partial class RuleListsPage : LivePage
                 _ => Tr.F($"used by {users.Count} policies"),
             },
         };
-        if (Hiss.HasMitm(l.Domains)) parts.Add(Tr.T("has MITM rules"));
+        if (Hiss.MayHaveMitm(l.Domains)) parts.Add(Tr.T("has MITM rules"));
         if (l.From is { } from) parts.Add(Tr.F($"from the router \u201c{Model.Config.RouterName(from.Router)}\u201d"));
         else if (l.Site() is { } site) parts.Add(Tr.F($"from {site}"));
         return string.Join(" · ", parts);
@@ -278,9 +278,9 @@ public sealed partial class RuleListsPage : LivePage
         if (note is not null) form.Children.Add(Ui.Note(note));
         // Its MITM rules are only used after a yes.
         var mine = old is null || Model.Computer is not null ? [] : Model.Config.Asking(old);
-        var yes = new CheckBox { Content = Tr.T("Use the changed MITM rules at once"), IsChecked = Hiss.HasMitm(list.Domains) };
+        var yes = new CheckBox { Content = Tr.T("Use the changed MITM rules at once"), IsChecked = Hiss.MayHaveMitm(list.Domains) };
         var asks = Ui.Stack(8, yes, Ui.Note(Tr.F($"These policies use this list: {string.Join(", ", mine.Select(p => p.Name))}. Without the tick, its new MITM rules wait for your yes in each of them, and those from before go on.")));
-        bool Asks(string text) => mine.Count > 0 && !Hiss.Same(text, list.Text()) && Hiss.HasMitm(Hiss.Lines(text));
+        bool Asks(string text) => mine.Count > 0 && !Hiss.Same(text, list.Text()) && Hiss.MayHaveMitm(Hiss.Lines(text));
         asks.Visibility = Visibility.Collapsed;
         if (rules is not null) rules.Checked += () => asks.Visibility = Ui.Shown(Asks(rules.Text()));
         form.Children.Add(asks);

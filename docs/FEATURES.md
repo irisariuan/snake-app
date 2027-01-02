@@ -101,8 +101,9 @@ example.com                     # goes where the policy sends it
 - **One tab.** The MITM rules stand in `@place mitm { }`, so the **MITM** tab is gone. What
   else it had is below the rules, and a line above them says how many rules open HTTPS.
 - **A policy in version 2** is shown as one text too, and saved that way only once you change
-  its rules. Where a rule would mean something else, or MITM rules wait for your yes, the
-  policy keeps its two tabs. **Use version 2.1…** then shows the result first.
+  its rules. Where a rule would mean something else, the policy keeps its two tabs, and
+  **Use version 2.1…** shows the result first. It also keeps them while its MITM rules wait
+  for your yes: say yes or take them out before you change the version.
 - **Rule lists** can have MITM rules. Each policy asks once before it uses those of a list,
   and again when other ones come. Until then, the ones from before go on.
 - **Pasted rules** that begin with `@place mitm` become such a block.

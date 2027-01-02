@@ -142,9 +142,9 @@ public static class PolicySites
     public static bool SameSites(this Policy a, Policy b) => a.Mitm.SequenceEqual(b.Mitm) && Json.Write(a.Content) == Json.Write(b.Content) && a.MitmLists.SequenceEqual(b.MitmLists) && a.MitmAuto == b.MitmAuto && a.MitmHeld == true == (b.MitmHeld == true);
 
     /// Something of its MITM tab is set, or stands in its one text. Its rule lists are not looked at.
-    public static bool HasMitm(this Policy p) => p.MitmAuto || p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0 || p.InOneText() && Hiss.HasMitm(p.Domains);
+    public static bool HasMitm(this Policy p) => p.MitmAuto || p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0 || p.InOneText() && Hiss.MayHaveMitm(p.Domains);
 
-    public static bool HasSites(this Policy p) => p.InOneText() ? Hiss.HasMitm(p.Domains) : Hiss.Is(p.Mitm) ? Hiss.Count(p.Mitm) > 0 : p.Mitm.Exists(l => !l.StartsWith('#'));
+    public static bool HasSites(this Policy p) => p.InOneText() ? Hiss.MayHaveMitm(p.Domains) : Hiss.Is(p.Mitm) ? Hiss.Count(p.Mitm) > 0 : p.Mitm.Exists(l => !l.StartsWith('#'));
 
     /// What can wait for a yes: MITM rules, its own and those of its rule lists, and redirects.
     public static bool CanWait(this ClientConfig c, Policy p) =>
@@ -155,7 +155,7 @@ public static class PolicySites
     /// nothing wait where none is new.
     public static void HoldList(this ClientConfig c, string list)
     {
-        if (c.FindList(list) is not { } l || !Hiss.HasMitm(l.Domains)) return;
+        if (c.FindList(list) is not { } l || !Hiss.MayHaveMitm(l.Domains)) return;
         foreach (var p in c.Asking(list)) p.MitmHeld = true;
     }
 

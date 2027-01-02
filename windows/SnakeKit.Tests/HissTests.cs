@@ -317,7 +317,7 @@ public class HissTests
     [Fact]
     public void WhereRulesGo()
     {
-        var (policy, mitm) = Hiss.Places(One(["a.example", .. Block, "@place policy { # mine", "b.example", "}", "if y {", "  d.example", "}"]));
+        var (policy, mitm) = Hiss.Places(One(["a.example", .. Block, "@place policy {# mine", "b.example", "}", "if y {", "  d.example", "}"]));
         Assert.Equal(One("a.example", "b.example", "if y {", "  d.example", "}"), policy);
         Assert.Equal(["  bank.example/a -> drop", "", "  if x {", "    c.example", "  }"], mitm);
         (policy, mitm) = Hiss.Places(One("# note", "@place mitm", "a.example -> replace('{', 'x')", "b.example"));
@@ -399,5 +399,31 @@ public class HissTests
         // A policy for apps would take all of theirs, without a rule for it in its list.
         c.RuleLists[0].Domains = One("b.example");
         Assert.NotNull(c.SaveList(new() { Name = "L", Domains = One("@place mitm", "b.example") }, "L"));
+    }
+
+    [Theory]
+    [InlineData("@place mitm { b.example }", "", "b.example")]
+    [InlineData("@place mitm {|  b.example }|a.example", "a.example", "b.example")]
+    [InlineData("@place mitm {# note }|  b.example|}", "", "b.example")]
+    [InlineData("/[/{]x/ -> drop|@place mitm {|b.example|}", "/[/{]x/ -> drop", "b.example")]
+    [InlineData("@place mitm {|if b.example/news { b.example/x -> drop }|c.example|}", "", "if b.example/news { b.example/x -> drop }|c.example")]
+    [InlineData("a.example -> fake('{', headers: \"}\") # }|@place mitm { b.example } # note|d.example", "a.example -> fake('{', headers: \"}\") # }|d.example", "b.example")]
+    public void BlocksInEveryForm(string text, string policy, string mitm)
+    {
+        var lines = One(text.Split('|'));
+        var (p, m) = Hiss.Places(lines);
+        Assert.Equal(policy, string.Join("|", p.Skip(1)));
+        Assert.Equal(mitm, string.Join("|", m.Select(l => l.Trim())));
+        Assert.True(Hiss.MayHaveMitm(lines));
+        Assert.DoesNotContain("c.example", Hiss.Plain(lines));
+    }
+
+    [Fact]
+    public void WhatCanNeedAYes()
+    {
+        Assert.False(Hiss.MayHaveMitm(One("mitm.example", "# no rules for interception")));
+        Assert.False(Hiss.MayHaveMitm(Two("@place mitm")));
+        // Also what cannot be read here.
+        Assert.True(Hiss.MayHaveMitm(One("a.example; @place mitm{b.example}")));
     }
 }

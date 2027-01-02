@@ -3813,7 +3813,7 @@
   "Keep version 2": "保留版本 2",
   "In version 2.1 a policy has no MITM tab. Take the rules out of that tab and write them under Rules, in @place mitm { }.": "在版本 2.1 中，策略沒有 MITM 分頁。請把規則從該分頁中移除，並寫到「規則」下的 @place mitm { } 中。",
   "While this is on, only the rules in “@place mitm” count. The others are saved but not used: {0}. This includes those with drop, so the sites they block open again.": "此項開啟時，只有「@place mitm」中的規則有效。其他規則會保留但不使用：{0}。這也包括帶有 drop 的規則，因此它們封鎖的網站會恢復連線。",
-  "These rules are in version 2. Here they are one text, as in version 2.1, with the MITM rules in @place mitm { }. They are saved so once you change them.": "這些規則為版本 2。此處按版本 2.1 的方式顯示為一個文字，MITM 規則位於 @place mitm { } 中。只有在你變更規則後，才會以這種方式儲存。",
+  "These rules are in version 2. Here they are one text, as in version 2.1, with the MITM rules in @place mitm { }. They are saved so once you change them.": "這些規則為版本 2。此處按版本 2.1 的方式顯示為一份文字，MITM 規則位於 @place mitm { } 中。只有在你更改規則後，才會以這種方式儲存。",
   "Version 2.1 (Hiss)": "版本 2.1（Hiss）"
  },
  "core": {

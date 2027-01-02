@@ -71,43 +71,66 @@ public static partial class Hiss
         var (mine, depth, block) = (policy, 0, false);
         foreach (var line in all)
         {
-            var bare = WithoutComment(Bare(line));
-            if (depth == 0 && Place().Match(bare) is { Success: true } place)
+            var signs = Signs(line);
+            // start: what of the line has no place yet. at: where the next sign is looked for.
+            var (start, at) = (0, 0);
+            while (true)
             {
-                mine = place.Groups[1].Value == "mitm" ? mitm : policy;
-                block = place.Groups[2].Success;
-                if (block) depth = 1;
-                continue;
+                if (depth == 0 && Place().Match(signs[at..]) is { Success: true } place)
+                {
+                    mine = place.Groups[1].Value == "mitm" ? mitm : policy;
+                    block = place.Groups[2].Success;
+                    start = at += place.Length;
+                    if (!block) break;
+                    depth = 1;
+                }
+                var next = signs.IndexOfAny(['{', '}'], at);
+                if (next < 0) break;
+                at = next + 1;
+                depth = Math.Max(0, depth + (signs[next] == '{' ? 1 : -1));
+                if (!block || depth > 0) continue;
+                if (signs[start..next].Trim().Length > 0) mine.Add(line[start..next]);
+                (mine, block, start) = (policy, false, at);
             }
-            depth = Deeper(depth, bare);
-            if (block && depth == 0)
-            {
-                (mine, block) = (policy, false);
-                continue;
-            }
-            mine.Add(line);
+            if (start == 0) mine.Add(line);
+            else if (start < signs.Length && signs[start..].Trim().Length > 0) mine.Add(line[start..]);
         }
         return (policy, mitm);
     }
 
-    private static int Deeper(int depth, string line)
+    /// The line with spaces in place of what is quoted, a pattern or a comment: each sign
+    /// that is left has its meaning, and stands where it stood.
+    private static string Signs(string line)
     {
-        if (line.Length == 0 || line[0] == '#' || !line.AsSpan().ContainsAny('{', '}')) return depth;
-        var signs = Quoted().Replace(line, "");
-        return Math.Max(0, depth + signs.Count(c => c == '{') - signs.Count(c => c == '}'));
+        if (!line.AsSpan().ContainsAny("'\"/#")) return line;
+        line = Quoted().Replace(line, m => new string(' ', m.Length));
+        return Note().Match(line) is { Success: true } note ? line[..note.Index].PadRight(line.Length) : line;
     }
 
-    /// The text has rules for interception.
-    public static bool HasMitm(IEnumerable<string> lines) => Said(Places(lines).Mitm).Any();
+    private static int Deeper(int depth, string line)
+    {
+        if (!line.AsSpan().ContainsAny('{', '}')) return depth;
+        foreach (var c in Signs(line)) depth = Math.Max(0, depth + (c == '{' ? 1 : c == '}' ? -1 : 0));
+        return depth;
+    }
+
+    /// The text can have rules for interception: only a place line names them. Rather once
+    /// too often: what needs the person's yes goes by this, and the helper has nothing wait
+    /// where nothing is new.
+    public static bool MayHaveMitm(IEnumerable<string> lines)
+    {
+        var all = lines as IList<string> ?? [.. lines];
+        return IsNewer(all) && all.Any(l => l.Contains("@place")) && all.Any(l => l.Contains("mitm"));
+    }
 
     /// The policy's own text, or a rule list that it uses, has MITM rules in version 2.1.
-    public static bool HasPlacedMitm(this ClientConfig c, Policy p) => p.InOneText() && HasMitm(p.Domains) || p.IsInHiss() && p.Lists.Exists(n => c.FindList(n) is { } l && HasMitm(l.Domains));
+    public static bool HasPlacedMitm(this ClientConfig c, Policy p) => p.InOneText() && MayHaveMitm(p.Domains) || p.IsInHiss() && p.Lists.Exists(n => c.FindList(n) is { } l && MayHaveMitm(l.Domains));
 
     /// "@place mitm" above all rules, as a block around them: then others can stand beside it.
     private static List<string> InBlocks(List<string> lines)
     {
         var at = lines.FindIndex(l => Bare(l) is { Length: > 0 } b && b[0] != '#' && !IsHeader(b));
-        if (at < 0 || Place().Match(WithoutComment(Bare(lines[at]))) is not { Success: true } place || place.Groups[2].Success) return lines;
+        if (at < 0 || Place().Match(Signs(lines[at])) is not { Success: true } place || place.Groups[2].Success) return lines;
         // Rules outside of all blocks are the policy's.
         if (place.Groups[1].Value != "mitm") return [.. lines[..at], .. lines[(at + 1)..]];
         var rules = lines[(at + 1)..];
@@ -135,7 +158,7 @@ public static partial class Hiss
         var (depth, block, end) = (0, false, -1);
         for (var i = 0; i < all.Count; i++)
         {
-            var bare = WithoutComment(Bare(all[i]));
+            var bare = Signs(Bare(all[i])).Trim();
             if (depth == 0) block = Place().Match(bare) is { Success: true } place && place.Groups[1].Value == "mitm";
             var was = depth;
             depth = Deeper(depth, bare);
@@ -237,8 +260,12 @@ public static partial class Hiss
     [GeneratedRegex(@"^@rules\s+2(?:\s|#|$)")]
     private static partial Regex Two();
 
-    [GeneratedRegex(@"^@place\s+(policy|mitm)\s*(\{)?$")]
+    [GeneratedRegex(@"^[\s\uFEFF]*@place\s+(policy|mitm)\s*(?:(\{)|$)")]
     private static partial Regex Place();
+
+    /// Where a comment begins, when what is quoted is out of the way.
+    [GeneratedRegex(@"(?<![^\s{}])#")]
+    private static partial Regex Note();
 
     /// A # in quotes begins none.
     [GeneratedRegex(@"^((?:'[^']*'|""(?:\\.|[^""\\])*""|[^'""])*?)\s+#.*$")]
@@ -255,7 +282,7 @@ public static partial class Hiss
     [GeneratedRegex(@"^(?:->|[,)|\]]|(?:and|or|then|else)(?![\w.-]))")]
     private static partial Regex Continues();
 
-    [GeneratedRegex(@"'[^']*'|""(?:\\.|[^""\\])*""|/(?:\\.|[^/\\])+/")]
+    [GeneratedRegex(@"'[^']*'|""(?:\\.|[^""\\])*""|(?<![^\s(,|!~{])/(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\[])+/")]
     private static partial Regex Quoted();
 
     /// A ! that is not the sign != between two values.

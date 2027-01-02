@@ -208,11 +208,17 @@ public sealed class RuleEditor
     private async void PasteRules(TextControlPasteEventArgs e)
     {
         if (mode != RulesText.ModeSites || !Hiss.IsNewer(Text()) || Hiss.OnlyHeader(Hiss.Lines(Text()))) return;
-        var clip = Windows.ApplicationModel.DataTransfer.Clipboard.GetContent();
-        if (!clip.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.Text)) return;
-        e.Handled = true;
+        // In place of all rules, or above them, its first line says the version.
+        var from = Math.Min(edit.Document.Selection.StartPosition, edit.Document.Selection.EndPosition);
+        if (string.IsNullOrWhiteSpace(Text()[..Math.Clamp(from, 0, Text().Length)])) return;
         string text;
-        try { text = Lines(await clip.GetTextAsync() + "\n"); }
+        try
+        {
+            var clip = Windows.ApplicationModel.DataTransfer.Clipboard.GetContent();
+            if (!clip.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.Text)) return;
+            e.Handled = true;
+            text = Lines(await clip.GetTextAsync() + "\n");
+        }
         catch (Exception) { return; } // another program has the clipboard now
         if (!edit.IsEnabled) return;
         strokes.Lost();
