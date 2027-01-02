@@ -1386,7 +1386,7 @@
 "This picture cannot be shown.": "无法显示这张图片。",
 "This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.": "此策略还会把网站指向别处。如果这里的规则打开了旧网站，Snake 会以它的名称显示另一个网站，并使用 Snake 自己的证书。",
 "This policy is saved in version 2. Here you see it in version 2.1, as one text with its MITM rules in a block. Once you change something and save, it stays like this.": "此策略以版本 2 保存。这里显示的是它的版本 2.1 写法：合为一段文本，MITM 规则放在一个块中。一旦你更改了内容并保存，就会以这种形式保存。",
-"This policy names no traffic, so its MITM rules count for the connections that no other policy takes.": "此策略没有指定任何流量，因此其 MITM 规则对其他策略都不接管的连接有效。",
+"This policy names no traffic, so its MITM rules count for the connections that no other policy takes.": "此策略没有指定任何流量，因此它的 MITM 规则对其他策略都不接管的连接有效。",
 "This policy names no traffic, so these rules count for the connections that no other policy takes.": "此策略没有指定任何流量，因此这些规则对其他策略都不接管的连接有效。",
 "This router is saved. Exits that go through it use it directly here.": "此路由器已保存。经过它的出口在此处直接使用它。",
 "This router offers no policy to copy.": "此路由器没有提供可拷贝的策略。",

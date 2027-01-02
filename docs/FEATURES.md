@@ -82,27 +82,34 @@ app("curl") and port == 22 -> drop   # only this app, on this port
 - Single rules in version 2 cannot be only on this device, but the whole policy can.
 - On iPhone and iPad, `app("…")` never matches.
 
-**Version 2.1** has one **Rules** tab instead of two. It is built in the Android app, which
-offers it only once the core inside knows it, and no released core does yet. The MITM rules
-stand in the same text, in a block:
+#### Version 2.1
+
+Version 2.1 is built into the Windows and Android apps, which offer it only once the helper,
+or on Android the core in the app, knows all of it. No released one does yet. A policy then
+has one text:
 
 ```
 @rules 2.1
 
-example.com
+example.com                     # goes where the policy sends it
 
 @place mitm {
-  example.com -> record
+  shop.example.com              # opened for HTTPS interception
+  shop.example.com/ads -> drop
 }
 ```
 
-- A policy that was written in version 2 opens in its 2.1 form when nothing in it changes
-  its meaning. It is saved like that once you change something. Otherwise **Change to
-  version 2.1…** shows the result and what is different first.
-- From version 1, Snake converts straight to 2.1.
-- A rule list can have MITM rules in such a block too. Each policy asks once before it uses
-  them, and again when other ones come. Until you say yes, the policy uses only the other
-  rules of the list, and the MITM rules that you said yes to before.
+- **One tab.** The MITM rules stand in `@place mitm { }`, so the **MITM** tab is gone. What
+  else it had is below the rules, and a line above them says how many rules open HTTPS.
+- **A policy in version 2** is shown as one text too, and saved that way only once you change
+  its rules. Where a rule would mean something else, the policy keeps its two tabs, and
+  **Use version 2.1…** (Android: **Change to version 2.1…**) shows the result first. On
+  Windows it also keeps them while its MITM rules wait for your yes: say yes or take them out
+  before you change the version. On Android they go on waiting in the new text.
+- **Rule lists** can have MITM rules. Each policy asks once before it uses those of a list,
+  and again when other ones come. Until then, the ones from before go on.
+- **Pasted rules** that begin with `@place mitm` become such a block.
+- **Route all traffic** goes on with the rules in `@place mitm { }` and no others.
 
 An exit can choose its tunnel by order or by what was measured, and can want a
 certain country. [What Snake asks other servers for that](https://github.com/irisariuan/snake-core/blob/main/docs/ARCHITECTURE.md#what-the-core-sends-by-itself).

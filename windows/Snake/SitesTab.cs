@@ -5,7 +5,8 @@ using SnakeKit;
 
 namespace Snake;
 
-/// The MITM tab of a policy: what is opened of the connections it takes.
+/// The MITM tab of a policy: what is opened of the connections it takes. Where
+/// the policy has one text, all but the rules of this tab stands below that text.
 internal sealed class SitesTab
 {
     private readonly Policy opened;
@@ -22,7 +23,7 @@ internal sealed class SitesTab
     private readonly Func<Policy> typed;
     private readonly bool knowsAuto;
     /// The question whether the rules that wait may be used.
-    private readonly StackPanel? waits;
+    public StackPanel? Question { get; }
     private readonly StackPanel needed = Ui.Stack(8);
     private readonly StackPanel leads = Ui.Stack(8);
     /// Counts the questions about the sites that need interception.
@@ -37,6 +38,9 @@ internal sealed class SitesTab
     /// The lines were checked, or are in another version now.
     public event Action? Checked;
 
+    /// The person said yes to the rules that waited.
+    public event Action? Answered;
+
     /// The person is no longer in the box.
     public event Action? Left;
 
@@ -44,6 +48,28 @@ internal sealed class SitesTab
     public string Text => sites?.Text() ?? start;
 
     public bool InHiss => Hiss.Is(Text);
+
+    /// It has no rules of its own.
+    public bool IsEmpty => string.IsNullOrWhiteSpace(Text) || Hiss.OnlyHeader(Hiss.Lines(Text));
+
+    /// The box with the policy's one text, which has the MITM rules too; null: they stand here.
+    private RuleEditor? one;
+    /// What is only there with rules in this tab, and what only without.
+    private readonly List<(bool One, UIElement Part)> parted = [];
+
+    public void Use(RuleEditor? text)
+    {
+        one = text;
+        if (sites is not null) fakes?.Use(text ?? sites);
+        ShowVersion();
+        if (seen) Shown();
+    }
+
+    private T With<T>(bool oneText, T part) where T : UIElement
+    {
+        parted.Add((oneText, part));
+        return part;
+    }
 
     /// It can be changed here.
     public bool CanChange => sites is not null;
@@ -79,8 +105,9 @@ internal sealed class SitesTab
 
     private void ShowVersion()
     {
-        var hiss = InHiss;
+        var hiss = one is not null || InHiss;
         foreach (var (two, part) in versioned) part.Visibility = Ui.Shown(two == hiss);
+        foreach (var (with, part) in parted) part.Visibility = Ui.Shown(with == one is not null);
         // One that is chosen can always be switched off.
         foreach (var (name, box) in listBoxes) box.IsEnabled = listsKnown && CanChange && (!hiss || lists.Contains(name));
         fakes?.List();
@@ -113,16 +140,16 @@ internal sealed class SitesTab
         View.Tag = new Editors.Holds(() => Edited ? "edited" : null);
         if (held)
         {
-            waits = Ui.Stack(8, Ui.Info(InfoBarSeverity.Warning, "", Tr.T("These rules came from elsewhere, such as another of your devices. They are not used here until you say so.")));
+            Question = Ui.Stack(8, Ui.Info(InfoBarSeverity.Warning, "", Tr.T("These rules came from elsewhere, such as another of your devices. They are not used here until you say so.")));
             var use = Ui.Button(Tr.T("Use these rules here"), null, () =>
             {
                 held = false;
                 Ask();
+                Answered?.Invoke();
             });
             use.IsEnabled = here;
-            if (lists.Count > 0) waits.Children.Add(Ui.Note(Tr.T("The rule lists chosen below count too. Read them on the Rule Lists page.")));
-            waits.Children.Add(use);
-            View.Children.Add(waits);
+            if (lists.Count > 0 || p.IsInHiss() && p.Lists.Exists(n => model.Config.FindList(n) is { } l && Hiss.MayHaveMitm(l.Domains))) Question.Children.Add(Ui.Note(Tr.T("The rule lists chosen below count too. Read them on the Rule Lists page.")));
+            Question.Children.Add(use);
         }
         if (model.Config.Redirects(p) is { Count: > 0 } led)
         {
@@ -154,19 +181,20 @@ internal sealed class SitesTab
         if (!known) View.Children.Add(Editors.Older(false));
         else if (!here) View.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {model.Computer!.Name} itself.")));
         else if (model.Config.Mitm?.On != true) View.Children.Add(Ui.Note(Tr.T("HTTPS interception is off, so these rules are not used yet. Switch it on in Default.")));
-        View.Children.Add(Ui.Heading(Tr.T("Sites to intercept")));
+        View.Children.Add(With(false, Ui.Heading(Tr.T("Sites to intercept"))));
         var toRead = sites is null ? Editors.RulesToRead(start) : null;
         if (toRead is not null) AutomationProperties.SetName(toRead, Tr.T("Sites to intercept"));
-        View.Children.Add(sites?.View ?? toRead!);
-        if (sites is not null) View.Children.Add(For(true, VersionChoice.FormatButton(sites)));
+        View.Children.Add(With(false, sites?.View ?? toRead!));
+        if (sites is not null) View.Children.Add(With(false, Ui.Stack(0, For(true, VersionChoice.FormatButton(sites)))));
         if (sites is not null) View.Children.Add((fakes = new FakeForm(model, sites)).View);
         content = new ContentForm(model, p, here);
         View.Children.Add(content.View);
-        AddLists(model, here);
+        View.Children.Add(With(false, AddLists(model, here)));
         // Kept requests are this computer's own.
         if (sites is not null)
-            View.Children.Add(new RuleTester(model, model.Status?.Knows(RuleMaking.Feature) ?? true, () => [.. sites.Text().Split('\n'), .. InHiss ? [] : model.Config.MitmListLines(lists)], () => Json.Read<List<ContentRule>>(Json.Write(content.Rules)), typed).View);
+            View.Children.Add(new RuleTester(model, model.Status?.Knows(RuleMaking.Feature) ?? true, () => [.. (one ?? sites).Text().Split('\n'), .. one is not null || InHiss ? [] : model.Config.MitmListLines(lists)], () => Json.Read<List<ContentRule>>(Json.Write(content.Rules)), typed).View);
         View.Children.Add(about);
+        View.Children.Add(With(true, Ui.Note(Tr.T("The rules in @place mitm { } say which sites Snake opens and what happens there. They can stand anywhere in the text above, as often as you like. All other rules say which connections the policy takes."))));
         View.Children.Add(Ui.Note(Tr.T("One site per line. A name covers its subdomains too, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.")));
         var knowsStars = model.Status?.Knows(RuleMaking.Stars) ?? true;
         View.Children.Add(Ui.Note(knowsStars ? Tr.T("(a.com|b.com) stands for both names. * alone on a line is every site that the other rules of this policy name, and ** is every site there is.") : Tr.T("* alone on a line is every site.")));
@@ -198,10 +226,11 @@ internal sealed class SitesTab
     private bool listsKnown;
 
     /// The MITM rule lists to choose from; one that is gone still shows, to be switched off.
-    private void AddLists(AppModel model, bool here)
+    private StackPanel AddLists(AppModel model, bool here)
     {
+        var all = Ui.Stack(12);
         var known = listsKnown = model.Status?.Knows("mitm_lists") ?? true;
-        View.Children.Add(Ui.Heading(Tr.T("MITM rule lists")));
+        all.Children.Add(Ui.Heading(Tr.T("MITM rule lists")));
         List<string> names = [.. model.Config.MitmLists.Select(l => l.Name).Union(lists)];
         foreach (var name in names)
         {
@@ -212,12 +241,13 @@ internal sealed class SitesTab
             listBoxes.Add((name, box));
             box.Checked += (_, _) => { if (!lists.Contains(name)) lists.Add(name); Ask(); };
             box.Unchecked += (_, _) => { lists.Remove(name); ShowVersion(); Ask(); };
-            View.Children.Add(box);
+            all.Children.Add(box);
         }
-        View.Children.Add(For(true, Ui.Note(Tr.T("MITM rule lists do not work in version 2 yet."))));
-        View.Children.Add(!known ? Editors.Older(false)
+        all.Children.Add(For(true, Ui.Note(Tr.T("MITM rule lists do not work in version 2 yet."))));
+        all.Children.Add(!known ? Editors.Older(false)
             : names.Count > 0 ? For(false, Ui.Note(Tr.T("Their rules count here like the ones above. Edit them on the Rule Lists page.")))
             : Ui.Note(Tr.T("Rules that several policies share, or that follow a web address. Make one on the Rule Lists page.")));
+        return all;
     }
 
     /// For screenshots: the form of the first content rule.
@@ -229,7 +259,8 @@ internal sealed class SitesTab
         seen = true;
         ShowVersion();
         Ask();
-        about.Text = takesNothing()
+        about.Visibility = Ui.Shown(one is null || takesNothing());
+        about.Text = one is not null ? Tr.T("This policy names no traffic, so its MITM rules count for the connections that no other policy takes.") : takesNothing()
             ? Tr.T("This policy names no traffic, so these rules count for the connections that no other policy takes.")
             : Tr.T("These rules count only for connections that this policy takes. Of the sites in its other rules, only those above can be opened by themselves.");
     }
@@ -239,7 +270,7 @@ internal sealed class SitesTab
     {
         var p = Now();
         // Without rules, and with only the switch, there is nothing to say yes to.
-        if (waits is not null) waits.Visibility = Ui.Shown(Waits(p));
+        if (Question is not null) Question.Visibility = Ui.Shown(Waits(p));
         if (!knowsAuto) return;
         var mine = ++asked;
         List<NeededSite> all;
@@ -264,10 +295,13 @@ internal sealed class SitesTab
     public async Task<string?> Problem() =>
         Writing is { } fake ? fake
         : content.Open ? Tr.T("Finish or cancel the content rule first (MITM).")
-        : sites is not null && (seen || sites.Text() != Hiss.Boxed(start)) ? await sites.Problem() : null;
+        : one is null && sites is not null && (seen || sites.Text() != Hiss.Boxed(start)) ? await sites.Problem() : null;
 
     /// There is something to say yes to.
-    private bool Waits(Policy p) => held && (p.Mitm.Count + p.Content.Count + p.MitmLists.Count > 0 || model.Config.Redirects(p).Count > 0);
+    private bool Waits(Policy p) => held && (p.Mitm.Count > 0 || model.Config.CanWait(p) || model.Config.Redirects(p).Count > 0);
+
+    /// Its rules wait for a yes, as they were before it was opened.
+    public bool Waiting => Waits(Now());
 
     /// The policy as it would be saved now.
     private Policy Now()
@@ -294,7 +328,9 @@ internal sealed class SitesTab
         (p.Mitm, p.Content, p.MitmLists, p.MitmAuto, p.MitmHeld) = ([.. opened.Mitm], Json.Read<List<ContentRule>>(Json.Write(content.Rules)), [.. lists], auto, held ? true : null);
         // Never shown and not changed, the lines stay just as they were.
         if (sites is not null && (seen || sites.Text() != Hiss.Boxed(start))) p.SetSites(sites.Text());
-        if (!p.HasMitm()) p.MitmHeld = null;
+        // Also for rules in a rule list.
+        p.MitmHeld = held ? true : null;
+        if (!p.HasMitm() && !model.Config.HasPlacedMitm(p)) p.MitmHeld = null;
         p.SettleVersion();
     }
 
