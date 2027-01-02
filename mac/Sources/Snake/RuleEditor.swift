@@ -258,8 +258,15 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
                 return
             }
             tv.breakUndoCoalescing()
+            // A group of its own: SwiftUI calls this after the click's event, so the group that
+            // the undo manager opens by itself would take in the next key too.
+            let byEvent = tv.undoManager?.groupsByEvent ?? true
+            tv.undoManager?.groupsByEvent = false
             tv.undoManager?.beginUndoGrouping()
-            defer { tv.undoManager?.endUndoGrouping() }
+            defer {
+                tv.undoManager?.endUndoGrouping()
+                tv.undoManager?.groupsByEvent = byEvent
+            }
             tv.step(CursorStep(at: old, undoing: true))
             guard tv.shouldChangeText(in: all, replacementString: text) else { return tv.string = text }
             tv.textStorage?.replaceCharacters(in: all, with: NSAttributedString(string: text, attributes: tv.typingAttributes))
@@ -488,6 +495,8 @@ final class RuleTextView: NSTextView {
             suggestions.hide()
             // The window's undo manager stays, and does not keep this view alive.
             undoManager?.removeAllActions(withTarget: self)
+            // What was typed is registered for the text, not for the view.
+            if let textStorage { undoManager?.removeAllActions(withTarget: textStorage) }
         }
         super.viewWillMove(toWindow: newWindow)
     }

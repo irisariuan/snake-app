@@ -276,6 +276,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         }
 
         func textViewDidChangeSelection(_ tv: UITextView) {
+            if (tv as? RuleTextView)?.keepCursor() == true { return }
             // While typing (the text is newer than the binding) the strip
             // stays until the next answer, so it does not blink at every
             // key; a tap on it does nothing meanwhile.
@@ -411,11 +412,28 @@ final class RuleTextView: UITextView {
         UIFontMetrics(forTextStyle: .body).scaledFont(for: .monospacedSystemFont(ofSize: 15, weight: weight))
     }
 
+    /// The cursor that undoing just set. UIKit selects its own once more when the undo is over,
+    /// still in the same call.
+    private var keep: NSRange?
+
+    /// Takes back what UIKit selected after the undo. True: it did.
+    func keepCursor() -> Bool {
+        guard let keep, undoManager?.isUndoing != true, undoManager?.isRedoing != true, selectedRange != keep else { return false }
+        self.keep = nil
+        selectedRange = keep
+        return true
+    }
+
     /// Registers the step for the next undo, or the next redo.
     func step(_ step: CursorStep) { undoManager?.registerUndo(withTarget: self, selector: #selector(take(_:)), object: step) }
 
     @objc private func take(_ step: CursorStep) {
-        if step.counts(undoing: undoManager?.isUndoing == true) { selectedRange = NSRange(location: min(step.at, (text as NSString).length), length: 0) }
+        if step.counts(undoing: undoManager?.isUndoing == true) {
+            let cursor = NSRange(location: min(step.at, (text as NSString).length), length: 0)
+            selectedRange = cursor
+            keep = cursor
+            DispatchQueue.main.async { [weak self] in self?.keep = nil }
+        }
         self.step(step)
     }
 
