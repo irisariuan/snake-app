@@ -242,7 +242,7 @@ public sealed partial class ActivityPage
             notes.Visibility = notes.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             messages?.Update(e, read);
             // A WebSocket is read each second, and what is selected here stays.
-            var now = Json.Write(new { e.Parsed, e.RequestHeaders, e.RequestBody, e.AnswerHeaders, e.AnswerBody, e.WholeRequest, e.WholeAnswer });
+            var now = Json.Write(new { e.Parsed, e.RequestHeaders, e.RequestBody, e.AnswerHeaders, e.AnswerBody, e.WholeRequest, e.WholeAnswer, e.HasRaw });
             if (now == had) return;
             had = now;
             if (shown?.Update(e) == true) return;

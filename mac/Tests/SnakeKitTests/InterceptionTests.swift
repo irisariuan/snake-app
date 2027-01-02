@@ -223,7 +223,7 @@ import Testing
         #expect(talk.messages.isEmpty && !talk.hasRaw())
         // Parsed or raw is a choice only for what was kept.
         func raw(_ rest: String) throws -> Exchange {
-            try JSONDecoder().decode(Exchange.self, from: Data(#"{"id":1,"time":"2026-12-24T10:00:00Z","scheme":"https","host":"a.example","method":"GET","path":"/?q=1","sent":0,"received":9,"ms":1,"done":true,"matches":[],\#(rest)}"#.utf8))
+            try GoTime.decoder().decode(Exchange.self, from: Data(#"{"id":1,"time":"2026-12-24T10:00:00Z","app":{},"scheme":"https","host":"a.example","method":"GET","path":"/?q=1","sent":0,"received":9,"ms":1,"done":true,"matches":[],\#(rest)}"#.utf8))
         }
         #expect(try !raw(#""parsed":{"query":[{"name":"q","value":"1"}]}"#).hasRaw())
         #expect(try !raw(#""parsed":{"resp_body":{"kind":"left_out"}}"#).hasRaw())
