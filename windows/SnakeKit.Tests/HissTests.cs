@@ -404,6 +404,7 @@ public class HissTests
     [Theory]
     [InlineData("@place mitm { b.example }", "", "b.example")]
     [InlineData("@place mitm {|  b.example }|a.example", "a.example", "b.example")]
+    [InlineData("@place mitm {|b.example, c.example,# }|d.example|}", "", "b.example, c.example,# }|d.example")]
     [InlineData("@place mitm {# note }|  b.example|}", "", "b.example")]
     [InlineData("/[/{]x/ -> drop|@place mitm {|b.example|}", "/[/{]x/ -> drop", "b.example")]
     [InlineData("@place mitm {|if b.example/news { b.example/x -> drop }|c.example|}", "", "if b.example/news { b.example/x -> drop }|c.example")]
@@ -415,7 +416,7 @@ public class HissTests
         Assert.Equal(policy, string.Join("|", p.Skip(1)));
         Assert.Equal(mitm, string.Join("|", m.Select(l => l.Trim())));
         Assert.True(Hiss.MayHaveMitm(lines));
-        Assert.DoesNotContain("c.example", Hiss.Plain(lines));
+        if (policy.Length == 0) Assert.Empty(Hiss.Plain(lines));
     }
 
     [Fact]
@@ -425,5 +426,28 @@ public class HissTests
         Assert.False(Hiss.MayHaveMitm(Two("@place mitm")));
         // Also what cannot be read here.
         Assert.True(Hiss.MayHaveMitm(One("a.example; @place mitm{b.example}")));
+    }
+
+    [Fact]
+    public void WhatTheEditorDidNotShowWaits()
+    {
+        ClientConfig Made(bool mitm, bool held) => new()
+        {
+            RuleLists = [new RuleList { Name = "L", Domains = mitm ? One("@place mitm {", "b.example", "}") : One("b.example") }],
+            Policies = [new Policy { Id = 1, Domains = One("a.example"), MitmHeld = held ? true : null }],
+        };
+        bool? Held(ClientConfig now, ClientConfig shown, params string[] lists)
+        {
+            var p = new Policy { Id = 1, Domains = One("a.example"), Lists = [.. lists] };
+            now.HoldUnseen(p, shown);
+            return p.MitmHeld;
+        }
+        Assert.True(Held(Made(true, false), Made(false, false), "L"));
+        Assert.True(Held(Made(true, true), Made(true, false), "L"));
+        // What was shown had its question there.
+        Assert.Null(Held(Made(true, false), Made(true, false), "L"));
+        Assert.Null(Held(Made(true, true), Made(true, true), "L"));
+        Assert.Null(Held(Made(true, false), Made(false, false)));
+        Assert.Null(Held(Made(false, false), Made(true, false), "L"));
     }
 }

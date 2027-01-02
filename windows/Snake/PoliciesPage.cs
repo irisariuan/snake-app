@@ -636,12 +636,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 return Tr.F($"\u201c{p.Name}\u201d is on the list already. Save again to add another one, or cancel to keep that one.");
             }
             var newFolder = p.Folder;
+            var here = Model.Computer is null;
             return Saved.Behind(Model, Tr.F($"Saving \u201c{p.Name}\u201d"), Model.Save(cfg =>
             {
                 // The number may have been taken meanwhile, by another app.
                 if (id is null) p.Id = cfg.NextPolicyId();
                 // A copy: saving settles its exit (SettleExits).
-                cfg.Put(p.Copy(), way);
+                var saved = p.Copy();
+                if (here) cfg.HoldUnseen(saved, c);
+                cfg.Put(saved, way);
                 if (id is null) cfg.PutBefore(p.Id, use?.Before);
                 if (newFolder is not null && cfg.Folders.All(f => f.Name != newFolder)) cfg.Folders.Add(new Folder { Name = newFolder });
             }));

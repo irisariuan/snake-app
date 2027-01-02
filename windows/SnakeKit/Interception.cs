@@ -159,6 +159,16 @@ public static class PolicySites
         foreach (var p in c.Asking(list)) p.MitmHeld = true;
     }
 
+    /// A policy is saved from an editor that showed the settings as they were then. MITM rules
+    /// that came into its rule lists since, or began to wait, were not shown in it: they wait.
+    public static void HoldUnseen(this ClientConfig now, Policy p, ClientConfig shown)
+    {
+        if (!p.IsInHiss()) return;
+        bool Waits(ClientConfig c) => c.Policies.Find(x => x.Id == p.Id)?.MitmHeld == true;
+        if (Waits(now) && !Waits(shown) || p.Lists.Exists(n => now.FindList(n) is { } l && Hiss.MayHaveMitm(l.Domains) && !(shown.FindList(n)?.Domains ?? []).SequenceEqual(l.Domains)))
+            p.MitmHeld = true;
+    }
+
     /// The policies that use a list's MITM rules, and do not wait for a yes already.
     public static List<Policy> Asking(this ClientConfig c, string list) => c.PoliciesWithList(list).FindAll(p => p.From is null && p.IsInHiss() && p.MitmHeld != true);
 

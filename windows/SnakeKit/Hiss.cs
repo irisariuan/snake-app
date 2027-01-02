@@ -264,7 +264,7 @@ public static partial class Hiss
     private static partial Regex Place();
 
     /// Where a comment begins, when what is quoted is out of the way.
-    [GeneratedRegex(@"(?<![^\s{}])#")]
+    [GeneratedRegex(@"(?<![^\s{}(),|!=<>\[\]])#")]
     private static partial Regex Note();
 
     /// A # in quotes begins none.
